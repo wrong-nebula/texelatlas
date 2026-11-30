@@ -1,0 +1,105 @@
+{
+  "id": "dither3d",
+  "title": "Dither3D (Surface-Stable Fractal Dithering)",
+  "aliases": [
+    "Surface-Stable Fractal Dithering",
+    "SSFD",
+    "fractal 3D dithering"
+  ],
+  "domain": "npr",
+  "subdomain": "dithering",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "godot",
+    "unreal",
+    "blender"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "mesh",
+    "uv-atlas",
+    "normals",
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Surface-attached 3D dithering that keeps dot size and spacing constant in screen space across perspective depth and zoom by subdividing a self-similar fractal Bayer hierarchy, adding dots on zoom-in without removing existing ones.",
+  "how_it_works": "Screen-space dithering stays crisp at a fixed pixel scale but swims across moving 3D geometry like a dirty window. Naive object-space or UV-mapped dithering sticks to surfaces, yet dots balloon up close and alias into noise at a distance. Surface-Stable Fractal Dithering (Dither3D) resolves both problems simultaneously by attaching a self-similar hierarchical dot pattern to surface coordinates while selecting its active fractal level from the local screen-space UV Jacobian.\n\nEach fragment measures how fast surface coordinates change across screen pixels (via `dFdx`/`dFdy` singular values or analytical differentials) and takes the base-2 logarithm to split the scale into an integer octave and a fractional blend. The pattern exploits the recursive nesting of Bayer threshold ranks: every dot in a coarser octave coincides with a quadrant vertex of the finer octave and occupies the lowest quarter of its threshold ranks. As the camera zooms in, lowering the effective threshold monotonically introduces new dots in the gaps while never removing existing ones, and individual dot radii stay constant in screen pixels. The reference Unity implementation stores pre-filtered brightness slices in a 3D texture for anti-aliased grayscale, RGB, or rotated CMYK halftoning.",
+  "when_to_use": "Choose it for stylized 1-bit, monochrome, or halftone-shaded 3D worlds where camera rotation, dolly zooms, and close-up inspection must stay rock-solid without screen-space swimming or mip-fade double-popping.\n\nPrefer [obra-dinn-1bit-dithered-3d](obra-dinn-1bit-dithered-3d) when you want strict pixel-grid 1-bit dithering over a low-resolution framebuffer with sphere-mapped camera compensation. Prefer [ordered-dithering-bayer](ordered-dithering-bayer) or [blue-noise-dithering](blue-noise-dithering) for flat 2D post-process quantization. Prefer [halftone-screen](halftone-screen) for pure screen-aligned print dots.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One 3D texture lookup (or a 4-tap analytical fractal Bayer evaluation) plus UV Jacobian derivatives per shaded fragment; runs easily on mobile and desktop GPUs."
+  },
+  "failure_modes": [
+    "Requires low-distortion surface UVs or careful triplanar/box-mapping; UV seams create visible breaks in dot spacing",
+    "Extreme grazing angles stretch dots anisotropically unless stretch smoothing or radial compensation is enabled",
+    "Self-similar dot monotonicity relies on structured lattices (Bayer/hex); blue-noise patterns cannot easily satisfy the add-only zoom invariant",
+    "Perspective rotation near wide-FOV viewport corners slightly shifts apparent dot spacing without radial perspective compensation"
+  ],
+  "sources": [
+    {
+      "key": "gh:runevision/dither3d",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.youtube.com/watch?v=HPqGaIMVuLs",
+      "role": "talk"
+    },
+    {
+      "key": "gh:gardene-el/dither3d-gd",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "dither3d-live",
+      "title": "Surface-Stable Fractal Dithering — left: naive UV-locked Bayer, right: scale-adaptive fractal Bayer dots across 3D depth",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DOT_SPACING_PX": 5.5,
+        "DOT_CONTRAST": 1.25,
+        "HALFTONE_MIX": 0.2,
+        "EXPOSURE": 1.08
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index",
+      "code": "const float DOT_SPACING_PX = 5.5; // P\nconst float DOT_CONTRAST = 1.25; // P\nconst float HALFTONE_MIX = 0.2; // P\nconst float EXPOSURE = 1.08; // P\n\nfloat sdTorus(vec3 p, vec2 t) {\n  vec2 q = vec2(length(p.xz) - t.x, p.y);\n  return length(q) - t.y;\n}\n\nmat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }\n\nvec2 mapScene(vec3 p, float t) {\n  float dFloor = p.y + 0.90;\n  vec2 best = vec2(dFloor, 0.0);\n\n  // Near foreground sphere\n  vec3 p1 = p - vec3(-0.78, -0.34, -0.45);\n  float d1 = length(p1) - 0.56;\n  if (d1 < best.x) best = vec2(d1, 1.0);\n\n  // Hero mid-ground rotating torus\n  vec3 p2 = p - vec3(0.32, -0.10, -1.95);\n  p2.xz = rot2(t * 0.45 + 0.45) * p2.xz;\n  p2.xy = rot2(0.62) * p2.xy;\n  float d2 = sdTorus(p2, vec2(0.58, 0.24));\n  if (d2 < best.x) best = vec2(d2, 2.0);\n\n  // Distant tall sphere to show >4x perspective scale consistency\n  vec3 p3 = p - vec3(-0.85, 0.15, -4.25);\n  float d3 = length(p3) - 1.05;\n  if (d3 < best.x) best = vec2(d3, 3.0);\n\n  vec3 p4 = p - vec3(1.15, 0.12, -5.60);\n  float d4 = length(p4) - 1.02;\n  if (d4 < best.x) best = vec2(d4, 4.0);\n  return best;\n}\n\nvec3 calcNormal(vec3 p, float t) {\n  vec2 e = vec2(0.0015, -0.0015);\n  return normalize(\n    e.xyy * mapScene(p + e.xyy, t).x +\n    e.yyx * mapScene(p + e.yyx, t).x +\n    e.yxy * mapScene(p + e.yxy, t).x +\n    e.xxx * mapScene(p + e.xxx, t).x\n  );\n}\n\nfloat calcShadow(vec3 ro, vec3 rd, float tAnim) {\n  float res = 1.0, t = 0.03;\n  for (int i = 0; i < 26; i++) {\n    float h = mapScene(ro + rd * t, tAnim).x;\n    if (h < 0.001) return 0.0;\n    res = min(res, 11.0 * h / t);\n    t += clamp(h, 0.03, 0.45);\n    if (t > 12.0) break;\n  }\n  return clamp(res, 0.0, 1.0);\n}\n\nvec2 surfaceUV(vec3 p, float matId, float tAnim) {\n  if (matId < 0.5) return p.xz * 2.0;\n  if (matId < 1.5) {\n    vec3 q = normalize(p - vec3(-0.78, -0.34, -0.45));\n    q.xz = rot2(-tAnim * 0.35) * q.xz;\n    return vec2(atan(q.z, q.x), asin(clamp(q.y, -0.999, 0.999))) * 1.35;\n  }\n  if (matId < 2.5) {\n    vec3 q = p - vec3(0.32, -0.10, -1.95);\n    q.xz = rot2(tAnim * 0.45 + 0.45) * q.xz;\n    q.xy = rot2(0.62) * q.xy;\n    float u = atan(q.z, q.x);\n    float v = atan(q.y, length(q.xz) - 0.58);\n    return vec2(u * 1.9, v * 0.85);\n  }\n  vec3 c = matId < 3.5 ? vec3(-0.85, 0.15, -4.25) : vec3(1.15, 0.12, -5.60);\n  float r = matId < 3.5 ? 1.05 : 1.02;\n  vec3 q = normalize(p - c);\n  return vec2(atan(q.z, q.x), asin(clamp(q.y, -0.999, 0.999))) * (r * 2.1);\n}\n\n// Bit-reversed 16x16 Bayer rank: LSB selects coarsest 2x2 quadrant so coarse dots are exact subsets of fine dots\nfloat fractalBayerRank(ivec2 v) {\n  int x = v.x & 15;\n  int y = v.y & 15;\n  int rank = 0;\n  for (int b = 0; b < 4; b++) {\n    int bx = (x >> b) & 1;\n    int by = (y >> b) & 1;\n    int q = 0;\n    if (bx == 1 && by == 1) q = 1;\n    else if (bx == 1 && by == 0) q = 2;\n    else if (bx == 0 && by == 1) q = 3;\n    rank = (rank << 2) | q;\n  }\n  return (float(rank) + 0.5) / 256.0;\n}\n\nfloat evalFractalDither(vec2 uv, float uvPerPx, float brightness) {\n  float spacing = max(uvPerPx * max(DOT_SPACING_PX, 2.0), 1e-4);\n  float logS = log2(spacing);\n  float level = floor(logS);\n  float frac = fract(logS);\n  float fineCell = exp2(level);\n  // Monotonic zoom-in density: frac 1->0 raises densityScale 0.25->1.0 so existing coarse dots never vanish\n  float densityScale = exp2(-2.0 * frac);\n  float effB = clamp(brightness, 0.0, 1.0) * densityScale;\n\n  vec2 p = uv / fineCell;\n  vec2 base = floor(p);\n  float aa = max(uvPerPx * (1.05 / max(DOT_CONTRAST, 0.25)), 1e-4);\n  float cov = 0.0;\n\n  for (int oy = 0; oy <= 1; oy++) {\n    for (int ox = 0; ox <= 1; ox++) {\n      vec2 v = base + vec2(float(ox), float(oy));\n      float r = fractalBayerRank(ivec2(v));\n      float appear = smoothstep(r - 0.012, r + 0.028, effB);\n      float htScale = sqrt(clamp((effB - r) * 3.8, 0.0, 1.0));\n      float rad = spacing * mix(0.41 * appear, 0.47 * htScale, clamp(HALFTONE_MIX, 0.0, 1.0));\n      float d = length((p - v) * fineCell);\n      cov = max(cov, smoothstep(rad + aa, rad - aa, d));\n    }\n  }\n  return cov;\n}\n\nfloat evalNaiveUVDither(vec2 uv, float brightness) {\n  vec2 p = uv * 7.5;\n  vec2 cell = floor(p);\n  float r = fractalBayerRank(ivec2(cell));\n  float d = length(fract(p) - 0.5);\n  return (brightness > r && d < 0.43) ? 1.0 : 0.0;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 u0 = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  bool rightSide = u0.x > 0.0;\n  vec2 uv = vec2(u0.x + (rightSide ? -0.23 : 0.23), u0.y);\n\n  float focal = 1.45;\n  vec3 ro = vec3(0.0, 0.95, 2.35);\n  vec3 target = vec3(0.0, -0.20, -2.2);\n  vec3 fw = normalize(target - ro);\n  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));\n  vec3 up = cross(rt, fw);\n  vec3 rd = normalize(uv.x * rt + uv.y * up + focal * fw);\n\n  float t = 0.0;\n  float matId = -1.0;\n  for (int i = 0; i < 72; i++) {\n    vec2 res = mapScene(ro + rd * t, iTime);\n    if (res.x < 0.0015) { matId = res.y; break; }\n    t += res.x;\n    if (t > 20.0) break;\n  }\n\n  vec3 ink = vec3(0.075, 0.088, 0.11);\n  vec3 paper = vec3(0.955, 0.935, 0.885);\n  vec3 skyCol = mix(vec3(0.94, 0.91, 0.84), vec3(0.76, 0.81, 0.86), clamp(uv.y * 1.9 + 0.15, 0.0, 1.0));\n  vec3 col = skyCol;\n\n  if (matId >= 0.0 && t < 19.5) {\n    vec3 wp = ro + rd * t;\n    vec3 N = calcNormal(wp, iTime);\n    vec3 L = normalize(vec3(0.65, 0.78, 0.52));\n    float sh = calcShadow(wp + N * 0.008, L, iTime);\n    float ndl = max(dot(N, L), 0.0) * sh;\n    float rim = pow(1.0 - max(dot(N, -rd), 0.0), 3.0) * 0.22;\n    float hemi = 0.18 + 0.14 * N.y;\n    float checker = matId < 0.5 ? mix(0.62, 0.96, mod(floor(wp.x * 1.0) + floor(wp.z * 1.0), 2.0)) : 0.94;\n    float fog = exp(-max(t - 5.5, 0.0) * 0.09);\n    float lum = clamp((hemi + 0.88 * ndl + rim) * checker * EXPOSURE, 0.02, 0.98);\n\n    vec2 suv = surfaceUV(wp, matId, iTime);\n    float cosTheta = max(dot(N, -rd), 0.28);\n    float uvScale = matId < 0.5 ? 2.0 : (matId < 1.5 ? 2.4 : (matId < 2.5 ? 3.0 : 2.1));\n    float uvPerPx = uvScale * (t / (iResolution.y * focal)) / sqrt(cosTheta);\n\n    float dither = rightSide ? evalFractalDither(suv, uvPerPx, lum) : evalNaiveUVDither(suv, lum);\n    vec3 shaded = mix(ink, paper, dither);\n    // Crisp silhouette contour on 3D shapes\n    if (matId > 0.5) {\n      float edge = smoothstep(0.24, 0.08, max(dot(N, -rd), 0.0));\n      shaded = mix(shaded, ink, edge * 0.85);\n    }\n    col = mix(skyCol, shaded, fog);\n  }\n\n  if (abs(u0.x) < 0.0025) col = vec3(0.84, 0.26, 0.18);\n  fragColor = vec4(col, 1.0);\n}"
+    }
+  ],
+  "related": [
+    "obra-dinn-1bit-dithered-3d",
+    "ordered-dithering-bayer",
+    "blue-noise-dithering",
+    "halftone-screen",
+    "screen-space-edge-outline"
+  ],
+  "extends": [
+    "ordered-dithering-bayer",
+    "obra-dinn-1bit-dithered-3d"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Depth and normal contour lines crisp up silhouettes around the surface-stable fractal dots."
+    },
+    {
+      "id": "toon-shading",
+      "why": "Banded toon shading produces clean brightness plateaus where fractal dither density reads as intentional tone."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T19:40:54.677Z",
+    "draft": "data/drafts/npr/dither3d.json"
+  }
+}
