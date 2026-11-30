@@ -1,0 +1,654 @@
+{
+  "engine": "blender",
+  "engine_version": "5.2 LTS",
+  "checked": "2026-11-30",
+  "cells": {
+    "4d-stereographic-projection-turning": {
+      "level": "none",
+      "note": "No built-in 4D polytope stereographic projection renderer or modifier; requires custom Geometry Nodes or Python."
+    },
+    "acoustic-raytraced-echolocation-point-cloud": {
+      "level": "none",
+      "note": "No built-in acoustic ray-traced echolocation point-cloud visualizer."
+    },
+    "anamorphic-sightline-halfspace-slicing": {
+      "level": "none",
+      "note": "No built-in sightline half-space slicing tool; requires custom Python/BMesh or Geometry Nodes."
+    },
+    "atomic-fixed-point-compute-point-rasterization": {
+      "level": "none",
+      "note": "No built-in compute-shader atomic fixed-point point rasterizer."
+    },
+    "bent-normals": {
+      "level": "none",
+      "note": "No built-in Bent Normal shader output or baking pass (requires custom OSL script or third-party baker)."
+    },
+    "bit-packed-3d-morphological-voxels": {
+      "level": "none",
+      "note": "Uses OpenVDB sparse float/SDF grids rather than 1-bit word-packed GPU morphological voxels with indirect draw."
+    },
+    "blenderalchemy": {
+      "level": "plugin",
+      "how": "Install from github.com/ianhuang0630/BlenderAlchemyOfficial (runs VLM-driven edit loops on bpy / Blender)",
+      "note": "ECCV 2024 research framework targeting Blender material node graphs; repo has no declared license.",
+      "evidence": [
+        {
+          "url": "https://github.com/ianhuang0630/BlenderAlchemyOfficial/blob/main/README.md",
+          "match": "BlenderAlchemy"
+        }
+      ]
+    },
+    "blendergym": {
+      "level": "n/a",
+      "note": "External VLM evaluation benchmark suite scripting Blender via bpy, not a Blender engine feature or add-on."
+    },
+    "cdlod-terrain": {
+      "level": "none",
+      "note": "No built-in real-time quadtree CDLOD terrain morphing system."
+    },
+    "cellular-automata-cave-generation": {
+      "level": "none",
+      "note": "Can be authored with Geometry Nodes Simulation Zones, but no built-in CA cave generator."
+    },
+    "clustered-forward-shading": {
+      "level": "builtin",
+      "how": "Automatic in EEVEE forward passes (2D screen-space tile bitmasks + 1D depth Z-binning)",
+      "since": "4.2",
+      "note": "EEVEE culls lights into 2D tiles and depth Z-bins for deferred and forward (alpha-blended / Shader-to-RGB) passes.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/source/blender/draw/engines/eevee/shaders/eevee_light_culling.bsl.hh",
+          "match": "CULLING_ZBIN_COUNT"
+        }
+      ]
+    },
+    "contact-shadows": {
+      "level": "none",
+      "note": "Removed in EEVEE Next (Blender 4.2+); replaced by Virtual Shadow Maps and screen-space raytracing."
+    },
+    "continuous-wavelength-spectral-dispersion": {
+      "level": "builtin",
+      "how": "Principled BSDF > Transmission > Dispersion Scale and Dispersion Abbe Number (Cycles)",
+      "since": "5.3",
+      "note": "Cycles samples continuous visible wavelengths per refractive path via OpenPBR Cauchy dispersion; core transport is RGB.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/shader/principled.html",
+          "match": "Dispersion works via randomly sampling from visible wavelengths"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/v5.3.0/intern/cycles/kernel/closure/bsdf_microfacet.h",
+          "match": "sample_wavelength"
+        }
+      ]
+    },
+    "curl-noise-flow": {
+      "level": "none",
+      "note": "No built-in divergence-free curl noise node; Geometry Nodes requires finite-difference curl of Noise Texture."
+    },
+    "directional-voxel-sky-ao-volumes": {
+      "level": "none",
+      "note": "EEVEE Volume Light Probes bake L1 SH irradiance grids, not local-frame 6-axis sky-visibility volumes."
+    },
+    "discrete-elastic-rods": {
+      "level": "none",
+      "note": "Hair Dynamics uses a mass-spring cloth-like solver rather than Discrete Elastic Rods with twist energy."
+    },
+    "dither3d": {
+      "level": "none",
+      "note": "Not built into Blender or Cycles/EEVEE; requires custom OSL or shader-node 3D fractal dither setup."
+    },
+    "dual-filter-bloom": {
+      "level": "builtin",
+      "how": "Compositor > Filter > Glare > Glare Type = Bloom (works in final render and real-time Viewport Compositor)",
+      "since": "4.2",
+      "note": "Progressively half-downsamples and upsamples highlights across a mip pyramid.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/compositing/types/filter/glare.html",
+          "match": "Glare Type"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/source/blender/nodes/composite/nodes/node_composite_glare.cc",
+          "match": "progressively half-down-sampling"
+        }
+      ]
+    },
+    "dynamic-swept-volume-slab-cutting": {
+      "level": "none",
+      "note": "Boolean modifier operates on static meshes, not kinematic 2D slab swept-volume SDF carving."
+    },
+    "eikonal-coastal-wave-refraction-shoaling": {
+      "level": "none",
+      "note": "Ocean modifier uses FFT spectral wave synthesis (Tessendorf/JONSWAP), not fast-sweeping Eikonal refraction."
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none",
+      "note": "Compositor Dilate/Erode uses jump flooding (approximate EDT) and OpenVDB uses narrow-band level sets, not exact 1D EDT."
+    },
+    "film-emulation": {
+      "level": "none",
+      "note": "Color Management provides OCIO view transforms (e.g. AgX), not physical spectral dye-density film stock simulation."
+    },
+    "flow-map-water": {
+      "level": "none",
+      "note": "No dedicated flow-map water shader node; requires a custom UV-distorting Shader Node setup."
+    },
+    "foliage-wind-animation": {
+      "level": "none",
+      "note": "Physics Force Fields (Wind) drive cloth/hair simulation rather than real-time vertex-shader foliage wind presets."
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none",
+      "note": "No built-in FP16 stochastic-rounding surface reaction-front simulation."
+    },
+    "geometry-clipmaps-terrain": {
+      "level": "none",
+      "note": "No built-in camera-centered toroidal geometry clipmap terrain LOD."
+    },
+    "gjk-epa-collision-detection": {
+      "level": "builtin",
+      "how": "Physics Properties > Rigid Body > Collisions > Shape = Convex Hull (Bullet btGjkPairDetector / EPA)",
+      "since": "2.66",
+      "note": "Built-in 3D Rigid Body physics uses Bullet narrow-phase GJK and EPA convex collision solvers.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/extern/bullet2/src/BulletCollision/NarrowPhaseCollision/btGjkPairDetector.cpp",
+          "match": "btGjkPairDetector"
+        },
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/physics/rigid_body/properties/collisions.html",
+          "match": "Convex Hull"
+        }
+      ]
+    },
+    "grass-blade-rendering": {
+      "level": "none",
+      "note": "Geometry Nodes and Hair Curves instance grass geometry, not real-time GPU vertex-shader blade synthesis."
+    },
+    "hardware-tessellation-pn-triangles": {
+      "level": "none",
+      "note": "Cycles Adaptive Subdivision uses OpenSubdiv dicing rather than GPU fixed-function PN-triangle hardware tessellation."
+    },
+    "hbao": {
+      "level": "none",
+      "note": "EEVEE uses Visibility Bitmask / GTAO horizon scanning rather than classic Bavoil HBAO."
+    },
+    "hdr-display-output-pq": {
+      "level": "builtin",
+      "how": "Properties > Render > Color Management > Display Device = Rec.2100 PQ (or Rec.2100 HLG)",
+      "since": "5.0",
+      "note": "Rec.2100 PQ HDR display and video output up to 10000 nits with Rec.2020 wide gamut.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html",
+          "match": "Rec.2100 PQ"
+        }
+      ]
+    },
+    "hierarchical-binary-tree-3dgs-lod": {
+      "level": "none",
+      "note": "No built-in hierarchical binary-tree 3DGS LOD or paged streaming; third-party addons import flat PLY splats."
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "none",
+      "note": "Sky Texture offers Nishita Single/Multiple Scattering, Preetham, and Hosek/Wilkie, not Hillaire LUTs plus froxels."
+    },
+    "hybrid-ray-traced-reflections": {
+      "level": "none",
+      "note": "EEVEE traces screen-space rays with light-probe fallback (no hardware RT BVH), while Cycles is a full path tracer."
+    },
+    "ihmsen-unified-whitewater": {
+      "level": "builtin",
+      "how": "Physics Properties > Fluid > Domain (Liquid) > Particles > Spray / Foam / Bubbles",
+      "since": "2.82",
+      "note": "Mantaflow secondary solver computes trapped-air, wave-crest, and kinetic-energy potentials per Ihmsen et al.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/physics/fluid/type/domain/liquid/particles.html",
+          "match": "Spray"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/extern/mantaflow/preprocessed/plugin/secondaryparticles.cpp",
+          "match": "trapped air potential"
+        }
+      ]
+    },
+    "inverted-hull-outline": {
+      "level": "builtin",
+      "how": "Add Modifier > Generate > Solidify (Normals > Flip, Materials > Material Offset) + EEVEE Material > Backface Culling",
+      "since": "2.8",
+      "note": "Built-in Solidify flipped-normals shell with backface-culled outline material.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+          "match": "Material Offset"
+        },
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html",
+          "match": "Backface Culling"
+        }
+      ]
+    },
+    "isotropic-remeshing": {
+      "level": "none",
+      "note": "Voxel Remesh and Quadriflow/Dyntopo are built in, not iterative Botsch-Kobbelt isotropic triangle remeshing."
+    },
+    "joint-non-local-means-denoising": {
+      "level": "none",
+      "note": "Cycles removed its legacy NLM denoiser in Blender 3.0 in favor of OpenImageDenoise and OptiX."
+    },
+    "jump-flooding-algorithm": {
+      "level": "none",
+      "note": "No built-in Jump Flooding Algorithm distance transform node in Compositor or Geometry Nodes."
+    },
+    "kajiya-kay-hair-shading": {
+      "level": "none",
+      "note": "Cycles Hair BSDF uses dual-scattering lobes and Principled Hair BSDF uses Chiang/Huang models, not Kajiya-Kay."
+    },
+    "least-squares-vertex-baking": {
+      "level": "none",
+      "note": "Cycles bakes lighting to Color Attributes by sample averaging, not via a cotangent-Laplacian least-squares solve."
+    },
+    "lightcuts": {
+      "level": "none",
+      "note": "Cycles uses stochastic Light Tree (light-bvh-many-lights), not deterministic error-bounded Lightcuts."
+    },
+    "ll3m": {
+      "level": "none",
+      "note": "External multi-agent LLM pipeline (threedle/ll3m) that emits bpy scripts; hosted backend discontinued."
+    },
+    "ltc-cylindrical-tube-lights": {
+      "level": "none",
+      "note": "EEVEE uses LTC for square, rectangle, disk, and ellipse Area lights, not cylindrical or tube area lights."
+    },
+    "maccormack-clamped-advection": {
+      "level": "builtin",
+      "how": "Physics Properties > Fluid > Domain (Mantaflow gas/liquid solver runs order-2 clamped MacCormack advection)",
+      "since": "2.82",
+      "note": "Mantaflow calls advectSemiLagrange(..., order=2) using MacCormackCorrect and MacCormackClamp.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/extern/mantaflow/preprocessed/plugin/advection.cpp",
+          "match": "MacCormackClamp"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/intern/mantaflow/intern/strings/smoke_script.h",
+          "match": "advectSemiLagrange"
+        }
+      ]
+    },
+    "margolus-3d-block-cellular-automata": {
+      "level": "none",
+      "note": "No built-in 3D Margolus block cellular automata solver; requires custom Geometry Nodes or Python."
+    },
+    "masked-software-occlusion-culling": {
+      "level": "none",
+      "note": "No CPU SIMD masked software occlusion culling; Cycles uses Embree BVH and EEVEE uses GPU frustum/Hi-Z culling."
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none",
+      "note": "No built-in analytical Bessel-mode plate vibration or Chladni synthesis solver."
+    },
+    "msdf-sdf-text-rendering": {
+      "level": "none",
+      "note": "Blender renders 3D Text objects as Bezier curves/meshes rather than SDF/MSDF glyph textures."
+    },
+    "multi-bounce-ambient-occlusion": {
+      "level": "none",
+      "note": "Cycles traces multi-bounce GI and EEVEE uses Fast GI / GTAO bitmasks, not Jimenez's albedo multi-bounce AO polynomial."
+    },
+    "multiple-scattering-octaves": {
+      "level": "none",
+      "note": "Cycles simulates physical multi-bounce volume path tracing (null scattering), not Wrenninge's octave approximation."
+    },
+    "multiscale-diffusive-volumetric-fire-irradiance": {
+      "level": "none",
+      "note": "Cycles path-traces multi-scatter fire volumes; EEVEE uses single-scatter froxels without multi-scale diffusion grids."
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none",
+      "note": "Blender renders Mantaflow fluids as meshes or volumes rather than narrow-range filtered depth splats."
+    },
+    "nerfstudio": {
+      "level": "plugin",
+      "how": "Install official Nerfstudio Blender VFX add-on (nerfstudio_blender.py) for camera path JSON export/import and compositing",
+      "note": "Apache-2.0 official add-on from nerfstudio-project/nerfstudio; training and rendering run in Nerfstudio.",
+      "evidence": [
+        {
+          "url": "https://github.com/nerfstudio-project/nerfstudio/blob/main/nerfstudio/scripts/blender/nerfstudio_blender.py",
+          "match": "Nerfstudio Add-On"
+        }
+      ]
+    },
+    "normal-distribution-filtering": {
+      "level": "none",
+      "note": "Cycles supersamples specular highlights via path tracing; EEVEE does not apply Kaplanyan-Hill NDF roughness filtering."
+    },
+    "ntsc-composite-vhs-crt-signal-emulation": {
+      "level": "none",
+      "note": "No built-in physically modeled NTSC/VHS composite and CRT signal emulation node in the Compositor."
+    },
+    "oklab": {
+      "level": "none",
+      "note": "Color ramps, pickers, and Color Management support RGB, HSV, HSL, and OCIO spaces, without built-in Oklab."
+    },
+    "omnidirectional-shadow-maps": {
+      "level": "builtin",
+      "how": "Add > Light > Point > Shadow enabled (EEVEE 6-face cubemap virtual shadow maps)",
+      "since": "2.80",
+      "note": "EEVEE punctual point lights render 6 cube faces via ShadowPunctual::sync_cubeface; Cycles ray-traces point shadows.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/eevee_shadow.cc",
+          "match": "sync_cubeface"
+        },
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/lights/light_object.html",
+          "match": "Point"
+        }
+      ]
+    },
+    "pixel-art-3d-rendering": {
+      "level": "none",
+      "note": "Compositor Pixelate and Grease Pencil Line Art exist, but no built-in pixel-snapped 3D pixel-art pipeline."
+    },
+    "polyhedron-spanning-tree-unfolding": {
+      "level": "plugin",
+      "how": "Blender Extension: Export Paper Model (Edit > Preferences > Get Extensions > Export Paper Model; addam/Export-Paper-Model-from-Blender)",
+      "note": "Unfolds meshes into flat paper nets with optional Folding Armature; Conway operators need custom Geometry Nodes.",
+      "evidence": [
+        {
+          "url": "https://github.com/addam/Export-Paper-Model-from-Blender/blob/master/README.md",
+          "match": "create paper models directly from Blender"
+        },
+        {
+          "url": "https://github.com/addam/Export-Paper-Model-from-Blender/blob/master/object_convert_to_armature.py",
+          "match": "Folding Armature"
+        }
+      ]
+    },
+    "precomputed-atmospheric-scattering": {
+      "level": "builtin",
+      "how": "World Shader > Sky Texture node > Sky Type = Multiple Scattering",
+      "since": "5.0",
+      "note": "Precomputes transmittance and sky-dome LUTs with multiple scattering; sky background only (no aerial perspective).",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/sky.html",
+          "match": "Multiple Scattering"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/intern/sky/source/sky_multiple_scattering.cpp",
+          "match": "SKY_multiple_scattering_precompute_texture"
+        }
+      ]
+    },
+    "procedural-kit-modeling": {
+      "level": "none",
+      "note": "Geometry Nodes builds parametric graphs, but Blender lacks a built-in automated manifold/collision sweep verifier."
+    },
+    "procgen-kit-llm-harness": {
+      "level": "none",
+      "note": "External LLM and C++ procedural kit harness; not a Blender feature."
+    },
+    "ray-offsetting-self-intersection": {
+      "level": "builtin",
+      "how": "Automatic in Cycles path tracer (ray_offset along geometric normal per Wachter & Binder 2019)",
+      "since": "2.81",
+      "note": "Built into Cycles intersection kernel to prevent triangle self-intersection without fixed-epsilon light leaks.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/intern/cycles/kernel/bvh/util.h",
+          "match": "A Fast and Robust Method for Avoiding Self-Intersection"
+        }
+      ]
+    },
+    "ray-traced-prism-displacement-mapping": {
+      "level": "none",
+      "note": "Cycles uses adaptive subdivision or bump mapping rather than ray-traced curved prism displacement."
+    },
+    "recursive-oblique-portal-rendering": {
+      "level": "none",
+      "note": "Cycles and EEVEE do not provide real-time recursive oblique near-plane camera portals."
+    },
+    "reoriented-normal-mapping": {
+      "level": "none",
+      "note": "No dedicated Reoriented Normal Mapping node; requires a custom Vector Math node group."
+    },
+    "reverse-z-depth-buffer": {
+      "level": "builtin",
+      "how": "Automatic in EEVEE (reverses depth buffer mapping to 1..0 for uniform perspective precision)",
+      "since": "4.2",
+      "note": "Implemented in EEVEE reverse_z shader helpers.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/source/blender/draw/engines/eevee/shaders/eevee_reverse_z_lib.bsl.hh",
+          "match": "Reverse-Z utils functions"
+        }
+      ]
+    },
+    "rotation-minimizing-frames": {
+      "level": "builtin",
+      "how": "Geometry Nodes > Curve > Write > Set Curve Normal > Mode = Minimum Twist",
+      "since": "3.0",
+      "note": "Computes minimum-twist frames along 3D curves so sweeps and tubes do not flip or spin.",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/curve/write/set_curve_normal.html",
+          "match": "Minimum Twist"
+        }
+      ]
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none",
+      "note": "Cycles and EEVEE trace Euclidean rays and have no built-in relativistic geodesic gravitational lensing."
+    },
+    "screen-space-fluid-rendering": {
+      "level": "none",
+      "note": "Mantaflow reconstructs explicit fluid meshes rather than smoothing particle depth via screen-space curvature flow."
+    },
+    "self-organizing-gaussians-compression": {
+      "level": "none",
+      "note": "No built-in 3D Gaussian Splatting or SOG codebook image decoder."
+    },
+    "sequential-impulses": {
+      "level": "builtin",
+      "how": "Scene Properties > Rigid Body World (Bullet Physics sequential impulse constraint solver)",
+      "note": "Blender's Rigid Body World uses Bullet's btSequentialImpulseConstraintSolver with configurable Solver Iterations.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/intern/rigidbody/rb_bullet_api.cpp",
+          "match": "btSequentialImpulseConstraintSolver"
+        },
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/physics/rigid_body/world.html",
+          "match": "Solver Iterations"
+        }
+      ]
+    },
+    "shadow-map-bias-slope-scale-normal-offset": {
+      "level": "builtin",
+      "how": "EEVEE Virtual Shadow Mapping applies automatic slope-scaled and normal-offset shadow bias (shadow_pcf_offset)",
+      "note": "Automatic in EEVEE virtual shadow maps (no manual bias slider); Cycles uses ray-traced shadows.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/shaders/eevee_shadow_tracing.bsl.hh",
+          "match": "shadow_pcf_offset"
+        }
+      ]
+    },
+    "shapelib": {
+      "level": "none",
+      "note": "Offline LLM-guided shape program library; not built into Blender."
+    },
+    "silhouette-strip-octahedral-impostors": {
+      "level": "none",
+      "note": "No built-in octahedral impostor or silhouette-strip depth-parallax baker/renderer."
+    },
+    "simplex-noise": {
+      "level": "none",
+      "note": "Noise Texture node uses Perlin/Multifractal/fBM noise on a cubic grid, not Simplex noise."
+    },
+    "smaa": {
+      "level": "builtin",
+      "how": "Compositor > Add > Filter > Anti-Aliasing (SMAA with Threshold, Contrast Limit, Corner Rounding)",
+      "note": "Jorge Jimenez SMAA implementation inside Blender's built-in Compositor Anti-Aliasing node.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/compositor/algorithms/COM_algorithm_smaa.hh",
+          "match": "SMAA_THRESHOLD"
+        }
+      ]
+    },
+    "small-angle-underwater-psf-scattering": {
+      "level": "none",
+      "note": "No built-in underwater optical PSF convolution pass; Cycles simulates volumetric scattering directly."
+    },
+    "soft-particles": {
+      "level": "none",
+      "note": "No built-in depth-fade soft particle billboard mode in EEVEE or Cycles."
+    },
+    "sort-free-stochastic-splatting-msaa": {
+      "level": "none",
+      "note": "No built-in 4x MSAA stochastic Gaussian splatting; third-party 3DGS add-ons sort splats."
+    },
+    "spectral-upsampling-sigmoid": {
+      "level": "none",
+      "note": "Cycles renders in RGB/OpenColorIO working spaces and does not ship Jakob-Hanika sigmoid spectral upsampling."
+    },
+    "split-radiance-cascades": {
+      "level": "none",
+      "note": "Real-time sparse probe GI research method (2026); Blender uses Cycles path tracing or EEVEE light probes."
+    },
+    "split-sum-ibl": {
+      "level": "builtin",
+      "how": "EEVEE World / Sphere Light Probes (prefiltered environment cubemaps paired with 2D GGX BRDF split-sum LUT)",
+      "since": "2.8",
+      "note": "EEVEE uses Karis/UE4 split-sum approximation for specular IBL; Cycles path-traces environment lighting directly.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/shaders/eevee_bxdf_lut.bsl.hh",
+          "match": "split sum approximation"
+        }
+      ]
+    },
+    "stable-fluids": {
+      "level": "builtin",
+      "how": "Physics Properties > Fluid > Type = Domain > Domain Type = Gas (Mantaflow semi-Lagrangian MAC grid solver)",
+      "since": "2.82",
+      "note": "Mantaflow gas/smoke solver uses semi-Lagrangian advection and incompressible pressure projection on a MAC grid.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/extern/mantaflow/preprocessed/plugin/advection.cpp",
+          "match": "advectSemiLagrange"
+        },
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/physics/fluid/introduction.html",
+          "match": "Fluid"
+        }
+      ]
+    },
+    "stroke-based-rendering": {
+      "level": "none",
+      "note": "Freestyle and Grease Pencil Line Art render contours and lines, not image-guided painterly stroke placement."
+    },
+    "surface-gradient-bump-mapping": {
+      "level": "builtin",
+      "how": "Shader Editor > Add > Vector > Bump (computes Mikkelsen unparametrized surface gradient surfgrad)",
+      "note": "Cycles and EEVEE Bump node uses Mikkelsen surface-gradient perturbation; no standalone gradient-sum node.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/intern/cycles/kernel/svm/displace.h",
+          "match": "surfgrad"
+        }
+      ]
+    },
+    "surface-nets": {
+      "level": "none",
+      "note": "Voxel Remesh and Volume to Mesh use OpenVDB volume meshing rather than Surface Nets."
+    },
+    "tangent-frame-diffraction-grating": {
+      "level": "none",
+      "note": "Principled BSDF supports Thin Film interference, not multi-order wave-optical diffraction gratings."
+    },
+    "temporal-spatial-neural-splat-denoising": {
+      "level": "none",
+      "note": "Cycles denoising uses OpenImageDenoise, OptiX, or DLSS Ray Reconstruction, not a recurrent neural splat denoiser."
+    },
+    "tethered-lattice-adhesive-delamination": {
+      "level": "none",
+      "note": "No built-in adhesive delamination or tethered peeling lattice solver."
+    },
+    "tiled-deferred-shading": {
+      "level": "builtin",
+      "how": "EEVEE default opaque shading pipeline (G-buffer deferred evaluation with 2D tile frustum light culling and Z-binning)",
+      "since": "4.2",
+      "note": "EEVEE 4.2+ uses tiled deferred shading for opaque materials with 2D tile frustum culling and Z-bins.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/shaders/eevee_light_culling.bsl.hh",
+          "match": "CullingTile"
+        },
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/shaders/eevee_deferred_eval.bsl.hh",
+          "match": "using captured Gbuffer data"
+        }
+      ]
+    },
+    "vertex-animation-textures": {
+      "level": "plugin",
+      "how": "Install OpenVAT Blender add-on (sharpen3d/openvat) to bake per-frame vertex positions and normals to VAT textures",
+      "note": "GPL-3.0 Blender add-on for encoding Vertex Animation Textures for real-time game engines.",
+      "evidence": [
+        {
+          "url": "https://github.com/sharpen3d/openvat",
+          "match": "Vertex Animation Texture"
+        }
+      ]
+    },
+    "view-projected-texture-painting": {
+      "level": "none",
+      "note": "Texture Paint supports manual projection painting, not automated camera-planned AI view-projected painting."
+    },
+    "virtual-texturing": {
+      "level": "none",
+      "note": "Cycles offers an OIIO .tx tiled texture cache, not GPU feedback-driven sparse virtual texturing with page tables."
+    },
+    "visibility-buffer": {
+      "level": "none",
+      "note": "Cycles is a path tracer and EEVEE uses deferred G-buffer/forward passes, not a triangle-ID visibility buffer."
+    },
+    "vndf-sampling": {
+      "level": "builtin",
+      "how": "Cycles Principled BSDF / Glossy BSDF (automatic GGX VNDF importance sampling)",
+      "note": "Cycles microfacet closures sample GGX visible normals via microfacet_ggx_sample_vndf.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/v5.2.5/intern/cycles/kernel/closure/bsdf_microfacet.h",
+          "match": "microfacet_ggx_sample_vndf"
+        }
+      ]
+    },
+    "voxel-grid-dda-traversal": {
+      "level": "none",
+      "note": "Cycles uses Embree BVHs and sparse OpenVDB/NanoVDB volume marching, not exposed Amanatides-Woo grid DDA."
+    },
+    "weighted-blended-oit": {
+      "level": "builtin",
+      "how": "Viewport Shading > Workbench > X-Ray / Transparent materials (McGuire-Bavoil Weighted Blended OIT)",
+      "since": "2.8",
+      "note": "Workbench uses McGuire & Bavoil (2013) WBOIT; EEVEE uses Dithered (hashed) or Blended (sorted) transparency.",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/blender-v5.2-release/source/blender/draw/engines/workbench/shaders/workbench_transparent_resolve_frag.glsl",
+          "match": "Weighted Blended Order-Independent Transparency"
+        }
+      ]
+    },
+    "xdog-stylization": {
+      "level": "none",
+      "note": "Compositor provides Kuwahara, Blur, and Filter nodes, but no built-in XDoG edge-stylization node."
+    }
+  }
+}
