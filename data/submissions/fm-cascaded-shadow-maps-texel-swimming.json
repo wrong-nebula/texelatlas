@@ -1,0 +1,24 @@
+{
+  "id": "fm-cascaded-shadow-maps-texel-swimming",
+  "kind": "field-mark",
+  "technique_id": "cascaded-shadow-maps",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Fitting each cascade's orthographic light frustum to the tight axis-aligned bounding box of the camera sub-frustum causes shadow edges to swim and buzz continuously whenever the camera yaws, pitches, or translates, because both the frustum width and its sub-texel origin shift every frame. Bounding each sub-frustum with a rotation-invariant sphere of fixed radius R (quantized to e.g. 1/16 unit) and snapping the light-space projection center to integer multiples of texel_size = (2 * R) / shadow_map_resolution eliminates camera-motion shadow swimming at the cost of roughly 15-30% lower effective texel utilization.",
+  "repro_params": {
+    "cascade_count": 4,
+    "shadow_map_resolution": 2048,
+    "practical_split_lambda": 0.65,
+    "near_plane": 0.1,
+    "far_plane": 200.0,
+    "cascade_0_radius_m": 12.0,
+    "cascade_0_texel_size_m": 0.01172,
+    "camera_motion": "slow yaw rotation 15 deg/s looking at static diagonal shadow caster",
+    "failure_condition": "tight light-space AABB fit without bounding-sphere stabilization or texel-grid origin snapping",
+    "mitigation": "fit cascade ortho extents to fixed sub-frustum bounding sphere and snap light-space origin via floor(origin_ls / texel_size) * texel_size"
+  },
+  "evidence_url": "https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps"
+}

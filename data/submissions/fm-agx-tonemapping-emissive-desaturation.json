@@ -1,0 +1,21 @@
+{
+  "id": "fm-agx-tonemapping-emissive-desaturation",
+  "kind": "field-mark",
+  "technique_id": "agx-tonemapping",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "High-chroma emissive VFX, neon signage, and stylized UI accents lose vividness and wash toward pastel white under AgX even at moderate HDR intensities (linear Rec.709 luminance 2.0-8.0), because AgX applies a primary-rotating inset matrix before its log2 sigmoid so saturated highlights attenuate cleanly toward achromatic white without clipping. In stylized pipelines that require display-boundary chroma on emissives, apply AgX Punchy or an outset saturation grade, composite diegetic UI after tonemapping, or switch color-critical assets to Khronos PBR Neutral.",
+  "repro_params": {
+    "working_color_space": "linear-srgb",
+    "input_emissive_linear_rgb": [6.0, 0.05, 0.15],
+    "exposure_ev": 0.0,
+    "agx_log2_range": [-12.47393, 4.026069],
+    "look": "AgX Base (no Punchy contrast/saturation look)",
+    "failure_condition": "pure Rec.709 primaries above linear 2.0 lose chroma rapidly due to inset attenuation",
+    "mitigation": "use AgX Punchy look (power/saturation boost), composite stylized emissive overlays post-tonemap, or use khronos-pbr-neutral for brand/UI color fidelity"
+  },
+  "evidence_url": "https://developer.blender.org/docs/release_notes/4.0/color_management/"
+}

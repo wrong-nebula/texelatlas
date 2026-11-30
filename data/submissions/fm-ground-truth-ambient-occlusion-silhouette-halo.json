@@ -1,0 +1,24 @@
+{
+  "id": "fm-ground-truth-ambient-occlusion-silhouette-halo",
+  "kind": "field-mark",
+  "technique_id": "ground-truth-ambient-occlusion",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Because screen-space GTAO reconstructs horizons from a single depth layer, foreground characters or thin geometry silhouetted against distant walls or sky accumulate thick dark occlusion halos whenever depth discontinuities are treated as infinitely thick walls or distance falloff is omitted. Clamp horizon contributions with a smooth world-space distance falloff over [falloff_start * R, 1.0 * R] (e.g., 0.6 * R to 1.0 * R) and apply XeGTAO's heuristic thin-occluder thickness fallback toward the unoccluded horizon angle so foreground silhouettes stop haloing against background surfaces.",
+  "repro_params": {
+    "resolution": "1920x1080",
+    "effect_radius_m": 1.2,
+    "slice_count": 3,
+    "steps_per_slice": 3,
+    "foreground_depth_m": 2.5,
+    "background_depth_m": 18.0,
+    "falloff_range_fraction": [0.6, 1.0],
+    "heuristic_thickness_m": 0.25,
+    "failure_condition": "missing distance falloff or infinite-thickness horizon assumption creates a ~30-60 px dark halo around foreground silhouettes",
+    "mitigation": "attenuate horizon elevation samples over [0.6 * R, R] and blend samples exceeding heuristic thickness back toward resting tangent horizon (XeGTAO thin-occluder heuristic)"
+  },
+  "evidence_url": "https://github.com/GameTechDev/XeGTAO/blob/master/README.md"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "fm-weighted-blended-oit-high-alpha-bleed",
+  "kind": "field-mark",
+  "technique_id": "weighted-blended-oit",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Overlapping high-opacity surfaces (alpha >= 0.85, such as tinted glass panes or dense foliage cards) at close view depths bleed noticeably through nearer surfaces in WBOIT because the weighted average only approximates front-to-back transmittance; simultaneously, steep McGuire-Bavoil depth weights (up to 3e3) combined with HDR emissive particles easily exceed RGBA16F max finite range (65504), producing NaN/Inf black squares during resolve. Route alpha >= 0.85 cutouts to hashed-alpha-testing or sorted passes, clamp per-fragment weight*radiance below 1e4 in RGBA16F (or use RGBA32F), and tune depth-weight falloff to the actual scene near/far span.",
+  "repro_params": {
+    "accumulation_target_format": "RGBA16F",
+    "revealage_target_format": "R8",
+    "layer_alphas": [0.9, 0.9],
+    "layer_view_depths_m": [2.0, 2.4],
+    "emissive_particle_radiance": 40.0,
+    "max_depth_weight": 3000.0,
+    "rgba16f_max_finite": 65504.0,
+    "failure_condition": "high-alpha near/far layers bleed colors due to flat local weight ratio, or 40.0 * 3000.0 = 120000 overflows RGBA16F to Inf/NaN",
+    "mitigation": "clamp accumulated color*weight below 6e4 or upgrade accum target to RGBA32F, and keep high-opacity (>= 0.85) surfaces out of WBOIT"
+  },
+  "evidence_url": "https://jcgt.org/published/0002/02/09/"
+}

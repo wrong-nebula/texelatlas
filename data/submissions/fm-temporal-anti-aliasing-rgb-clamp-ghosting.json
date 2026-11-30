@@ -1,0 +1,21 @@
+{
+  "id": "fm-temporal-anti-aliasing-rgb-clamp-ghosting",
+  "kind": "field-mark",
+  "technique_id": "temporal-anti-aliasing",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Clamping reprojected TAA history to a 3x3 axis-aligned min/max bounding box in RGB leaves large empty corner volume along the luminance diagonal, allowing stale disoccluded background or moving dark wires/foliage to ghost for 4-10 frames when history blend alpha is 0.05-0.10. Transforming the 3x3 neighborhood to YCoCg and clipping history along the ray toward the neighborhood mean using variance bounds (mu +/- gamma * sigma, with gamma = 1.0-1.25) tightens the valid color hull and sharply cuts ghosting without destabilizing static edges.",
+  "repro_params": {
+    "history_blend_alpha": 0.08,
+    "jitter_sequence": "Halton(2,3) 8-sample",
+    "neighborhood_window": "3x3",
+    "variance_clip_gamma": 1.15,
+    "test_subject": "1-2 px dark wire or foliage silhouette panning at 8 px/frame over bright sky",
+    "failure_condition": "RGB min/max AABB clamping lets off-diagonal stale history survive across disocclusion",
+    "mitigation": "convert neighborhood and history to YCoCg and clip history toward mean against mu +/- gamma * sigma (gamma in [1.0, 1.25])"
+  },
+  "evidence_url": "https://developer.download.nvidia.com/gameworks/events/GDC2016/msalvi_temporal_supersampling.pdf"
+}

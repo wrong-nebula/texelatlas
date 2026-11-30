@@ -1,0 +1,22 @@
+{
+  "id": "fm-voxel-cone-tracing-thin-wall-light-leak",
+  "kind": "field-mark",
+  "technique_id": "voxel-cone-tracing",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Single-sided walls or thin architectural partitions narrower than 1.5-2.0 voxel cells (e.g., a 0.15 m wall inside a 128^3 grid spanning 25.6 m, where voxel_size = 0.20 m) leak bright outdoor sun and sky radiance into dark interiors because both exterior lit faces and interior dark faces average into the same isotropic voxel. Keep separating walls at least 2 voxels thick (closed solid geometry), offset diffuse cone origins along the shading normal by 1.5-2.0 voxel units, or use anisotropic 6-direction opacity mipmaps to block reverse-face bleed.",
+  "repro_params": {
+    "voxel_grid_resolution": "128x128x128",
+    "volume_extent_m": 25.6,
+    "voxel_size_m": 0.2,
+    "wall_thickness_m": 0.12,
+    "exterior_sun_lux_ratio": 100.0,
+    "cone_normal_bias_voxels": 0.5,
+    "failure_condition": "wall_thickness < 1.5 * voxel_size or single-sided plane causes exterior radiance to bleed into interior diffuse cones",
+    "mitigation": "author closed walls >= 2 * voxel_size thick, increase cone origin normal bias to 1.5-2.0 voxels, and store 6-face anisotropic opacity mips"
+  },
+  "evidence_url": "https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/using_voxel_gi.html"
+}
