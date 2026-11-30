@@ -18,6 +18,8 @@ const SERVER_INFO = { name: 'texel-mcp', version: '1.0.0' };
 let CACHE = null;
 function loadCorpus() {
   if (CACHE) return CACHE;
+  const siteConfig = readJSON(p('site.config.json'), {});
+  const siteUrl = String(siteConfig.url || 'https://texelatlas.vercel.app').replace(/\/$/, '');
   const techniques = new Map(listJSON(p('data/techniques')).map((f) => { const t = readJSON(f); return [t.id, t]; }));
   const sources = new Map(listJSON(p('data/sources')).map((f) => { const s = readJSON(f); return [s.key, s]; }));
   const ideas = new Map(listJSON(p('data/ideas')).map((f) => { const i = readJSON(f); return [i.id, i]; }).filter(([, i]) => i.status !== 'rejected'));
@@ -26,15 +28,17 @@ function loadCorpus() {
   const submissions = readJSON(p('data/_provenance/submissions.json'), { items: [] });
   const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { by_technique: {} });
   const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, hardware: null, baseline: null, methodology: null, by_technique: {} });
+  const gpuWeightsL4 = readJSON(p('data/_provenance/gpu-weights-l4.json'), null);
   const bm25Data = readJSON(p('data/_build/bm25.json'), null);
   const facts = readJSON(p('data/_build/facts.json'), {});
-  CACHE = { techniques, sources, ideas, support, presetProofs, submissions, benchmarks, gpuWeights, bm25Data, facts };
+  CACHE = { siteUrl, techniques, sources, ideas, support, presetProofs, submissions, benchmarks, gpuWeights, gpuWeightsL4, bm25Data, facts };
   return CACHE;
 }
 
 function gpuWeightOf(C, id) {
   const row = C.gpuWeights?.by_technique?.[id];
   if (!row) return null;
+  const l4 = C.gpuWeightsL4?.by_technique?.[id] || null;
   return {
     weight_x: row.weight_x,
     tier: row.tier,
@@ -48,7 +52,39 @@ function gpuWeightOf(C, id) {
     gpu: C.gpuWeights.hardware?.gpu || 'NVIDIA Tesla T4',
     resolution: C.gpuWeights.hardware?.resolution || '1920x1080',
     baseline_ms: C.gpuWeights.baseline?.p50_ms || null,
+    ...(l4 && Number.isFinite(l4.p50_ms) ? {
+      l4: {
+        weight_x: l4.weight_x,
+        tier: l4.tier,
+        p50_ms: l4.p50_ms,
+        p95_ms: l4.p95_ms,
+        gpu: C.gpuWeightsL4.hardware?.gpu || 'NVIDIA L4',
+        baseline_ms: C.gpuWeightsL4.baseline?.p50_ms || null,
+      },
+    } : {}),
   };
+}
+
+const DOMAIN_IDS = new Set([
+  'gi', 'visibility', 'materials', 'npr', 'geometry', 'procgen',
+  'volumes', 'simulation', 'capture', 'genai', 'post', 'performance',
+]);
+const STAGE_IDS = new Set([
+  'geometry', 'material', 'lighting', 'visibility', 'volume',
+  'post', 'simulation', 'procedural', 'capture', 'generation', 'performance',
+]);
+function normalizeEngine(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().toLowerCase();
+  if (/^(three|threejs|three\.js|r3f)$/.test(s)) return 'threejs';
+  if (/^(babylon|babylonjs|babylon\.js)$/.test(s)) return 'babylonjs';
+  if (/^(godot)$/.test(s)) return 'godot';
+  if (/^(unity|urp|hdrp)$/.test(s)) return 'unity';
+  if (/^(unreal|ue|ue4|ue5)$/.test(s)) return 'unreal';
+  if (/^(blender|cycles|eevee)$/.test(s)) return 'blender';
+  if (/^(webgpu|wgsl)$/.test(s)) return 'webgpu';
+  if (/^(metal|metalfx)$/.test(s)) return 'metal';
+  return s;
 }
 
 const TOOLS = [
@@ -145,6 +181,28 @@ const TOOLS = [
         network: { type: 'boolean', default: false, description: 'Verify GitHub repos and docs URLs live over HTTP' },
       },
       required: ['file'],
+    },
+  },
+  {
+    name: 'texel_budget_plan',
+    description: 'Plan a multi-pass rendering stack that fits within a target hardware frame budget (ms) on NVIDIA Tesla T4 or NVIDIA L4. Accepts 1–8 domain IDs or free-text stage queries, ranks GPU-timed techniques by relevance, quality, and engine support, and greedily downgrades heaviest passes to lighter valid alternatives when needed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stages: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          maxItems: 8,
+          description: '1–8 domain IDs (e.g. "gi", "visibility", "post", "materials", "volumes", "npr", "geometry", "simulation", "performance", "procgen") or free-text stage queries (e.g. "ambient occlusion", "bloom", "shadows", "tonemapping", "water")',
+        },
+        target_fps: { type: 'number', minimum: 1, maximum: 1000, default: 60, description: 'Target frame rate (e.g. 30, 60, 90, 120); sets default budget_ms = 1000 / target_fps' },
+        budget_ms: { type: 'number', minimum: 0.05, description: 'Explicit frame budget in milliseconds (defaults to 1000 / target_fps)' },
+        gpu: { type: 'string', enum: ['t4', 'l4'], default: 't4', description: 'Hardware GPU reference ("t4" for NVIDIA Tesla T4 or "l4" for NVIDIA L4)' },
+        engine: { type: 'string', description: 'Optional engine filter/boost (e.g. "three", "unreal", "unity", "godot", "blender", "webgpu", "metal")' },
+        realtime: { type: 'boolean', default: true, description: 'Restrict to real-time techniques (default true)' },
+      },
+      required: ['stages'],
     },
   },
 ];
@@ -290,6 +348,8 @@ function handleTool(name, args = {}) {
     if (kind === 'crosses' || kind === 'all') {
       const proofMap = new Map();
       for (const s of C.submissions.items || []) if (s.kind === 'cross-proof') (proofMap.get(s.idea_id) || proofMap.set(s.idea_id, []).get(s.idea_id)).push(s);
+      out.total_crosses = C.ideas.size;
+      out.reproduced_crosses_count = proofMap.size;
       out.open_crosses = [...C.ideas.values()]
         .filter((i) => i.status === 'untested' && !proofMap.has(i.id))
         .sort((a, b) => (b.score || 0) - (a.score || 0))
@@ -345,6 +405,185 @@ function handleTool(name, args = {}) {
       const raw = (e.stdout || '').toString().trim();
       try { return JSON.parse(raw); } catch { return { ok: false, error: (e.stderr || e.message || '').toString() }; }
     }
+  }
+
+  if (name === 'texel_budget_plan') {
+    const rawStages = Array.isArray(args.stages) ? args.stages.map((s) => String(s || '').trim()).filter(Boolean) : [];
+    if (rawStages.length < 1 || rawStages.length > 8) {
+      throw new Error('texel_budget_plan requires stages: an array of 1 to 8 non-empty strings.');
+    }
+    const targetFps = Number.isFinite(Number(args.target_fps)) && Number(args.target_fps) > 0 ? Number(args.target_fps) : 60;
+    const budgetMs = Number.isFinite(Number(args.budget_ms)) && Number(args.budget_ms) > 0 ? Number(args.budget_ms) : (1000 / targetFps);
+    const reqGpu = String(args.gpu || 't4').toLowerCase() === 'l4' ? 'l4' : 't4';
+    const useL4 = reqGpu === 'l4' && Boolean(C.gpuWeightsL4?.by_technique && Object.keys(C.gpuWeightsL4.by_technique).length > 0);
+    const activeGpu = useL4 ? 'l4' : 't4';
+    const weightTable = useL4 ? C.gpuWeightsL4 : C.gpuWeights;
+    const byTech = weightTable?.by_technique || {};
+    const engKey = normalizeEngine(args.engine);
+    const onlyRealtime = args.realtime !== false;
+
+    const ENG_BONUS = { builtin: 45, official: 32, plugin: 18, unknown: 4, none: 0 };
+    const timedPool = [];
+    for (const [id, gw] of Object.entries(byTech)) {
+      const t = C.techniques.get(id);
+      if (!t || !Number.isFinite(gw?.p50_ms) || !Number.isFinite(gw?.weight_x)) continue;
+      if (engKey && C.support?.[engKey]?.cells?.[id]?.level === 'n/a') continue;
+      timedPool.push({ t, gw });
+    }
+    const pool = onlyRealtime ? timedPool.filter((x) => x.t.realtime === 'realtime') : timedPool;
+    const fallbackPool = onlyRealtime ? timedPool.filter((x) => x.t.realtime !== 'offline') : timedPool;
+
+    const qualityBonus = (t, gw) => {
+      const engLvl = engKey ? (C.support?.[engKey]?.cells?.[t.id]?.level || 'unknown') : null;
+      const engScore = engLvl ? (ENG_BONUS[engLvl] ?? 0) : 0;
+      const liveCount = (t.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).length;
+      const liveScore = liveCount > 0 ? 12 + Math.min(4, liveCount) : 0;
+      const citeScore = Math.min(12, (t.sources?.length || 0) * 1.5 + (t.combines_with?.length || 0) * 1.5);
+      // Slight preference for practical real-time weights when relevance is tied
+      const practical = gw.p50_ms <= budgetMs ? 6 : 0;
+      return engScore + liveScore + citeScore + practical;
+    };
+
+    const candidatesForStage = (query) => {
+      const qNorm = query.toLowerCase();
+      const searchIn = (activePool) => {
+        if (DOMAIN_IDS.has(qNorm)) {
+          return activePool
+            .filter(({ t }) => t.domain === qNorm)
+            .map(({ t, gw }) => ({ t, gw, score: 100 + qualityBonus(t, gw) }))
+            .sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
+        }
+        if (STAGE_IDS.has(qNorm)) {
+          return activePool
+            .filter(({ t }) => t.stage === qNorm)
+            .map(({ t, gw }) => ({ t, gw, score: 100 + qualityBonus(t, gw) }))
+            .sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
+        }
+        const poolMap = new Map(activePool.map((x) => [x.t.id, x]));
+        const scoreMap = new Map();
+        if (C.bm25Data) {
+          const raw = search(C.bm25Data.index, query, { synonyms: C.bm25Data.synonyms, limit: 100 });
+          const ranked = rerank(raw, query, (id) => C.facts[id]);
+          const topScore = ranked[0]?.[1] || 1;
+          for (const [id, sc] of ranked) {
+            const entry = poolMap.get(id);
+            if (!entry) continue;
+            const rel = (sc / topScore) * 100;
+            scoreMap.set(id, { ...entry, score: rel + qualityBonus(entry.t, entry.gw) * 0.45 });
+          }
+        }
+        const toks = qNorm.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+        if (toks.length) {
+          for (const entry of activePool) {
+            const { t, gw } = entry;
+            const titleHay = `${t.id} ${t.title} ${(t.aliases || []).join(' ')}`.toLowerCase();
+            const bodyHay = `${titleHay} ${t.domain} ${t.subdomain || ''} ${t.stage} ${t.summary || ''}`.toLowerCase();
+            const titleHits = toks.filter((w) => titleHay.includes(w)).length;
+            const bodyHits = toks.filter((w) => bodyHay.includes(w)).length;
+            if (bodyHits === 0) continue;
+            const bonus = titleHits * 30 + bodyHits * 12;
+            const prev = scoreMap.get(t.id);
+            if (prev) prev.score += bonus * 0.5;
+            else scoreMap.set(t.id, { ...entry, score: bonus + qualityBonus(t, gw) * 0.45 });
+          }
+        }
+        return [...scoreMap.values()].sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
+      };
+      let cands = searchIn(pool);
+      if (!cands.length && fallbackPool !== pool) cands = searchIn(fallbackPool);
+      return cands;
+    };
+
+    const stageCands = rawStages.map((q) => ({ query: q, cands: candidatesForStage(q) }));
+    const chosenIdx = stageCands.map(() => -1);
+    const usedIds = new Set();
+
+    // Initial greedy pick: top-ranked unique candidate per stage
+    for (let i = 0; i < stageCands.length; i++) {
+      const cands = stageCands[i].cands;
+      let pick = cands.findIndex((c) => !usedIds.has(c.t.id));
+      if (pick === -1 && cands.length > 0) pick = 0;
+      chosenIdx[i] = pick;
+      if (pick >= 0) usedIds.add(cands[pick].t.id);
+    }
+
+    const currentPick = (i) => (chosenIdx[i] >= 0 ? stageCands[i].cands[chosenIdx[i]] : null);
+    const computeTotalMs = () => stageCands.reduce((acc, _, i) => acc + (currentPick(i)?.gw.p50_ms || 0), 0);
+
+    // Greedily downgrade heaviest stages to lighter valid alternatives until within budget_ms
+    let guard = 0;
+    while (computeTotalMs() > budgetMs && guard++ < 200) {
+      const otherIds = (skipIdx) => new Set(
+        stageCands.map((_, j) => (j !== skipIdx ? currentPick(j)?.t.id : null)).filter(Boolean)
+      );
+      let bestMove = null;
+      for (let i = 0; i < stageCands.length; i++) {
+        const cur = currentPick(i);
+        if (!cur) continue;
+        const blocked = otherIds(i);
+        const cands = stageCands[i].cands;
+        // Find highest-ranked strictly lighter alternative in this stage
+        let nextIdx = -1;
+        for (let j = 0; j < cands.length; j++) {
+          if (j === chosenIdx[i]) continue;
+          if (blocked.has(cands[j].t.id)) continue;
+          if (cands[j].gw.p50_ms < cur.gw.p50_ms - 1e-6) {
+            nextIdx = j;
+            break;
+          }
+        }
+        if (nextIdx === -1) continue;
+        const saved = cur.gw.p50_ms - cands[nextIdx].gw.p50_ms;
+        // Prefer downgrading the heaviest stage first, breaking ties by ms saved
+        if (
+          !bestMove
+          || cur.gw.p50_ms > bestMove.curMs + 1e-6
+          || (Math.abs(cur.gw.p50_ms - bestMove.curMs) <= 1e-6 && saved > bestMove.saved)
+        ) {
+          bestMove = { stageIdx: i, nextIdx, curMs: cur.gw.p50_ms, saved };
+        }
+      }
+      if (!bestMove) break;
+      chosenIdx[bestMove.stageIdx] = bestMove.nextIdx;
+    }
+
+    const formatPick = (entry) => ({
+      id: entry.t.id,
+      title: entry.t.title,
+      domain: entry.t.domain,
+      weight_x: entry.gw.weight_x,
+      tier: entry.gw.tier,
+      p50_ms: entry.gw.p50_ms,
+      url: `${C.siteUrl}/t/${entry.t.id}/`,
+    });
+
+    const totalMs = computeTotalMs();
+    const totalWeightX = stageCands.reduce((acc, _, i) => acc + (currentPick(i)?.gw.weight_x || 0), 0);
+    const headroomMs = budgetMs - totalMs;
+    const headroomPct = budgetMs > 0 ? (headroomMs / budgetMs) * 100 : 0;
+
+    return {
+      gpu: activeGpu,
+      target_fps: targetFps,
+      budget_ms: Number(budgetMs.toFixed(2)),
+      total_ms: Number(totalMs.toFixed(4)),
+      total_weight_x: Number(totalWeightX.toFixed(2)),
+      fits_budget: totalMs <= budgetMs,
+      headroom_ms: Number(headroomMs.toFixed(4)),
+      headroom_pct: Number(headroomPct.toFixed(1)),
+      stages: stageCands.map((st, i) => {
+        const sel = currentPick(i);
+        const alts = st.cands
+          .filter((c) => !sel || c.t.id !== sel.t.id)
+          .slice(0, 4)
+          .map(formatPick);
+        return {
+          query: st.query,
+          selected: sel ? formatPick(sel) : null,
+          alternatives: alts,
+        };
+      }),
+    };
   }
 
   throw new Error(`Unknown tool: ${name}`);

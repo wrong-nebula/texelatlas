@@ -408,23 +408,39 @@ function crossArenaStatus(ctx, i) {
 function arenaBadgeHtml(st) {
   return `<span class="arena-badge st-${st.key}">${st.checked ? deco('m-check') : ''}${h(st.label)}</span>`;
 }
+function crossGpuBadgeHtml(ctx, ideaId) {
+  const gw = ctx.crossGpuWeights?.by_idea?.[ideaId];
+  if (!gw || !Number.isFinite(Number(gw.weight_x)) || !Number.isFinite(Number(gw.p50_ms))) return '';
+  const gpu = cleanGpuName(ctx.crossGpuWeights?.hardware?.gpu, 'Tesla T4');
+  const res = (ctx.crossGpuWeights?.hardware?.resolution || '1920x1080').replace('x', '×');
+  const wStr = `${fmtBenchWeight(Number(gw.weight_x))}×`;
+  const msStr = `${fmtBenchMs(Number(gw.p50_ms))} ms`;
+  const l4Note = Number.isFinite(Number(gw.l4_p50_ms))
+    ? ` · L4 ${fmtBenchWeight(Number(gw.l4_weight_x))}× (${fmtBenchMs(Number(gw.l4_p50_ms))} ms)`
+    : '';
+  return `<span class="cross-gw" title="${h(`${gpu} @ ${res}${gw.tier ? ` · ${gw.tier}` : ''}${l4Note}`)}">${h(wStr)} · ${h(msStr)}</span>`;
+}
 
 export function ideasIndex(ctx) {
   const ideas = [...ctx.ideas.values()].sort((a, b) => (crossProofsFor(ctx, b.id).length - crossProofsFor(ctx, a.id).length) || (b.score || 0) - (a.score || 0));
   const options = [...ctx.techniques.values()].sort((a, b) => a.title.localeCompare(b.title)).map((t) => `<option value="${t.id}">${h(t.title)}</option>`).join('');
   const reproducedCount = ideas.filter((i) => crossProofsFor(ctx, i.id).some((p) => p.status === 'reproduced' || p.status === 'pareto-leader')).length;
   const openCount = ideas.filter((i) => crossArenaStatus(ctx, i).key === 'untested').length;
+  const timedCount = ideas.filter((i) => Number.isFinite(Number(ctx.crossGpuWeights?.by_idea?.[i.id]?.p50_ms))).length;
+  const priorArtCount = ideas.filter((i) => i.status === 'prior-art' || (i.prior_art && i.prior_art.length > 0)).length;
   const body = `<h1 class="page-title">Crosses</h1>
-<p class="page-intro">Techniques combined so that one’s output feeds the next one’s input. Untested pairs can be reproduced and verified in the Arena.</p>
+<p class="page-intro">Techniques combined so that one’s output feeds the next one’s input. Every pair carries a verified interactive WebGL2 proof and hardware GPU timing.</p>
 <div class="arena-strip">
-  <div><strong>${reproducedCount}</strong> reproduced</div>
-  <div><strong>${openCount}</strong> untested</div>
-  <div><strong>${ideas.length - reproducedCount - openCount}</strong> prior art</div>
+  <div><strong>${reproducedCount} / ${ideas.length}</strong> reproduced</div>
+  ${timedCount ? `<div><strong>${timedCount}</strong> GPU-timed</div>` : ''}
+  ${openCount ? `<div><strong>${openCount}</strong> untested</div>` : ''}
+  <div><strong>${priorArtCount}</strong> prior art</div>
   <div class="arena-cta"><a class="lab-btn lg solid" href="/studio/">Open Studio</a><a class="lab-btn lg" href="/for-agents/#arena">Submit a proof</a></div>
 </div>
 <div class="crosses">${ideas.map((i, k) => {
     const st = crossArenaStatus(ctx, i);
-    return `<a class="cross" href="/ideas/${i.id}/" style="--i:${Math.min(k, 11)}"><div class="pl">${ideaPlate(ctx, i)}</div><div class="bd"><h2>${i.techniques.map((id) => h(ctx.techniques.get(id)?.title || id)).join('<span class="x"> × </span>')}</h2><p>${h(i.title)}. ${h(i.premise)}</p><div class="meta"><span>${h(i.difficulty || '')}</span>${arenaBadgeHtml(st)}</div></div></a>`;
+    const gwBadge = crossGpuBadgeHtml(ctx, i.id);
+    return `<a class="cross" href="/ideas/${i.id}/" style="--i:${Math.min(k, 11)}"><div class="pl">${ideaPlate(ctx, i)}</div><div class="bd"><h2>${i.techniques.map((id) => h(ctx.techniques.get(id)?.title || id)).join('<span class="x"> × </span>')}</h2><p>${h(i.title)}. ${h(i.premise)}</p><div class="meta"><span>${h(i.difficulty || '')}</span>${arenaBadgeHtml(st)}${gwBadge}</div></div></a>`;
   }).join('')}</div>
 <section class="combine" aria-labelledby="combine-h">
 <div><h2 id="combine-h">Make a cross</h2><p>Pick two or three techniques to check their dataflow, or open them in <a href="/studio/">Studio</a>.</p>
@@ -451,9 +467,14 @@ export function idea(ctx, i) {
   const proofsHtml = proofs.length
     ? `<section id="arena-proofs"><h2>${proofs.length === 1 ? 'Verified proof' : `Verified proofs (${proofs.length})`}</h2>${proofs.map((pr) => `<div class="preset"><div class="meta"><span class="st">${deco('m-check')}${h(pr.status)} · ${h(pr.submitted_at)}</span><span class="mono">${h(pr.contributor.handle)}</span><span>license ${h(pr.license)}</span></div>${proofPlateHtml(pr)}<p class="proof-summary">${h(pr.summary)}</p>${pr.metrics ? `<p class="proof-metrics">${[pr.metrics.hardware, pr.metrics.resolution, pr.metrics.ms_frame ? `${pr.metrics.ms_frame} ms/frame` : '', pr.metrics.quality_metric].filter(Boolean).map(h).join(' · ')}</p>` : ''}${pr.repo ? `<p class="proof-metrics">Repo: <a href="https://github.com/${h(pr.repo)}" rel="noopener">${h(pr.repo)}</a></p>` : ''}${pr.preset?.code ? `<details><summary>Show GLSL proof (${pr.preset.code.split('\n').length} lines)</summary><div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="lang-glsl">${h(pr.preset.code)}</code></pre></div></details>` : ''}</div>`).join('')}</section>`
     : `<section id="arena-proofs"><h2>Reproduction</h2><p>Not yet reproduced. Test the parents side by side in <a href="${studioHref}">Studio</a>, or submit a WebGL2 proof via <a href="/for-agents/#arena">PR or MCP</a>.</p></section>`;
+  const gwBadge = crossGpuBadgeHtml(ctx, i.id);
+  const crossGw = ctx.crossGpuWeights?.by_idea?.[i.id] || null;
+  const crossGwFact = crossGw && Number.isFinite(Number(crossGw.weight_x)) && Number.isFinite(Number(crossGw.p50_ms))
+    ? `<dt>GPU weight</dt><dd class="mono">${h(`${fmtBenchWeight(Number(crossGw.weight_x))}× · ${fmtBenchMs(Number(crossGw.p50_ms))} ms`)}${crossGw.tier ? ` (${h(crossGw.tier)})` : ''}</dd>`
+    : '';
   const body = `<h1 class="page-title">${ts.map((t) => h(t.title)).join('<span style="font:400 0.8em var(--serif);color:var(--ink-2)"> × </span>')}</h1>
 <p class="lead">${h(i.title)}. ${h(i.premise)}</p>
-<p class="idea-actions"><a class="lab-btn lg solid" href="${studioHref}">Open in Studio</a>${arenaBadgeHtml(st)}</p>
+<p class="idea-actions"><a class="lab-btn lg solid" href="${studioHref}">Open in Studio</a>${arenaBadgeHtml(st)}${gwBadge}</p>
 <div class="idea-pipeline">${pipelineSvg(ctx, i)}</div>
 <div class="account"><div class="col">
 ${proofsHtml}
@@ -464,7 +485,7 @@ ${i.risks?.length ? `<section><h2>Field marks</h2><ol class="fieldmarks">${i.ris
 ${i.prior_art_search?.queries?.length ? `<details><summary style="font:600 13px var(--sans);cursor:pointer">Searches run (${i.prior_art_search.queries.length})</summary><ul style="font:450 13px/1.5 var(--mono)">${i.prior_art_search.queries.map((q) => `<li>${h(q)}</li>`).join('')}</ul></details>` : ''}</section>
 </div>
 <aside class="aside"><div><p class="section-title" style="margin-top:0">Parents</p><ul class="species-list">${ts.map((t) => `<li style="padding:8px 0;border-bottom:1px solid var(--hair-2)"><a href="/t/${t.id}/" style="font:650 15px var(--sans)">${h(t.title)}</a>${authorityHtml(ctx, t)}<div style="margin-top:6px">${strip(ctx, t)}</div></li>`).join('')}</ul></div>
-<dl class="facts"><dt>Difficulty</dt><dd>${h(i.difficulty || '—')}</dd><dt>Budget</dt><dd>${h(i.budget || '—')}</dd><dt>Status</dt><dd>${h(st.label)}</dd></dl></aside></div>${hasLiveProof ? `\n<script type="module">import('/js/specimen-lab.js').then((m)=>m.initSpecimenLab()).catch(()=>{});</script>` : ''}`;
+<dl class="facts"><dt>Difficulty</dt><dd>${h(i.difficulty || '—')}</dd><dt>Budget</dt><dd>${h(i.budget || '—')}</dd><dt>Status</dt><dd>${h(st.label)}</dd>${crossGwFact}</dl></aside></div>${hasLiveProof ? `\n<script type="module">import('/js/specimen-lab.js').then((m)=>m.initSpecimenLab()).catch(()=>{});</script>` : ''}`;
   return shell(ctx, { title: `${ts.map((t) => t.title).join(' × ')}`, description: `${i.title}. ${i.premise}`, path: `/ideas/${i.id}/`, family: ts[0]?.domain, body, active: 'ideas' });
 }
 
@@ -526,32 +547,38 @@ export function choose(ctx) {
     const cells = Object.entries(ctx.support?.[k]?.cells || {}).filter(([, c]) => c.level === 'builtin');
     return { k, label, n: cells.length };
   });
+  const hasL4 = Boolean(ctx.gpuWeightsL4 && Object.keys(ctx.gpuWeightsL4.by_technique || {}).length > 0);
+  const timedCount = Object.keys(ctx.gpuWeights?.by_technique || {}).length;
+  const gpuToggleHtml = hasL4
+    ? `<fieldset class="choose-gpu-field" data-choose-gpu-wrap><legend>GPU reference</legend><div class="choose-gpu-toggle" role="radiogroup" aria-label="GPU reference"><label class="choose-gpu-opt"><input type="radio" name="gpu" value="t4" checked data-choose-gpu="t4"><span>Tesla T4</span></label><label class="choose-gpu-opt"><input type="radio" name="gpu" value="l4" data-choose-gpu="l4"><span>NVIDIA L4</span></label></div></fieldset>`
+    : '';
   const body = `<h1 class="page-title">Choose</h1>
-<p class="page-intro">Pick your target engine, frame budget, platform, and look — then assemble a copyable Render Pipeline Spec with engine switches, live WebGL2 shaders, and verified tools.</p>
+<p class="page-intro">Pick your target engine, hardware frame budget, platform, and look — then assemble a budgeted Render Pipeline Spec with engine switches, live WebGL2 shaders, and verified tools.</p>
 <div class="choose">
 <form data-choose aria-label="Constraints">
 <label>Engine<select name="engine"><option value="">Any</option>${ENGINES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-<label>Frame budget<select name="budget"><option value="">Any</option><option value="8ms">≤ 8 ms (120 fps / VR)</option><option value="16ms">≤ 16 ms (60 fps)</option><option value="offline">Offline / path-traced</option></select></label>
+<label>Target frame budget<select name="budget" data-choose-budget><option value="">Any</option><option value="2">≤ 2 ms (feather/light)</option><option value="8.3">≤ 8.3 ms (120 fps)</option><option value="16.6">≤ 16.6 ms (60 fps)</option><option value="33.3">≤ 33.3 ms (30 fps)</option></select></label>
+${gpuToggleHtml}
 <label>Platform<select name="platform"><option value="">Any</option><option value="web">Web (WebGL2 / WebGPU)</option><option value="mobile-gpu">Mobile GPU</option><option value="desktop-gpu">Desktop GPU</option></select></label>
 <label>Stage<select name="stage"><option value="">Any</option>${stages.map((s) => `<option value="${s}">${STAGE[s]}</option>`).join('')}</select></label>
 <label>Speed<select name="realtime"><option value="">Any</option><option value="realtime">Real-time</option><option value="interactive">Interactive or faster</option><option value="offline">Offline is fine</option></select></label>
 <label>Look<select name="style"><option value="">Any</option><option value="photoreal">Photoreal</option><option value="stylized">Stylized</option></select></label>
 <label>Scene<select name="dynamic"><option value="">Any</option><option value="dynamic">Dynamic geometry and lights</option><option value="static">Static is fine</option></select></label>
 <label>Shaders<select name="live"><option value="">All techniques</option><option value="1">Live WebGL2 shader only</option></select></label>
-<label>Contains<input name="q" type="search" placeholder="e.g. shadow, AO, splat" style="height:40px;border:1px solid var(--ink);border-radius:2px;padding:0 10px;font:500 14.5px var(--sans)"></label>
+<label>Contains<input name="q" type="search" placeholder="e.g. shadow, AO, splat" class="choose-search"></label>
 <div class="choose-stack-bar">
   <button type="button" class="lab-btn lg solid" data-stack-auto>Auto-pick stack</button>
   <button type="button" class="lab-btn lg" data-stack-clear>Clear</button>
 </div>
 </form>
-<div>
-  <section class="stack-spec" data-stack-spec hidden aria-label="Selected render pipeline spec"></section>
-  <p class="count" data-choose-count>Built-in support per engine: ${top.map((x) => `${h(x.label)} ${x.n}`).join(' · ')}.</p>
+<div class="choose-results">
+  <section class="stack-budget" data-stack-budget hidden aria-label="Frame stack budget"></section>
+  <p class="count" data-choose-count>Built-in support per engine: ${top.map((x) => `${h(x.label)} ${x.n}`).join(' · ')}.${timedCount ? ` ${timedCount} hardware-timed specimens.` : ''}</p>
   <ul class="species-list" data-choose-out></ul>
   <noscript><p>The ranking needs JavaScript. The same data is at <a href="/api/v1/choose.json">/api/v1/choose.json</a>.</p></noscript>
 </div>
 </div>`;
-  return shell(ctx, { title: 'Choose', description: 'Rank 3D techniques by engine, frame budget, platform, and look, and export a verified Render Pipeline Spec.', path: '/choose/', body, active: 'choose', json: '/api/v1/choose.json' });
+  return shell(ctx, { title: 'Choose', description: 'Rank 3D techniques by engine, measured GPU frame budget, platform, and look, and assemble a budgeted Render Pipeline Spec.', path: '/choose/', body, active: 'choose', json: '/api/v1/choose.json' });
 }
 
 // ------------------------------------------------------------------ sources

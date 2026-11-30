@@ -201,10 +201,12 @@ async function main() {
     });
 
     // 5. Arena UI + Tools + Choose Recommender + OpenGraph + Machine Endpoints
-    await step('Slice 2b: Open Graphics Arena (18 crosses), /choose/, /tools/ & OpenGraph cards', async () => {
+    await step('Slice 2b: Open Graphics Arena (50/50 crosses + GPU weights), /choose/, /tools/ & OpenGraph cards', async () => {
       const arena = await (await fetch(`${BASE}/api/v1/arena.json`)).json();
-      assert.ok(arena.reproduced_crosses >= 18, `Expected >= 18 reproduced crosses, got ${arena.reproduced_crosses}`);
-      assert.ok(arena.open_cross_bounties >= 1, `Expected open bounties >= 1, got ${arena.open_cross_bounties}`);
+      assert.ok(arena.reproduced_crosses >= 50, `Expected >= 50 reproduced crosses, got ${arena.reproduced_crosses}`);
+      assert.equal(typeof arena.open_cross_bounties, 'number', 'Expected numeric open_cross_bounties');
+      const timedCrosses = (arena.proofs || []).filter((p) => p.gpu_weight && Number(p.gpu_weight.p50_ms) > 0).length;
+      assert.ok(timedCrosses >= 50, `Expected >= 50 GPU-timed Arena crosses, got ${timedCrosses}`);
       const bench = await (await fetch(`${BASE}/api/v1/benchmarks.json`)).json();
       assert.equal(typeof bench.by_technique, 'object');
       assert.ok(bench.colab_notebook?.includes('texel_gpu_bench.ipynb'), 'Expected colab_notebook link in /api/v1/benchmarks.json');
@@ -217,7 +219,30 @@ async function main() {
       const chooseRows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
       assert.ok(chooseRows.length >= 434 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=434 rows & live flags, got ${chooseRows.length}`);
       const chooseHtml = await (await fetch(`${BASE}/choose/`)).text();
-      assert.ok(chooseHtml.includes('Auto-pick stack') && chooseHtml.includes('data-stack-auto') && chooseHtml.includes('Render Pipeline Spec'), 'Expected upgraded /choose/ recommender');
+      assert.ok(chooseHtml.includes('Auto-pick stack') && chooseHtml.includes('data-stack-auto') && chooseHtml.includes('Render Pipeline Spec') && chooseHtml.includes('data-choose-budget'), 'Expected upgraded /choose/ recommender');
+
+      // Interactive /choose/ frame-budget filtering & stack planner check
+      const chooseCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const choosePage = await chooseCtx.newPage();
+      const chooseErrors = [];
+      choosePage.on('pageerror', (e) => chooseErrors.push(String(e)));
+      await choosePage.goto(`${BASE}/choose/`, { waitUntil: 'networkidle' });
+      const budgetSel = choosePage.locator('[data-choose-budget]');
+      await budgetSel.waitFor({ state: 'visible', timeout: 8000 });
+      await choosePage.waitForFunction(() => document.querySelectorAll('[data-choose-out] li').length > 0, null, { timeout: 8000 });
+      const initialCountText = await choosePage.locator('[data-choose-count]').textContent();
+      const initialTotal = Number((initialCountText || '').match(/^(\d+)/)?.[1] || 0);
+      await budgetSel.selectOption('16.6');
+      await choosePage.waitForFunction(() => (document.querySelector('[data-choose-count]')?.textContent || '').includes('16.6 ms'), null, { timeout: 5000 });
+      const filteredCountText = await choosePage.locator('[data-choose-count]').textContent();
+      const filteredTotal = Number((filteredCountText || '').match(/^(\d+)/)?.[1] || 0);
+      assert.ok(filteredTotal > 0 && filteredTotal < initialTotal, `Expected /choose/ 16.6 ms filter to narrow results cleanly (got ${filteredTotal} vs ${initialTotal})`);
+      const untimedVisible = await choosePage.locator('[data-choose-out] .choose-gw.is-untimed').count();
+      assert.equal(untimedVisible, 0, 'Untimed techniques should not appear when filtering by 16.6 ms frame budget');
+      await choosePage.locator('[data-choose-out] [data-stack-toggle]').first().click();
+      await choosePage.locator('[data-stack-budget]').waitFor({ state: 'visible', timeout: 5000 });
+      assert.equal(chooseErrors.length, 0, `/choose/ page errors: ${chooseErrors.join('; ')}`);
+      await chooseCtx.close();
       for (const route of ['/t/manifold-next-event-estimation/', '/t/silhouette-strip-octahedral-impostors/', '/t/sort-free-stochastic-splatting-msaa/', '/ideas/stochastic-lod-neural-splats/']) {
         const res = await fetch(`${BASE}${route}`);
         assert.equal(res.status, 200, `${route} returned ${res.status}`);
@@ -236,7 +261,7 @@ async function main() {
     });
 
     // 6. Zero-Dependency MCP Server E2E over stdio JSON-RPC
-    await step('Slice 3: texel-mcp stdio JSON-RPC server (all 7 tools + submission referee)', async () => {
+    await step('Slice 3: texel-mcp stdio JSON-RPC server (all 8 tools + budget planner + submission referee)', async () => {
       const resps = await callMcpBatch([
         { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
         { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
@@ -246,17 +271,19 @@ async function main() {
         { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'texel_validate_submission', arguments: { file: 'data/submissions/cross-variance-aware-toon-bands.json', prove: false } } },
         { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'texel_get', arguments: { id: 'radiance-cascades' } } },
         { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'texel_choose', arguments: { max_weight_x: 6, limit: 10 } } },
+        { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'texel_budget_plan', arguments: { stages: ['gi', 'shadows', 'post'], target_fps: 60, gpu: 't4' } } },
       ]);
       const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
       assert.equal(byId[1].result.serverInfo.name, 'texel-mcp');
-      assert.equal(byId[2].result.tools.length, 7);
+      assert.equal(byId[2].result.tools.length, 8);
+      assert.ok(byId[2].result.tools.some((t) => t.name === 'texel_budget_plan'), 'tools/list missing texel_budget_plan');
       const searchHits = JSON.parse(byId[3].result.content[0].text);
       assert.equal(searchHits[0].id, 'radiance-cascades');
       assert.ok(typeof searchHits[0].gpu_weight?.weight_x === 'number', 'texel_search should include gpu_weight');
       const cross = JSON.parse(byId[4].result.content[0].text);
       assert.equal(cross.connects_end_to_end, true);
       const arena = JSON.parse(byId[5].result.content[0].text);
-      assert.ok(arena.open_crosses.length === 5);
+      assert.ok(arena.reproduced_crosses_count >= 50 && Array.isArray(arena.open_crosses), `Expected >=50 reproduced crosses in texel_arena_list, got ${JSON.stringify(arena)}`);
       const val = JSON.parse(byId[6].result.content[0].text);
       assert.equal(val.ok, true);
       const rc = JSON.parse(byId[7].result.content[0].text);
@@ -268,6 +295,10 @@ async function main() {
         assert.ok(typeof chosen[i].gpu_weight?.weight_x === 'number' && chosen[i].gpu_weight.weight_x <= 6, `texel_choose item ${chosen[i].id} exceeded max_weight_x`);
         if (i > 0) assert.ok(chosen[i].gpu_weight.weight_x >= chosen[i - 1].gpu_weight.weight_x, 'texel_choose with max_weight_x must sort by weight_x ascending');
       }
+      const plan = JSON.parse(byId[9].result.content[0].text);
+      assert.equal(plan.fits_budget, true, `Expected texel_budget_plan to fit 60 fps budget: ${JSON.stringify(plan)}`);
+      assert.equal(plan.stages.length, 3, `Expected 3 stages in texel_budget_plan, got ${plan.stages.length}`);
+      assert.ok(typeof plan.total_ms === 'number' && plan.total_ms <= 16.7, `Expected total_ms <= 16.7, got ${plan.total_ms}`);
     });
 
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
