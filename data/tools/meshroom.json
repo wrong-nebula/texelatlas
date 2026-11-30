@@ -1,0 +1,42 @@
+{
+  "id": "meshroom",
+  "name": "AliceVision Meshroom",
+  "url": "https://alicevision.org/",
+  "docs_url": "https://meshroom-manual.readthedocs.io/en/latest/",
+  "category": "capture-splats",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "photos",
+    "video"
+  ],
+  "outputs": [
+    "mesh",
+    "point-cloud",
+    "texture",
+    "depth"
+  ],
+  "summary": "Node-based open-source photogrammetry suite built on the AliceVision computer vision framework for feature extraction, SfM camera calibration, dense depth-map fusion, meshing, texturing, and photometric stereo pipelines.",
+  "techniques": [
+    "structure-from-motion-colmap",
+    "multi-view-stereo-patchmatch",
+    "poisson-surface-reconstruction",
+    "photometric-stereo",
+    "lscm-uv-unwrapping",
+    "qem-mesh-simplification",
+    "normal-map-baking"
+  ],
+  "exports": [
+    "OBJ",
+    "FBX",
+    "ABC",
+    "PLY",
+    "GLB",
+    "EXR",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

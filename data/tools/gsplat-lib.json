@@ -1,0 +1,41 @@
+{
+  "id": "gsplat-lib",
+  "name": "gsplat",
+  "url": "https://github.com/nerfstudio-project/gsplat",
+  "docs_url": "https://docs.gsplat.studio/main/",
+  "category": "capture-splats",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "photos",
+    "point-cloud",
+    "splat"
+  ],
+  "outputs": [
+    "splat",
+    "image",
+    "depth",
+    "video"
+  ],
+  "summary": "Open-source CUDA-accelerated differentiable Gaussian splatting library from the Nerfstudio team supporting tile-based 3DGS/2DGS rasterization, MCMC densification, anti-aliased Mip-Splatting, 3DGUT camera models, and multi-GPU training.",
+  "techniques": [
+    "gsplat",
+    "gaussian-splatting-3dgs",
+    "2d-gaussian-splatting",
+    "mip-splatting",
+    "3dgut",
+    "stopthepop",
+    "self-organizing-gaussians-compression",
+    "spherical-harmonics-lighting"
+  ],
+  "exports": [
+    "PLY",
+    "PNG",
+    "MP4",
+    "PT"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

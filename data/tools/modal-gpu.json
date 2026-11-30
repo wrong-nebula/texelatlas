@@ -1,0 +1,46 @@
+{
+  "id": "modal-gpu",
+  "name": "Modal",
+  "url": "https://modal.com/",
+  "docs_url": "https://modal.com/docs",
+  "category": "hosted-inference",
+  "access": [
+    "hosted-api",
+    "cli"
+  ],
+  "inputs": [
+    "code",
+    "image",
+    "mesh",
+    "photos",
+    "text"
+  ],
+  "outputs": [
+    "mesh",
+    "splat",
+    "image",
+    "video",
+    "depth"
+  ],
+  "summary": "Serverless cloud GPU compute platform for running custom Python and CUDA container workloads—such as gsplat training, COLMAP reconstruction, TRELLIS and Hunyuan3D inference, and batch Blender or OpenVDB jobs—on autoscaling L4, A100, and H100 GPUs.",
+  "techniques": [
+    "gsplat",
+    "trellis-2",
+    "hunyuan3d-2-1",
+    "depth-anything-v2",
+    "vggt",
+    "structure-from-motion-colmap",
+    "sam2",
+    "mast3r"
+  ],
+  "exports": [
+    "GLB",
+    "PLY",
+    "OBJ",
+    "PNG",
+    "MP4",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

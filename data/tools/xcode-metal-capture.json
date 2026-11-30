@@ -1,0 +1,39 @@
+{
+  "id": "xcode-metal-capture",
+  "name": "Xcode Metal Debugger",
+  "url": "https://developer.apple.com/metal/",
+  "docs_url": "https://developer.apple.com/documentation/xcode/metal-debugger",
+  "category": "profiling-debug",
+  "access": [
+    "closed-app"
+  ],
+  "inputs": [
+    "frame-capture",
+    "shader",
+    "trace"
+  ],
+  "outputs": [
+    "trace",
+    "texture",
+    "mesh",
+    "image"
+  ],
+  "summary": "Apple's integrated Metal frame capture, shader profiler, and memory viewer inside Xcode for macOS, iOS, and visionOS, exposing tile-based deferred rendering (TBDR) bandwidth, shader line-by-line cost, and Metal ray-tracing structures.",
+  "techniques": [
+    "deferred-shading",
+    "mesh-shaders",
+    "gpu-driven-rendering",
+    "ray-traced-shadows",
+    "visibility-buffer",
+    "block-texture-compression",
+    "reverse-z-depth-buffer"
+  ],
+  "exports": [
+    "GPUTRACE",
+    "PNG",
+    "EXR",
+    "CSV"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

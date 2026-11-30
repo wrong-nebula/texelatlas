@@ -1,0 +1,39 @@
+{
+  "id": "world-machine",
+  "name": "World Machine",
+  "url": "https://www.world-machine.com/",
+  "docs_url": "https://help.world-machine.com/",
+  "category": "procgen-materials",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "texture",
+    "mesh"
+  ],
+  "outputs": [
+    "texture",
+    "mesh"
+  ],
+  "summary": "Procedural node-based heightfield and tiled-world generator combining multifractal noise, hydraulic, thermal, and coastal erosion, river networks, and flow/deposition weight maps for large-scale game terrains.",
+  "techniques": [
+    "hydraulic-erosion-stava",
+    "thermal-erosion",
+    "hydrology-terrain-synthesis",
+    "fractal-brownian-motion",
+    "improved-perlin-noise",
+    "domain-warping",
+    "cdlod-terrain"
+  ],
+  "exports": [
+    "RAW",
+    "R16",
+    "PNG",
+    "EXR",
+    "TIFF",
+    "OBJ"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,40 @@
+{
+  "id": "pbrt-v4",
+  "name": "pbrt-v4",
+  "url": "https://pbrt.org/",
+  "docs_url": "https://pbr-book.org/4ed/contents",
+  "category": "offline-renderers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "scene",
+    "mesh",
+    "texture",
+    "volume"
+  ],
+  "outputs": [
+    "image"
+  ],
+  "summary": "Reference CPU and GPU/OptiX spectral Monte Carlo path tracer accompanying Physically Based Rendering (4th Edition), implementing volumetric delta tracking, bidirectional path tracing, SPPM, light BVHs, and Owen-scrambled Sobol sampling.",
+  "techniques": [
+    "path-tracing",
+    "bidirectional-path-tracing",
+    "progressive-photon-mapping",
+    "multiple-importance-sampling",
+    "next-event-estimation",
+    "delta-tracking",
+    "light-bvh-many-lights",
+    "owen-scrambled-sobol-sampling",
+    "spectral-upsampling-sigmoid",
+    "vndf-sampling"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "PBRT"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

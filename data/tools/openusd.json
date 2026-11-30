@@ -1,0 +1,42 @@
+{
+  "id": "openusd",
+  "name": "Pixar OpenUSD",
+  "url": "https://openusd.org/",
+  "docs_url": "https://openusd.org/release/index.html",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "scene",
+    "mesh",
+    "texture",
+    "volume"
+  ],
+  "outputs": [
+    "scene",
+    "mesh",
+    "image"
+  ],
+  "summary": "Universal Scene Description framework and CLI suite (usdcat, usdzip, usdview, usdchecker) for non-destructive layered scene composition (LIVRPS), Hydra render delegation, MaterialX shader binding, and OpenSubdiv geometry interchange.",
+  "techniques": [
+    "materialx",
+    "openpbr-surface",
+    "catmull-clark-subdivision",
+    "semi-sharp-creases",
+    "openvdb",
+    "disney-principled-brdf",
+    "linear-blend-skinning",
+    "blend-shapes-morph-targets"
+  ],
+  "exports": [
+    "USD",
+    "USDA",
+    "USDC",
+    "USDZ",
+    "MTLX"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

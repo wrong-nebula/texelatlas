@@ -1,0 +1,41 @@
+{
+  "id": "embergen",
+  "name": "JangaFX EmberGen",
+  "url": "https://jangafx.com/software/embergen",
+  "docs_url": "https://docs.jangafx.com/embergen/",
+  "category": "procgen-materials",
+  "access": [
+    "closed-app"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "volume"
+  ],
+  "outputs": [
+    "volume",
+    "texture",
+    "image",
+    "video"
+  ],
+  "summary": "Real-time GPU volumetric fluid simulator for fire, smoke, explosions, and combustion that enables interactive iteration and exports sparse OpenVDB sequences or baked flipbook sprite sheets and motion vectors.",
+  "techniques": [
+    "stable-fluids",
+    "maccormack-clamped-advection",
+    "curl-noise-flow",
+    "openvdb",
+    "volume-ray-marching",
+    "henyey-greenstein-phase-function",
+    "multiple-scattering-octaves",
+    "multiscale-diffusive-volumetric-fire-irradiance"
+  ],
+  "exports": [
+    "VDB",
+    "EXR",
+    "PNG",
+    "TGA",
+    "MP4"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

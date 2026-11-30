@@ -1,0 +1,39 @@
+{
+  "id": "colmap",
+  "name": "COLMAP",
+  "url": "https://colmap.github.io/",
+  "docs_url": "https://colmap.github.io/tutorial.html",
+  "category": "capture-splats",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "photos",
+    "video"
+  ],
+  "outputs": [
+    "point-cloud",
+    "mesh",
+    "depth",
+    "scene"
+  ],
+  "summary": "General-purpose incremental and global Structure-from-Motion (SfM) and PatchMatch Multi-View Stereo (MVS) pipeline producing calibrated camera poses, sparse tracks, dense depth maps, and Poisson-reconstructed meshes.",
+  "techniques": [
+    "structure-from-motion-colmap",
+    "multi-view-stereo-patchmatch",
+    "poisson-surface-reconstruction",
+    "screened-poisson-surface-reconstruction",
+    "lightglue-feature-matching",
+    "icp-registration",
+    "gaussian-splatting-3dgs"
+  ],
+  "exports": [
+    "COLMAP-BIN",
+    "PLY",
+    "OBJ",
+    "TXT"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

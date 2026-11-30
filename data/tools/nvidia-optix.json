@@ -1,0 +1,40 @@
+{
+  "id": "nvidia-optix",
+  "name": "NVIDIA OptiX",
+  "url": "https://developer.nvidia.com/rtx/ray-tracing/optix",
+  "docs_url": "https://github.com/NVIDIA/optix-toolkit",
+  "category": "offline-renderers",
+  "access": [
+    "closed-app"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "code",
+    "volume"
+  ],
+  "outputs": [
+    "image",
+    "depth",
+    "texture"
+  ],
+  "summary": "GPU-accelerated ray-tracing SDK from NVIDIA exposing programmable ray-generation, hit, and miss shaders backed by hardware RT Core BVH traversal, motion blur, curves, and built-in AI denoising.",
+  "techniques": [
+    "path-tracing",
+    "sah-bvh-construction",
+    "moller-trumbore-ray-triangle",
+    "ray-offsetting-self-intersection",
+    "multiple-importance-sampling",
+    "next-event-estimation",
+    "restir-di",
+    "3d-gaussian-ray-tracing"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "PFM",
+    "PTX"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

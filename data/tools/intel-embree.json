@@ -1,0 +1,36 @@
+{
+  "id": "intel-embree",
+  "name": "Intel Embree",
+  "url": "https://www.embree.org/",
+  "docs_url": "https://www.embree.org/api.html",
+  "category": "offline-renderers",
+  "access": [
+    "open-source"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "code"
+  ],
+  "outputs": [
+    "bvh",
+    "trace"
+  ],
+  "summary": "Apache-2.0 collection of SIMD-accelerated (SSE, AVX2, AVX-512, NEON) CPU ray-tracing kernels and SAH-BVH builders from Intel oneAPI Rendering Toolkit, supporting triangles, quads, hair curves, motion blur, and Catmull-Clark subdivision surfaces.",
+  "techniques": [
+    "sah-bvh-construction",
+    "moller-trumbore-ray-triangle",
+    "catmull-clark-subdivision",
+    "path-tracing",
+    "ray-offsetting-self-intersection",
+    "ray-traced-shadows",
+    "ray-traced-ambient-occlusion"
+  ],
+  "exports": [
+    "OBJ",
+    "XML",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

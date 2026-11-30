@@ -1,0 +1,43 @@
+{
+  "id": "threejs",
+  "name": "Three.js",
+  "url": "https://threejs.org/",
+  "docs_url": "https://threejs.org/docs/",
+  "category": "engines-runtimes",
+  "access": [
+    "open-source"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "texture",
+    "shader",
+    "code"
+  ],
+  "outputs": [
+    "scene",
+    "image",
+    "mesh"
+  ],
+  "summary": "Widely adopted MIT-licensed JavaScript/TypeScript 3D engine for WebGL2 and WebGPU featuring a PBR scene graph, glTF 2.0 loader, Three Shading Language (TSL) node materials, PMREM environment maps, and AgX/Khronos PBR Neutral tone mapping.",
+  "techniques": [
+    "gltf-2-0",
+    "ggx-trowbridge-reitz",
+    "split-sum-ibl",
+    "agx-tonemapping",
+    "khronos-pbr-neutral",
+    "cascaded-shadow-maps",
+    "clearcoat-layer",
+    "three-mesh-bvh",
+    "draco-mesh-compression"
+  ],
+  "exports": [
+    "glTF",
+    "GLB",
+    "OBJ",
+    "USD",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

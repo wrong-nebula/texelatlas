@@ -1,0 +1,42 @@
+{
+  "id": "luxcorerender",
+  "name": "LuxCoreRender",
+  "url": "https://github.com/LuxCoreRender/LuxCore",
+  "docs_url": "https://github.com/LuxCoreRender/BlendLuxCore",
+  "category": "offline-renderers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "scene",
+    "mesh",
+    "texture",
+    "volume"
+  ],
+  "outputs": [
+    "image",
+    "depth",
+    "texture"
+  ],
+  "summary": "Open-source physically based unbiased and biased renderer (Apache 2.0) supporting bidirectional path tracing, Metropolis light transport, PhotonGI path guiding, spectral dispersion, volumetric scattering, and Intel OIDN denoising across CPU, CUDA, and OpenCL.",
+  "techniques": [
+    "path-tracing",
+    "bidirectional-path-tracing",
+    "metropolis-light-transport",
+    "photon-mapping",
+    "progressive-photon-mapping",
+    "path-guiding",
+    "continuous-wavelength-spectral-dispersion",
+    "open-image-denoise",
+    "delta-tracking"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "HDR",
+    "SCN"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

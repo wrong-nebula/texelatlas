@@ -1,0 +1,35 @@
+{
+  "id": "tracy-profiler",
+  "name": "Tracy Profiler",
+  "url": "https://github.com/wolfpld/tracy",
+  "docs_url": "https://github.com/wolfpld/tracy/releases",
+  "category": "profiling-debug",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "trace",
+    "code"
+  ],
+  "outputs": [
+    "trace",
+    "image"
+  ],
+  "summary": "Real-time, nanosecond-resolution hybrid frame and sampling profiler for C++, Rust, and GPU command queues (Vulkan, Direct3D 11/12, OpenGL, Metal, OpenCL) with live remote capture, lock-contention views, and memory allocation tracking.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "fixed-timestep-integration",
+    "hierarchical-z-occlusion-culling",
+    "hardware-occlusion-queries",
+    "masked-software-occlusion-culling",
+    "meshlets"
+  ],
+  "exports": [
+    "TRACY",
+    "CSV",
+    "JSON"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

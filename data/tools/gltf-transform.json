@@ -1,0 +1,38 @@
+{
+  "id": "gltf-transform",
+  "name": "glTF Transform",
+  "url": "https://gltf-transform.dev/",
+  "docs_url": "https://gltf-transform.dev/cli",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "texture"
+  ],
+  "outputs": [
+    "mesh",
+    "scene",
+    "texture"
+  ],
+  "summary": "TypeScript SDK and CLI pipeline for inspecting, authoring, and optimizing glTF 2.0 assets with meshopt and Draco compression, KTX2/Basis Universal texture transcoding, draw-call merging, instancing, and MikkTSpace tangent generation.",
+  "techniques": [
+    "gltf-2-0",
+    "meshoptimizer",
+    "draco-mesh-compression",
+    "basis-universal-ktx2",
+    "qem-mesh-simplification",
+    "normal-mapping-mikktspace",
+    "block-texture-compression"
+  ],
+  "exports": [
+    "GLB",
+    "glTF",
+    "KTX2"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

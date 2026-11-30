@@ -1,0 +1,45 @@
+{
+  "id": "realitycapture",
+  "name": "RealityCapture (RealityScan)",
+  "url": "https://www.realityscan.com/",
+  "docs_url": "https://dev.epicgames.com/documentation/en-us/realityscan/realityscan-documentation",
+  "category": "capture-splats",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "photos",
+    "lidar",
+    "video",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "point-cloud",
+    "depth"
+  ],
+  "summary": "High-speed photogrammetry and laser-scan fusion software from Epic Games (evolved into RealityScan 2.0) for aligning thousands of images and LiDAR sweeps into textured, simplified, and UV-unwrapped production meshes.",
+  "techniques": [
+    "structure-from-motion-colmap",
+    "multi-view-stereo-patchmatch",
+    "icp-registration",
+    "qem-mesh-simplification",
+    "lscm-uv-unwrapping",
+    "normal-map-baking",
+    "screened-poisson-surface-reconstruction"
+  ],
+  "exports": [
+    "OBJ",
+    "FBX",
+    "GLB",
+    "USD",
+    "PLY",
+    "LAS",
+    "EXR",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

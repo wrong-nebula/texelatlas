@@ -1,0 +1,42 @@
+{
+  "id": "nsight-graphics",
+  "name": "NVIDIA Nsight Graphics",
+  "url": "https://developer.nvidia.com/nsight-graphics",
+  "docs_url": "https://docs.nvidia.com/nsight-graphics/",
+  "category": "profiling-debug",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "frame-capture",
+    "shader",
+    "scene"
+  ],
+  "outputs": [
+    "trace",
+    "texture",
+    "mesh",
+    "image"
+  ],
+  "summary": "GPU frame debugger, GPU Trace profiler, and ray-tracing inspector for Direct3D 12, Vulkan, and OpenGL on NVIDIA architectures, exposing hardware occupancy, warp stall reasons, BVH acceleration structures, and shader-timing histograms.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "mesh-shaders",
+    "ray-traced-shadows",
+    "hybrid-ray-traced-reflections",
+    "dlss",
+    "sah-bvh-construction",
+    "restir-di",
+    "nvidia-nrd-relax-reblur"
+  ],
+  "exports": [
+    "NGFX",
+    "CSV",
+    "PNG",
+    "EXR",
+    "JSON"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

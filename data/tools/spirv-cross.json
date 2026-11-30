@@ -1,0 +1,34 @@
+{
+  "id": "spirv-cross",
+  "name": "SPIRV-Cross",
+  "url": "https://github.com/KhronosGroup/SPIRV-Cross",
+  "docs_url": "https://github.com/KhronosGroup/SPIRV-Cross/wiki",
+  "category": "shaders-compilers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader"
+  ],
+  "outputs": [
+    "shader"
+  ],
+  "summary": "Khronos Group shader reflection library and cross-compiler that parses SPIR-V binary modules and emits idiomatic GLSL, HLSL, Metal Shading Language (MSL), and C++ along with descriptor-set and uniform reflection metadata.",
+  "techniques": [
+    "deferred-shading",
+    "clustered-forward-shading",
+    "mesh-shaders",
+    "gpu-driven-rendering",
+    "ggx-trowbridge-reitz",
+    "visibility-buffer"
+  ],
+  "exports": [
+    "GLSL",
+    "HLSL",
+    "MSL",
+    "JSON"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

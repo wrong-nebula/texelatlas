@@ -1,0 +1,37 @@
+{
+  "id": "wgpu",
+  "name": "wgpu",
+  "url": "https://wgpu.rs/",
+  "docs_url": "https://docs.rs/wgpu/latest/wgpu/",
+  "category": "engines-runtimes",
+  "access": [
+    "open-source"
+  ],
+  "inputs": [
+    "shader",
+    "mesh",
+    "texture",
+    "code"
+  ],
+  "outputs": [
+    "image",
+    "texture"
+  ],
+  "summary": "Safe, portable Rust graphics and compute API implementing the WebGPU specification across Vulkan, Metal, Direct3D 12, OpenGL ES, and browser WebGPU, powering Firefox's WebGPU stack and native Rust renderers.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "mesh-shaders",
+    "deferred-shading",
+    "clustered-forward-shading",
+    "gpu-particle-systems",
+    "reverse-z-depth-buffer",
+    "block-texture-compression"
+  ],
+  "exports": [
+    "WGSL",
+    "SPIR-V",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "google-filament",
+  "name": "Google Filament",
+  "url": "https://google.github.io/filament/",
+  "docs_url": "https://google.github.io/filament/Filament.html",
+  "category": "engines-runtimes",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "texture",
+    "material",
+    "code"
+  ],
+  "outputs": [
+    "image",
+    "texture"
+  ],
+  "summary": "Lightweight, mobile-first C++ physically based rendering engine from Google targeting Vulkan, Metal, OpenGL/ES, and WebGL, known for its canonical multiscattering GGX BRDF, cloth sheen, clearcoat, Kulla-Conty energy compensation, and physical camera units.",
+  "techniques": [
+    "ggx-trowbridge-reitz",
+    "kulla-conty-multiscatter",
+    "charlie-sheen",
+    "clearcoat-layer",
+    "anisotropic-ggx",
+    "physical-light-units-and-exposure",
+    "split-sum-ibl",
+    "agx-tonemapping",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "FILAMAT",
+    "KTX2",
+    "PNG",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

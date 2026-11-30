@@ -1,0 +1,43 @@
+{
+  "id": "nvidia-falcor",
+  "name": "NVIDIA Falcor",
+  "url": "https://github.com/NVIDIAGameWorks/Falcor",
+  "docs_url": "https://github.com/NVIDIAGameWorks/Falcor/blob/master/README.md",
+  "category": "offline-renderers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "scene",
+    "mesh",
+    "texture",
+    "shader",
+    "code"
+  ],
+  "outputs": [
+    "image",
+    "video",
+    "trace"
+  ],
+  "summary": "NVIDIA Research's modular C++/Python real-time and offline ray-tracing framework built on Direct3D 12, Vulkan, and Slang, serving as the reference testbed for ReSTIR DI/GI/PT, Neural Radiance Caching, SVGF, and path-tracing research.",
+  "techniques": [
+    "path-tracing",
+    "restir-di",
+    "restir-gi",
+    "restir-pt",
+    "svgf",
+    "neural-radiance-caching",
+    "multiple-importance-sampling",
+    "disney-principled-brdf",
+    "light-bvh-many-lights"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "USD",
+    "glTF"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

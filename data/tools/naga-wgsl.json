@@ -1,0 +1,35 @@
+{
+  "id": "naga-wgsl",
+  "name": "Naga",
+  "url": "https://github.com/gfx-rs/wgpu/tree/trunk/naga",
+  "docs_url": "https://docs.rs/naga/latest/naga/",
+  "category": "shaders-compilers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader"
+  ],
+  "outputs": [
+    "shader"
+  ],
+  "summary": "Pure-Rust shader translation and validation library developed within the wgpu project, parsing WGSL, SPIR-V, and GLSL into a typed IR and generating validated WGSL, SPIR-V, MSL, HLSL, and GLSL outputs.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "clustered-forward-shading",
+    "deferred-shading",
+    "sphere-tracing",
+    "volume-ray-marching",
+    "gpu-particle-systems"
+  ],
+  "exports": [
+    "WGSL",
+    "SPIR-V",
+    "MSL",
+    "HLSL",
+    "GLSL"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

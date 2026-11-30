@@ -1,0 +1,32 @@
+{
+  "id": "instant-meshes",
+  "name": "Instant Meshes",
+  "url": "https://github.com/wjakob/instant-meshes",
+  "docs_url": "https://github.com/wjakob/instant-meshes#readme",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "summary": "Interactive and command-line field-aligned remesher that generates clean isotropic triangle or quad-dominant topology from raw scans and dense sculpts using local orientation and position field smoothing.",
+  "techniques": [
+    "instant-meshes",
+    "isotropic-remeshing",
+    "quadriflow",
+    "qem-mesh-simplification",
+    "taubin-smoothing"
+  ],
+  "exports": [
+    "OBJ",
+    "PLY"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

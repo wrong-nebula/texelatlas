@@ -1,0 +1,42 @@
+{
+  "id": "renderdoc",
+  "name": "RenderDoc",
+  "url": "https://renderdoc.org/",
+  "docs_url": "https://renderdoc.org/docs/",
+  "category": "profiling-debug",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "frame-capture",
+    "shader",
+    "scene"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "trace",
+    "image"
+  ],
+  "summary": "MIT-licensed standalone graphics frame debugger for Vulkan, Direct3D 11/12, OpenGL, and OpenGL ES that captures single frames for draw-call inspection, pipeline state analysis, vertex/pixel shader debugging, and render-target auditing.",
+  "techniques": [
+    "deferred-shading",
+    "visibility-buffer",
+    "shadow-mapping",
+    "gpu-driven-rendering",
+    "mesh-shaders",
+    "reverse-z-depth-buffer",
+    "hierarchical-z-occlusion-culling",
+    "block-texture-compression"
+  ],
+  "exports": [
+    "RDC",
+    "PNG",
+    "EXR",
+    "DDS",
+    "CSV"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

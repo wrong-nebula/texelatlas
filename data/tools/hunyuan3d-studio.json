@@ -1,0 +1,41 @@
+{
+  "id": "hunyuan3d-studio",
+  "name": "Tencent Hunyuan3D",
+  "url": "https://3d.hunyuan.tencent.com/",
+  "docs_url": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
+  "category": "3d-generation",
+  "access": [
+    "open-weights",
+    "open-source",
+    "hosted-api"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "material"
+  ],
+  "summary": "Tencent's open-weight and hosted 3D generation studio pairing diffusion-based DiT shape synthesis (Hunyuan3D-2 and 2.1) with physically based multi-view PBR texture painting (Hunyuan3D-Paint) and automatic UV mesh export.",
+  "techniques": [
+    "hunyuan3d-2-1",
+    "hunyuan3d-2",
+    "hunyuan3d-paint",
+    "view-projected-texture-painting",
+    "syncmvd",
+    "gltf-2-0",
+    "lscm-uv-unwrapping"
+  ],
+  "exports": [
+    "GLB",
+    "OBJ",
+    "FBX",
+    "USDZ",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

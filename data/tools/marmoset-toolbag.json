@@ -1,0 +1,44 @@
+{
+  "id": "marmoset-toolbag",
+  "name": "Marmoset Toolbag",
+  "url": "https://marmoset.co/",
+  "docs_url": "https://docs.marmoset.co/",
+  "category": "procgen-materials",
+  "access": [
+    "closed-app"
+  ],
+  "inputs": [
+    "mesh",
+    "texture",
+    "scene"
+  ],
+  "outputs": [
+    "texture",
+    "image",
+    "video",
+    "material"
+  ],
+  "summary": "Real-time look-dev renderer, 3D texture painter, and GPU high-to-low-poly map baker featuring cage-skew painting, MikkTSpace normal/curvature/AO/bent-normal baking, split-sum IBL lighting, and RTX path-traced presentation.",
+  "techniques": [
+    "normal-map-baking",
+    "curvature-map-baking",
+    "normal-mapping-mikktspace",
+    "bent-normals",
+    "ray-traced-ambient-occlusion",
+    "split-sum-ibl",
+    "ggx-trowbridge-reitz",
+    "aces-tonemapping",
+    "path-tracing"
+  ],
+  "exports": [
+    "PNG",
+    "EXR",
+    "PSD",
+    "TGA",
+    "MVIEW",
+    "GLB",
+    "USD"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

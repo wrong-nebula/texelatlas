@@ -29,6 +29,8 @@ for (const f of listJSON(p('data/ideas'))) { const i = readJSON(f); if (i.status
 const tools = new Map();
 for (const f of listJSON(p('data/tools'))) { const tl = readJSON(f); if (tl?.id) tools.set(tl.id, tl); }
 const toolsList = [...tools.values()].sort((a, b) => a.name.localeCompare(b.name));
+const toolPipelinesDoc = readJSON(p('data/tool-pipelines.json'), { pipelines: [] });
+const toolPipelines = Array.isArray(toolPipelinesDoc) ? toolPipelinesDoc : (toolPipelinesDoc?.pipelines || []);
 const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
 const related = readJSON(p('site/rag/related.json'), {});
@@ -318,7 +320,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
+    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -373,7 +375,7 @@ function main() {
   }
   out('api/v1/sources.json', JSON.stringify([...sources.values()]));
   out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
-  out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList }));
+  out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList, pipelines: toolPipelines }));
   out('api/v1/benchmarks.json', JSON.stringify({
     built_at: BUILT_AT,
     colab_notebook: COLAB_BENCH_URL,

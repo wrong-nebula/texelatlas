@@ -1,0 +1,41 @@
+{
+  "id": "pix-windows",
+  "name": "PIX on Windows",
+  "url": "https://devblogs.microsoft.com/pix/",
+  "docs_url": "https://devblogs.microsoft.com/pix/documentation/",
+  "category": "profiling-debug",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "frame-capture",
+    "shader",
+    "trace"
+  ],
+  "outputs": [
+    "trace",
+    "mesh",
+    "texture",
+    "image"
+  ],
+  "summary": "Microsoft's official performance tuning and debugging suite for Direct3D 12 on Windows, supporting GPU frame captures, HLSL shader step-debugging, DirectX Raytracing (DXR) acceleration-structure inspection, and system timing captures.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "mesh-shaders",
+    "deferred-shading",
+    "visibility-buffer",
+    "ray-traced-shadows",
+    "sah-bvh-construction",
+    "virtual-shadow-maps",
+    "reverse-z-depth-buffer"
+  ],
+  "exports": [
+    "WPIX",
+    "CSV",
+    "PNG",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

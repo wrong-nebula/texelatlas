@@ -1,0 +1,33 @@
+{
+  "id": "glslang",
+  "name": "glslang",
+  "url": "https://github.com/KhronosGroup/glslang",
+  "docs_url": "https://github.com/KhronosGroup/glslang/blob/main/README.md",
+  "category": "shaders-compilers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader",
+    "code"
+  ],
+  "outputs": [
+    "shader"
+  ],
+  "summary": "Khronos Group's official reference front-end validator and compiler translating OpenGL/Vulkan GLSL and HLSL source shaders into SPIR-V bytecode with full support for ray-tracing, mesh-shader, and compute extensions.",
+  "techniques": [
+    "mesh-shaders",
+    "gpu-driven-rendering",
+    "ray-traced-shadows",
+    "deferred-shading",
+    "volume-ray-marching",
+    "sphere-tracing"
+  ],
+  "exports": [
+    "SPIR-V",
+    "GLSL"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

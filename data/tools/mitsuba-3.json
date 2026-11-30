@@ -1,0 +1,43 @@
+{
+  "id": "mitsuba-3",
+  "name": "Mitsuba 3",
+  "url": "https://www.mitsuba-renderer.org/",
+  "docs_url": "https://mitsuba.readthedocs.io/en/stable/",
+  "category": "offline-renderers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "scene",
+    "mesh",
+    "texture",
+    "volume",
+    "code"
+  ],
+  "outputs": [
+    "image",
+    "mesh",
+    "texture"
+  ],
+  "summary": "Retargetable, Dr.Jit-backed spectral and polarized forward/inverse Monte Carlo renderer in C++ and Python designed for physically based light transport research and differentiable rendering on CPU and CUDA GPUs.",
+  "techniques": [
+    "path-tracing",
+    "multiple-importance-sampling",
+    "next-event-estimation",
+    "delta-tracking",
+    "spectral-upsampling-sigmoid",
+    "vndf-sampling",
+    "manifold-next-event-estimation",
+    "disney-principled-brdf",
+    "owen-scrambled-sobol-sampling"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "XML",
+    "PLY"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

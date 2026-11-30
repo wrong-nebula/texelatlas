@@ -1,0 +1,43 @@
+{
+  "id": "materialx-tool",
+  "name": "ASWF MaterialX",
+  "url": "https://materialx.org/",
+  "docs_url": "https://github.com/AcademySoftwareFoundation/MaterialX",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "texture",
+    "code",
+    "scene"
+  ],
+  "outputs": [
+    "material",
+    "shader",
+    "code",
+    "image"
+  ],
+  "summary": "Open-standard node-graph material description library and shader code generator (ASWF) compiling portable OpenPBR Surface and Standard Surface look-dev graphs to GLSL, OSL, MDL, MSL, and WGSL across DCCs and renderers.",
+  "techniques": [
+    "materialx",
+    "openpbr-surface",
+    "disney-principled-brdf",
+    "anisotropic-ggx",
+    "clearcoat-layer",
+    "thin-film-iridescence",
+    "charlie-sheen",
+    "christensen-burley-sss"
+  ],
+  "exports": [
+    "MTLX",
+    "GLSL",
+    "OSL",
+    "MDL",
+    "MSL",
+    "USD"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -622,6 +622,195 @@ if (benchPage) {
   }
 }
 
+// ---------------------------------------------------------------- tools workbench (/tools/)
+function initToolsWorkbench() {
+  const bar = document.querySelector('[data-tools-bar]');
+  if (!bar) return;
+
+  const root = document.querySelector('[data-tools-root]');
+  const qIn = bar.querySelector('[data-tools-q]');
+  const fmtSel = bar.querySelector('[data-tools-fmt]');
+  const viewBtns = [...bar.querySelectorAll('[data-tools-view] [data-view]')];
+  const catBtns = [...bar.querySelectorAll('[data-tools-cats] [data-cat]')];
+  const accessBtns = [...bar.querySelectorAll('[data-tools-access] [data-access]')];
+  const countEl = bar.querySelector('[data-tools-count]');
+  const resetBtn = bar.querySelector('[data-tools-reset]');
+  const cardsWrap = document.querySelector('[data-tools-cards]');
+  const tableWrap = document.querySelector('[data-tools-table]');
+  const emptyEl = document.querySelector('[data-tools-empty]');
+  const clearBtn = document.querySelector('[data-tools-clear]');
+  const cards = [...document.querySelectorAll('[data-tool-card]')];
+  const rows = [...document.querySelectorAll('[data-tool-row]')];
+  const groups = [...document.querySelectorAll('.tools-group')];
+
+  const state = { q: '', fmt: '', cat: '', access: '', view: 'cards' };
+
+  const params = new URLSearchParams(location.search);
+  const pCat = params.get('cat') || '';
+  if (pCat && catBtns.some((b) => b.dataset.cat === pCat)) state.cat = pCat;
+  const pAccess = params.get('access') || '';
+  if (pAccess && accessBtns.some((b) => b.dataset.access === pAccess)) state.access = pAccess;
+  const pFmt = (params.get('fmt') || '').toLowerCase();
+  if (pFmt && fmtSel && [...fmtSel.options].some((o) => o.value === pFmt)) {
+    state.fmt = pFmt;
+    fmtSel.value = pFmt;
+  }
+  const pQ = params.get('q') || '';
+  if (pQ && qIn) {
+    qIn.value = pQ;
+    state.q = pQ.trim().toLowerCase();
+  }
+  const pView = params.get('view') || '';
+  if (pView === 'table' || pView === 'cards') state.view = pView;
+
+  const syncControls = () => {
+    for (const b of catBtns) {
+      const on = (b.dataset.cat || '') === state.cat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    for (const b of accessBtns) {
+      const on = (b.dataset.access || '') === state.access;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    for (const b of viewBtns) {
+      const on = b.dataset.view === state.view;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    if (resetBtn) {
+      resetBtn.hidden = !(state.q || state.fmt || state.cat || state.access);
+    }
+  };
+
+  const syncUrl = () => {
+    const next = new URLSearchParams();
+    if (state.cat) next.set('cat', state.cat);
+    if (state.access) next.set('access', state.access);
+    if (state.fmt) next.set('fmt', state.fmt);
+    if (state.q) next.set('q', qIn ? qIn.value.trim() : state.q);
+    if (state.view === 'table') next.set('view', 'table');
+    const qs = next.toString();
+    const target = qs ? `${location.pathname}?${qs}${location.hash}` : `${location.pathname}${location.hash}`;
+    if (target !== `${location.pathname}${location.search}${location.hash}`) {
+      history.replaceState(null, '', target);
+    }
+  };
+
+  const apply = (pushUrl = true) => {
+    syncControls();
+    const toks = state.q ? state.q.split(/\s+/).filter(Boolean) : [];
+    const matches = (el) => {
+      if (state.cat && el.dataset.cat !== state.cat) return false;
+      if (state.access && !(el.dataset.access || '').split(/\s+/).includes(state.access)) return false;
+      if (state.fmt && !(el.dataset.exports || '').split(/\s+/).includes(state.fmt)) return false;
+      if (toks.length && !toks.every((t) => (el.dataset.q || '').includes(t))) return false;
+      return true;
+    };
+
+    let visibleCount = 0;
+    for (const card of cards) {
+      const ok = matches(card);
+      card.hidden = !ok;
+      if (ok) visibleCount++;
+    }
+    for (const row of rows) {
+      row.hidden = !matches(row);
+    }
+    for (const g of groups) {
+      const n = g.querySelectorAll('[data-tool-card]:not([hidden])').length;
+      g.hidden = n === 0;
+      const cEl = g.querySelector('[data-group-count]');
+      if (cEl) cEl.textContent = `(${n})`;
+    }
+
+    const isTable = state.view === 'table';
+    root?.classList.toggle('is-table', isTable);
+    if (cardsWrap) cardsWrap.hidden = isTable || visibleCount === 0;
+    if (tableWrap) tableWrap.hidden = !isTable || visibleCount === 0;
+    if (emptyEl) emptyEl.hidden = visibleCount > 0;
+    if (countEl) countEl.textContent = `Showing ${visibleCount} of ${cards.length} tools`;
+    if (pushUrl) syncUrl();
+  };
+
+  const resetFilters = () => {
+    state.q = '';
+    state.fmt = '';
+    state.cat = '';
+    state.access = '';
+    if (qIn) qIn.value = '';
+    if (fmtSel) fmtSel.value = '';
+    apply();
+  };
+
+  qIn?.addEventListener('input', () => {
+    state.q = qIn.value.trim().toLowerCase();
+    apply();
+  });
+  fmtSel?.addEventListener('change', () => {
+    state.fmt = fmtSel.value;
+    apply();
+  });
+  for (const b of catBtns) {
+    b.addEventListener('click', () => {
+      state.cat = b.dataset.cat || '';
+      apply();
+    });
+  }
+  for (const b of accessBtns) {
+    b.addEventListener('click', () => {
+      state.access = b.dataset.access || '';
+      apply();
+    });
+  }
+  for (const b of viewBtns) {
+    b.addEventListener('click', () => {
+      state.view = b.dataset.view === 'table' ? 'table' : 'cards';
+      apply();
+    });
+  }
+  resetBtn?.addEventListener('click', resetFilters);
+  clearBtn?.addEventListener('click', resetFilters);
+
+  document.addEventListener('click', (e) => {
+    const jump = e.target.closest('[data-tool-jump]');
+    if (!jump) return;
+    const id = jump.dataset.toolJump;
+    const target = id ? document.getElementById(id) : null;
+    if (!target) return;
+    e.preventDefault();
+    let dirty = false;
+    if (target.hidden) {
+      state.q = '';
+      state.fmt = '';
+      state.cat = '';
+      state.access = '';
+      if (qIn) qIn.value = '';
+      if (fmtSel) fmtSel.value = '';
+      dirty = true;
+    }
+    if (state.view !== 'cards') {
+      state.view = 'cards';
+      dirty = true;
+    }
+    if (dirty) apply();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    target.classList.remove('is-flash');
+    void target.offsetWidth;
+    target.classList.add('is-flash');
+    clearTimeout(target.__flashTimer);
+    target.__flashTimer = setTimeout(() => target.classList.remove('is-flash'), 1200);
+    if (location.hash !== `#${id}`) {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+    }
+  });
+
+  apply(false);
+}
+initToolsWorkbench();
+
 // ---------------------------------------------------------------- live specimen lab (progressive enhancement)
 if (document.querySelector('figure.plate[data-technique]')) {
   import('./specimen-lab.js').then((m) => m.initSpecimenLab()).catch(() => {});

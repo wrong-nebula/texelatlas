@@ -1,0 +1,35 @@
+{
+  "id": "meshoptimizer-gltfpack",
+  "name": "meshoptimizer / gltfpack",
+  "url": "https://meshoptimizer.org/",
+  "docs_url": "https://github.com/zeux/meshoptimizer",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "scene"
+  ],
+  "outputs": [
+    "mesh",
+    "scene"
+  ],
+  "summary": "MIT-licensed geometry optimization library and gltfpack CLI for post-transform vertex cache reordering, overdraw reduction, QEM simplification, meshlet clusterization, vertex quantization, and EXT_meshopt_compression encoding.",
+  "techniques": [
+    "meshoptimizer",
+    "meshlets",
+    "mesh-shaders",
+    "qem-mesh-simplification",
+    "gltf-2-0",
+    "basis-universal-ktx2",
+    "gpu-driven-rendering"
+  ],
+  "exports": [
+    "GLB",
+    "glTF"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

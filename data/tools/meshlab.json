@@ -1,0 +1,41 @@
+{
+  "id": "meshlab",
+  "name": "MeshLab",
+  "url": "https://www.meshlab.net/",
+  "docs_url": "https://pymeshlab.readthedocs.io/en/latest/",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh",
+    "point-cloud",
+    "texture"
+  ],
+  "summary": "Open-source mesh processing GUI and PyMeshLab scripting framework for cleaning 3D scans, Screened Poisson surface reconstruction, QEM decimation, ICP alignment, Taubin smoothing, isotropic remeshing, and vertex attribute baking.",
+  "techniques": [
+    "screened-poisson-surface-reconstruction",
+    "poisson-surface-reconstruction",
+    "qem-mesh-simplification",
+    "icp-registration",
+    "taubin-smoothing",
+    "isotropic-remeshing",
+    "marching-cubes",
+    "loop-subdivision"
+  ],
+  "exports": [
+    "PLY",
+    "OBJ",
+    "STL",
+    "OFF",
+    "GLB",
+    "DAE"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "material-maker",
+  "name": "Material Maker",
+  "url": "https://www.materialmaker.org/",
+  "docs_url": "https://rodzill4.github.io/material-maker/doc/",
+  "category": "procgen-materials",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "texture",
+    "mesh",
+    "code"
+  ],
+  "outputs": [
+    "texture",
+    "material",
+    "shader"
+  ],
+  "summary": "MIT-licensed Godot-based procedural PBR material authoring and 3D texture painting tool driven by real-time GLSL node graphs, SDF modeling nodes, noise synthesis, and one-click exports to Godot, Unity, Unreal, and glTF.",
+  "techniques": [
+    "procedural-noise-texturing",
+    "fractal-brownian-motion",
+    "worley-noise",
+    "domain-warping",
+    "sdf-csg-smooth-min",
+    "reaction-diffusion-textures",
+    "normal-map-baking",
+    "curvature-map-baking"
+  ],
+  "exports": [
+    "PNG",
+    "EXR",
+    "GLSL",
+    "TRES",
+    "MAT"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

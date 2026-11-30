@@ -1,0 +1,45 @@
+{
+  "id": "taichi",
+  "name": "Taichi Lang",
+  "url": "https://www.taichi-lang.org/",
+  "docs_url": "https://docs.taichi-lang.org/",
+  "category": "offline-renderers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "code",
+    "mesh",
+    "volume",
+    "point-cloud"
+  ],
+  "outputs": [
+    "image",
+    "mesh",
+    "volume",
+    "point-cloud",
+    "video"
+  ],
+  "summary": "Domain-specific language embedded in Python for high-performance, differentiable GPU computing, sparse spatial data structures, MPM/FLIP/XPBD physics simulation, and custom path tracers compiling to CUDA, Vulkan, Metal, and LLVM.",
+  "techniques": [
+    "mpm-snow",
+    "flip-pic-fluids",
+    "stable-fluids",
+    "sph-fluids",
+    "xpbd",
+    "lattice-boltzmann-fluids",
+    "path-tracing",
+    "voxel-grid-dda-traversal"
+  ],
+  "exports": [
+    "PLY",
+    "OBJ",
+    "VDB",
+    "PNG",
+    "EXR",
+    "MP4"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

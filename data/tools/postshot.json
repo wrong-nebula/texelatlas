@@ -1,0 +1,39 @@
+{
+  "id": "postshot",
+  "name": "Jawset Postshot",
+  "url": "https://www.jawset.com/",
+  "docs_url": "https://www.jawset.com/docs/d/Postshot+User+Guide/",
+  "category": "capture-splats",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "photos",
+    "video",
+    "point-cloud",
+    "splat"
+  ],
+  "outputs": [
+    "splat",
+    "image",
+    "video"
+  ],
+  "summary": "GPU-accelerated desktop radiance-field application for local camera tracking, fast Splat MCMC and Splat ADC Gaussian Splatting training, interactive splat cleanup, and direct plugin integration with Unreal Engine and After Effects.",
+  "techniques": [
+    "gaussian-splatting-3dgs",
+    "structure-from-motion-colmap",
+    "mip-splatting",
+    "2d-gaussian-splatting",
+    "spherical-harmonics-lighting",
+    "stopthepop"
+  ],
+  "exports": [
+    "PLY",
+    "PSHT",
+    "MP4",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

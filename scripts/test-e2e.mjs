@@ -221,8 +221,51 @@ async function main() {
       assert.ok(rcHtml.includes('NVIDIA L4') && rcHtml.includes('bench-tech-table'), 'Expected L4 row in #benchmarks table on /t/radiance-cascades/');
       const tools = await (await fetch(`${BASE}/api/v1/tools.json`)).json();
       assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
+      assert.ok(Array.isArray(tools.tools) && tools.tools.length === tools.count, 'Expected tools array matching count in /api/v1/tools.json');
+      assert.ok(Array.isArray(tools.pipelines), 'Expected pipelines array in /api/v1/tools.json');
       const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();
       assert.ok(toolsHtml.includes('Tools &amp; Hosted Runners') && toolsHtml.includes('marso.app'), 'Expected /tools/ page');
+      assert.ok(toolsHtml.includes('data-tools-bar') && toolsHtml.includes('data-tools-view') && toolsHtml.includes('data-tools-table'), 'Expected upgraded /tools/ workbench markup');
+
+      // Interactive /tools/ workbench (Cards -> Table switch, category pill filter, mobile 390x844 zero overflow)
+      const toolsCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const toolsPage = await toolsCtx.newPage();
+      const toolsErrors = [];
+      toolsPage.on('pageerror', (e) => toolsErrors.push(String(e)));
+      await toolsPage.goto(`${BASE}/tools/`, { waitUntil: 'networkidle' });
+      await toolsPage.locator('[data-tools-bar]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.equal(await toolsPage.locator('[data-tools-cards]').isVisible(), true, 'Expected Cards view active by default on /tools/');
+      assert.equal(await toolsPage.locator('[data-tools-table]').isVisible(), false, 'Expected Table view hidden by default on /tools/');
+
+      await toolsPage.locator('[data-tools-view] [data-view="table"]').click();
+      await toolsPage.locator('[data-tools-table]').waitFor({ state: 'visible', timeout: 5000 });
+      assert.equal(await toolsPage.locator('[data-tools-cards]').isVisible(), false, 'Expected Cards view hidden in Table mode');
+      const allTableRows = await toolsPage.locator('[data-tool-row]:not([hidden])').count();
+      assert.equal(allTableRows, tools.count, `Expected ${tools.count} visible table rows, got ${allTableRows}`);
+
+      const firstCatBtn = toolsPage.locator('[data-tools-cats] [data-cat]:not([data-cat=""])').first();
+      const chosenCat = await firstCatBtn.getAttribute('data-cat');
+      await firstCatBtn.click();
+      const filteredRows = await toolsPage.locator('[data-tool-row]:not([hidden])').count();
+      assert.ok(filteredRows > 0 && filteredRows < tools.count, `Expected category pill "${chosenCat}" to narrow rows (${filteredRows} of ${tools.count})`);
+      assert.equal(await toolsPage.locator('[data-tools-reset]').isVisible(), true, 'Expected Reset button visible when filtered');
+
+      await toolsPage.locator('[data-tools-view] [data-view="cards"]').click();
+      await toolsPage.locator('[data-tools-cards]').waitFor({ state: 'visible', timeout: 5000 });
+      const filteredCards = await toolsPage.locator('[data-tool-card]:not([hidden])').count();
+      assert.equal(filteredCards, filteredRows, 'Expected Cards/Table toggle to preserve active filters');
+      await toolsPage.locator('[data-tools-reset]').click();
+      assert.equal(await toolsPage.locator('[data-tool-card]:not([hidden])').count(), tools.count, 'Expected Reset to restore all tool cards');
+
+      await toolsPage.setViewportSize({ width: 390, height: 844 });
+      const cardsOverflow = await toolsPage.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(cardsOverflow.sw <= cardsOverflow.iw, `Mobile 390x844 Cards overflow on /tools/: ${JSON.stringify(cardsOverflow)}`);
+      await toolsPage.locator('[data-tools-view] [data-view="table"]').click();
+      await toolsPage.locator('[data-tools-table]').waitFor({ state: 'visible', timeout: 5000 });
+      const tableOverflow = await toolsPage.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(tableOverflow.sw <= tableOverflow.iw, `Mobile 390x844 Table overflow on /tools/: ${JSON.stringify(tableOverflow)}`);
+      assert.equal(toolsErrors.length, 0, `/tools/ page errors: ${toolsErrors.join('; ')}`);
+      await toolsCtx.close();
       const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
       const chooseRows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
       assert.ok(chooseRows.length >= 434 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=434 rows & live flags, got ${chooseRows.length}`);

@@ -1,0 +1,39 @@
+{
+  "id": "bevy",
+  "name": "Bevy Engine",
+  "url": "https://bevyengine.org/",
+  "docs_url": "https://docs.rs/bevy/latest/bevy/",
+  "category": "engines-runtimes",
+  "access": [
+    "open-source"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "texture",
+    "shader",
+    "code"
+  ],
+  "outputs": [
+    "scene",
+    "image"
+  ],
+  "summary": "Data-driven, ECS-first game engine written in Rust on top of wgpu, supporting clustered forward and deferred PBR rendering, virtual geometry meshlets, glTF 2.0 scenes, WGSL custom shaders, and AgX tone mapping.",
+  "techniques": [
+    "clustered-forward-shading",
+    "deferred-shading",
+    "meshlets",
+    "gpu-driven-rendering",
+    "gltf-2-0",
+    "agx-tonemapping",
+    "cascaded-shadow-maps",
+    "ground-truth-ambient-occlusion"
+  ],
+  "exports": [
+    "RON",
+    "PNG",
+    "WGSL"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

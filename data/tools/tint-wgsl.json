@@ -1,0 +1,35 @@
+{
+  "id": "tint-wgsl",
+  "name": "Tint (Dawn WGSL Compiler)",
+  "url": "https://dawn.googlesource.com/dawn/+/refs/heads/main/src/tint/",
+  "docs_url": "https://dawn.googlesource.com/dawn/+/refs/heads/main/docs/tint/",
+  "category": "shaders-compilers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader"
+  ],
+  "outputs": [
+    "shader"
+  ],
+  "summary": "Google's C++ WebGPU Shading Language (WGSL) compiler and validator inside the Dawn runtime, translating WGSL and SPIR-V into SPIR-V, HLSL, MSL, and GLSL with strict bounds-checking and memory-safety transforms for browser engines.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "deferred-shading",
+    "clustered-forward-shading",
+    "gpu-particle-systems",
+    "web-gaussian-splat-viewers",
+    "volume-ray-marching"
+  ],
+  "exports": [
+    "WGSL",
+    "SPIR-V",
+    "HLSL",
+    "MSL",
+    "GLSL"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "gaea",
+  "name": "QuadSpinner Gaea",
+  "url": "https://quadspinner.com/",
+  "docs_url": "https://docs.quadspinner.com/",
+  "category": "procgen-materials",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "texture",
+    "mesh"
+  ],
+  "outputs": [
+    "texture",
+    "mesh",
+    "point-cloud"
+  ],
+  "summary": "Node-graph procedural terrain generator specializing in physically simulated hydraulic, fluvial, and thermal erosion, geological stratification, snow accumulation, and splat-map synthesis for games and VFX environments.",
+  "techniques": [
+    "hydraulic-erosion-stava",
+    "gpu-pipe-model-erosion",
+    "thermal-erosion",
+    "stream-power-erosion",
+    "hydrology-terrain-synthesis",
+    "fractal-brownian-motion",
+    "domain-warping",
+    "voronoi-lloyd-relaxation"
+  ],
+  "exports": [
+    "EXR",
+    "PNG",
+    "RAW",
+    "OBJ",
+    "FBX",
+    "TIFF"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "radeon-gpu-profiler",
+  "name": "AMD Radeon GPU Profiler",
+  "url": "https://gpuopen.com/rgp/",
+  "docs_url": "https://gpuopen.com/manuals/rgp_manual/rgp_manual-index/",
+  "category": "profiling-debug",
+  "access": [
+    "closed-app",
+    "cli"
+  ],
+  "inputs": [
+    "frame-capture",
+    "trace"
+  ],
+  "outputs": [
+    "trace",
+    "image"
+  ],
+  "summary": "Low-level hardware thread-trace profiler from AMD GPUOpen visualizing wavefront occupancy, barrier stalls, async compute overlap, and ray-tracing traversal timelines on RDNA and CDNA GPUs across Direct3D 12 and Vulkan.",
+  "techniques": [
+    "gpu-driven-rendering",
+    "mesh-shaders",
+    "deferred-shading",
+    "visibility-buffer",
+    "fidelityfx-super-resolution",
+    "hierarchical-z-occlusion-culling",
+    "sah-bvh-construction"
+  ],
+  "exports": [
+    "RGP",
+    "CSV",
+    "JSON",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

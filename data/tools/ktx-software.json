@@ -1,0 +1,35 @@
+{
+  "id": "ktx-software",
+  "name": "Khronos KTX-Software",
+  "url": "https://github.com/KhronosGroup/KTX-Software",
+  "docs_url": "https://github.khronos.org/KTX-Software/ktxtools/ktx.html",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "image",
+    "texture"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "summary": "Official Khronos library and ktx CLI toolchain for encoding, supercompressing, validating, and transcoding KTX2 GPU texture containers with Basis Universal (ETC1S/UASTC), BC7, ASTC, mipmap chains, and cubemaps.",
+  "techniques": [
+    "basis-universal-ktx2",
+    "block-texture-compression",
+    "mipmapping-anisotropic-filtering",
+    "gltf-2-0",
+    "environment-mapping-cubemaps",
+    "linear-color-workflow"
+  ],
+  "exports": [
+    "KTX2",
+    "KTX",
+    "PNG",
+    "EXR"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

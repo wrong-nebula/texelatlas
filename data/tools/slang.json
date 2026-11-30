@@ -1,0 +1,40 @@
+{
+  "id": "slang",
+  "name": "Slang Shading Language",
+  "url": "https://shader-slang.org/",
+  "docs_url": "https://shader-slang.org/slang/user-guide/",
+  "category": "shaders-compilers",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader",
+    "code"
+  ],
+  "outputs": [
+    "shader"
+  ],
+  "summary": "Khronos-hosted modular shading language and compiler extending HLSL with generics, interfaces, and automatic differentiation (autodiff), targeting SPIR-V, DXIL, WGSL, MSL, GLSL, CUDA, and C++ from a single shader codebase.",
+  "techniques": [
+    "path-tracing",
+    "restir-di",
+    "restir-pt",
+    "mesh-shaders",
+    "gpu-driven-rendering",
+    "disney-principled-brdf",
+    "neural-radiance-caching",
+    "gaussian-splatting-3dgs"
+  ],
+  "exports": [
+    "SPIR-V",
+    "DXIL",
+    "WGSL",
+    "MSL",
+    "GLSL",
+    "HLSL",
+    "CUDA"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "openvdb-tool",
+  "name": "OpenVDB",
+  "url": "https://www.openvdb.org/",
+  "docs_url": "https://www.openvdb.org/documentation/doxygen/",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "volume",
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "volume",
+    "mesh",
+    "point-cloud"
+  ],
+  "summary": "Academy Software Foundation C++ library and CLI suite for hierarchical sparse voxel trees, narrow-band level sets, volumetric advection, CSG booleans, mesh-to-volume conversion, and GPU-ready NanoVDB compilation.",
+  "techniques": [
+    "openvdb",
+    "nanovdb",
+    "marching-cubes",
+    "dual-contouring",
+    "sdf-csg-smooth-min",
+    "volume-ray-marching",
+    "delta-tracking"
+  ],
+  "exports": [
+    "VDB",
+    "NVDB",
+    "OBJ",
+    "PLY"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "draco-tool",
+  "name": "Google Draco",
+  "url": "https://google.github.io/draco/",
+  "docs_url": "https://github.com/google/draco",
+  "category": "geometry-pipelines",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "summary": "Open-source C++ and WebAssembly library plus CLI encoders for Edgebreaker mesh connectivity coding, kd-tree point-cloud compression, and quantized attribute prediction in web and glTF 2.0 delivery.",
+  "techniques": [
+    "draco-mesh-compression",
+    "gltf-2-0",
+    "progressive-meshes",
+    "meshoptimizer",
+    "qem-mesh-simplification"
+  ],
+  "exports": [
+    "DRC",
+    "OBJ",
+    "PLY",
+    "GLB"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

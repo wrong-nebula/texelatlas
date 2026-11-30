@@ -1,0 +1,40 @@
+{
+  "id": "bgfx",
+  "name": "bgfx",
+  "url": "https://bkaradzic.github.io/bgfx/",
+  "docs_url": "https://bkaradzic.github.io/bgfx/overview.html",
+  "category": "engines-runtimes",
+  "access": [
+    "open-source",
+    "cli"
+  ],
+  "inputs": [
+    "shader",
+    "mesh",
+    "texture",
+    "code"
+  ],
+  "outputs": [
+    "image",
+    "shader",
+    "texture"
+  ],
+  "summary": "Cross-platform, graphics-API-agnostic C++ rendering library abstracting Direct3D 11/12, Vulkan, Metal, OpenGL/ES, and WebGL with a unified shader compiler (shaderc), texture compressor (texturec), and geometry pipeline.",
+  "techniques": [
+    "deferred-shading",
+    "clustered-forward-shading",
+    "cascaded-shadow-maps",
+    "ssao",
+    "dual-filter-bloom",
+    "block-texture-compression",
+    "reverse-z-depth-buffer"
+  ],
+  "exports": [
+    "BIN",
+    "KTX",
+    "DDS",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

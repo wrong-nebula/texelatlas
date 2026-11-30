@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "pipelines": [
+    {
+      "id": "photo-to-webgpu-splats",
+      "title": "Photos → WebGPU Gaussian Splat Viewer",
+      "goal": "Reconstruct a real-world scene from handheld photos, prune floaters, compress to SOG/PLY, and stream at 60 fps in WebGPU.",
+      "steps": [
+        {
+          "tool": "colmap",
+          "role": "Sparse SfM camera poses & tie points",
+          "handoff": "JPG → cameras.bin"
+        },
+        {
+          "tool": "gsplat-lib",
+          "role": "CUDA 3DGS training & MCMC densification",
+          "handoff": "PLY splats"
+        },
+        {
+          "tool": "supersplat",
+          "role": "Floater cleanup, crop & SOG compression",
+          "handoff": "SOG / PLY"
+        },
+        {
+          "tool": "playcanvas",
+          "role": "WebGPU streaming splat viewer",
+          "handoff": "Web app"
+        }
+      ],
+      "techniques": [
+        "structure-from-motion-colmap",
+        "gaussian-splatting-3dgs",
+        "gsplat",
+        "self-organizing-gaussians-compression",
+        "web-gaussian-splat-viewers"
+      ]
+    },
+    {
+      "id": "shader-dev-to-frame-profiling",
+      "title": "Shader Prototyping → GPU Frame Profiling",
+      "goal": "Author modular GPU shaders, validate BRDF math interactively, inspect pass resources, and profile warp occupancy and memory bandwidth.",
+      "steps": [
+        {
+          "tool": "slang",
+          "role": "Modular cross-target shader compilation",
+          "handoff": "SLANG → SPIR-V / WGSL"
+        },
+        {
+          "tool": "shadertoy",
+          "role": "Rapid BRDF & math prototyping",
+          "handoff": "GLSL kernel"
+        },
+        {
+          "tool": "renderdoc",
+          "role": "Draw-call, G-buffer & pipeline capture",
+          "handoff": "RDC frame capture"
+        },
+        {
+          "tool": "nsight-graphics",
+          "role": "Hardware SOL, warp stall & RT profiling",
+          "handoff": "GPU trace"
+        }
+      ],
+      "techniques": [
+        "ggx-trowbridge-reitz",
+        "deferred-shading",
+        "gpu-driven-rendering",
+        "hierarchical-z-occlusion-culling",
+        "reverse-z-depth-buffer"
+      ]
+    },
+    {
+      "id": "procedural-world-to-web-gltf",
+      "title": "Procedural Terrain & Materials → Compressed Web glTF",
+      "goal": "Generate eroded heightfields and procedural PBR textures, pack and quantize geometry plus KTX2 supercompressed maps, and render smoothly in the browser.",
+      "steps": [
+        {
+          "tool": "gaea",
+          "role": "Hydraulic & thermal erosion terrain authoring",
+          "handoff": "EXR height + OBJ mesh"
+        },
+        {
+          "tool": "material-maker",
+          "role": "Node-graph PBR surface & mask synthesis",
+          "handoff": "PNG / EXR PBR maps"
+        },
+        {
+          "tool": "meshoptimizer-gltfpack",
+          "role": "Vertex cache, QEM LOD & meshopt packing",
+          "handoff": "Optimized GLB"
+        },
+        {
+          "tool": "ktx-software",
+          "role": "Basis Universal UASTC/ETC1S KTX2 encoding",
+          "handoff": "KTX2 textures"
+        },
+        {
+          "tool": "threejs",
+          "role": "WebGL / WebGPU real-time browser delivery",
+          "handoff": "Interactive scene"
+        }
+      ],
+      "techniques": [
+        "hydraulic-erosion-stava",
+        "procedural-noise-texturing",
+        "meshoptimizer",
+        "basis-universal-ktx2",
+        "gltf-2-0"
+      ]
+    },
+    {
+      "id": "offline-research-to-realtime-lookdev",
+      "title": "Reference Path Tracing → Real-Time Look-Dev",
+      "goal": "Establish ground-truth spectral/path-traced material references, package portable USD + MaterialX assets, validate real-time ReSTIR/GI prototypes, and deploy to engine.",
+      "steps": [
+        {
+          "tool": "mitsuba-3",
+          "role": "Unbiased reference path tracing & inverse look-dev",
+          "handoff": "EXR reference + params"
+        },
+        {
+          "tool": "openusd",
+          "role": "Layered scene assembly & schema composition",
+          "handoff": "USD stage"
+        },
+        {
+          "tool": "materialx-tool",
+          "role": "Portable OpenPBR Surface shader graph export",
+          "handoff": "MTLX material"
+        },
+        {
+          "tool": "nvidia-falcor",
+          "role": "Real-time ReSTIR & ray-traced GI prototyping",
+          "handoff": "Render graph"
+        },
+        {
+          "tool": "unreal-engine",
+          "role": "Production real-time Lumen & Nanite rendering",
+          "handoff": "Playable level"
+        }
+      ],
+      "techniques": [
+        "path-tracing",
+        "materialx",
+        "openpbr-surface",
+        "restir-gi",
+        "lumen-gi"
+      ]
+    },
+    {
+      "id": "genai-concept-to-game-pbr",
+      "title": "GenAI 3D Concept → Game-Ready PBR Asset",
+      "goal": "Synthesize a base 3D mesh from concept art, clean topology and pivot in Blender, pack distortion-free UV charts, bake and author PBR textures, and ship in Unreal Engine.",
+      "steps": [
+        {
+          "tool": "hunyuan3d-studio",
+          "role": "Image-to-3D DiT geometry & draft paint",
+          "handoff": "Draft GLB mesh"
+        },
+        {
+          "tool": "blender",
+          "role": "Retopology, hard-edge cleanup & cage setup",
+          "handoff": "High/low FBX"
+        },
+        {
+          "tool": "xatlas",
+          "role": "Automatic LSCM UV unwrapping & atlas packing",
+          "handoff": "UV-mapped OBJ"
+        },
+        {
+          "tool": "substance-3d",
+          "role": "Normal/curvature baking & PBR texturing",
+          "handoff": "PBR maps + GLB"
+        },
+        {
+          "tool": "unreal-engine",
+          "role": "Final Nanite/PBR shader integration",
+          "handoff": "Game asset"
+        }
+      ],
+      "techniques": [
+        "hunyuan3d-2-1",
+        "hunyuan3d-paint",
+        "xatlas",
+        "normal-map-baking",
+        "disney-principled-brdf"
+      ]
+    },
+    {
+      "id": "sparse-volume-fluid-fx",
+      "title": "Sparse Volumetric Fluid FX → Real-Time Engine",
+      "goal": "Simulate hero liquids and pyrotechnics in sparse grids, optimize and convert VDB caches to NanoVDB, preview shading in Blender, and render heterogeneous volumes in real time.",
+      "steps": [
+        {
+          "tool": "houdini",
+          "role": "Hero FLIP/pyro simulation & sparse field prep",
+          "handoff": "VDB cache sequence"
+        },
+        {
+          "tool": "embergen",
+          "role": "Real-time GPU combustion & smoke iteration",
+          "handoff": "VDB / flipbook EXR"
+        },
+        {
+          "tool": "openvdb-tool",
+          "role": "Sparse grid pruning & NanoVDB conversion",
+          "handoff": "Optimized VDB / NVDB"
+        },
+        {
+          "tool": "blender",
+          "role": "Volume look-dev & Principled Volume check",
+          "handoff": "USD / VDB"
+        },
+        {
+          "tool": "unreal-engine",
+          "role": "Heterogeneous Volume real-time ray marching",
+          "handoff": "Real-time FX"
+        }
+      ],
+      "techniques": [
+        "flip-pic-fluids",
+        "stable-fluids",
+        "openvdb",
+        "nanovdb",
+        "volume-ray-marching"
+      ]
+    }
+  ]
+}

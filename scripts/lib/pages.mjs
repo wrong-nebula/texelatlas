@@ -14,6 +14,47 @@ const COST = { cheap: 'Cheap (≪1 ms)', medium: 'Medium (1–4 ms)', heavy: 'He
 const STAGE = { geometry: 'Geometry', material: 'Material', lighting: 'Lighting', visibility: 'Visibility', volume: 'Volume', post: 'Post', simulation: 'Simulation', procedural: 'Procedural', capture: 'Capture', generation: 'Generation', performance: 'Performance' };
 const SHORT = { gi: 'Light & GI', visibility: 'Shadows & AO', materials: 'Materials', npr: 'Stylized', geometry: 'Geometry & SDF', procgen: 'Procedural', volumes: 'Volumes & sky', simulation: 'Simulation', capture: 'Capture & splats', genai: 'Generative 3D', post: 'Post & color', performance: 'Performance' };
 
+const TOOL_CATS = [
+  ['engines-runtimes', 'Real-Time Engines & WebGPU Runtimes'],
+  ['shaders-compilers', 'Shader Languages, Compilers & Playgrounds'],
+  ['profiling-debug', 'GPU Profilers & Frame Debuggers'],
+  ['geometry-pipelines', 'Geometry, Compression & Asset Pipelines'],
+  ['offline-renderers', 'Offline Path Tracers & Research Renderers'],
+  ['capture-splats', 'Capture, Photogrammetry & Gaussian Splats'],
+  ['procgen-materials', 'Procedural Worlds & Material Look-Dev'],
+  ['authoring-dcc', 'Authoring & DCC Suites'],
+  ['3d-generation', '3D Asset Generation & Texturing'],
+  ['image-lookdev', 'Image & Look-Dev'],
+  ['hosted-inference', 'Hosted Inference APIs'],
+  ['model-hub', 'Open-Weight Model Hubs'],
+  ['llm-router', 'LLM & VLM Routers'],
+];
+const TOOL_CAT_SHORT = {
+  'engines-runtimes': 'Engines & WebGPU',
+  'shaders-compilers': 'Shaders & Compilers',
+  'profiling-debug': 'GPU Profilers',
+  'geometry-pipelines': 'Geometry & Assets',
+  'offline-renderers': 'Offline Renderers',
+  'capture-splats': 'Capture & Splats',
+  'procgen-materials': 'Procgen & Materials',
+  'authoring-dcc': 'Authoring & DCC',
+  '3d-generation': '3D Generation',
+  'image-lookdev': 'Image & Look-Dev',
+  'hosted-inference': 'Hosted Inference',
+  'model-hub': 'Model Hubs',
+  'llm-router': 'LLM Routers',
+};
+const TOOL_CAT_RANK = Object.fromEntries(TOOL_CATS.map(([id], idx) => [id, idx]));
+const TOOL_ACCESS_LABEL = {
+  'hosted-api': 'Hosted API',
+  'open-weights': 'Open weights',
+  'open-source': 'Open source',
+  'closed-app': 'Closed app',
+  'mcp-ready': 'MCP ready',
+  cli: 'CLI',
+};
+const TOOL_EXPORT_FORMATS = ['glTF', 'USD', 'PLY', 'KTX2', 'EXR', 'SPIR-V', 'WGSL', 'VDB', 'FBX', 'PNG'];
+
 const mark = (id, label) => `<svg class="mark" role="img" aria-label="${h(label)}"><use href="#${id}"/></svg>`;
 const deco = (id) => `<svg class="mark" aria-hidden="true"><use href="#${id}"/></svg>`;
 const fmtDate = (iso) => (iso || '').slice(0, 10);
@@ -290,7 +331,25 @@ ${t.year_introduced ? `<dt>Introduced</dt><dd>${t.year_introduced}</dd>` : ''}
 </dl>
 ${t.cost?.notes ? `<p style="font:400 14px/1.5 var(--serif);color:var(--ink-2);margin:0">${h(t.cost.notes)}</p>` : ''}
 ${sameStage.length ? `<div><p class="section-title" style="margin-top:0">Similar species</p><ul style="list-style:none;padding:0;margin:0;font:450 14.5px/1.7 var(--sans)">${sameStage.map((id) => `<li><a href="/t/${id}/">${h(ctx.techniques.get(id).title)}</a></li>`).join('')}</ul></div>` : ''}
-${t._tools?.length ? `<div><p class="section-title" style="margin-top:0">Hosted APIs &amp; tools</p><ul class="tool-aside-list">${t._tools.map((id) => ctx.tools.get(id)).filter(Boolean).map((tl) => `<li><a href="/tools/#${h(tl.id)}">${h(tl.name)}</a> <span class="tool-tag">${h((tl.access || [])[0] || tl.category)}</span></li>`).join('')}</ul></div>` : ''}
+${t._tools?.length ? (() => {
+  const ranked = t._tools
+    .map((id) => ctx.tools.get(id))
+    .filter(Boolean)
+    .sort((a, b) => {
+      const aOpen = (a.access || []).includes('open-source') ? 0 : 1;
+      const bOpen = (b.access || []).includes('open-source') ? 0 : 1;
+      return aOpen - bOpen
+        || ((TOOL_CAT_RANK[a.category] ?? 99) - (TOOL_CAT_RANK[b.category] ?? 99))
+        || a.name.localeCompare(b.name);
+    });
+  if (!ranked.length) return '';
+  const shown = ranked.slice(0, 8);
+  const extra = ranked.length - shown.length;
+  return `<div><p class="section-title" style="margin-top:0">Tools &amp; runners</p><ul class="tool-aside-list">${shown.map((tl) => {
+    const tagKey = (tl.access || [])[0] || tl.category;
+    return `<li><a href="/tools/#${h(tl.id)}">${h(tl.name)}</a> <span class="tool-tag">${h(TOOL_ACCESS_LABEL[tagKey] || TOOL_CAT_SHORT[tagKey] || tagKey)}</span></li>`;
+  }).join('')}</ul>${extra > 0 ? `<p class="tool-aside-more"><a href="/tools/?q=${encodeURIComponent(t.title)}">+${extra} more on /tools/ →</a></p>` : ''}</div>`;
+})() : ''}
 </aside>
 <div class="col col-b">
 ${t.failure_modes?.length ? `<section id="field-marks"><h2>Field marks</h2><ol class="fieldmarks">${t.failure_modes.map((f) => `<li>${h(f)}</li>`).join('')}${(ctx.submissions?.items || []).filter((s) => s.kind === 'field-mark' && s.technique_id === t.id).map((s) => `<li>${h(s.observation)} <span class="who">(${h(s.contributor.handle)}, ${h(s.submitted_at)})</span></li>`).join('')}</ol></section>` : ''}
@@ -727,32 +786,100 @@ for i in np.argsort(-V @ q)[:5]: print(chunks[i]["url"], chunks[i]["heading"])</
 }
 
 export function toolsPage(ctx) {
-  const CATS = [
-    ['hosted-inference', 'Hosted Inference APIs'],
-    ['3d-generation', '3D Asset Generation & Texturing'],
-    ['capture-splats', 'Capture & Gaussian Splats'],
-    ['model-hub', 'Open-Weight Model Hubs'],
-    ['llm-router', 'LLM & VLM Routers'],
-    ['image-lookdev', 'Image & Look-Dev'],
-    ['authoring-dcc', 'Authoring & DCC Suites'],
-  ];
-  const ACCESS_LABEL = {
-    'hosted-api': 'Hosted API',
-    'open-weights': 'Open weights',
-    'open-source': 'Open source',
-    'closed-app': 'Closed app',
-    'mcp-ready': 'MCP ready',
-  };
   const all = ctx.toolsList || [];
-  const grouped = CATS.map(([id, label]) => ({ id, label, items: all.filter((t) => t.category === id) })).filter((g) => g.items.length);
-  const sections = grouped.map((g) => `<section class="tools-group" id="cat-${h(g.id)}">
-<h2 class="section-title">${h(g.label)} <span class="count">(${g.items.length})</span></h2>
-<div class="tools-grid">${g.items.map((tl) => {
+  const pipelines = ctx.toolPipelines || [];
+  const grouped = TOOL_CATS
+    .map(([id, label]) => ({ id, label, short: TOOL_CAT_SHORT[id] || label, items: all.filter((t) => t.category === id) }))
+    .filter((g) => g.items.length > 0);
+
+  const coveredTechIds = new Set();
+  for (const tl of all) {
+    for (const tid of tl.techniques || []) if (ctx.techniques.has(tid)) coveredTechIds.add(tid);
+  }
+  const coveredTechs = coveredTechIds.size;
+
+  const normExports = (list = []) => {
+    const tokens = new Set();
+    for (const raw of list) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) continue;
+      tokens.add(s);
+      if (s.includes('gltf') || s === 'glb') tokens.add('gltf');
+      if (s.includes('usd')) tokens.add('usd');
+      if (s.includes('ply')) tokens.add('ply');
+      if (s.includes('ktx2')) tokens.add('ktx2');
+      if (s.includes('exr')) tokens.add('exr');
+      if (s.includes('spir-v') || s.includes('spirv') || s === 'spv') tokens.add('spir-v');
+      if (s.includes('wgsl')) tokens.add('wgsl');
+      if (s.includes('vdb')) tokens.add('vdb');
+      if (s.includes('fbx')) tokens.add('fbx');
+      if (s.includes('png')) tokens.add('png');
+    }
+    return [...tokens].join(' ');
+  };
+
+  const enrichTool = (g, tl) => {
     const techs = (tl.techniques || []).map((tid) => ctx.techniques.get(tid)).filter(Boolean);
-    return `<article class="tool-card" id="${h(tl.id)}">
+    const accessList = [...new Set([...(tl.access || []), ...(tl.mcp ? ['mcp-ready'] : [])])];
+    const expTokens = normExports(tl.exports || []);
+    const searchText = [
+      tl.name,
+      tl.id,
+      tl.summary,
+      g.label,
+      ...(tl.exports || []),
+      ...(tl.inputs || []),
+      ...(tl.outputs || []),
+      ...techs.map((t) => `${t.title} ${t.id}`),
+    ].filter(Boolean).join(' ').toLowerCase();
+    return { g, tl, techs, accessList, expTokens, searchText };
+  };
+
+  const enrichedGroups = grouped.map((g) => ({ ...g, rows: g.items.map((tl) => enrichTool(g, tl)) }));
+  const flatRows = enrichedGroups.flatMap((g) => g.rows);
+
+  const kpiStrip = `<div class="tools-kpi" aria-label="Tools catalog summary">
+  <div><strong>${all.length}</strong> verified tools</div>
+  <div><strong>${grouped.length}</strong> categories</div>
+  <div><strong>${coveredTechs}</strong> techniques mapped</div>
+  ${pipelines.length ? `<div class="tools-kpi-jump-wrap"><a class="tools-kpi-jump" href="#pipelines"><strong>${pipelines.length}</strong> production pipelines ↓</a></div>` : ''}
+</div>`;
+
+  const workbenchBar = all.length ? `<section class="tools-bar" data-tools-bar aria-label="Filter and view tools">
+  <div class="tools-bar-top">
+    <label class="tools-field tools-field-q"><span class="vh">Filter tools</span><input type="search" data-tools-q placeholder="Filter by tool, technique, or format…" autocomplete="off" spellcheck="false"></label>
+    <label class="tools-field tools-field-fmt"><span class="vh">Export format</span><select data-tools-fmt aria-label="Filter by export format"><option value="">Any format</option>${TOOL_EXPORT_FORMATS.map((f) => `<option value="${h(f.toLowerCase())}">${h(f)}</option>`).join('')}</select></label>
+    <div class="tools-view-toggle" data-tools-view role="group" aria-label="Catalog view">
+      <button type="button" class="tools-view-btn active" data-view="cards" aria-pressed="true">Cards</button>
+      <button type="button" class="tools-view-btn" data-view="table" aria-pressed="false">Table</button>
+    </div>
+  </div>
+  <div class="tools-pills" data-tools-cats role="group" aria-label="Category filter">
+    <button type="button" class="tools-pill active" data-cat="" aria-pressed="true">All <span class="n">${all.length}</span></button>
+    ${grouped.map((g) => `<button type="button" class="tools-pill" data-cat="${h(g.id)}" title="${h(g.label)}" aria-pressed="false">${h(g.short)} <span class="n">${g.items.length}</span></button>`).join('')}
+  </div>
+  <div class="tools-bar-sub">
+    <div class="tools-pills tools-pills-access" data-tools-access role="group" aria-label="Access filter">
+      <button type="button" class="tools-pill active" data-access="" aria-pressed="true">Any access</button>
+      <button type="button" class="tools-pill" data-access="open-source" aria-pressed="false">Open source</button>
+      <button type="button" class="tools-pill" data-access="open-weights" aria-pressed="false">Open weights</button>
+      <button type="button" class="tools-pill" data-access="hosted-api" aria-pressed="false">Hosted API</button>
+      <button type="button" class="tools-pill" data-access="mcp-ready" aria-pressed="false">MCP ready</button>
+      <button type="button" class="tools-pill" data-access="cli" aria-pressed="false">CLI</button>
+    </div>
+    <div class="tools-status">
+      <span class="tools-count" data-tools-count aria-live="polite">Showing ${all.length} of ${all.length} tools</span>
+      <button type="button" class="tools-reset" data-tools-reset hidden>Reset</button>
+    </div>
+  </div>
+</section>` : '';
+
+  const sections = enrichedGroups.map((g) => `<section class="tools-group" id="cat-${h(g.id)}" data-tools-group="${h(g.id)}">
+<h2 class="section-title">${h(g.label)} <span class="count" data-group-count>(${g.rows.length})</span></h2>
+<div class="tools-grid">${g.rows.map(({ tl, techs, accessList, expTokens, searchText }) => `<article class="tool-card" id="${h(tl.id)}" data-tool-card="${h(tl.id)}" data-cat="${h(g.id)}" data-access="${h(accessList.join(' '))}" data-exports="${h(expTokens)}" data-q="${h(searchText)}">
   <header class="tool-head">
     <h3><a href="${h(tl.url)}" target="_blank" rel="noopener">${h(tl.name)}</a></h3>
-    <div class="tool-tags">${(tl.access || []).map((a) => `<span class="tool-tag">${h(ACCESS_LABEL[a] || a)}</span>`).join('')}${tl.mcp && !(tl.access || []).includes('mcp-ready') ? '<span class="tool-tag">MCP ready</span>' : ''}</div>
+    <div class="tool-tags">${accessList.map((a) => `<span class="tool-tag">${h(TOOL_ACCESS_LABEL[a] || a)}</span>`).join('')}</div>
   </header>
   <p class="tool-sum">${h(tl.summary)}</p>
   <dl class="tool-meta">
@@ -765,13 +892,96 @@ export function toolsPage(ctx) {
     ${tl.docs_url ? `<a href="${h(tl.docs_url)}" target="_blank" rel="noopener">Docs →</a>` : ''}
     <span class="tool-date">Checked ${h(tl.verified_at || '')}</span>
   </footer>
-</article>`;
-  }).join('')}</div>
+</article>`).join('')}</div>
 </section>`).join('\n');
-  const body = `<h1 class="page-title">Tools &amp; Hosted Runners</h1>
-<p class="page-intro">External platforms, hosted GPU inference APIs, open-weight hubs, and DCC tools that execute or wrap Texel techniques. Separated from the algorithmic taxonomy — every URL is checked live and mapped directly to verified technique entries. Machine-readable index: <a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a>.</p>
-${sections || '<p class="page-intro">No tools indexed yet.</p>'}`;
-  return shell(ctx, { title: 'Tools & Hosted Runners', description: 'Verified external 3D platforms, hosted GPU inference APIs, open-weight model hubs, and DCCs mapped to Texel techniques.', path: '/tools/', body, active: 'tools', json: '/api/v1/tools.json' });
+
+  const tableView = all.length ? `<div class="tools-table-wrap" data-tools-table hidden>
+  <table class="tools-table">
+    <thead>
+      <tr>
+        <th scope="col" class="tools-col-name">Tool</th>
+        <th scope="col" class="tools-col-cat">Category</th>
+        <th scope="col" class="tools-col-access">Access</th>
+        <th scope="col" class="tools-col-exp">Exports</th>
+        <th scope="col" class="tools-col-tech">Mapped techniques</th>
+      </tr>
+    </thead>
+    <tbody>${flatRows.map(({ g, tl, techs, accessList, expTokens, searchText }) => {
+      const expList = (tl.exports || []).slice(0, 6);
+      const shownTechs = techs.slice(0, 3);
+      const extraTechs = techs.length - shownTechs.length;
+      const accessLabels = accessList.map((a) => TOOL_ACCESS_LABEL[a] || a);
+      return `<tr data-tool-row="${h(tl.id)}" data-cat="${h(g.id)}" data-access="${h(accessList.join(' '))}" data-exports="${h(expTokens)}" data-q="${h(searchText)}">
+        <td class="tools-cell-name">
+          <div class="tools-tbl-main"><a class="tools-tbl-name" href="${h(tl.url)}" target="_blank" rel="noopener">${h(tl.name)}</a>${tl.docs_url ? ` <a class="tools-tbl-docs" href="${h(tl.docs_url)}" target="_blank" rel="noopener">Docs</a>` : ''}</div>
+          <div class="tools-tbl-sub">${h(g.short)}${accessLabels.length ? ` · ${h(accessLabels.join(', '))}` : ''}${expList.length ? ` · <span class="mono">${h(expList.slice(0, 3).join(' · '))}</span>` : ''}</div>
+        </td>
+        <td class="tools-col-cat">${h(g.short)}</td>
+        <td class="tools-col-access"><div class="tool-tags">${accessList.map((a) => `<span class="tool-tag">${h(TOOL_ACCESS_LABEL[a] || a)}</span>`).join('')}</div></td>
+        <td class="tools-col-exp mono">${expList.length ? h(expList.join(' · ')) : '<span class="bench-muted">—</span>'}</td>
+        <td class="tools-col-tech">${shownTechs.length ? `${shownTechs.map((t) => `<a href="/t/${h(t.id)}/">${h(t.title)}</a>`).join(', ')}${extraTechs > 0 ? ` <span class="tools-tbl-more">+${extraTechs}</span>` : ''}` : '<span class="bench-muted">—</span>'}</td>
+      </tr>`;
+    }).join('\n')}</tbody>
+  </table>
+</div>` : '';
+
+  const emptyState = `<div class="tools-empty" data-tools-empty hidden role="status">
+  <p>No tools match the current filters.</p>
+  <button type="button" class="lab-btn" data-tools-clear>Clear filters</button>
+</div>`;
+
+  const pipelinesHtml = pipelines.length ? `<section class="pipelines-section" id="pipelines" aria-labelledby="pipelines-h">
+  <div class="pipelines-head">
+    <h2 id="pipelines-h" class="section-title">Production pipelines <span class="count">(${pipelines.length})</span></h2>
+    <p class="pipelines-intro">End-to-end toolchains verified across format handoffs. Select any step to jump straight to that tool’s card above.</p>
+  </div>
+  <div class="pipelines-grid">${pipelines.map((pipe) => {
+    const title = pipe.title || pipe.name || pipe.id || 'Pipeline';
+    const goal = pipe.goal || pipe.summary || pipe.description || '';
+    const steps = Array.isArray(pipe.steps) ? pipe.steps : [];
+    const pipeTechs = (pipe.techniques || []).map((tid) => ctx.techniques.get(tid)).filter(Boolean);
+    const stepsHtml = steps.map((step, idx) => {
+      const toolId = step.tool || step.tool_id || step.id || '';
+      const toolObj = toolId ? ctx.tools.get(toolId) : null;
+      const toolName = toolObj?.name || step.name || step.label || toolId || `Step ${idx + 1}`;
+      const role = step.role || step.action || step.stage || '';
+      const handoff = step.handoff || step.io || step.artifact || step.format || (step.input && step.output ? `${step.input} → ${step.output}` : '');
+      const titleEl = toolObj
+        ? `<a class="pipeline-step-link" href="#${h(toolId)}" data-tool-jump="${h(toolId)}"><span class="pipeline-step-num">${idx + 1}.</span> <span class="pipeline-step-name">${h(toolName)}</span></a>`
+        : `<span class="pipeline-step-link"><span class="pipeline-step-num">${idx + 1}.</span> <span class="pipeline-step-name">${h(toolName)}</span></span>`;
+      return `<li class="pipeline-step">
+        <div class="pipeline-step-body">
+          ${titleEl}
+          ${role ? `<span class="pipeline-step-role">${h(role)}</span>` : ''}
+          ${handoff ? `<span class="pipeline-handoff">${h(handoff)}</span>` : ''}
+        </div>
+      </li>`;
+    }).join('');
+    return `<article class="pipeline-card"${pipe.id ? ` id="pipe-${h(pipe.id)}"` : ''}>
+      <header class="pipeline-card-head">
+        <h3>${h(title)}</h3>
+        ${steps.length ? `<span class="pipeline-step-count mono">${steps.length} steps</span>` : ''}
+      </header>
+      ${goal ? `<p class="pipeline-goal">${h(goal)}</p>` : ''}
+      ${steps.length ? `<ol class="pipeline-steps">${stepsHtml}</ol>` : ''}
+      ${pipeTechs.length ? `<div class="pipeline-techs"><span class="pipeline-techs-lbl">Techniques</span> ${pipeTechs.map((t) => `<a href="/t/${h(t.id)}/">${h(t.title)}</a>`).join(', ')}</div>` : ''}
+    </article>`;
+  }).join('\n')}</div>
+</section>` : '';
+
+  const body = `<div class="tools-page" data-tools-root>
+<h1 class="page-title">Tools &amp; Hosted Runners</h1>
+<p class="page-intro">External platforms, engines, compilers, profilers, hosted GPU inference APIs, open-weight hubs, and DCC tools that execute or wrap Texel techniques. Separated from the algorithmic taxonomy — every URL is checked live and mapped directly to verified technique entries. Machine-readable index: <a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a>.</p>
+${kpiStrip}
+${workbenchBar}
+<div class="tools-cards-wrap" data-tools-cards>
+${sections || '<p class="page-intro">No tools indexed yet.</p>'}
+</div>
+${tableView}
+${emptyState}
+${pipelinesHtml}
+</div>`;
+  return shell(ctx, { title: 'Tools & Hosted Runners', description: 'Verified external 3D engines, shader compilers, GPU profilers, hosted inference APIs, open-weight model hubs, and DCCs mapped to Texel techniques.', path: '/tools/', body, active: 'tools', json: '/api/v1/tools.json' });
 }
 
 // ------------------------------------------------------------------ benchmarks (GPU Weight Atlas)
