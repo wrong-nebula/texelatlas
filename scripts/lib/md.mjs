@@ -2,11 +2,51 @@
 // inline code, fenced code, links, technique cross-links written as [[id]]).
 import { escapeHtml } from './util.mjs';
 
+function renderInlineTex(expr) {
+  let s = expr
+    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\text\{([^{}]+)\}/g, '$1')
+    .replace(/\\hat\{([^{}]+)\}/g, '$1\u0302')
+    .replace(/\\(?:t|d)?frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/\\approx(?![a-zA-Z])/g, '≈')
+    .replace(/\\propto(?![a-zA-Z])/g, '∝')
+    .replace(/\\times(?![a-zA-Z])/g, '×')
+    .replace(/\\in(?![a-zA-Z])/g, '∈')
+    .replace(/\\le(?![a-zA-Z])/g, '≤')
+    .replace(/\\ge(?![a-zA-Z])/g, '≥')
+    .replace(/\\pm(?![a-zA-Z])/g, '±')
+    .replace(/\\cdot(?![a-zA-Z])/g, '·')
+    .replace(/\\tau(?![a-zA-Z])/g, 'τ')
+    .replace(/\\phi(?![a-zA-Z])/g, 'φ')
+    .replace(/\\Phi(?![a-zA-Z])/g, 'Φ')
+    .replace(/\\theta(?![a-zA-Z])/g, 'θ')
+    .replace(/\\alpha(?![a-zA-Z])/g, 'α')
+    .replace(/\\beta(?![a-zA-Z])/g, 'β')
+    .replace(/\\gamma(?![a-zA-Z])/g, 'γ')
+    .replace(/\\lambda(?![a-zA-Z])/g, 'λ')
+    .replace(/\\omega(?![a-zA-Z])/g, 'ω')
+    .replace(/\\pi(?![a-zA-Z])/g, 'π')
+    .replace(/\\sigma(?![a-zA-Z])/g, 'σ')
+    .replace(/\\Delta(?![a-zA-Z])/g, 'Δ')
+    .replace(/\\,/g, ' ')
+    .replace(/\\%/g, '%')
+    .replace(/\\([{}])/g, '$1')
+    .replace(/√\(([0-9a-zA-Z])\)/g, '√$1')
+    .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+    .replace(/\^([0-9a-zA-Z+-])/g, '<sup>$1</sup>')
+    .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+    .replace(/_([0-9a-zA-Z])/g, '<sub>$1</sub>');
+  return `<span class="math">${s}</span>`;
+}
+
 function inline(s, ctx = {}) {
   let out = escapeHtml(s);
   // code spans first (protect contents)
   const codes = [];
   out = out.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  // inline $...$ math (protect rendered HTML from * / _ transforms)
+  const maths = [];
+  out = out.replace(/\$([^$\n]+?)\$/g, (_, m) => { maths.push(renderInlineTex(m)); return `\u0001${maths.length - 1}\u0001`; });
   // [[technique-id]] or [[technique-id|label]]
   out = out.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, label) => {
     const t = ctx.techniques?.get(id);
@@ -23,6 +63,7 @@ function inline(s, ctx = {}) {
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+  out = out.replace(/\u0001(\d+)\u0001/g, (_, i) => maths[+i]);
   out = out.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const c = codes[+i];
     const t = ctx.techniques?.get(c);

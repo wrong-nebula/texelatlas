@@ -59,7 +59,22 @@
       "role": "implementation"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "atomic-fixed-point-compute-point-rasterization-live",
+      "title": "Atomic Fixed-Point Compute Point Rasterization — hardware 2x2 quad overdraw waste (left) vs sub-pixel fixed-point atomic radiance cloud (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "P_DENSITY": 1,
+        "P_EXPOSURE": 1.15,
+        "P_SPIN": 0.55,
+        "P_SPLIT": 0.48
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index.",
+      "code": "const float P_DENSITY = 1.00; // P Point Density [0.4, 1.6, 0.05]\nconst float P_EXPOSURE = 1.15; // P Additive Radiance [0.4, 2.2, 0.05]\nconst float P_SPIN = 0.55; // P Orbit Speed [0.0, 1.8, 0.05]\nconst float P_SPLIT = 0.48; // P 2x2 Quad / Atomic [0.0, 1.0, 0.02]\n\nvec2 rot2(vec2 p, float a) {\n  float c = cos(a);\n  float s = sin(a);\n  return vec2(c * p.x - s * p.y, s * p.x + c * p.y);\n}\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float screenX = fragCoord.x / max(iResolution.x, 1.0);\n  float split = clamp(P_SPLIT, 0.0, 1.0);\n  float dens = clamp(P_DENSITY, 0.35, 1.8);\n  float expo = clamp(P_EXPOSURE, 0.3, 2.5);\n  float t = iTime * max(P_SPIN, 0.0);\n\n  vec3 bg = mix(vec3(0.02, 0.03, 0.06), vec3(0.06, 0.09, 0.16), smoothstep(-0.5, 0.5, uv.y));\n  // Subtle screen-space compute tile grid (8x8 workgroup overlay on right, 2x2 pixel-quad grid on left)\n  float quadGrid = step(0.86, max(fract(fragCoord.x * 0.125), fract(fragCoord.y * 0.125)));\n  vec3 col = bg + vec3(0.04, 0.07, 0.12) * quadGrid * 0.45;\n\n  // Project 120 3D points along a rotating trefoil torus-knot particle stream\n  vec3 atomicAcc = vec3(0.0);\n  float quadHits = 0.0;\n  float zNearest = 10.0;\n  vec3 nearestCol = vec3(0.0);\n\n  // Quantized 2x2 hardware quad cell for left side overdraw-waste demonstration\n  vec2 quadUv = (floor(fragCoord / 4.0) * 4.0 + 2.0 - 0.5 * iResolution.xy) / iResolution.y;\n\n  for (int i = 0; i < 120; i++) {\n    float fi = float(i);\n    float u = (fi / 120.0) * 6.2831853;\n    float rMaj = 0.34 + 0.13 * cos(3.0 * u + t * 0.4);\n    vec3 p3 = vec3(\n      rMaj * cos(2.0 * u),\n      0.16 * sin(3.0 * u) + 0.07 * sin(fi * 7.3),\n      rMaj * sin(2.0 * u)\n    );\n    // Add radial sub-pixel dust halo offset\n    p3 += vec3(cos(fi * 19.7), sin(fi * 13.1), cos(fi * 29.3)) * 0.055;\n    p3.xz = rot2(p3.xz, t * 0.65);\n    p3.yz = rot2(p3.yz, 0.42 + 0.15 * sin(t * 0.5));\n\n    float zCam = 1.65 - p3.z;\n    vec2 proj = p3.xy / max(zCam * 0.72, 0.25);\n\n    vec3 ptCol = mix(vec3(0.16, 0.78, 1.0), vec3(1.0, 0.52, 0.18), 0.5 + 0.5 * sin(u * 2.0 + p3.y * 4.0));\n    ptCol *= 0.8 + 0.4 * exp(-max(zCam - 1.0, 0.0));\n\n    if (screenX < split) {\n      // Left: Hardware rasterizer forces 2x2 pixel-quad invocations even for 1px points -> overdraw heatmap!\n      vec2 dq = abs(quadUv - proj);\n      if (max(dq.x, dq.y) < 0.022 * dens) {\n        quadHits += 1.0;\n        if (zCam < zNearest) {\n          zNearest = zCam;\n          nearestCol = ptCol;\n        }\n      }\n    } else {\n      // Right: Compute-shader atomic fixed-point additive radiance + depth-packed crisp sub-pixel splat\n      float d = length(uv - proj);\n      float core = exp(-(d * d) / max(0.00016 * dens * dens, 1e-6));\n      float halo = exp(-(d * d) / max(0.0014 * dens * dens, 1e-5)) * 0.22;\n      // Simulate fixed-point 16-bit integer atomicAdd quantization steps subtly\n      vec3 contrib = ptCol * (core + halo) * expo;\n      atomicAcc += floor(contrib * 64.0 + 0.5) / 64.0;\n    }\n  }\n\n  if (screenX < split) {\n    // Visualize wasted 2x2 helper-lane quad coverage (amber/magenta heat for overlapping quads)\n    if (quadHits > 0.5) {\n      float heat = clamp(quadHits / 6.0, 0.0, 1.0);\n      vec3 overdrawCol = mix(vec3(0.20, 0.55, 0.95), vec3(1.0, 0.24, 0.36), heat);\n      // Show active pixel (1 of 4) vs 3 wasted helper lanes inside each 2x2 quad\n      vec2 subQ = mod(floor(fragCoord / 2.0), 2.0);\n      float helperLane = step(0.5, subQ.x + subQ.y);\n      col = mix(nearestCol * 1.15, overdrawCol * 0.55, helperLane * 0.72);\n    }\n  } else {\n    col += atomicAcc * 0.65;\n  }\n\n  float sep = smoothstep(0.0035, 0.0008, abs(screenX - split));\n  col = mix(col, vec3(0.95, 0.98, 1.0), sep);\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
   "related": [
     "gpu-driven-rendering",
     "gpu-particle-systems",

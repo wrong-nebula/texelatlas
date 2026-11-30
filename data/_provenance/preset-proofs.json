@@ -44,6 +44,21 @@
     "image": "/specimens/4d-gaussian-splatting-live.webp",
     "reason": null
   },
+  "acoustic-raytraced-echolocation-point-cloud-live": {
+    "ok": true,
+    "technique": "acoustic-raytraced-echolocation-point-cloud",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:05.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.1699,
+      "std": 0.1473,
+      "min": 0.0732,
+      "max": 0.9448
+    },
+    "image": "/specimens/acoustic-raytraced-echolocation-point-cloud-live.webp",
+    "reason": null
+  },
   "alchemy-ambient-obscurance-live": {
     "ok": true,
     "technique": "alchemy-ambient-obscurance",
@@ -100,6 +115,21 @@
     "image": "/specimens/ascii-rendering-specimen.webp",
     "reason": null
   },
+  "atomic-fixed-point-compute-point-rasterization-live": {
+    "ok": true,
+    "technique": "atomic-fixed-point-compute-point-rasterization",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:05.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3902,
+      "std": 0.1948,
+      "min": 0.1671,
+      "max": 0.948
+    },
+    "image": "/specimens/atomic-fixed-point-compute-point-rasterization-live.webp",
+    "reason": null
+  },
   "atrous-three-pass-guided-denoise": {
     "ok": true,
     "technique": "atrous-wavelet-filter",
@@ -126,6 +156,21 @@
       "unique_colors": 21
     },
     "image": "/specimens/auto-exposure-histogram-specimen.webp",
+    "reason": null
+  },
+  "basis-universal-ktx2-live": {
+    "ok": true,
+    "technique": "basis-universal-ktx2",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:05.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6494,
+      "std": 0.1203,
+      "min": 0.4306,
+      "max": 0.9191
+    },
+    "image": "/specimens/basis-universal-ktx2-live.webp",
     "reason": null
   },
   "bayer-4x4-1bit": {
@@ -532,6 +577,22 @@
     "image": "/specimens/cross-2dgs-coacd-physics.webp",
     "reason": null
   },
+  "cross-2dgs-restir-pt": {
+    "ok": true,
+    "idea": "surfel-splats-restir-path-tracing",
+    "submission": "cross-surfel-splats-restir-path-tracing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:47.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.69,
+      "std": 0.1532,
+      "min": 0,
+      "max": 0.9793
+    },
+    "image": "/specimens/cross-2dgs-restir-pt.webp",
+    "reason": null
+  },
   "cross-3dgs-meier-brush": {
     "ok": true,
     "idea": "splats-as-brush-strokes",
@@ -612,6 +673,22 @@
     "image": "/specimens/cross-attractor-delta-cloud.webp",
     "reason": null
   },
+  "cross-bc-vt-cache": {
+    "ok": true,
+    "idea": "block-compressed-virtual-texture-cache",
+    "submission": "cross-block-compressed-virtual-texture-cache",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:31.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7411,
+      "std": 0.063,
+      "min": 0.2984,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-bc-vt-cache.webp",
+    "reason": null
+  },
   "cross-bitmask-rc0": {
     "ok": true,
     "idea": "bitmask-near-field-cascades",
@@ -642,6 +719,22 @@
       "max": 0.9621
     },
     "image": "/specimens/cross-boids-meier-painterly.webp",
+    "reason": null
+  },
+  "cross-caustic-planar-refl": {
+    "ok": true,
+    "idea": "caustic-photon-map-planar-reflections",
+    "submission": "cross-caustic-photon-map-planar-reflections",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:32.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6159,
+      "std": 0.2068,
+      "min": 0.2015,
+      "max": 0.9759
+    },
+    "image": "/specimens/cross-caustic-planar-refl.webp",
     "reason": null
   },
   "cross-cga-ivy-rmf": {
@@ -676,6 +769,38 @@
     "image": "/specimens/cross-chladni-soap-film.webp",
     "reason": null
   },
+  "cross-clipmap-meshlets": {
+    "ok": true,
+    "idea": "clipmap-terrain-mesh-shaders",
+    "submission": "cross-clipmap-terrain-mesh-shaders",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:33.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7007,
+      "std": 0.0873,
+      "min": 0.4713,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-clipmap-meshlets.webp",
+    "reason": null
+  },
+  "cross-coacd-shape-match": {
+    "ok": true,
+    "idea": "coacd-cluster-shape-matching",
+    "submission": "cross-coacd-cluster-shape-matching",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:34.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6068,
+      "std": 0.1088,
+      "min": 0.3642,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-coacd-shape-match.webp",
+    "reason": null
+  },
   "cross-crease-ao-wear": {
     "ok": true,
     "idea": "crease-aware-generative-texturing",
@@ -706,6 +831,22 @@
       "max": 0.9722
     },
     "image": "/specimens/cross-cubesphere-drainage.webp",
+    "reason": null
+  },
+  "cross-deepsdf-march-tets": {
+    "ok": true,
+    "idea": "deepsdf-isosurface-marching-tetrahedra",
+    "submission": "cross-deepsdf-isosurface-marching-tetrahedra",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:34.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.758,
+      "std": 0.0975,
+      "min": 0.3399,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-deepsdf-march-tets.webp",
     "reason": null
   },
   "cross-dungeon-lbm-froxel": {
@@ -770,6 +911,22 @@
       "max": 1
     },
     "image": "/specimens/cross-fft-leadr-glints.webp",
+    "reason": null
+  },
+  "cross-flip-planar-refl": {
+    "ok": true,
+    "idea": "flip-fluid-oblique-planar-reflections",
+    "submission": "cross-flip-fluid-oblique-planar-reflections",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7742,
+      "std": 0.0786,
+      "min": 0.4371,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-flip-planar-refl.webp",
     "reason": null
   },
   "cross-fluid-nubis-clouds": {
@@ -868,6 +1025,22 @@
     "image": "/specimens/cross-hosek-prt-tod.webp",
     "reason": null
   },
+  "cross-lightstage-restir-gi": {
+    "ok": true,
+    "idea": "light-stage-albedo-restir-gi",
+    "submission": "cross-light-stage-albedo-restir-gi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6067,
+      "std": 0.194,
+      "min": 0.3446,
+      "max": 0.9882
+    },
+    "image": "/specimens/cross-lightstage-restir-gi.webp",
+    "reason": null
+  },
   "cross-ll3m-model-synth": {
     "ok": true,
     "idea": "prompted-modular-level-kits",
@@ -882,6 +1055,38 @@
       "max": 0.9689
     },
     "image": "/specimens/cross-ll3m-model-synth.webp",
+    "reason": null
+  },
+  "cross-loop-semisharp": {
+    "ok": true,
+    "idea": "loop-subdivision-semi-sharp-creases",
+    "submission": "cross-loop-subdivision-semi-sharp-creases",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7051,
+      "std": 0.1507,
+      "min": 0.3679,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-loop-semisharp.webp",
+    "reason": null
+  },
+  "cross-maccormack-nubis": {
+    "ok": true,
+    "idea": "maccormack-advected-nubis-clouds",
+    "submission": "cross-maccormack-advected-nubis-clouds",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:43.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8009,
+      "std": 0.0551,
+      "min": 0.6444,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-maccormack-nubis.webp",
     "reason": null
   },
   "cross-margolus-voxel-erosion": {
@@ -948,6 +1153,22 @@
     "image": "/specimens/cross-meshlet-kelp-psf.webp",
     "reason": null
   },
+  "cross-mipsplat-froxel-fog": {
+    "ok": true,
+    "idea": "mip-splat-froxel-fog-occlusion",
+    "submission": "cross-mip-splat-froxel-fog-occlusion",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:43.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7199,
+      "std": 0.0441,
+      "min": 0.515,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-mipsplat-froxel-fog.webp",
+    "reason": null
+  },
   "cross-moge-ssgi-relight": {
     "ok": true,
     "idea": "photo-bounce-relighting",
@@ -1012,6 +1233,22 @@
     "image": "/specimens/cross-mujoco-motion-match.webp",
     "reason": null
   },
+  "cross-nerf-sh-lightmap": {
+    "ok": true,
+    "idea": "nerf-oracle-lightmap-baking",
+    "submission": "cross-nerf-oracle-lightmap-baking",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:44.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5936,
+      "std": 0.1733,
+      "min": 0.2902,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-nerf-sh-lightmap.webp",
+    "reason": null
+  },
   "cross-neural-nanovdb-csg": {
     "ok": true,
     "idea": "captured-sdf-sculpting",
@@ -1026,6 +1263,22 @@
       "max": 0.9689
     },
     "image": "/specimens/cross-neural-nanovdb-csg.webp",
+    "reason": null
+  },
+  "cross-neus-xpbd-soft": {
+    "ok": true,
+    "idea": "neus-captured-xpbd-soft-bodies",
+    "submission": "cross-neus-captured-xpbd-soft-bodies",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:44.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6813,
+      "std": 0.1545,
+      "min": 0.3811,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-neus-xpbd-soft.webp",
     "reason": null
   },
   "cross-ntc-leadr-aniso": {
@@ -1060,6 +1313,22 @@
     "image": "/specimens/cross-octa-impostor-fsr.webp",
     "reason": null
   },
+  "cross-patchmatch-radiosity": {
+    "ok": true,
+    "idea": "patchmatch-mvs-radiosity-relighting",
+    "submission": "cross-patchmatch-mvs-radiosity-relighting",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:45.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6953,
+      "std": 0.1172,
+      "min": 0.2211,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-patchmatch-radiosity.webp",
+    "reason": null
+  },
   "cross-pbf-aniso-splats": {
     "ok": true,
     "idea": "fluids-through-splat-renderer",
@@ -1074,6 +1343,38 @@
       "max": 0.9689
     },
     "image": "/specimens/cross-pbf-aniso-splats.webp",
+    "reason": null
+  },
+  "cross-pbf-soft-spray": {
+    "ok": true,
+    "idea": "pbf-crest-soft-particle-spray",
+    "submission": "cross-pbf-crest-soft-particle-spray",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:45.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6886,
+      "std": 0.1019,
+      "min": 0.4968,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-pbf-soft-spray.webp",
+    "reason": null
+  },
+  "cross-photo-clearcoat": {
+    "ok": true,
+    "idea": "photometric-micro-normals-clearcoat",
+    "submission": "cross-photometric-micro-normals-clearcoat",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:46.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6033,
+      "std": 0.1405,
+      "min": 0.1315,
+      "max": 1
+    },
+    "image": "/specimens/cross-photo-clearcoat.webp",
     "reason": null
   },
   "cross-physarum-city-cga": {
@@ -1108,6 +1409,22 @@
     "image": "/specimens/cross-pointe-colonize-tree.webp",
     "reason": null
   },
+  "cross-poisson-iso-remesh": {
+    "ok": true,
+    "idea": "poisson-reconstructed-isotropic-remesh",
+    "submission": "cross-poisson-reconstructed-isotropic-remesh",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:46.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6833,
+      "std": 0.1527,
+      "min": 0.3612,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-poisson-iso-remesh.webp",
+    "reason": null
+  },
   "cross-rc-pixelart-oklab": {
     "ok": true,
     "idea": "cascade-gi-pixel-art",
@@ -1138,6 +1455,38 @@
       "max": 0.9689
     },
     "image": "/specimens/cross-sigmoid-spectral-film.webp",
+    "reason": null
+  },
+  "cross-snow-surfel-gi": {
+    "ok": true,
+    "idea": "deformed-snow-surfel-gi",
+    "submission": "cross-deformed-snow-surfel-gi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:34.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8697,
+      "std": 0.0526,
+      "min": 0.7122,
+      "max": 0.9812
+    },
+    "image": "/specimens/cross-snow-surfel-gi.webp",
+    "reason": null
+  },
+  "cross-sobol-irrad-cache": {
+    "ok": true,
+    "idea": "sobol-stratified-irradiance-cache",
+    "submission": "cross-sobol-stratified-irradiance-cache",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:46.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8293,
+      "std": 0.0746,
+      "min": 0.5628,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-sobol-irrad-cache.webp",
     "reason": null
   },
   "cross-sonar-ntsc-crt": {
@@ -1284,6 +1633,22 @@
     "image": "/specimens/cross-unips-bini-relief.webp",
     "reason": null
   },
+  "cross-vishull-soft-shroud": {
+    "ok": true,
+    "idea": "visual-hull-soft-particle-shroud",
+    "submission": "cross-visual-hull-soft-particle-shroud",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:47.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6718,
+      "std": 0.1208,
+      "min": 0.2808,
+      "max": 0.9689
+    },
+    "image": "/specimens/cross-vishull-soft-shroud.webp",
+    "reason": null
+  },
   "cross-wfc-vct-gi": {
     "ok": true,
     "idea": "wfc-voxels-as-gi-volume",
@@ -1372,6 +1737,21 @@
     "image": "/specimens/ddgi-live.webp",
     "reason": null
   },
+  "deep-shadow-maps-live": {
+    "ok": true,
+    "technique": "deep-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:06.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8281,
+      "std": 0.0659,
+      "min": 0.6612,
+      "max": 0.9059
+    },
+    "image": "/specimens/deep-shadow-maps-live.webp",
+    "reason": null
+  },
   "deepsdf-neural-sdf-live": {
     "ok": true,
     "technique": "deepsdf-neural-sdf",
@@ -1385,6 +1765,21 @@
       "max": 0.9219
     },
     "image": "/specimens/deepsdf-neural-sdf-live.webp",
+    "reason": null
+  },
+  "deferred-and-projected-decals-live": {
+    "ok": true,
+    "technique": "deferred-and-projected-decals",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:06.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6666,
+      "std": 0.1423,
+      "min": 0.1264,
+      "max": 0.9319
+    },
+    "image": "/specimens/deferred-and-projected-decals-live.webp",
     "reason": null
   },
   "deferred-shading-live": {
@@ -1444,6 +1839,21 @@
     "image": "/specimens/depth-of-field-scatter-as-gather-specimen.webp",
     "reason": null
   },
+  "directional-voxel-sky-ao-volumes-live": {
+    "ok": true,
+    "technique": "directional-voxel-sky-ao-volumes",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:07.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5449,
+      "std": 0.2762,
+      "min": 0.058,
+      "max": 0.9014
+    },
+    "image": "/specimens/directional-voxel-sky-ao-volumes-live.webp",
+    "reason": null
+  },
   "discrete-elastic-rods-live": {
     "ok": true,
     "technique": "discrete-elastic-rods",
@@ -1487,6 +1897,21 @@
     "image": "/specimens/disney-hair-bsdf-live.webp",
     "reason": null
   },
+  "dlss-live": {
+    "ok": true,
+    "technique": "dlss",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:07.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.57,
+      "std": 0.1606,
+      "min": 0.2452,
+      "max": 0.9529
+    },
+    "image": "/specimens/dlss-live.webp",
+    "reason": null
+  },
   "domain-warp-fbm": {
     "ok": true,
     "technique": "domain-warping",
@@ -1499,6 +1924,21 @@
       "unique_colors": 168
     },
     "image": "/specimens/domain-warp-fbm.webp",
+    "reason": null
+  },
+  "draco-mesh-compression-live": {
+    "ok": true,
+    "technique": "draco-mesh-compression",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:08.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.57,
+      "std": 0.1518,
+      "min": 0.2604,
+      "max": 0.956
+    },
+    "image": "/specimens/draco-mesh-compression-live.webp",
     "reason": null
   },
   "dreamgaussian-live": {
@@ -1589,6 +2029,21 @@
     "image": "/specimens/ecosystem-plant-distribution-live.webp",
     "reason": null
   },
+  "eikonal-coastal-wave-refraction-shoaling-live": {
+    "ok": true,
+    "technique": "eikonal-coastal-wave-refraction-shoaling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:08.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7336,
+      "std": 0.1076,
+      "min": 0.451,
+      "max": 0.9014
+    },
+    "image": "/specimens/eikonal-coastal-wave-refraction-shoaling-live.webp",
+    "reason": null
+  },
   "enhanced-sphere-tracing-specimen": {
     "ok": true,
     "technique": "enhanced-sphere-tracing",
@@ -1601,6 +2056,21 @@
       "unique_colors": 95
     },
     "image": "/specimens/enhanced-sphere-tracing-specimen.webp",
+    "reason": null
+  },
+  "environment-mapping-cubemaps-live": {
+    "ok": true,
+    "technique": "environment-mapping-cubemaps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:08.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4862,
+      "std": 0.1968,
+      "min": 0.2744,
+      "max": 0.9955
+    },
+    "image": "/specimens/environment-mapping-cubemaps-live.webp",
     "reason": null
   },
   "error-diffusion-dithering-live": {
@@ -1713,6 +2183,21 @@
       "unique_colors": 95
     },
     "image": "/specimens/fft-ocean-live.webp",
+    "reason": null
+  },
+  "fidelityfx-super-resolution-live": {
+    "ok": true,
+    "technique": "fidelityfx-super-resolution",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:11.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6473,
+      "std": 0.1642,
+      "min": 0.2579,
+      "max": 0.9563
+    },
+    "image": "/specimens/fidelityfx-super-resolution-live.webp",
     "reason": null
   },
   "film-emulation-live": {
@@ -1974,6 +2459,21 @@
     "image": "/specimens/gjk-epa-collision-detection-live.webp",
     "reason": null
   },
+  "gltf-2-0-live": {
+    "ok": true,
+    "technique": "gltf-2-0",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:11.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.585,
+      "std": 0.1644,
+      "min": 0.1051,
+      "max": 1
+    },
+    "image": "/specimens/gltf-2-0-live.webp",
+    "reason": null
+  },
   "gooch-shading-specimen": {
     "ok": true,
     "technique": "gooch-shading",
@@ -1986,6 +2486,21 @@
       "unique_colors": 292
     },
     "image": "/specimens/gooch-shading-specimen.webp",
+    "reason": null
+  },
+  "gpu-driven-rendering-live": {
+    "ok": true,
+    "technique": "gpu-driven-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:11.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4183,
+      "std": 0.1857,
+      "min": 0.2685,
+      "max": 0.9014
+    },
+    "image": "/specimens/gpu-driven-rendering-live.webp",
     "reason": null
   },
   "gpu-pipe-model-erosion-live": {
@@ -2128,6 +2643,21 @@
       "unique_colors": 60
     },
     "image": "/specimens/hardware-hatching-tone-control-live.webp",
+    "reason": null
+  },
+  "hardware-occlusion-queries-live": {
+    "ok": true,
+    "technique": "hardware-occlusion-queries",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:11.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.563,
+      "std": 0.0933,
+      "min": 0.3274,
+      "max": 0.932
+    },
+    "image": "/specimens/hardware-occlusion-queries-live.webp",
     "reason": null
   },
   "hardware-tessellation-pn-triangles-live": {
@@ -2287,6 +2817,21 @@
     "image": "/specimens/hosek-wilkie-sky-live.webp",
     "reason": null
   },
+  "hybrid-ray-traced-reflections-live": {
+    "ok": true,
+    "technique": "hybrid-ray-traced-reflections",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:12.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4093,
+      "std": 0.1389,
+      "min": 0.253,
+      "max": 0.9281
+    },
+    "image": "/specimens/hybrid-ray-traced-reflections-live.webp",
+    "reason": null
+  },
   "hydraulic-erosion-stava-live": {
     "ok": true,
     "technique": "hydraulic-erosion-stava",
@@ -2375,6 +2920,21 @@
     "image": "/specimens/improved-perlin-noise-specimen.webp",
     "reason": null
   },
+  "infinigen-live": {
+    "ok": true,
+    "technique": "infinigen",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:12.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7839,
+      "std": 0.0613,
+      "min": 0.5388,
+      "max": 0.9179
+    },
+    "image": "/specimens/infinigen-live.webp",
+    "reason": null
+  },
   "instant-ngp-live": {
     "ok": true,
     "technique": "instant-ngp",
@@ -2418,6 +2978,21 @@
       "max": 0.9403
     },
     "image": "/specimens/instantmesh-live.webp",
+    "reason": null
+  },
+  "intel-xess-live": {
+    "ok": true,
+    "technique": "intel-xess",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:13.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5658,
+      "std": 0.1586,
+      "min": 0.3274,
+      "max": 0.9014
+    },
+    "image": "/specimens/intel-xess-live.webp",
     "reason": null
   },
   "inverted-hull-outline-specimen": {
@@ -2491,6 +3066,21 @@
       "max": 0.9035
     },
     "image": "/specimens/isotropic-remeshing-live.webp",
+    "reason": null
+  },
+  "joint-non-local-means-denoising-live": {
+    "ok": true,
+    "technique": "joint-non-local-means-denoising",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:13.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7193,
+      "std": 0.1832,
+      "min": 0,
+      "max": 0.9734
+    },
+    "image": "/specimens/joint-non-local-means-denoising-live.webp",
     "reason": null
   },
   "jonswap-spectrum-specimen": {
@@ -2621,6 +3211,36 @@
     "image": "/specimens/lattice-boltzmann-fluids-live.webp",
     "reason": null
   },
+  "leadr-mapping-live": {
+    "ok": true,
+    "technique": "leadr-mapping",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:13.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4146,
+      "std": 0.2233,
+      "min": 0.1661,
+      "max": 1
+    },
+    "image": "/specimens/leadr-mapping-live.webp",
+    "reason": null
+  },
+  "least-squares-vertex-baking-live": {
+    "ok": true,
+    "technique": "least-squares-vertex-baking",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:13.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7155,
+      "std": 0.1244,
+      "min": 0.1025,
+      "max": 0.9501
+    },
+    "image": "/specimens/least-squares-vertex-baking-live.webp",
+    "reason": null
+  },
   "lens-flare-specimen": {
     "ok": true,
     "technique": "lens-flare",
@@ -2633,6 +3253,21 @@
       "unique_colors": 212
     },
     "image": "/specimens/lens-flare-specimen.webp",
+    "reason": null
+  },
+  "light-bvh-many-lights-live": {
+    "ok": true,
+    "technique": "light-bvh-many-lights",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:14.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5732,
+      "std": 0.1904,
+      "min": 0.1101,
+      "max": 0.9936
+    },
+    "image": "/specimens/light-bvh-many-lights-live.webp",
     "reason": null
   },
   "light-propagation-volumes-live": {
@@ -2663,6 +3298,21 @@
       "max": 0.9549
     },
     "image": "/specimens/light-stage-reflectance-capture-live.webp",
+    "reason": null
+  },
+  "lightcuts-live": {
+    "ok": true,
+    "technique": "lightcuts",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:14.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5931,
+      "std": 0.2048,
+      "min": 0.178,
+      "max": 0.9392
+    },
+    "image": "/specimens/lightcuts-live.webp",
     "reason": null
   },
   "lightmap-baking-live": {
@@ -2840,6 +3490,21 @@
     "image": "/specimens/manifold-next-event-estimation-live.webp",
     "reason": null
   },
+  "map-elites-live": {
+    "ok": true,
+    "technique": "map-elites",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:15.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4051,
+      "std": 0.1236,
+      "min": 0.2424,
+      "max": 0.9266
+    },
+    "image": "/specimens/map-elites-live.webp",
+    "reason": null
+  },
   "marching-cubes-specimen": {
     "ok": true,
     "technique": "marching-cubes",
@@ -2928,6 +3593,21 @@
     "image": "/specimens/matcap-procedural-clay.webp",
     "reason": null
   },
+  "materialx-live": {
+    "ok": true,
+    "technique": "materialx",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:15.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4324,
+      "std": 0.1944,
+      "min": 0.1015,
+      "max": 1
+    },
+    "image": "/specimens/materialx-live.webp",
+    "reason": null
+  },
   "mesh-boolean-manifold-live": {
     "ok": true,
     "technique": "mesh-boolean-manifold",
@@ -3003,6 +3683,21 @@
     "image": "/specimens/meshlets-live.webp",
     "reason": null
   },
+  "meshoptimizer-live": {
+    "ok": true,
+    "technique": "meshoptimizer",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:15.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5501,
+      "std": 0.1713,
+      "min": 0.241,
+      "max": 0.9498
+    },
+    "image": "/specimens/meshoptimizer-live.webp",
+    "reason": null
+  },
   "metropolis-light-transport-live": {
     "ok": true,
     "technique": "metropolis-light-transport",
@@ -3048,6 +3743,21 @@
     "image": "/specimens/mip-splatting-live.webp",
     "reason": null
   },
+  "mipmapping-anisotropic-filtering-live": {
+    "ok": true,
+    "technique": "mipmapping-anisotropic-filtering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:15.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7653,
+      "std": 0.0931,
+      "min": 0.6402,
+      "max": 0.9014
+    },
+    "image": "/specimens/mipmapping-anisotropic-filtering-live.webp",
+    "reason": null
+  },
   "modal-bessel-chladni-plate-vibration-live": {
     "ok": true,
     "technique": "modal-bessel-chladni-plate-vibration",
@@ -3090,6 +3800,21 @@
       "unique_colors": 54
     },
     "image": "/specimens/moller-trumbore-tetrahedron.webp",
+    "reason": null
+  },
+  "moment-shadow-maps-live": {
+    "ok": true,
+    "technique": "moment-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:16.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7665,
+      "std": 0.0937,
+      "min": 0.4618,
+      "max": 0.9014
+    },
+    "image": "/specimens/moment-shadow-maps-live.webp",
     "reason": null
   },
   "mpm-snow-live": {
@@ -3179,6 +3904,36 @@
     "image": "/specimens/multiple-scattering-octaves-specimen.webp",
     "reason": null
   },
+  "multiscale-diffusive-volumetric-fire-irradiance-live": {
+    "ok": true,
+    "technique": "multiscale-diffusive-volumetric-fire-irradiance",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:16.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3281,
+      "std": 0.2074,
+      "min": 0.0408,
+      "max": 0.9456
+    },
+    "image": "/specimens/multiscale-diffusive-volumetric-fire-irradiance-live.webp",
+    "reason": null
+  },
+  "n8ao-live": {
+    "ok": true,
+    "technique": "n8ao",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:16.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6931,
+      "std": 0.1239,
+      "min": 0.1231,
+      "max": 0.9028
+    },
+    "image": "/specimens/n8ao-live.webp",
+    "reason": null
+  },
   "nanite-virtualized-geometry-live": {
     "ok": true,
     "technique": "nanite-virtualized-geometry",
@@ -3192,6 +3947,36 @@
       "max": 0.9087
     },
     "image": "/specimens/nanite-virtualized-geometry-live.webp",
+    "reason": null
+  },
+  "nanovdb-live": {
+    "ok": true,
+    "technique": "nanovdb",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:17.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6668,
+      "std": 0.2204,
+      "min": 0.2189,
+      "max": 0.9132
+    },
+    "image": "/specimens/nanovdb-live.webp",
+    "reason": null
+  },
+  "narrow-range-ssf-depth-filter-live": {
+    "ok": true,
+    "technique": "narrow-range-ssf-depth-filter",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:18.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5653,
+      "std": 0.1105,
+      "min": 0.4274,
+      "max": 0.9672
+    },
+    "image": "/specimens/narrow-range-ssf-depth-filter-live.webp",
     "reason": null
   },
   "nerf-live": {
@@ -3239,6 +4024,21 @@
     "image": "/specimens/neural-radiance-caching-live.webp",
     "reason": null
   },
+  "neural-texture-compression-live": {
+    "ok": true,
+    "technique": "neural-texture-compression",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:18.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5891,
+      "std": 0.1541,
+      "min": 0.1287,
+      "max": 0.9487
+    },
+    "image": "/specimens/neural-texture-compression-live.webp",
+    "reason": null
+  },
   "neuralangelo-live": {
     "ok": true,
     "technique": "neuralangelo",
@@ -3284,6 +4084,36 @@
     "image": "/specimens/next-event-estimation-live.webp",
     "reason": null
   },
+  "normal-distribution-filtering-live": {
+    "ok": true,
+    "technique": "normal-distribution-filtering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:18.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4561,
+      "std": 0.1995,
+      "min": 0.1617,
+      "max": 1
+    },
+    "image": "/specimens/normal-distribution-filtering-live.webp",
+    "reason": null
+  },
+  "normal-map-baking-live": {
+    "ok": true,
+    "technique": "normal-map-baking",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:18.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6348,
+      "std": 0.2036,
+      "min": 0.2648,
+      "max": 0.9459
+    },
+    "image": "/specimens/normal-map-baking-live.webp",
+    "reason": null
+  },
   "normal-mapping-mikktspace-specimen": {
     "ok": true,
     "technique": "normal-mapping-mikktspace",
@@ -3298,6 +4128,21 @@
     "image": "/specimens/normal-mapping-mikktspace-specimen.webp",
     "reason": null
   },
+  "ntsc-composite-vhs-crt-signal-emulation-live": {
+    "ok": true,
+    "technique": "ntsc-composite-vhs-crt-signal-emulation",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:19.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.2674,
+      "std": 0.2771,
+      "min": 0.0129,
+      "max": 1
+    },
+    "image": "/specimens/ntsc-composite-vhs-crt-signal-emulation-live.webp",
+    "reason": null
+  },
   "nubis-volumetric-clouds-specimen": {
     "ok": true,
     "technique": "nubis-volumetric-clouds",
@@ -3310,6 +4155,21 @@
       "unique_colors": 41
     },
     "image": "/specimens/nubis-volumetric-clouds-specimen.webp",
+    "reason": null
+  },
+  "nvidia-nrd-relax-reblur-live": {
+    "ok": true,
+    "technique": "nvidia-nrd-relax-reblur",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:20.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4471,
+      "std": 0.2338,
+      "min": 0,
+      "max": 0.9135
+    },
+    "image": "/specimens/nvidia-nrd-relax-reblur-live.webp",
     "reason": null
   },
   "obra-dinn-1bit-dithered-3d-specimen": {
@@ -3368,6 +4228,36 @@
     "image": "/specimens/oklab-specimen.webp",
     "reason": null
   },
+  "omnidirectional-shadow-maps-live": {
+    "ok": true,
+    "technique": "omnidirectional-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:20.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7509,
+      "std": 0.183,
+      "min": 0.2802,
+      "max": 0.9846
+    },
+    "image": "/specimens/omnidirectional-shadow-maps-live.webp",
+    "reason": null
+  },
+  "open-image-denoise-live": {
+    "ok": true,
+    "technique": "open-image-denoise",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:20.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5141,
+      "std": 0.211,
+      "min": 0,
+      "max": 0.951
+    },
+    "image": "/specimens/open-image-denoise-live.webp",
+    "reason": null
+  },
   "openpbr-clear-glass": {
     "ok": true,
     "technique": "openpbr-surface",
@@ -3394,6 +4284,21 @@
       "unique_colors": 35
     },
     "image": "/specimens/openpbr-water.webp",
+    "reason": null
+  },
+  "openvdb-live": {
+    "ok": true,
+    "technique": "openvdb",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:20.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5404,
+      "std": 0.2525,
+      "min": 0.2208,
+      "max": 0.9403
+    },
+    "image": "/specimens/openvdb-live.webp",
     "reason": null
   },
   "oren-nayar-specimen": {
@@ -3423,6 +4328,36 @@
       "max": 0.9216
     },
     "image": "/specimens/owen-scrambled-sobol-sampling-live.webp",
+    "reason": null
+  },
+  "painterly-animation-meier-live": {
+    "ok": true,
+    "technique": "painterly-animation-meier",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:21.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7311,
+      "std": 0.0937,
+      "min": 0.3529,
+      "max": 0.9366
+    },
+    "image": "/specimens/painterly-animation-meier-live.webp",
+    "reason": null
+  },
+  "painterly-curved-brush-strokes-live": {
+    "ok": true,
+    "technique": "painterly-curved-brush-strokes",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:22.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7324,
+      "std": 0.0947,
+      "min": 0.3357,
+      "max": 0.9324
+    },
+    "image": "/specimens/painterly-curved-brush-strokes-live.webp",
     "reason": null
   },
   "parallax-corrected-reflection-split": {
@@ -3741,6 +4676,21 @@
     "image": "/specimens/pre-integrated-skin-shading-live.webp",
     "reason": null
   },
+  "precomputed-atmospheric-scattering-live": {
+    "ok": true,
+    "technique": "precomputed-atmospheric-scattering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:22.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3229,
+      "std": 0.419,
+      "min": 0,
+      "max": 0.9546
+    },
+    "image": "/specimens/precomputed-atmospheric-scattering-live.webp",
+    "reason": null
+  },
   "precomputed-radiance-transfer-live": {
     "ok": true,
     "technique": "precomputed-radiance-transfer",
@@ -3781,6 +4731,21 @@
       "unique_colors": 485
     },
     "image": "/specimens/procedural-city-roads-live.webp",
+    "reason": null
+  },
+  "procedural-kit-modeling-live": {
+    "ok": true,
+    "technique": "procedural-kit-modeling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:22.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6273,
+      "std": 0.2302,
+      "min": 0.2511,
+      "max": 0.9344
+    },
+    "image": "/specimens/procedural-kit-modeling-live.webp",
     "reason": null
   },
   "procedural-marble-fbm": {
@@ -3871,6 +4836,21 @@
     "image": "/specimens/radiosity-live.webp",
     "reason": null
   },
+  "ray-offsetting-self-intersection-live": {
+    "ok": true,
+    "technique": "ray-offsetting-self-intersection",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:22.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7314,
+      "std": 0.2045,
+      "min": 0.2539,
+      "max": 0.9263
+    },
+    "image": "/specimens/ray-offsetting-self-intersection-live.webp",
+    "reason": null
+  },
   "ray-traced-ambient-occlusion-specimen": {
     "ok": true,
     "technique": "ray-traced-ambient-occlusion",
@@ -3954,6 +4934,21 @@
       "unique_colors": 214
     },
     "image": "/specimens/real-time-glints-live.webp",
+    "reason": null
+  },
+  "recursive-oblique-portal-rendering-live": {
+    "ok": true,
+    "technique": "recursive-oblique-portal-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:23.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7287,
+      "std": 0.1239,
+      "min": 0.3053,
+      "max": 0.9456
+    },
+    "image": "/specimens/recursive-oblique-portal-rendering-live.webp",
     "reason": null
   },
   "reflective-shadow-maps-live": {
@@ -4116,6 +5111,36 @@
     "image": "/specimens/sah-bvh-construction-live.webp",
     "reason": null
   },
+  "sample-distribution-shadow-maps-live": {
+    "ok": true,
+    "technique": "sample-distribution-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:23.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8363,
+      "std": 0.0556,
+      "min": 0.6708,
+      "max": 0.914
+    },
+    "image": "/specimens/sample-distribution-shadow-maps-live.webp",
+    "reason": null
+  },
+  "schwarzschild-null-geodesic-lensing-live": {
+    "ok": true,
+    "technique": "schwarzschild-null-geodesic-lensing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:23.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3932,
+      "std": 0.3254,
+      "min": 0,
+      "max": 0.9966
+    },
+    "image": "/specimens/schwarzschild-null-geodesic-lensing-live.webp",
+    "reason": null
+  },
   "score-distillation-sampling-live": {
     "ok": true,
     "technique": "score-distillation-sampling",
@@ -4143,6 +5168,21 @@
       "unique_colors": 181
     },
     "image": "/specimens/screen-space-edge-outline-specimen.webp",
+    "reason": null
+  },
+  "screen-space-fluid-rendering-live": {
+    "ok": true,
+    "technique": "screen-space-fluid-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:24.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.596,
+      "std": 0.0977,
+      "min": 0.4431,
+      "max": 0.9728
+    },
+    "image": "/specimens/screen-space-fluid-rendering-live.webp",
     "reason": null
   },
   "screen-space-gi-live": {
@@ -4301,6 +5341,21 @@
     "image": "/specimens/shadow-mapping-specimen.webp",
     "reason": null
   },
+  "shadow-volumes-live": {
+    "ok": true,
+    "technique": "shadow-volumes",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:24.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5465,
+      "std": 0.1726,
+      "min": 0.2556,
+      "max": 0.9528
+    },
+    "image": "/specimens/shadow-volumes-live.webp",
+    "reason": null
+  },
   "shallow-water-equations-live": {
     "ok": true,
     "technique": "shallow-water-equations",
@@ -4373,6 +5428,36 @@
     "image": "/specimens/shell-fur-rendering-live.webp",
     "reason": null
   },
+  "silhouette-strip-octahedral-impostors-live": {
+    "ok": true,
+    "technique": "silhouette-strip-octahedral-impostors",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:25.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5689,
+      "std": 0.1523,
+      "min": 0.3258,
+      "max": 0.9014
+    },
+    "image": "/specimens/silhouette-strip-octahedral-impostors-live.webp",
+    "reason": null
+  },
+  "sillage-brush-splatting-live": {
+    "ok": true,
+    "technique": "sillage-brush-splatting",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:25.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7656,
+      "std": 0.1177,
+      "min": 0.3993,
+      "max": 0.9022
+    },
+    "image": "/specimens/sillage-brush-splatting-live.webp",
+    "reason": null
+  },
   "simplex-noise-specimen": {
     "ok": true,
     "technique": "simplex-noise",
@@ -4385,6 +5470,36 @@
       "unique_colors": 681
     },
     "image": "/specimens/simplex-noise-specimen.webp",
+    "reason": null
+  },
+  "smaa-live": {
+    "ok": true,
+    "technique": "smaa",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:25.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6318,
+      "std": 0.1858,
+      "min": 0.3798,
+      "max": 0.9014
+    },
+    "image": "/specimens/smaa-live.webp",
+    "reason": null
+  },
+  "small-angle-underwater-psf-scattering-live": {
+    "ok": true,
+    "technique": "small-angle-underwater-psf-scattering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:25.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6398,
+      "std": 0.159,
+      "min": 0.3524,
+      "max": 0.9994
+    },
+    "image": "/specimens/small-angle-underwater-psf-scattering-live.webp",
     "reason": null
   },
   "smith-masking-shadowing-specimen": {
@@ -4444,6 +5559,21 @@
       "max": 0.9236
     },
     "image": "/specimens/space-colonization-trees-live.webp",
+    "reason": null
+  },
+  "spectral-upsampling-sigmoid-live": {
+    "ok": true,
+    "technique": "spectral-upsampling-sigmoid",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:26.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5729,
+      "std": 0.149,
+      "min": 0.3505,
+      "max": 0.9328
+    },
+    "image": "/specimens/spectral-upsampling-sigmoid-live.webp",
     "reason": null
   },
   "sph-fluids-live": {
@@ -4545,6 +5675,21 @@
     "image": "/specimens/stable-fluids-live.webp",
     "reason": null
   },
+  "strand-based-real-time-hair-live": {
+    "ok": true,
+    "technique": "strand-based-real-time-hair",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:26.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5291,
+      "std": 0.1745,
+      "min": 0.2744,
+      "max": 0.9014
+    },
+    "image": "/specimens/strand-based-real-time-hair-live.webp",
+    "reason": null
+  },
   "stream-power-erosion-live": {
     "ok": true,
     "technique": "stream-power-erosion",
@@ -4557,6 +5702,51 @@
       "unique_colors": 334
     },
     "image": "/specimens/stream-power-erosion-live.webp",
+    "reason": null
+  },
+  "stroke-based-rendering-live": {
+    "ok": true,
+    "technique": "stroke-based-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:26.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.772,
+      "std": 0.2213,
+      "min": 0.1398,
+      "max": 0.9467
+    },
+    "image": "/specimens/stroke-based-rendering-live.webp",
+    "reason": null
+  },
+  "stylized-gaussian-splatting-live": {
+    "ok": true,
+    "technique": "stylized-gaussian-splatting",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:26.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7058,
+      "std": 0.1164,
+      "min": 0.4733,
+      "max": 0.9254
+    },
+    "image": "/specimens/stylized-gaussian-splatting-live.webp",
+    "reason": null
+  },
+  "stylized-nonlinear-monte-carlo-live": {
+    "ok": true,
+    "technique": "stylized-nonlinear-monte-carlo",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:26.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5783,
+      "std": 0.2242,
+      "min": 0,
+      "max": 0.9022
+    },
+    "image": "/specimens/stylized-nonlinear-monte-carlo-live.webp",
     "reason": null
   },
   "suggestive-contours-live": {
@@ -4617,6 +5807,36 @@
     "image": "/specimens/surfel-gi-live.webp",
     "reason": null
   },
+  "svbrdf-single-photo-capture-live": {
+    "ok": true,
+    "technique": "svbrdf-single-photo-capture",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:27.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6416,
+      "std": 0.1439,
+      "min": 0.1014,
+      "max": 0.9628
+    },
+    "image": "/specimens/svbrdf-single-photo-capture-live.webp",
+    "reason": null
+  },
+  "svgf-live": {
+    "ok": true,
+    "technique": "svgf",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:27.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5651,
+      "std": 0.2435,
+      "min": 0.0074,
+      "max": 0.9485
+    },
+    "image": "/specimens/svgf-live.webp",
+    "reason": null
+  },
   "tangent-frame-diffraction-grating-live": {
     "ok": true,
     "technique": "tangent-frame-diffraction-grating",
@@ -4658,6 +5878,21 @@
       "unique_colors": 56
     },
     "image": "/specimens/temporal-anti-aliasing-specimen.webp",
+    "reason": null
+  },
+  "temporal-spatial-neural-splat-denoising-live": {
+    "ok": true,
+    "technique": "temporal-spatial-neural-splat-denoising",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:28.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5029,
+      "std": 0.1454,
+      "min": 0.3019,
+      "max": 0.9014
+    },
+    "image": "/specimens/temporal-spatial-neural-splat-denoising-live.webp",
     "reason": null
   },
   "thermal-erosion-live": {
@@ -4843,6 +6078,36 @@
       "max": 0.9014
     },
     "image": "/specimens/verlet-integration-constraints-live.webp",
+    "reason": null
+  },
+  "vertex-connection-and-merging-live": {
+    "ok": true,
+    "technique": "vertex-connection-and-merging",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:28.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6884,
+      "std": 0.1537,
+      "min": 0.3503,
+      "max": 0.993
+    },
+    "image": "/specimens/vertex-connection-and-merging-live.webp",
+    "reason": null
+  },
+  "virtual-shadow-maps-live": {
+    "ok": true,
+    "technique": "virtual-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:28.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.84,
+      "std": 0.0787,
+      "min": 0.3824,
+      "max": 0.9022
+    },
+    "image": "/specimens/virtual-shadow-maps-live.webp",
     "reason": null
   },
   "virtual-texturing-live": {
@@ -5031,6 +6296,21 @@
     "image": "/specimens/water-caustics-realtime-specimen.webp",
     "reason": null
   },
+  "watercolor-bousseau-realtime-live": {
+    "ok": true,
+    "technique": "watercolor-bousseau-realtime",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:29.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7765,
+      "std": 0.1092,
+      "min": 0.2375,
+      "max": 0.9509
+    },
+    "image": "/specimens/watercolor-bousseau-realtime-live.webp",
+    "reason": null
+  },
   "watercolor-rendering-curtis-live": {
     "ok": true,
     "technique": "watercolor-rendering-curtis",
@@ -5101,6 +6381,21 @@
       "max": 0.9014
     },
     "image": "/specimens/weathering-simulation-live.webp",
+    "reason": null
+  },
+  "weber-penn-tree-generation-live": {
+    "ok": true,
+    "technique": "weber-penn-tree-generation",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T21:07:30.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5588,
+      "std": 0.2264,
+      "min": 0.1005,
+      "max": 0.9035
+    },
+    "image": "/specimens/weber-penn-tree-generation-live.webp",
     "reason": null
   },
   "worley-cells-edges": {
