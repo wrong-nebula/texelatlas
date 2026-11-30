@@ -551,6 +551,15 @@ export async function initStudio() {
   const nodeList = root.querySelector('[data-studio-nodes]');
   const graphEl = root.querySelector('[data-studio-graph]');
   const verdictEl = root.querySelector('[data-studio-verdict]');
+  let budgetEl = root.querySelector('[data-studio-budget]');
+  if (!budgetEl && verdictEl?.parentElement) {
+    budgetEl = document.createElement('div');
+    budgetEl.className = 'studio-budget';
+    budgetEl.dataset.studioBudget = '';
+    budgetEl.hidden = true;
+    budgetEl.setAttribute('aria-live', 'polite');
+    verdictEl.insertAdjacentElement('afterend', budgetEl);
+  }
   const chainWrap = root.querySelector('[data-studio-chain]');
   const previewWrap = root.querySelector('[data-studio-preview]');
   const mixInput = root.querySelector('[data-studio-mix]');
@@ -1443,6 +1452,50 @@ export async function initStudio() {
     previewRaf = requestAnimationFrame(loop);
   }
 
+  const fmtGw = (v) => (v >= 100 ? v.toFixed(1) : v.toFixed(2));
+  const fmtMs = (v) => (v < 1 ? v.toFixed(3) : v.toFixed(2));
+
+  function renderGpuBudget(ts) {
+    if (!budgetEl) return;
+    const weighted = ts.filter((t) => t?.gpu_weight && Number.isFinite(Number(t.gpu_weight.weight_x)) && Number.isFinite(Number(t.gpu_weight.p50_ms)));
+    if (!weighted.length) {
+      budgetEl.hidden = true;
+      budgetEl.innerHTML = '';
+      return;
+    }
+
+    const totalWeight = weighted.reduce((acc, t) => acc + Number(t.gpu_weight.weight_x), 0);
+    const totalMs = weighted.reduce((acc, t) => acc + Number(t.gpu_weight.p50_ms), 0);
+    const pct60 = Math.round((totalMs / 16.6) * 100);
+    const pct120 = Math.round((totalMs / 8.3) * 100);
+    const ok60 = totalMs <= 16.6;
+    const ok120 = totalMs <= 8.3;
+    const missing = ts.length - weighted.length;
+
+    const passLabels = ['Pass A', 'Pass B', 'Pass C', 'Pass D'];
+    const passItems = ts.map((t, idx) => {
+      const gw = t?.gpu_weight;
+      const lbl = passLabels[idx] || `Pass ${idx + 1}`;
+      if (gw && Number.isFinite(Number(gw.weight_x))) {
+        return `<div class="studio-budget-pass"><span class="k">${lbl}</span><span class="n" title="${esc(t.title)}">${esc(t.title)}</span><span class="v mono"><strong>${fmtGw(Number(gw.weight_x))}×</strong> · ${fmtMs(Number(gw.p50_ms))} ms</span></div>`;
+      }
+      return `<div class="studio-budget-pass is-unmeasured"><span class="k">${lbl}</span><span class="n" title="${esc(t.title)}">${esc(t.title)}</span><span class="v mono">unmeasured</span></div>`;
+    }).join('');
+
+    budgetEl.hidden = false;
+    budgetEl.innerHTML = `
+      <div class="studio-budget-head">
+        <span class="studio-budget-title">Est. 1080p T4 GPU budget${missing ? ` (${weighted.length}/${ts.length} timed)` : ''}</span>
+        <span class="studio-budget-total mono"><strong>${fmtGw(totalWeight)}×</strong> baseline · <strong>${fmtMs(totalMs)} ms</strong></span>
+      </div>
+      <div class="studio-budget-passes">${passItems}</div>
+      <div class="studio-budget-fps">
+        <span class="studio-fps-pill ${ok120 ? 'is-ok' : 'is-over'}">120 fps (8.3 ms): ${ok120 ? `fits · ${pct120}%` : `over · ${pct120}%`}</span>
+        <span class="studio-fps-pill ${ok60 ? 'is-ok' : 'is-over'}">60 fps (16.6 ms): ${ok60 ? `fits · ${pct60}%` : `over · ${pct60}%`}</span>
+        <a class="studio-budget-link" href="/benchmarks/">GPU Weight Atlas →</a>
+      </div>`;
+  }
+
   function render() {
     const ids = crdt.get('nodes') || [];
     const ts = ids.map((id) => byId[id]).filter(Boolean);
@@ -1459,7 +1512,7 @@ export async function initStudio() {
       <li class="studio-node">
         <div class="info">
           <a href="/t/${t.id}/"><strong>${esc(t.title)}</strong></a>
-          <span class="meta">${esc(t.stage)} · ${esc(t.realtime)}${t.presets_rendered ? ' · live' : ''}</span>
+          <span class="meta">${esc(t.stage)} · ${esc(t.realtime)}${t.presets_rendered ? ' · live' : ''}${t.gpu_weight ? ` · ${fmtGw(Number(t.gpu_weight.weight_x))}× (${fmtMs(Number(t.gpu_weight.p50_ms))} ms)` : ''}</span>
         </div>
         <div class="acts">
           <button type="button" class="lab-btn" data-move="-1" data-idx="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
@@ -1493,6 +1546,7 @@ export async function initStudio() {
           ? `Partial connection (${connected}/${ts.length - 1} edges). Try Auto-order.`
           : 'No direct buffer match — requires an adapter pass.';
     verdictEl.innerHTML = `<p class="studio-verdict-main">${esc(statusText)}</p>${matching.length ? `<p class="studio-verdict-match">Matches cross: ${matching.map((m) => `<a href="/ideas/${m.id}/">${esc(m.title)}</a>`).join(', ')}</p>` : ''}`;
+    renderGpuBudget(ts);
 
     updateUrlHash();
     clearTimeout(previewSyncTimer);

@@ -59,12 +59,16 @@ async function main() {
     await step('Static-first: key pages render completely with JavaScript disabled', async () => {
       const ctx = await browser.newContext({ javaScriptEnabled: false });
       const page = await ctx.newPage();
-      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/choose/', '/tools/', '/for-agents/']) {
+      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/benchmarks/', '/choose/', '/tools/', '/for-agents/']) {
         const res = await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
         assert.equal(res.status(), 200, `${route} returned ${res.status()}`);
         const h1 = await page.locator('h1').first().textContent();
         assert.ok(h1 && h1.trim().length > 2, `${route} missing H1`);
       }
+      await page.goto(BASE + '/benchmarks/', { waitUntil: 'domcontentloaded' });
+      assert.ok((await page.locator('[data-bench-histogram]').count()) === 1, '/benchmarks/ missing inline SVG histogram with JS off');
+      const benchRows = await page.locator('[data-bench-table] tbody tr').count();
+      assert.ok(benchRows >= 100, `/benchmarks/ expected >= 100 static table rows with JS off, got ${benchRows}`);
       await page.goto(BASE + '/t/anisotropic-kuwahara/');
       assert.equal(await page.locator('figure.plate img').count(), 1, 'Static plate image must exist with JS off');
       await ctx.close();
@@ -240,18 +244,30 @@ async function main() {
         { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'texel_cross_check', arguments: { techniques: ['toksvig-mipmapping', 'toon-shading'] } } },
         { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'texel_arena_list', arguments: { kind: 'crosses', limit: 5 } } },
         { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'texel_validate_submission', arguments: { file: 'data/submissions/cross-variance-aware-toon-bands.json', prove: false } } },
+        { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'texel_get', arguments: { id: 'radiance-cascades' } } },
+        { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'texel_choose', arguments: { max_weight_x: 6, limit: 10 } } },
       ]);
       const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
       assert.equal(byId[1].result.serverInfo.name, 'texel-mcp');
       assert.equal(byId[2].result.tools.length, 7);
       const searchHits = JSON.parse(byId[3].result.content[0].text);
       assert.equal(searchHits[0].id, 'radiance-cascades');
+      assert.ok(typeof searchHits[0].gpu_weight?.weight_x === 'number', 'texel_search should include gpu_weight');
       const cross = JSON.parse(byId[4].result.content[0].text);
       assert.equal(cross.connects_end_to_end, true);
       const arena = JSON.parse(byId[5].result.content[0].text);
       assert.ok(arena.open_crosses.length === 5);
       const val = JSON.parse(byId[6].result.content[0].text);
       assert.equal(val.ok, true);
+      const rc = JSON.parse(byId[7].result.content[0].text);
+      assert.equal(rc.id, 'radiance-cascades');
+      assert.ok(typeof rc.gpu_weight?.weight_x === 'number' && rc.gpu_weight.weight_x > 0, 'texel_get(radiance-cascades) missing gpu_weight');
+      const chosen = JSON.parse(byId[8].result.content[0].text);
+      assert.ok(Array.isArray(chosen) && chosen.length > 0, 'texel_choose(max_weight_x: 6) returned no results');
+      for (let i = 0; i < chosen.length; i++) {
+        assert.ok(typeof chosen[i].gpu_weight?.weight_x === 'number' && chosen[i].gpu_weight.weight_x <= 6, `texel_choose item ${chosen[i].id} exceeded max_weight_x`);
+        if (i > 0) assert.ok(chosen[i].gpu_weight.weight_x >= chosen[i - 1].gpu_weight.weight_x, 'texel_choose with max_weight_x must sort by weight_x ascending');
+      }
     });
 
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);

@@ -25,16 +25,36 @@ function loadCorpus() {
   const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
   const submissions = readJSON(p('data/_provenance/submissions.json'), { items: [] });
   const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { by_technique: {} });
+  const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, hardware: null, baseline: null, methodology: null, by_technique: {} });
   const bm25Data = readJSON(p('data/_build/bm25.json'), null);
   const facts = readJSON(p('data/_build/facts.json'), {});
-  CACHE = { techniques, sources, ideas, support, presetProofs, submissions, benchmarks, bm25Data, facts };
+  CACHE = { techniques, sources, ideas, support, presetProofs, submissions, benchmarks, gpuWeights, bm25Data, facts };
   return CACHE;
+}
+
+function gpuWeightOf(C, id) {
+  const row = C.gpuWeights?.by_technique?.[id];
+  if (!row) return null;
+  return {
+    weight_x: row.weight_x,
+    tier: row.tier,
+    p50_ms: row.p50_ms,
+    p95_ms: row.p95_ms,
+    min_ms: row.min_ms,
+    iqr_ms: row.iqr_ms,
+    preset_id: row.preset_id,
+    frames: row.frames,
+    method: row.method,
+    gpu: C.gpuWeights.hardware?.gpu || 'NVIDIA Tesla T4',
+    resolution: C.gpuWeights.hardware?.resolution || '1920x1080',
+    baseline_ms: C.gpuWeights.baseline?.p50_ms || null,
+  };
 }
 
 const TOOLS = [
   {
     name: 'texel_search',
-    description: 'Search 401 verified 3D graphics techniques using constraint-aware BM25 (engine, mobile/cheap, realtime, dynamic boosts).',
+    description: 'Search 401 verified 3D graphics techniques using constraint-aware BM25 (engine, mobile/cheap, realtime, dynamic boosts), returning standardized T4 gpu_weight when measured.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -46,7 +66,7 @@ const TOOLS = [
   },
   {
     name: 'texel_choose',
-    description: 'Select 3D techniques by hard constraints (engine, stage, realtime, style, dynamic, max_cost), ranked by verified engine support and live preset coverage.',
+    description: 'Select 3D techniques by hard constraints (engine, stage, realtime, style, dynamic, max_cost, max_weight_x, weight_tier), returning standardized T4 gpu_weight and sorting by gpu_weight.weight_x ascending when a budget or weight filter is set.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -56,6 +76,8 @@ const TOOLS = [
         style: { type: 'string', enum: ['photoreal', 'stylized', 'both'] },
         dynamic: { type: 'string', enum: ['dynamic', 'static', 'both'] },
         max_cost: { type: 'string', enum: ['cheap', 'medium', 'heavy', 'offline'] },
+        max_weight_x: { type: 'number', minimum: 0, description: 'Maximum standardized GPU weight (× 1.0× Lambert baseline on Tesla T4 @ 1920×1080)' },
+        weight_tier: { type: 'string', enum: ['feather', 'light', 'moderate', 'heavy', 'extreme'], description: 'Filter by standardized GPU weight tier (feather <2×, light 2–6×, moderate 6–20×, heavy 20–60×, extreme >60×)' },
         contains: { type: 'string' },
         limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 },
       },
@@ -63,7 +85,7 @@ const TOOLS = [
   },
   {
     name: 'texel_get',
-    description: 'Fetch a complete verified 3D technique entry: how it works, when to use it, engine switches with docs evidence, runnable shader/material presets, measured GPU benchmarks, field marks, and authority-verified citations.',
+    description: 'Fetch a complete verified 3D technique entry: how it works, when to use it, engine switches with docs evidence, runnable shader/material presets, standardized T4 gpu_weight & GPU benchmarks, field marks, and authority-verified citations.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -144,6 +166,7 @@ function handleTool(name, args = {}) {
         stage: t.stage,
         realtime: t.realtime,
         cost: t.cost?.class || null,
+        gpu_weight: gpuWeightOf(C, id),
         score: Number(score.toFixed(3)),
         has_live_preset: (t.presets || []).some((pr) => C.presetProofs[pr.id]?.ok),
         summary: t.summary,
@@ -157,6 +180,9 @@ function handleTool(name, args = {}) {
     const COST = { cheap: 0, medium: 1, heavy: 2, offline: 3 };
     const limit = Math.min(30, Math.max(1, Number(args.limit || 10)));
     const qt = (args.contains || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hasMaxWeight = args.max_weight_x !== undefined && args.max_weight_x !== null && args.max_weight_x !== '';
+    const maxWeight = hasMaxWeight ? Number(args.max_weight_x) : null;
+    const hasBudgetOrWeight = (hasMaxWeight && Number.isFinite(maxWeight)) || Boolean(args.weight_tier) || Boolean(args.max_cost);
     const list = [...C.techniques.values()].filter((t) => {
       if (args.stage && t.stage !== args.stage) return false;
       if (args.realtime && SPEED[t.realtime] > SPEED[args.realtime]) return false;
@@ -164,17 +190,29 @@ function handleTool(name, args = {}) {
       if (args.dynamic && args.dynamic !== 'both' && t.dynamic !== args.dynamic && t.dynamic !== 'both') return false;
       if (args.max_cost && (COST[t.cost?.class] ?? 2) > COST[args.max_cost]) return false;
       if (args.engine && C.support?.[args.engine]?.cells?.[t.id]?.level === 'n/a') return false;
+      const gw = gpuWeightOf(C, t.id);
+      if (hasMaxWeight && Number.isFinite(maxWeight) && (!gw || !Number.isFinite(gw.weight_x) || gw.weight_x > maxWeight)) return false;
+      if (args.weight_tier && (!gw || gw.tier !== args.weight_tier)) return false;
       if (qt.length && !qt.every((w) => `${t.title} ${t.summary} ${t.when_to_use}`.toLowerCase().includes(w))) return false;
       return true;
     });
+    const weightVal = (t) => {
+      const w = C.gpuWeights?.by_technique?.[t.id]?.weight_x;
+      return typeof w === 'number' && Number.isFinite(w) ? w : Infinity;
+    };
     list.sort((a, b) => {
       const sa = args.engine ? RANK[C.support?.[args.engine]?.cells?.[a.id]?.level || 'unknown'] : 0;
       const sb = args.engine ? RANK[C.support?.[args.engine]?.cells?.[b.id]?.level || 'unknown'] : 0;
       if (sa !== sb) return sa - sb;
+      if (hasBudgetOrWeight) {
+        const wa = weightVal(a);
+        const wb = weightVal(b);
+        if (wa !== wb) return wa - wb;
+      }
       const pa = (a.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).length;
       const pb = (b.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).length;
       if (pa !== pb) return pb - pa;
-      return (COST[a.cost?.class] ?? 2) - (COST[b.cost?.class] ?? 2);
+      return (COST[a.cost?.class] ?? 2) - (COST[b.cost?.class] ?? 2) || a.title.localeCompare(b.title);
     });
     return list.slice(0, limit).map((t) => ({
       id: t.id,
@@ -182,6 +220,7 @@ function handleTool(name, args = {}) {
       stage: t.stage,
       realtime: t.realtime,
       cost: t.cost?.class || null,
+      gpu_weight: gpuWeightOf(C, t.id),
       engine_support: args.engine ? (C.support?.[args.engine]?.cells?.[t.id] || { level: 'unknown' }) : undefined,
       live_presets: (t.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).map((pr) => pr.id),
       benchmarks: C.benchmarks.by_technique?.[t.id] || [],
@@ -201,6 +240,7 @@ function handleTool(name, args = {}) {
       engine_support: engSupport,
       sources: t.sources.map((r) => ({ role: r.role, ...C.sources.get(r.key) })),
       presets: (t.presets || []).map((pr) => ({ ...pr, proof: C.presetProofs[pr.id] || null })),
+      gpu_weight: gpuWeightOf(C, t.id),
       benchmarks: C.benchmarks.by_technique?.[t.id] || [],
       community_field_marks: extraMarks,
     };

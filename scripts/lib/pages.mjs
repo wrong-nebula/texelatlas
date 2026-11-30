@@ -42,7 +42,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const full = title === ctx.CONFIG.name ? title : `${title} · ${ctx.CONFIG.name}`;
   const url = `${ctx.SITE}${path}`;
   const fam = family ? `--fam:var(--c-${family});--fam-ink:var(--t-${family})` : '';
-  const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/tools/', 'Tools', 'tools'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
+  const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/benchmarks/', 'Benchmarks', 'benchmarks'], ['/tools/', 'Tools', 'tools'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
   const og = ctx.ogManifest?.[path] || (family && ctx.ogManifest?.[`/f/${family}/`]) || ctx.ogManifest?.['/'] || null;
   const ogImg = og?.image ? `${ctx.SITE}${og.image}` : null;
   const ogVid = og?.video ? `${ctx.SITE}${og.video}` : null;
@@ -226,7 +226,7 @@ function benchmarksHtml(ctx, t) {
   if (!gw && !rows.length) {
     return `<section id="benchmarks"><h2>Measured GPU weight</h2><p style="font:450 14px/1.55 var(--sans);color:var(--ink-2)">Not yet timed in the standardized NVIDIA T4 sweep. Run the browser profiler above, or time all live specimens at 1080p in <a href="${h(colabUrl)}" rel="noopener">Google Colab (NVIDIA T4)</a>.</p></section>`;
   }
-  const gwRow = gw ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(gw.gpu)} <span class="ver">${h(gw.resolution)}</span></td><td><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)})</span> · ${gw.p50_ms} ms / ${gw.p95_ms} ms</td><td class="how"><code>${h(gw.method)}</code> · ${gw.frames} frames · <a href="${h(colabUrl)}" rel="noopener">Colab T4 sweep</a></td></tr>` : '';
+  const gwRow = gw ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(gw.gpu)} <span class="ver">${h(gw.resolution)}</span></td><td><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)})</span> · ${gw.p50_ms} ms / ${gw.p95_ms} ms</td><td class="how"><code>${h(gw.method)}</code> · ${gw.frames} frames · <a href="/benchmarks/">GPU Weight Atlas</a> · <a href="${h(colabUrl)}" rel="noopener">Colab T4 sweep</a></td></tr>` : '';
   const subRows = rows.map((b) => `<tr><td class="mono">${h(b.preset_id)}</td><td>${h(b.gpu)} <span class="ver">${h(b.resolution)}</span></td><td>${typeof b.weight_x === 'number' ? `<strong>${b.weight_x}×</strong> · ` : ''}<strong>${b.p50_ms} ms</strong> / ${b.p95_ms} ms</td><td class="how"><code>${h(b.method)}</code> · ${b.frames} frames · by ${h(b.contributor)}</td></tr>`).join('');
   return `<section id="benchmarks"><h2>Measured GPU weight &amp; timing</h2><table class="range"><thead><tr><th scope="col">Preset</th><th scope="col">GPU</th><th scope="col">Weight / p50 / p95</th><th scope="col">Method</th></tr></thead><tbody>${gwRow}${subRows}</tbody></table></section>`;
 }
@@ -503,6 +503,7 @@ export function studio(ctx) {
     </section>
     <section class="studio-col" aria-label="Dataflow and live preview">
       <div class="studio-verdict" data-studio-verdict aria-live="polite"></div>
+      <div class="studio-budget" data-studio-budget hidden aria-live="polite"></div>
       <div class="studio-graph" data-studio-graph></div>
       <div class="studio-chain-wrap" data-studio-chain hidden></div>
       <div class="studio-preview-head">
@@ -588,7 +589,7 @@ ${['builtin', 'official', 'plugin', 'none', 'unknown'].map((l) => `<tr><td>${dec
 <h2>Crosses</h2>
 <p>Combination ideas come from a stage × technique matrix. A pair qualifies when one technique’s output type is another’s input type. Candidates are then pruned for usefulness, and each one is searched for prior art on arXiv and GitHub, with the queries logged on its page.</p>
 <h2>Standardized GPU weight</h2>
-<p>Live WebGL2 specimens can be profiled on a standardized cloud GPU via <a href="${h(ctx.COLAB_BENCH_URL || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb')}" rel="noopener"><code>notebooks/texel_gpu_bench.ipynb</code> (Open in Google Colab)</a>. Using headless EGL and hardware <code>GL_TIME_ELAPSED</code> timer queries at 1920×1080, every shader is normalized against a fixed 1.0× reference baseline (analytic sphere Lambert + Blinn-Phong, 0 loops) with periodic thermal-drift checks: <strong>weight = p50_ms / baseline_p50_ms</strong> (tiers: <code>feather</code> &lt;2×, <code>light</code> 2–6×, <code>moderate</code> 6–20×, <code>heavy</code> 20–60×, <code>extreme</code> &gt;60×). Import exported results with <code>node scripts/import-gpu-weights.mjs gpu-weights.json</code>.</p>
+<p>Live WebGL2 specimens are profiled on a standardized cloud GPU via <a href="${h(ctx.COLAB_BENCH_URL || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb')}" rel="noopener"><code>notebooks/texel_gpu_bench.ipynb</code> (Open in Google Colab)</a>. Using headless EGL and hardware <code>GL_TIME_ELAPSED</code> timer queries at 1920×1080, every shader is normalized against a fixed 1.0× reference baseline (analytic sphere Lambert + Blinn-Phong, 0 loops) with periodic thermal-drift checks: <strong>weight = p50_ms / baseline_p50_ms</strong> (tiers: <code>feather</code> &lt;2×, <code>light</code> 2–6×, <code>moderate</code> 6–20×, <code>heavy</code> 20–60×, <code>extreme</code> &gt;60×). Browse the full distribution and table on the <a href="/benchmarks/">GPU Weight Atlas</a>, or import exported results with <code>node scripts/import-gpu-weights.mjs gpu-weights.json</code>.</p>
 <h2>License</h2>
 <p>${h(ctx.CONFIG.license?.scope || '')} Texel's own text and data are licensed <a href="${h(ctx.CONFIG.license?.url || '#')}" rel="license">${h(ctx.CONFIG.license?.name || '')}</a>: reuse it, including in LLM pipelines, with attribution to Texel and to the original authors cited on each page. Author names are shown as the authority returned them, occasionally with a middle name reduced to an initial.</p>
 <h2>Credits</h2>
@@ -613,7 +614,7 @@ export function forAgents(ctx) {
 <tr><td><a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a></td><td>Verified external tools, hosted GPU inference APIs, model hubs, and DCCs mapped to Texel techniques.</td></tr>
 <tr><td><a href="/api/v1/graph.json"><code>/api/v1/graph.json</code></a></td><td>Lineage, related and combination edges.</td></tr>
 <tr><td><a href="/api/v1/arena.json"><code>/api/v1/arena.json</code></a></td><td>Untested Crosses and verified WebGL2 reproductions.</td></tr>
-<tr><td><a href="/api/v1/benchmarks.json"><code>/api/v1/benchmarks.json</code></a></td><td>Verified GPU timing submissions and standardized Colab T4 GPU Weights (<code>× baseline</code>, <code>p50_ms</code>, <code>p95_ms</code>) by technique and preset.</td></tr>
+<tr><td><a href="/api/v1/benchmarks.json"><code>/api/v1/benchmarks.json</code></a></td><td>Verified GPU timing submissions and standardized Colab T4 GPU Weights (<code>× baseline</code>, <code>p50_ms</code>, <code>p95_ms</code>) by technique and preset. Human-readable table &amp; histogram: <a href="/benchmarks/"><code>/benchmarks/</code></a>.</td></tr>
 <tr><td><a href="/rag/manifest.json"><code>/rag/manifest.json</code></a></td><td>Pre-chunked, pre-embedded corpus for retrieval (see below).</td></tr>
 <tr><td><a href="/refs.bib"><code>/refs.bib</code></a></td><td>BibTeX for every source.</td></tr>
 <tr><td><a href="/for-agents/SKILL.md"><code>/for-agents/SKILL.md</code></a></td><td>A Claude Code / OpenCode skill that makes this guide the first stop for 3D questions.</td></tr>
@@ -709,6 +710,307 @@ export function toolsPage(ctx) {
 <p class="page-intro">External platforms, hosted GPU inference APIs, open-weight hubs, and DCC tools that execute or wrap Texel techniques. Separated from the algorithmic taxonomy — every URL is checked live and mapped directly to verified technique entries. Machine-readable index: <a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a>.</p>
 ${sections || '<p class="page-intro">No tools indexed yet.</p>'}`;
   return shell(ctx, { title: 'Tools & Hosted Runners', description: 'Verified external 3D platforms, hosted GPU inference APIs, open-weight model hubs, and DCCs mapped to Texel techniques.', path: '/tools/', body, active: 'tools', json: '/api/v1/tools.json' });
+}
+
+// ------------------------------------------------------------------ benchmarks (GPU Weight Atlas)
+const WEIGHT_TIERS = [
+  { id: 'feather', label: 'Feather', range: '<2×', lo: 0.5, hi: 2, sub: 3 },
+  { id: 'light', label: 'Light', range: '2–6×', lo: 2, hi: 6, sub: 3 },
+  { id: 'moderate', label: 'Moderate', range: '6–20×', lo: 6, hi: 20, sub: 3 },
+  { id: 'heavy', label: 'Heavy', range: '20–60×', lo: 20, hi: 60, sub: 3 },
+  { id: 'extreme', label: 'Extreme', range: '>60×', lo: 60, hi: 5000, sub: 6 },
+];
+
+function fmtBenchMs(v) {
+  if (!Number.isFinite(v)) return '—';
+  return v < 1 ? v.toFixed(4) : v < 10 ? v.toFixed(3) : v.toFixed(2);
+}
+
+function fmtBenchWeight(v) {
+  if (!Number.isFinite(v)) return '—';
+  return v >= 100 ? v.toFixed(1) : v.toFixed(2);
+}
+
+function fmtLogTick(v) {
+  if (v >= 1000) return `${v % 1000 === 0 ? v / 1000 : (v / 1000).toFixed(1)}k×`;
+  return `${v}×`;
+}
+
+function renderWeightHistogramSvg(rows) {
+  const weights = rows.map((r) => r.weight_x).filter((w) => Number.isFinite(w) && w > 0);
+  if (!weights.length) return '';
+  const maxW = Math.max(...weights);
+  const xMin = 0.5;
+  const xMax = [200, 500, 1000, 2000, 5000, 10000, 20000].find((v) => v >= maxW * 1.08) || Math.ceil(maxW * 1.15);
+  const logMin = Math.log10(xMin);
+  const logMax = Math.log10(xMax);
+
+  const W = 960, H = 286;
+  const padL = 42, padR = 18, padT = 46, padB = 48;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xOf = (v) => padL + ((Math.log10(Math.max(xMin, Math.min(xMax, v))) - logMin) / (logMax - logMin)) * plotW;
+
+  const bands = WEIGHT_TIERS.map((b, idx) => ({
+    ...b,
+    lo: idx === 0 ? xMin : b.lo,
+    hi: idx === WEIGHT_TIERS.length - 1 ? xMax : b.hi,
+    count: rows.filter((r) => r.tier === b.id).length,
+  }));
+
+  const bins = [];
+  for (const band of bands) {
+    const l0 = Math.log10(band.lo);
+    const l1 = Math.log10(band.hi);
+    for (let i = 0; i < band.sub; i++) {
+      const a = Math.pow(10, l0 + ((l1 - l0) * i) / band.sub);
+      const b = Math.pow(10, l0 + ((l1 - l0) * (i + 1)) / band.sub);
+      bins.push({ tier: band.id, label: band.label, a, b, count: 0 });
+    }
+  }
+  for (const w of weights) {
+    let placed = false;
+    for (let i = 0; i < bins.length; i++) {
+      const last = i === bins.length - 1;
+      if (w >= bins[i].a && (last ? w <= bins[i].b * 1.01 : w < bins[i].b)) {
+        bins[i].count++;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) bins[w < bins[0].a ? 0 : bins.length - 1].count++;
+  }
+
+  const maxCount = Math.max(1, ...bins.map((b) => b.count));
+  const yMax = Math.ceil(maxCount / 5) * 5 || 5;
+  const yOf = (c) => padT + plotH - (c / yMax) * plotH;
+  const yTicks = [0, Math.round(yMax / 2), yMax];
+  const xTicks = [0.5, 1, 2, 6, 20, 60, 200, 1000, 5000, 10000].filter((v) => v >= xMin && v <= xMax);
+
+  const summary = bands.map((b) => `${b.label} ${b.range}: ${b.count}`).join(', ');
+  let s = `<svg class="bench-hist" data-bench-histogram viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-scale GPU Weight distribution across ${rows.length} specimens (${h(summary)})">`;
+
+  // Tier band alternating backdrops & headers
+  bands.forEach((b, idx) => {
+    const x0 = xOf(b.lo);
+    const x1 = xOf(b.hi);
+    const cx = (x0 + x1) / 2;
+    s += `<rect x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${plotH}" fill="${idx % 2 === 0 ? '#ffffff' : '#f2f3ef'}"/>`;
+    if (idx > 0) {
+      s += `<line x1="${x0.toFixed(1)}" y1="${padT - 26}" x2="${x0.toFixed(1)}" y2="${padT + plotH}" stroke="#b8bbb5" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+    s += `<text x="${cx.toFixed(1)}" y="17" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="700" font-size="11" letter-spacing="0.08em" fill="#15171a">${h(b.label.toUpperCase())}</text>`;
+    s += `<text x="${cx.toFixed(1)}" y="33" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#565c63">${h(b.range)} · n=${b.count}</text>`;
+  });
+
+  // Horizontal gridlines & y-axis ticks
+  for (const yt of yTicks) {
+    const y = yOf(yt);
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${yt === 0 ? '#15171a' : '#d9dbd6'}" stroke-width="${yt === 0 ? 1.2 : 1}"/>`;
+    s += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#565c63">${yt}</text>`;
+  }
+
+  // 1.0x reference baseline mark
+  const xBase = xOf(1);
+  s += `<line x1="${xBase.toFixed(1)}" y1="${padT}" x2="${xBase.toFixed(1)}" y2="${padT + plotH}" stroke="#565c63" stroke-width="1" stroke-dasharray="2 2"/>`;
+
+  // Histogram bars
+  for (const bin of bins) {
+    if (!bin.count) continue;
+    const x0 = xOf(bin.a) + 2;
+    const x1 = xOf(bin.b) - 2;
+    const bw = Math.max(4, x1 - x0);
+    const y = yOf(bin.count);
+    const bh = Math.max(2, padT + plotH - y);
+    s += `<g><title>${h(bin.label)} (${fmtBenchWeight(bin.a)}×–${fmtBenchWeight(bin.b)}×): ${bin.count} specimen${bin.count === 1 ? '' : 's'}</title>`;
+    s += `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="#15171a" rx="1"/>`;
+    s += `<text x="${(x0 + bw / 2).toFixed(1)}" y="${Math.max(padT + 10, y - 5).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#565c63">${bin.count}</text>`;
+    s += '</g>';
+  }
+
+  // X-axis ticks & label
+  for (const xt of xTicks) {
+    const x = xOf(xt);
+    s += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 5}" stroke="#15171a" stroke-width="1"/>`;
+    s += `<text x="${x.toFixed(1)}" y="${padT + plotH + 19}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="${xt === 1 ? '#15171a' : '#565c63'}"${xt === 1 ? ' font-weight="700"' : ''}>${h(fmtLogTick(xt))}</text>`;
+  }
+  s += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="11.5" letter-spacing="0.06em" fill="#565c63">GPU WEIGHT (× 1.0× LAMBERT BASELINE, LOG10 SCALE)</text>`;
+  s += `<text x="12" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 12 ${(padT + plotH / 2).toFixed(1)})" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="11" letter-spacing="0.06em" fill="#565c63">SPECIMENS</text>`;
+  s += '</svg>';
+  return s;
+}
+
+function renderCrossArchComparison(ctx) {
+  const cmp = ctx.gpuWeightsComparison;
+  if (!cmp || typeof cmp !== 'object') return '';
+  const hwLabel = (hw, fallback) => {
+    if (!hw) return fallback;
+    if (typeof hw === 'string') return hw;
+    return hw.gpu || hw.name || hw.label || fallback;
+  };
+  const hwA = hwLabel(cmp.hardware_a, 'NVIDIA Tesla T4');
+  const hwB = hwLabel(cmp.hardware_b, 'NVIDIA L4');
+  const corr = cmp.correlation || {};
+  const stats = [
+    Number.isFinite(Number(cmp.count)) ? ['Paired specimens', String(cmp.count)] : null,
+    Number.isFinite(Number(corr.log_r2)) ? ['Log-weight R²', Number(corr.log_r2).toFixed(4)] : null,
+    Number.isFinite(Number(corr.spearman_rho)) ? ['Spearman ρ', Number(corr.spearman_rho).toFixed(4)] : null,
+    Number.isFinite(Number(corr.pearson_r)) ? ['Pearson r', Number(corr.pearson_r).toFixed(4)] : null,
+    Number.isFinite(Number(cmp.median_ratio_l4_over_t4)) ? ['Median L4 / T4 ratio', `${Number(cmp.median_ratio_l4_over_t4).toFixed(2)}×`] : null,
+  ].filter(Boolean);
+
+  const renderExamples = (title, items) => {
+    if (!Array.isArray(items) || !items.length) return '';
+    return `<div class="bench-cmp-box"><h3>${h(title)}</h3><ul>${items.slice(0, 8).map((item) => {
+      if (typeof item === 'string') {
+        const t = ctx.techniques.get(item);
+        return t ? `<li><a href="/t/${h(t.id)}/">${h(t.title)}</a></li>` : `<li>${h(item)}</li>`;
+      }
+      if (!item || typeof item !== 'object') return '';
+      const id = item.id || item.technique_id || '';
+      const t = id ? ctx.techniques.get(id) : null;
+      const label = item.title || t?.title || id || 'Specimen';
+      const link = t ? `<a href="/t/${h(t.id)}/">${h(label)}</a>` : h(label);
+      const ratio = Number.isFinite(Number(item.ratio ?? item.l4_over_t4)) ? `${Number(item.ratio ?? item.l4_over_t4).toFixed(2)}×` : '';
+      const wa = Number.isFinite(Number(item.weight_a ?? item.t4_weight_x)) ? `${fmtBenchWeight(Number(item.weight_a ?? item.t4_weight_x))}×` : '';
+      const wb = Number.isFinite(Number(item.weight_b ?? item.l4_weight_x)) ? `${fmtBenchWeight(Number(item.weight_b ?? item.l4_weight_x))}×` : '';
+      const detail = [wa && wb ? `${wa} → ${wb}` : '', ratio ? `L4/T4 ${ratio}` : '', item.note || ''].filter(Boolean).join(' · ');
+      return `<li>${link}${detail ? ` <span class="mono">${h(detail)}</span>` : ''}</li>`;
+    }).join('')}</ul></div>`;
+  };
+
+  const examplesHtml = [
+    renderExamples('ALU-bound examples', cmp.alu_bound_examples),
+    renderExamples('Bandwidth-bound examples', cmp.bw_bound_examples),
+  ].filter(Boolean).join('');
+
+  if (!stats.length && !examplesHtml) return '';
+  return `<section id="cross-arch" class="bench-compare" aria-labelledby="bench-cmp-h">
+  <h2 id="bench-cmp-h" class="section-title">Cross-architecture invariance (${h(hwA)} vs ${h(hwB)})</h2>
+  ${stats.length ? `<div class="bench-cmp-stats">${stats.map(([k, v]) => `<div><span class="bench-cmp-k">${h(k)}</span><strong>${h(v)}</strong></div>`).join('')}</div>` : ''}
+  ${examplesHtml ? `<div class="bench-cmp-grid">${examplesHtml}</div>` : ''}
+</section>`;
+}
+
+export function benchmarksPage(ctx) {
+  const gw = ctx.gpuWeights || { count: 0, by_technique: {} };
+  const colabUrl = ctx.COLAB_BENCH_URL || gw.notebook || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
+  const byTech = gw.by_technique || {};
+
+  const rows = Object.entries(byTech).map(([id, row]) => {
+    const t = ctx.techniques.get(id) || null;
+    const domId = t?.domain || 'other';
+    const hasLive = Boolean(t && (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)));
+    return {
+      id,
+      exists: Boolean(t),
+      title: t?.title || id,
+      authority: t ? ctx.authority(t) : null,
+      domain: domId,
+      domainLabel: SHORT[domId] || ctx.domainById?.get(domId)?.title || domId,
+      weight_x: Number(row.weight_x),
+      tier: row.tier || 'moderate',
+      p50_ms: Number(row.p50_ms),
+      p95_ms: Number(row.p95_ms),
+      preset_id: row.preset_id || '',
+      live: hasLive,
+    };
+  }).filter((r) => Number.isFinite(r.weight_x)).sort((a, b) => a.weight_x - b.weight_x || a.title.localeCompare(b.title));
+
+  const maxW = Math.max(100, ...rows.map((r) => r.weight_x));
+  const logMin = Math.log10(0.5);
+  const logMax = Math.log10(Math.max(100, maxW));
+  const barPct = (w) => Math.max(3, Math.min(100, Math.round(((Math.log10(Math.max(0.5, w)) - logMin) / Math.max(0.01, logMax - logMin)) * 100)));
+
+  const tierCounts = Object.fromEntries(WEIGHT_TIERS.map((ti) => [ti.id, rows.filter((r) => r.tier === ti.id).length]));
+  const domainsPresent = [...new Set(rows.map((r) => r.domain))]
+    .map((id) => ({ id, label: SHORT[id] || ctx.domainById?.get(id)?.title || id }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  const gpuName = (gw.hardware?.gpu || 'NVIDIA Tesla T4').replace(/\/PCIe\/SSE2$/i, '');
+  const resolution = gw.hardware?.resolution || '1920x1080';
+  const baselineMs = Number.isFinite(gw.baseline?.p50_ms) ? gw.baseline.p50_ms.toFixed(4) : '0.0329';
+  const driftPct = Number.isFinite(gw.methodology?.thermal_drift_pct) ? gw.methodology.thermal_drift_pct.toFixed(2) : null;
+  const timedFrames = gw.methodology?.timed_frames || 40;
+  const probes = gw.methodology?.baseline_probes || null;
+  const medianW = rows.length ? rows[Math.floor(rows.length / 2)].weight_x : null;
+
+  const tableRowsHtml = rows.map((r) => `<tr data-id="${h(r.id)}" data-title="${h(`${r.title} ${r.id} ${r.domainLabel}`.toLowerCase())}" data-domain="${h(r.domain)}" data-tier="${h(r.tier)}" data-weight="${r.weight_x}" data-p50="${r.p50_ms}" data-p95="${r.p95_ms}" data-live="${r.live ? '1' : '0'}">
+  <td class="bench-tech">${r.exists ? `<a href="/t/${h(r.id)}/">${h(r.title)}</a>` : h(r.title)}${r.authority ? ` <span class="authority">${h(r.authority)}</span>` : ''}</td>
+  <td class="bench-dom"><span class="fam-dot" style="background:var(--c-${h(r.domain)}, var(--ink-3))" aria-hidden="true"></span>${h(r.domainLabel)}</td>
+  <td class="bench-weight"><span class="bench-w-val"><strong>${fmtBenchWeight(r.weight_x)}×</strong></span><span class="bench-bar" aria-hidden="true"><span style="width:${barPct(r.weight_x)}%"></span></span></td>
+  <td class="bench-tier-cell"><span class="bench-tier tier-${h(r.tier)}">${h(r.tier)}</span></td>
+  <td class="bench-ms mono">${fmtBenchMs(r.p50_ms)} / ${fmtBenchMs(r.p95_ms)}</td>
+  <td class="bench-live">${r.live && r.exists ? `<a class="tool-tag" href="/t/${h(r.id)}/#live">Live →</a>` : '<span class="bench-muted">—</span>'}</td>
+</tr>`).join('\n');
+
+  const body = `<div class="bench-page" data-bench-page>
+<h1 class="page-title">GPU Weight Atlas</h1>
+<p class="page-intro">Standardized hardware GPU cost across <strong>${rows.length}</strong> live shader specimens, measured on an NVIDIA ${h(gpuName)} at ${h(resolution.replace('x', '×'))} using OpenGL <code>GL_TIME_ELAPSED</code> timer queries (${timedFrames} frames each). Every specimen is expressed as a multiple of the <strong>1.0×</strong> fullscreen Lambert reference baseline (<code>${baselineMs} ms</code> median).</p>
+
+<div class="arena-strip bench-strip">
+  <div><strong>${rows.length}</strong> specimens</div>
+  <div><strong>${h(gpuName)}</strong> · ${h(resolution.replace('x', '×'))}</div>
+  <div><strong>${baselineMs} ms</strong> 1.0× baseline</div>
+  ${driftPct ? `<div><strong>${driftPct}%</strong> thermal drift${probes ? ` (${probes} probes)` : ''}</div>` : ''}
+  ${medianW ? `<div><strong>${fmtBenchWeight(medianW)}×</strong> median weight</div>` : ''}
+  <div class="arena-cta">
+    <a class="lab-btn lg solid" href="${h(colabUrl)}" target="_blank" rel="noopener">Open in Colab</a>
+    <a class="lab-btn lg" href="/api/v1/benchmarks.json">JSON API</a>
+  </div>
+</div>
+
+<section class="bench-hist-section" aria-labelledby="bench-dist-h">
+  <h2 id="bench-dist-h" class="section-title">Distribution by GPU weight tier</h2>
+  <figure class="bench-hist-plate">
+    ${renderWeightHistogramSvg(rows)}
+    <figcaption>Log-scale histogram of <code>weight_x = p50_ms / ${baselineMs} ms</code> across five tiers (${WEIGHT_TIERS.map((ti) => `${ti.label.toLowerCase()} ${ti.range}: ${tierCounts[ti.id]}`).join(' · ')}). Measured ${h(fmtDate(gw.generated_at)) || 'via Colab T4 sweep'}; see <a href="/about/">Method</a> for protocol details.</figcaption>
+  </figure>
+</section>
+
+${renderCrossArchComparison(ctx)}
+
+<section class="bench-table-section" aria-labelledby="bench-table-h">
+  <h2 id="bench-table-h" class="section-title">All ${rows.length} timed specimens</h2>
+  <div class="bench-controls" data-bench-controls hidden>
+    <div class="bench-pills" role="group" aria-label="Filter by GPU weight tier">
+      <button type="button" class="studio-starter-btn active" data-bench-tier="all" aria-pressed="true">All (${rows.length})</button>
+      ${WEIGHT_TIERS.map((ti) => `<button type="button" class="studio-starter-btn" data-bench-tier="${h(ti.id)}" aria-pressed="false">${h(ti.label)} <span class="mono">${ti.range}</span> (${tierCounts[ti.id]})</button>`).join('')}
+    </div>
+    <div class="bench-filters">
+      <label><span>Family</span><select data-bench-domain aria-label="Filter by family"><option value="">All families</option>${domainsPresent.map((d) => `<option value="${h(d.id)}">${h(d.label)}</option>`).join('')}</select></label>
+      <label><span>Search</span><input type="search" data-bench-search placeholder="Filter techniques…" aria-label="Search timed techniques"></label>
+      <label><span>Sort</span><select data-bench-sort aria-label="Sort table"><option value="weight-asc">GPU Weight ↑ (lightest)</option><option value="weight-desc">GPU Weight ↓ (heaviest)</option><option value="p50-asc">p50 ms ↑</option><option value="p50-desc">p50 ms ↓</option><option value="title-asc">Title A–Z</option></select></label>
+    </div>
+    <p class="bench-count" data-bench-count aria-live="polite">Showing ${rows.length} of ${rows.length} specimens.</p>
+  </div>
+  <div class="bench-table-wrap">
+    <table class="range bench-table" data-bench-table>
+      <thead>
+        <tr>
+          <th scope="col" data-bench-sort-col="title" aria-sort="none">Technique</th>
+          <th scope="col">Domain</th>
+          <th scope="col" data-bench-sort-col="weight" aria-sort="ascending">GPU Weight (× baseline)</th>
+          <th scope="col">Tier</th>
+          <th scope="col" data-bench-sort-col="p50" aria-sort="none">p50 / p95 (ms)</th>
+          <th scope="col">Live</th>
+        </tr>
+      </thead>
+      <tbody>
+${tableRowsHtml}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>`;
+  return shell(ctx, {
+    title: 'GPU Weight Atlas',
+    description: `Standardized NVIDIA Tesla T4 GPU weight benchmarks for ${rows.length} 3D shader techniques at 1920×1080, normalized against a 1.0× Lambert reference baseline.`,
+    path: '/benchmarks/',
+    body,
+    active: 'benchmarks',
+    json: '/api/v1/benchmarks.json',
+  });
 }
 
 export function notFound(ctx) {

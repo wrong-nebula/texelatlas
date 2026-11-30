@@ -40,6 +40,7 @@ const submissions = readJSON(p('data/_provenance/submissions.json'), { items: []
 const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { count: 0, by_technique: {} });
 const COLAB_BENCH_URL = 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
 const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, baseline: null, hardware: null, methodology: null, by_technique: {} });
+const gpuWeightsComparison = readJSON(p('data/_provenance/gpu-weights-comparison.json'), null);
 function gpuWeightOf(id) {
   const row = gpuWeights?.by_technique?.[id];
   if (!row) return null;
@@ -252,7 +253,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
+    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsComparison, gpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -264,6 +265,7 @@ function main() {
   out('ideas/index.html', pages.ideasIndex(ctx));
   for (const i of ideas.values()) out(`ideas/${i.id}/index.html`, pages.idea(ctx, i));
   out('studio/index.html', pages.studio(ctx));
+  out('benchmarks/index.html', pages.benchmarksPage(ctx));
   out('tools/index.html', pages.toolsPage(ctx));
   out('choose/index.html', pages.choose(ctx));
   out('index/index.html', pages.azIndex(ctx));
@@ -311,6 +313,7 @@ function main() {
       methodology: gpuWeights.methodology || null,
       by_technique: gpuWeights.by_technique || {},
     },
+    ...(gpuWeightsComparison ? { cross_architecture_comparison: gpuWeightsComparison } : {}),
     ...benchmarks,
   }));
   const arenaProofs = (submissions.items || []).filter((s) => s.kind === 'cross-proof');
@@ -368,7 +371,7 @@ function main() {
   writeJSON(p('data/_build/chunks.json'), chunks);
 
   // sitemap / robots / headers
-  const urls = ['/', '/index/', '/ideas/', '/studio/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
+  const urls = ['/', '/index/', '/ideas/', '/studio/', '/benchmarks/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
   out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${BUILT_AT.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out('robots.txt', `# AI crawlers and agents are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n# LLM index: ${SITE}/llms.txt\n`);
 

@@ -299,6 +299,112 @@ if (comb) {
   picks.forEach((s) => s.addEventListener('change', run));
 }
 
+// ---------------------------------------------------------------- benchmarks (GPU Weight Atlas)
+const benchPage = document.querySelector('[data-bench-page]');
+if (benchPage) {
+  const controls = benchPage.querySelector('[data-bench-controls]');
+  const table = benchPage.querySelector('[data-bench-table]');
+  const tbody = table?.querySelector('tbody');
+  const countEl = benchPage.querySelector('[data-bench-count]');
+  const domainSel = benchPage.querySelector('[data-bench-domain]');
+  const searchIn = benchPage.querySelector('[data-bench-search]');
+  const sortSel = benchPage.querySelector('[data-bench-sort]');
+  const tierBtns = [...benchPage.querySelectorAll('[data-bench-tier]')];
+  const sortCols = [...benchPage.querySelectorAll('[data-bench-sort-col]')];
+
+  if (controls && tbody) {
+    controls.hidden = false;
+    const allRows = [...tbody.querySelectorAll('tr')];
+    const state = { tier: 'all', domain: '', q: '', sort: 'weight-asc' };
+
+    // Read initial query parameters if present
+    const params = new URLSearchParams(location.search);
+    if (params.get('tier') && tierBtns.some((b) => b.dataset.benchTier === params.get('tier'))) state.tier = params.get('tier');
+    if (params.get('domain') && domainSel) { domainSel.value = params.get('domain'); state.domain = domainSel.value; }
+    if (params.get('q') && searchIn) { searchIn.value = params.get('q'); state.q = searchIn.value.trim().toLowerCase(); }
+    if (params.get('sort') && sortSel) { sortSel.value = params.get('sort'); if (sortSel.value) state.sort = sortSel.value; }
+
+    const syncControls = () => {
+      for (const b of tierBtns) {
+        const active = b.dataset.benchTier === state.tier;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
+      if (sortSel && sortSel.value !== state.sort) sortSel.value = state.sort;
+      const [colKey, colDir] = state.sort.split('-');
+      for (const th of sortCols) {
+        if (th.dataset.benchSortCol === colKey) {
+          th.setAttribute('aria-sort', colDir === 'desc' ? 'descending' : 'ascending');
+        } else {
+          th.setAttribute('aria-sort', 'none');
+        }
+      }
+    };
+
+    const apply = () => {
+      syncControls();
+      const toks = state.q ? state.q.split(/\s+/).filter(Boolean) : [];
+      const visible = [];
+      for (const tr of allRows) {
+        const okTier = state.tier === 'all' || tr.dataset.tier === state.tier;
+        const okDomain = !state.domain || tr.dataset.domain === state.domain;
+        const okQuery = !toks.length || toks.every((t) => (tr.dataset.title || '').includes(t));
+        const show = okTier && okDomain && okQuery;
+        tr.hidden = !show;
+        if (show) visible.push(tr);
+      }
+
+      const num = (el, k) => Number(el.dataset[k] || 0);
+      const cmp = (a, b) => {
+        switch (state.sort) {
+          case 'weight-desc': return (num(b, 'weight') - num(a, 'weight')) || (a.dataset.id || '').localeCompare(b.dataset.id || '');
+          case 'p50-asc': return (num(a, 'p50') - num(b, 'p50')) || (a.dataset.id || '').localeCompare(b.dataset.id || '');
+          case 'p50-desc': return (num(b, 'p50') - num(a, 'p50')) || (a.dataset.id || '').localeCompare(b.dataset.id || '');
+          case 'title-asc': return (a.dataset.title || '').localeCompare(b.dataset.title || '');
+          case 'title-desc': return (b.dataset.title || '').localeCompare(a.dataset.title || '');
+          case 'weight-asc':
+          default: return (num(a, 'weight') - num(b, 'weight')) || (a.dataset.id || '').localeCompare(b.dataset.id || '');
+        }
+      };
+      allRows.sort(cmp);
+      const frag = document.createDocumentFragment();
+      for (const tr of allRows) frag.appendChild(tr);
+      tbody.appendChild(frag);
+
+      if (countEl) {
+        countEl.textContent = `Showing ${visible.length} of ${allRows.length} specimens.`;
+      }
+    };
+
+    for (const b of tierBtns) {
+      b.addEventListener('click', () => {
+        state.tier = b.dataset.benchTier || 'all';
+        apply();
+      });
+    }
+    domainSel?.addEventListener('change', () => { state.domain = domainSel.value; apply(); });
+    searchIn?.addEventListener('input', () => { state.q = searchIn.value.trim().toLowerCase(); apply(); });
+    sortSel?.addEventListener('change', () => { state.sort = sortSel.value || 'weight-asc'; apply(); });
+
+    for (const th of sortCols) {
+      th.tabIndex = 0;
+      const toggleSort = () => {
+        const col = th.dataset.benchSortCol;
+        const [curCol, curDir] = state.sort.split('-');
+        const nextDir = curCol === col ? (curDir === 'asc' ? 'desc' : 'asc') : (col === 'title' ? 'asc' : 'desc');
+        state.sort = `${col}-${nextDir}`;
+        apply();
+      };
+      th.addEventListener('click', toggleSort);
+      th.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort(); }
+      });
+    }
+
+    apply();
+  }
+}
+
 // ---------------------------------------------------------------- live specimen lab (progressive enhancement)
 if (document.querySelector('figure.plate[data-technique]')) {
   import('./specimen-lab.js').then((m) => m.initSpecimenLab()).catch(() => {});

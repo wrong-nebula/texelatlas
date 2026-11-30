@@ -1,30 +1,16 @@
 {
-  "three-acesfilmic-exposure-1": {
+  "alchemy-ambient-obscurance-live": {
     "ok": true,
-    "technique": "aces-tonemapping",
-    "runtime": "three-tonemap",
-    "checked_at": "2026-11-29T15:51:50.471Z",
+    "technique": "alchemy-ambient-obscurance",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
     "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
     "stats": {
-      "mean": 0.7503,
-      "std": 0.1174,
-      "unique_colors": 83
+      "mean": 0.7701,
+      "std": 0.0917,
+      "unique_colors": 38
     },
-    "image": "/specimens/three-acesfilmic-exposure-1.webp",
-    "reason": null
-  },
-  "three-agx-exposure-1": {
-    "ok": true,
-    "technique": "agx-tonemapping",
-    "runtime": "three-tonemap",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.682,
-      "std": 0.1008,
-      "unique_colors": 88
-    },
-    "image": "/specimens/three-agx-exposure-1.webp",
+    "image": "/specimens/alchemy-ambient-obscurance-live.webp",
     "reason": null
   },
   "anisotropic-ggx-brushed-aluminium": {
@@ -39,454 +25,6 @@
       "unique_colors": 30
     },
     "image": "/specimens/anisotropic-ggx-brushed-aluminium.webp",
-    "reason": null
-  },
-  "lorenz-density-splat": {
-    "ok": true,
-    "technique": "chaotic-attractor-density-rendering",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.0728,
-      "std": 0.1332,
-      "unique_colors": 239
-    },
-    "image": "/specimens/lorenz-density-splat.webp",
-    "reason": null
-  },
-  "sheen-velvet-red": {
-    "ok": true,
-    "technique": "charlie-sheen",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5396,
-      "std": 0.1257,
-      "unique_colors": 63
-    },
-    "image": "/specimens/sheen-velvet-red.webp",
-    "reason": null
-  },
-  "sss-marble": {
-    "ok": true,
-    "technique": "christensen-burley-sss",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7246,
-      "std": 0.1009,
-      "unique_colors": 29
-    },
-    "image": "/specimens/sss-marble.webp",
-    "reason": null
-  },
-  "chromatic-aberration-vignette-default": {
-    "ok": true,
-    "technique": "chromatic-aberration",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6041,
-      "std": 0.207,
-      "unique_colors": 397
-    },
-    "image": "/specimens/chromatic-aberration-vignette-default.webp",
-    "reason": null
-  },
-  "clearcoat-car-paint": {
-    "ok": true,
-    "technique": "clearcoat-layer",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5343,
-      "std": 0.1512,
-      "unique_colors": 314
-    },
-    "image": "/specimens/clearcoat-car-paint.webp",
-    "reason": null
-  },
-  "cook-torrance-gold": {
-    "ok": true,
-    "technique": "cook-torrance-brdf",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6682,
-      "std": 0.0898,
-      "unique_colors": 99
-    },
-    "image": "/specimens/cook-torrance-gold.webp",
-    "reason": null
-  },
-  "cook-torrance-copper": {
-    "ok": true,
-    "technique": "cook-torrance-brdf",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.672,
-      "std": 0.0861,
-      "unique_colors": 65
-    },
-    "image": "/specimens/cook-torrance-copper.webp",
-    "reason": null
-  },
-  "disney-copper-clearcoated": {
-    "ok": true,
-    "technique": "disney-principled-brdf",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6662,
-      "std": 0.0887,
-      "unique_colors": 82
-    },
-    "image": "/specimens/disney-copper-clearcoated.webp",
-    "reason": null
-  },
-  "fbm-terrain-color": {
-    "ok": true,
-    "technique": "fractal-brownian-motion",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.3029,
-      "std": 0.167,
-      "unique_colors": 319
-    },
-    "image": "/specimens/fbm-terrain-color.webp",
-    "reason": null
-  },
-  "gerstner-waves-4-wave-ocean": {
-    "ok": true,
-    "technique": "gerstner-waves",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5591,
-      "std": 0.1007,
-      "unique_colors": 119
-    },
-    "image": "/specimens/gerstner-waves-4-wave-ocean.webp",
-    "reason": null
-  },
-  "ggx-aluminium": {
-    "ok": true,
-    "technique": "ggx-trowbridge-reitz",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6898,
-      "std": 0.0931,
-      "unique_colors": 43
-    },
-    "image": "/specimens/ggx-aluminium.webp",
-    "reason": null
-  },
-  "ggx-gold-polished": {
-    "ok": true,
-    "technique": "ggx-trowbridge-reitz",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6384,
-      "std": 0.1033,
-      "unique_colors": 180
-    },
-    "image": "/specimens/ggx-gold-polished.webp",
-    "reason": null
-  },
-  "turing-pattern-look": {
-    "ok": true,
-    "technique": "gray-scott-reaction-diffusion",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4565,
-      "std": 0.3521,
-      "unique_colors": 77
-    },
-    "image": "/specimens/turing-pattern-look.webp",
-    "reason": null
-  },
-  "hable-filmic-curve-plot": {
-    "ok": true,
-    "technique": "hable-filmic-tonemapping",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.2466,
-      "std": 0.3357,
-      "unique_colors": 117
-    },
-    "image": "/specimens/hable-filmic-curve-plot.webp",
-    "reason": null
-  },
-  "three-neutral-exposure-1": {
-    "ok": true,
-    "technique": "khronos-pbr-neutral",
-    "runtime": "three-tonemap",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.676,
-      "std": 0.132,
-      "unique_colors": 83
-    },
-    "image": "/specimens/three-neutral-exposure-1.webp",
-    "reason": null
-  },
-  "kuwahara-procedural-r5": {
-    "ok": true,
-    "technique": "kuwahara-filter",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4941,
-      "std": 0.2119,
-      "unique_colors": 2280
-    },
-    "image": "/specimens/kuwahara-procedural-r5.webp",
-    "reason": null
-  },
-  "openpbr-clear-glass": {
-    "ok": true,
-    "technique": "openpbr-surface",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6492,
-      "std": 0.0686,
-      "unique_colors": 37
-    },
-    "image": "/specimens/openpbr-clear-glass.webp",
-    "reason": null
-  },
-  "openpbr-water": {
-    "ok": true,
-    "technique": "openpbr-surface",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6478,
-      "std": 0.0677,
-      "unique_colors": 35
-    },
-    "image": "/specimens/openpbr-water.webp",
-    "reason": null
-  },
-  "bayer-4x4-1bit": {
-    "ok": true,
-    "technique": "ordered-dithering-bayer",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4314,
-      "std": 0.4134,
-      "unique_colors": 2
-    },
-    "image": "/specimens/bayer-4x4-1bit.webp",
-    "reason": null
-  },
-  "hatch-four-layer-sphere": {
-    "ok": true,
-    "technique": "procedural-cross-hatching",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6909,
-      "std": 0.3143,
-      "unique_colors": 72
-    },
-    "image": "/specimens/hatch-four-layer-sphere.webp",
-    "reason": null
-  },
-  "procedural-marble-fbm": {
-    "ok": true,
-    "technique": "procedural-noise-texturing",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7931,
-      "std": 0.1052,
-      "unique_colors": 61
-    },
-    "image": "/specimens/procedural-marble-fbm.webp",
-    "reason": null
-  },
-  "rayleigh-mie-sky-sunset": {
-    "ok": true,
-    "technique": "rayleigh-mie-single-scattering",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5055,
-      "std": 0.2629,
-      "unique_colors": 363
-    },
-    "image": "/specimens/rayleigh-mie-sky-sunset.webp",
-    "reason": null
-  },
-  "sdf-smooth-union-scene": {
-    "ok": true,
-    "technique": "sdf-csg-smooth-min",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7739,
-      "std": 0.1006,
-      "unique_colors": 170
-    },
-    "image": "/specimens/sdf-smooth-union-scene.webp",
-    "reason": null
-  },
-  "sdf-soft-shadows-spheres-box": {
-    "ok": true,
-    "technique": "sdf-soft-shadows",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6215,
-      "std": 0.2487,
-      "unique_colors": 115
-    },
-    "image": "/specimens/sdf-soft-shadows-spheres-box.webp",
-    "reason": null
-  },
-  "separable-sss-skin": {
-    "ok": true,
-    "technique": "separable-sss",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7151,
-      "std": 0.0923,
-      "unique_colors": 31
-    },
-    "image": "/specimens/separable-sss-skin.webp",
-    "reason": null
-  },
-  "iridescence-soap-film": {
-    "ok": true,
-    "technique": "thin-film-iridescence",
-    "runtime": "three-material",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6665,
-      "std": 0.0641,
-      "unique_colors": 115
-    },
-    "image": "/specimens/iridescence-soap-film.webp",
-    "reason": null
-  },
-  "toon-ramp-sdf-sphere": {
-    "ok": true,
-    "technique": "toon-shading",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6832,
-      "std": 0.1853,
-      "unique_colors": 76
-    },
-    "image": "/specimens/toon-ramp-sdf-sphere.webp",
-    "reason": null
-  },
-  "worley-cells-edges": {
-    "ok": true,
-    "technique": "worley-noise",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.3872,
-      "std": 0.1893,
-      "unique_colors": 1286
-    },
-    "image": "/specimens/worley-cells-edges.webp",
-    "reason": null
-  },
-  "domain-warp-fbm": {
-    "ok": true,
-    "technique": "domain-warping",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.276,
-      "std": 0.1347,
-      "unique_colors": 168
-    },
-    "image": "/specimens/domain-warp-fbm.webp",
-    "reason": null
-  },
-  "path-tracing-tiny-scene": {
-    "ok": true,
-    "technique": "path-tracing",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4386,
-      "std": 0.1476,
-      "unique_colors": 283
-    },
-    "image": "/specimens/path-tracing-tiny-scene.webp",
-    "reason": null
-  },
-  "sh-l2-irradiance-comparison": {
-    "ok": true,
-    "technique": "spherical-harmonics-lighting",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.2791,
-      "std": 0.185,
-      "unique_colors": 64
-    },
-    "image": "/specimens/sh-l2-irradiance-comparison.webp",
-    "reason": null
-  },
-  "split-sum-sphere-grid": {
-    "ok": true,
-    "technique": "split-sum-ibl",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4358,
-      "std": 0.1514,
-      "unique_colors": 146
-    },
-    "image": "/specimens/split-sum-sphere-grid.webp",
     "reason": null
   },
   "anisotropic-kuwahara-specimen": {
@@ -545,6 +83,20 @@
     "image": "/specimens/auto-exposure-histogram-specimen.webp",
     "reason": null
   },
+  "bayer-4x4-1bit": {
+    "ok": true,
+    "technique": "ordered-dithering-bayer",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4314,
+      "std": 0.4134,
+      "unique_colors": 2
+    },
+    "image": "/specimens/bayer-4x4-1bit.webp",
+    "reason": null
+  },
   "bent-normals-specimen": {
     "ok": true,
     "technique": "bent-normals",
@@ -587,6 +139,34 @@
     "image": "/specimens/blue-noise-dithering-specimen.webp",
     "reason": null
   },
+  "blue-noise-screen-space-sampler-live": {
+    "ok": true,
+    "technique": "blue-noise-screen-space-sampler",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6605,
+      "std": 0.1659,
+      "unique_colors": 111
+    },
+    "image": "/specimens/blue-noise-screen-space-sampler-live.webp",
+    "reason": null
+  },
+  "boids-live": {
+    "ok": true,
+    "technique": "boids",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.347,
+      "std": 0.1035,
+      "unique_colors": 353
+    },
+    "image": "/specimens/boids-live.webp",
+    "reason": null
+  },
   "bsp-dungeon-generation-specimen": {
     "ok": true,
     "technique": "bsp-dungeon-generation",
@@ -601,6 +181,64 @@
     "image": "/specimens/bsp-dungeon-generation-specimen.webp",
     "reason": null
   },
+  "cascaded-shadow-maps-live": {
+    "ok": true,
+    "technique": "cascaded-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7762,
+      "std": 0.1005,
+      "unique_colors": 52
+    },
+    "image": "/specimens/cascaded-shadow-maps-live.webp",
+    "reason": null
+  },
+  "catmull-clark-subdivision-live": {
+    "ok": true,
+    "technique": "catmull-clark-subdivision",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:27.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6361,
+      "std": 0.2145,
+      "min": 0.2136,
+      "max": 0.9345
+    },
+    "image": "/specimens/catmull-clark-subdivision-live.webp",
+    "reason": null
+  },
+  "cdlod-terrain-live": {
+    "ok": true,
+    "technique": "cdlod-terrain",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:27.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7524,
+      "std": 0.0834,
+      "min": 0.508,
+      "max": 0.9168
+    },
+    "image": "/specimens/cdlod-terrain-live.webp",
+    "reason": null
+  },
+  "cellular-automata-cave-generation-live": {
+    "ok": true,
+    "technique": "cellular-automata-cave-generation",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5711,
+      "std": 0.1206,
+      "unique_colors": 451
+    },
+    "image": "/specimens/cellular-automata-cave-generation-live.webp",
+    "reason": null
+  },
   "cga-shape-grammar-specimen": {
     "ok": true,
     "technique": "cga-shape-grammar",
@@ -613,6 +251,34 @@
       "unique_colors": 155
     },
     "image": "/specimens/cga-shape-grammar-specimen.webp",
+    "reason": null
+  },
+  "chromatic-aberration-vignette-default": {
+    "ok": true,
+    "technique": "chromatic-aberration",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6041,
+      "std": 0.207,
+      "unique_colors": 397
+    },
+    "image": "/specimens/chromatic-aberration-vignette-default.webp",
+    "reason": null
+  },
+  "clearcoat-car-paint": {
+    "ok": true,
+    "technique": "clearcoat-layer",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5343,
+      "std": 0.1512,
+      "unique_colors": 314
+    },
+    "image": "/specimens/clearcoat-car-paint.webp",
     "reason": null
   },
   "clustered-forward-shading-specimen": {
@@ -657,6 +323,34 @@
     "image": "/specimens/contrast-adaptive-sharpening-specimen.webp",
     "reason": null
   },
+  "cook-torrance-copper": {
+    "ok": true,
+    "technique": "cook-torrance-brdf",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.672,
+      "std": 0.0861,
+      "unique_colors": 65
+    },
+    "image": "/specimens/cook-torrance-copper.webp",
+    "reason": null
+  },
+  "cook-torrance-gold": {
+    "ok": true,
+    "technique": "cook-torrance-brdf",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6682,
+      "std": 0.0898,
+      "unique_colors": 99
+    },
+    "image": "/specimens/cook-torrance-gold.webp",
+    "reason": null
+  },
   "cube-sphere-mapping-specimen": {
     "ok": true,
     "technique": "cube-sphere-mapping",
@@ -699,6 +393,48 @@
     "image": "/specimens/curvature-laplacian-sdf.webp",
     "reason": null
   },
+  "ddgi-live": {
+    "ok": true,
+    "technique": "ddgi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7243,
+      "std": 0.1262,
+      "unique_colors": 225
+    },
+    "image": "/specimens/ddgi-live.webp",
+    "reason": null
+  },
+  "deferred-shading-live": {
+    "ok": true,
+    "technique": "deferred-shading",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6445,
+      "std": 0.2759,
+      "unique_colors": 865
+    },
+    "image": "/specimens/deferred-shading-live.webp",
+    "reason": null
+  },
+  "delta-tracking-live": {
+    "ok": true,
+    "technique": "delta-tracking",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6338,
+      "std": 0.1653,
+      "unique_colors": 159
+    },
+    "image": "/specimens/delta-tracking-live.webp",
+    "reason": null
+  },
   "depth-of-field-scatter-as-gather-specimen": {
     "ok": true,
     "technique": "depth-of-field-scatter-as-gather",
@@ -711,6 +447,78 @@
       "unique_colors": 244
     },
     "image": "/specimens/depth-of-field-scatter-as-gather-specimen.webp",
+    "reason": null
+  },
+  "discrete-elastic-rods-live": {
+    "ok": true,
+    "technique": "discrete-elastic-rods",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:28.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.505,
+      "std": 0.2323,
+      "min": 0.2063,
+      "max": 0.9496
+    },
+    "image": "/specimens/discrete-elastic-rods-live.webp",
+    "reason": null
+  },
+  "disney-copper-clearcoated": {
+    "ok": true,
+    "technique": "disney-principled-brdf",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6662,
+      "std": 0.0887,
+      "unique_colors": 82
+    },
+    "image": "/specimens/disney-copper-clearcoated.webp",
+    "reason": null
+  },
+  "disney-hair-bsdf-live": {
+    "ok": true,
+    "technique": "disney-hair-bsdf",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6661,
+      "std": 0.1405,
+      "unique_colors": 362
+    },
+    "image": "/specimens/disney-hair-bsdf-live.webp",
+    "reason": null
+  },
+  "domain-warp-fbm": {
+    "ok": true,
+    "technique": "domain-warping",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.276,
+      "std": 0.1347,
+      "unique_colors": 168
+    },
+    "image": "/specimens/domain-warp-fbm.webp",
+    "reason": null
+  },
+  "dual-contouring-live": {
+    "ok": true,
+    "technique": "dual-contouring",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:29.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6332,
+      "std": 0.1779,
+      "min": 0.2198,
+      "max": 0.9036
+    },
+    "image": "/specimens/dual-contouring-live.webp",
     "reason": null
   },
   "dual-filter-bloom-specimen": {
@@ -755,6 +563,20 @@
     "image": "/specimens/enhanced-sphere-tracing-specimen.webp",
     "reason": null
   },
+  "error-diffusion-dithering-live": {
+    "ok": true,
+    "technique": "error-diffusion-dithering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.702,
+      "std": 0.2774,
+      "unique_colors": 48
+    },
+    "image": "/specimens/error-diffusion-dithering-live.webp",
+    "reason": null
+  },
   "exact-euclidean-distance-transform-specimen": {
     "ok": true,
     "technique": "exact-euclidean-distance-transform",
@@ -797,6 +619,20 @@
     "image": "/specimens/exponential-variance-shadow-maps-specimen.webp",
     "reason": null
   },
+  "exposure-ladder-ev100": {
+    "ok": true,
+    "technique": "physical-light-units-and-exposure",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.2386,
+      "std": 0.2367,
+      "unique_colors": 191
+    },
+    "image": "/specimens/exposure-ladder-ev100.webp",
+    "reason": null
+  },
   "fabrik-ik-specimen": {
     "ok": true,
     "technique": "fabrik-ik",
@@ -809,6 +645,48 @@
       "unique_colors": 91
     },
     "image": "/specimens/fabrik-ik-specimen.webp",
+    "reason": null
+  },
+  "fbm-terrain-color": {
+    "ok": true,
+    "technique": "fractal-brownian-motion",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3029,
+      "std": 0.167,
+      "unique_colors": 319
+    },
+    "image": "/specimens/fbm-terrain-color.webp",
+    "reason": null
+  },
+  "fft-ocean-live": {
+    "ok": true,
+    "technique": "fft-ocean",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7763,
+      "std": 0.1089,
+      "unique_colors": 95
+    },
+    "image": "/specimens/fft-ocean-live.webp",
+    "reason": null
+  },
+  "film-emulation-live": {
+    "ok": true,
+    "technique": "film-emulation",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3723,
+      "std": 0.2679,
+      "unique_colors": 1142
+    },
+    "image": "/specimens/film-emulation-live.webp",
     "reason": null
   },
   "film-grain-synthesis-specimen": {
@@ -881,6 +759,20 @@
     "image": "/specimens/frostbite-pbr-specimen.webp",
     "reason": null
   },
+  "froxel-volumetric-fog-live": {
+    "ok": true,
+    "technique": "froxel-volumetric-fog",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6674,
+      "std": 0.2586,
+      "unique_colors": 125
+    },
+    "image": "/specimens/froxel-volumetric-fog-live.webp",
+    "reason": null
+  },
   "fxaa-specimen": {
     "ok": true,
     "technique": "fxaa",
@@ -893,6 +785,63 @@
       "unique_colors": 44
     },
     "image": "/specimens/fxaa-specimen.webp",
+    "reason": null
+  },
+  "gerstner-waves-4-wave-ocean": {
+    "ok": true,
+    "technique": "gerstner-waves",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5591,
+      "std": 0.1007,
+      "unique_colors": 119
+    },
+    "image": "/specimens/gerstner-waves-4-wave-ocean.webp",
+    "reason": null
+  },
+  "ggx-aluminium": {
+    "ok": true,
+    "technique": "ggx-trowbridge-reitz",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6898,
+      "std": 0.0931,
+      "unique_colors": 43
+    },
+    "image": "/specimens/ggx-aluminium.webp",
+    "reason": null
+  },
+  "ggx-gold-polished": {
+    "ok": true,
+    "technique": "ggx-trowbridge-reitz",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6384,
+      "std": 0.1033,
+      "unique_colors": 180
+    },
+    "image": "/specimens/ggx-gold-polished.webp",
+    "reason": null
+  },
+  "gjk-epa-collision-detection-live": {
+    "ok": true,
+    "technique": "gjk-epa-collision-detection",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:29.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3213,
+      "std": 0.1794,
+      "min": 0.1976,
+      "max": 0.9053
+    },
+    "image": "/specimens/gjk-epa-collision-detection-live.webp",
     "reason": null
   },
   "gooch-shading-specimen": {
@@ -909,6 +858,49 @@
     "image": "/specimens/gooch-shading-specimen.webp",
     "reason": null
   },
+  "grass-blade-rendering-live": {
+    "ok": true,
+    "technique": "grass-blade-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7746,
+      "std": 0.1286,
+      "unique_colors": 518
+    },
+    "image": "/specimens/grass-blade-rendering-live.webp",
+    "reason": null
+  },
+  "greebling-live": {
+    "ok": true,
+    "technique": "greebling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6422,
+      "std": 0.1545,
+      "unique_colors": 378
+    },
+    "image": "/specimens/greebling-live.webp",
+    "reason": null
+  },
+  "greedy-voxel-meshing-live": {
+    "ok": true,
+    "technique": "greedy-voxel-meshing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:29.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6914,
+      "std": 0.1731,
+      "min": 0.2315,
+      "max": 0.9014
+    },
+    "image": "/specimens/greedy-voxel-meshing-live.webp",
+    "reason": null
+  },
   "ground-truth-ambient-occlusion-specimen": {
     "ok": true,
     "technique": "ground-truth-ambient-occlusion",
@@ -921,6 +913,48 @@
       "unique_colors": 209
     },
     "image": "/specimens/ground-truth-ambient-occlusion-specimen.webp",
+    "reason": null
+  },
+  "ground-truth-specular-occlusion-live": {
+    "ok": true,
+    "technique": "ground-truth-specular-occlusion",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4657,
+      "std": 0.2423,
+      "unique_colors": 473
+    },
+    "image": "/specimens/ground-truth-specular-occlusion-live.webp",
+    "reason": null
+  },
+  "guilty-gear-xrd-shading-live": {
+    "ok": true,
+    "technique": "guilty-gear-xrd-shading",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4777,
+      "std": 0.2924,
+      "unique_colors": 319
+    },
+    "image": "/specimens/guilty-gear-xrd-shading-live.webp",
+    "reason": null
+  },
+  "hable-filmic-curve-plot": {
+    "ok": true,
+    "technique": "hable-filmic-tonemapping",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.2466,
+      "std": 0.3357,
+      "unique_colors": 117
+    },
+    "image": "/specimens/hable-filmic-curve-plot.webp",
     "reason": null
   },
   "halftone-screen-specimen": {
@@ -937,6 +971,35 @@
     "image": "/specimens/halftone-screen-specimen.webp",
     "reason": null
   },
+  "hardware-hatching-tone-control-live": {
+    "ok": true,
+    "technique": "hardware-hatching-tone-control",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6135,
+      "std": 0.2566,
+      "unique_colors": 60
+    },
+    "image": "/specimens/hardware-hatching-tone-control-live.webp",
+    "reason": null
+  },
+  "hardware-tessellation-pn-triangles-live": {
+    "ok": true,
+    "technique": "hardware-tessellation-pn-triangles",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:30.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6704,
+      "std": 0.193,
+      "min": 0.2063,
+      "max": 0.9147
+    },
+    "image": "/specimens/hardware-tessellation-pn-triangles-live.webp",
+    "reason": null
+  },
   "hashed-alpha-vs-hard-cutoff": {
     "ok": true,
     "technique": "hashed-alpha-testing",
@@ -949,6 +1012,20 @@
       "unique_colors": 43
     },
     "image": "/specimens/hashed-alpha-vs-hard-cutoff.webp",
+    "reason": null
+  },
+  "hatch-four-layer-sphere": {
+    "ok": true,
+    "technique": "procedural-cross-hatching",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6909,
+      "std": 0.3143,
+      "unique_colors": 72
+    },
+    "image": "/specimens/hatch-four-layer-sphere.webp",
     "reason": null
   },
   "hbao-specimen": {
@@ -965,18 +1042,18 @@
     "image": "/specimens/hbao-specimen.webp",
     "reason": null
   },
-  "pq-curve-vs-sdr-gamma-plot": {
+  "heat-method-geodesics-live": {
     "ok": true,
-    "technique": "hdr-display-output-pq",
+    "technique": "heat-method-geodesics",
     "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
+    "checked_at": "2026-11-30T16:50:13.852Z",
     "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
     "stats": {
-      "mean": 0.1077,
-      "std": 0.117,
-      "unique_colors": 111
+      "mean": 0.5694,
+      "std": 0.2219,
+      "unique_colors": 343
     },
-    "image": "/specimens/pq-curve-vs-sdr-gamma-plot.webp",
+    "image": "/specimens/heat-method-geodesics-live.webp",
     "reason": null
   },
   "henyey-greenstein-phase-function-specimen": {
@@ -1007,6 +1084,21 @@
     "image": "/specimens/hex-tiling-specimen.webp",
     "reason": null
   },
+  "hierarchical-z-occlusion-culling-live": {
+    "ok": true,
+    "technique": "hierarchical-z-occlusion-culling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:30.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5654,
+      "std": 0.1638,
+      "min": 0.2898,
+      "max": 0.9014
+    },
+    "image": "/specimens/hierarchical-z-occlusion-culling-live.webp",
+    "reason": null
+  },
   "hillaire-sky-atmosphere-specimen": {
     "ok": true,
     "technique": "hillaire-sky-atmosphere",
@@ -1019,6 +1111,49 @@
       "unique_colors": 340
     },
     "image": "/specimens/hillaire-sky-atmosphere-specimen.webp",
+    "reason": null
+  },
+  "hosek-wilkie-sky-live": {
+    "ok": true,
+    "technique": "hosek-wilkie-sky",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8386,
+      "std": 0.1046,
+      "unique_colors": 82
+    },
+    "image": "/specimens/hosek-wilkie-sky-live.webp",
+    "reason": null
+  },
+  "image-quilting-live": {
+    "ok": true,
+    "technique": "image-quilting",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6394,
+      "std": 0.1623,
+      "unique_colors": 546
+    },
+    "image": "/specimens/image-quilting-live.webp",
+    "reason": null
+  },
+  "implicit-cloth-integration-live": {
+    "ok": true,
+    "technique": "implicit-cloth-integration",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:31.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.595,
+      "std": 0.1402,
+      "min": 0.2057,
+      "max": 0.9014
+    },
+    "image": "/specimens/implicit-cloth-integration-live.webp",
     "reason": null
   },
   "improved-perlin-noise-specimen": {
@@ -1035,6 +1170,21 @@
     "image": "/specimens/improved-perlin-noise-specimen.webp",
     "reason": null
   },
+  "instant-radiosity-live": {
+    "ok": true,
+    "technique": "instant-radiosity",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:31.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6086,
+      "std": 0.3701,
+      "min": 0,
+      "max": 0.9801
+    },
+    "image": "/specimens/instant-radiosity-live.webp",
+    "reason": null
+  },
   "inverted-hull-outline-specimen": {
     "ok": true,
     "technique": "inverted-hull-outline",
@@ -1049,6 +1199,35 @@
     "image": "/specimens/inverted-hull-outline-specimen.webp",
     "reason": null
   },
+  "iridescence-soap-film": {
+    "ok": true,
+    "technique": "thin-film-iridescence",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6665,
+      "std": 0.0641,
+      "unique_colors": 115
+    },
+    "image": "/specimens/iridescence-soap-film.webp",
+    "reason": null
+  },
+  "irradiance-volumes-live": {
+    "ok": true,
+    "technique": "irradiance-volumes",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:31.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7685,
+      "std": 0.1092,
+      "min": 0.1255,
+      "max": 0.9566
+    },
+    "image": "/specimens/irradiance-volumes-live.webp",
+    "reason": null
+  },
   "jonswap-spectrum-specimen": {
     "ok": true,
     "technique": "jonswap-spectrum",
@@ -1061,6 +1240,34 @@
       "unique_colors": 116
     },
     "image": "/specimens/jonswap-spectrum-specimen.webp",
+    "reason": null
+  },
+  "jump-flood-outline-live": {
+    "ok": true,
+    "technique": "jump-flood-outline",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5853,
+      "std": 0.164,
+      "unique_colors": 416
+    },
+    "image": "/specimens/jump-flood-outline-live.webp",
+    "reason": null
+  },
+  "jump-flooding-algorithm-live": {
+    "ok": true,
+    "technique": "jump-flooding-algorithm",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4763,
+      "std": 0.2062,
+      "unique_colors": 1679
+    },
+    "image": "/specimens/jump-flooding-algorithm-live.webp",
     "reason": null
   },
   "kajiya-kay-ball": {
@@ -1091,6 +1298,20 @@
     "image": "/specimens/kulla-conty-multiscatter-specimen.webp",
     "reason": null
   },
+  "kuwahara-procedural-r5": {
+    "ok": true,
+    "technique": "kuwahara-filter",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4941,
+      "std": 0.2119,
+      "unique_colors": 2280
+    },
+    "image": "/specimens/kuwahara-procedural-r5.webp",
+    "reason": null
+  },
   "l-systems-specimen": {
     "ok": true,
     "technique": "l-systems",
@@ -1105,6 +1326,21 @@
     "image": "/specimens/l-systems-specimen.webp",
     "reason": null
   },
+  "lattice-boltzmann-fluids-live": {
+    "ok": true,
+    "technique": "lattice-boltzmann-fluids",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:32.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4163,
+      "std": 0.2209,
+      "min": 0.2442,
+      "max": 0.9072
+    },
+    "image": "/specimens/lattice-boltzmann-fluids-live.webp",
+    "reason": null
+  },
   "lens-flare-specimen": {
     "ok": true,
     "technique": "lens-flare",
@@ -1117,6 +1353,21 @@
       "unique_colors": 212
     },
     "image": "/specimens/lens-flare-specimen.webp",
+    "reason": null
+  },
+  "light-propagation-volumes-live": {
+    "ok": true,
+    "technique": "light-propagation-volumes",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:32.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4274,
+      "std": 0.247,
+      "min": 0.1255,
+      "max": 0.9557
+    },
+    "image": "/specimens/light-propagation-volumes-live.webp",
     "reason": null
   },
   "ligne-claire-moebius-shading-specimen": {
@@ -1147,18 +1398,77 @@
     "image": "/specimens/linear-blend-skinning-specimen.webp",
     "reason": null
   },
-  "srgb-vs-linear-blend-comparison": {
+  "lorenz-density-splat": {
     "ok": true,
-    "technique": "linear-color-workflow",
+    "technique": "chaotic-attractor-density-rendering",
     "runtime": "glsl-fragment",
     "checked_at": "2026-11-29T15:51:50.471Z",
     "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
     "stats": {
-      "mean": 0.5563,
-      "std": 0.243,
-      "unique_colors": 65
+      "mean": 0.0728,
+      "std": 0.1332,
+      "unique_colors": 239
     },
-    "image": "/specimens/srgb-vs-linear-blend-comparison.webp",
+    "image": "/specimens/lorenz-density-splat.webp",
+    "reason": null
+  },
+  "lscm-uv-unwrapping-live": {
+    "ok": true,
+    "technique": "lscm-uv-unwrapping",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:32.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5938,
+      "std": 0.202,
+      "min": 0.2119,
+      "max": 0.926
+    },
+    "image": "/specimens/lscm-uv-unwrapping-live.webp",
+    "reason": null
+  },
+  "ltc-area-lights-live": {
+    "ok": true,
+    "technique": "ltc-area-lights",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.2929,
+      "std": 0.2712,
+      "unique_colors": 122
+    },
+    "image": "/specimens/ltc-area-lights-live.webp",
+    "reason": null
+  },
+  "ltc-cylindrical-tube-lights-live": {
+    "ok": true,
+    "technique": "ltc-cylindrical-tube-lights",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:33.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6671,
+      "std": 0.2367,
+      "min": 0.0782,
+      "max": 0.9721
+    },
+    "image": "/specimens/ltc-cylindrical-tube-lights-live.webp",
+    "reason": null
+  },
+  "lumen-gi-live": {
+    "ok": true,
+    "technique": "lumen-gi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:33.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4172,
+      "std": 0.2129,
+      "min": 0.1614,
+      "max": 0.9532
+    },
+    "image": "/specimens/lumen-gi-live.webp",
     "reason": null
   },
   "lut-color-grading-specimen": {
@@ -1203,6 +1513,51 @@
     "image": "/specimens/matcap-procedural-clay.webp",
     "reason": null
   },
+  "mesh-boolean-manifold-live": {
+    "ok": true,
+    "technique": "mesh-boolean-manifold",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:34.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6994,
+      "std": 0.1924,
+      "min": 0.2063,
+      "max": 0.9358
+    },
+    "image": "/specimens/mesh-boolean-manifold-live.webp",
+    "reason": null
+  },
+  "meshlets-live": {
+    "ok": true,
+    "technique": "meshlets",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:34.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6011,
+      "std": 0.1791,
+      "min": 0.2251,
+      "max": 0.9199
+    },
+    "image": "/specimens/meshlets-live.webp",
+    "reason": null
+  },
+  "modal-bessel-chladni-plate-vibration-live": {
+    "ok": true,
+    "technique": "modal-bessel-chladni-plate-vibration",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5413,
+      "std": 0.1934,
+      "min": 0.178,
+      "max": 0.9064
+    },
+    "image": "/specimens/modal-bessel-chladni-plate-vibration-live.webp",
+    "reason": null
+  },
   "moller-trumbore-tetrahedron": {
     "ok": true,
     "technique": "moller-trumbore-ray-triangle",
@@ -1215,6 +1570,21 @@
       "unique_colors": 54
     },
     "image": "/specimens/moller-trumbore-tetrahedron.webp",
+    "reason": null
+  },
+  "mpm-snow-live": {
+    "ok": true,
+    "technique": "mpm-snow",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4471,
+      "std": 0.1613,
+      "min": 0.2358,
+      "max": 0.935
+    },
+    "image": "/specimens/mpm-snow-live.webp",
     "reason": null
   },
   "msdf-median-glyph": {
@@ -1245,6 +1615,21 @@
     "image": "/specimens/multi-bounce-ambient-occlusion-specimen.webp",
     "reason": null
   },
+  "multiple-importance-sampling-live": {
+    "ok": true,
+    "technique": "multiple-importance-sampling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3527,
+      "std": 0.2187,
+      "min": 0.1404,
+      "max": 0.9862
+    },
+    "image": "/specimens/multiple-importance-sampling-live.webp",
+    "reason": null
+  },
   "multiple-scattering-octaves-specimen": {
     "ok": true,
     "technique": "multiple-scattering-octaves",
@@ -1257,6 +1642,21 @@
       "unique_colors": 219
     },
     "image": "/specimens/multiple-scattering-octaves-specimen.webp",
+    "reason": null
+  },
+  "nanite-virtualized-geometry-live": {
+    "ok": true,
+    "technique": "nanite-virtualized-geometry",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:35.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5909,
+      "std": 0.1798,
+      "min": 0.2455,
+      "max": 0.9087
+    },
+    "image": "/specimens/nanite-virtualized-geometry-live.webp",
     "reason": null
   },
   "normal-mapping-mikktspace-specimen": {
@@ -1343,6 +1743,34 @@
     "image": "/specimens/oklab-specimen.webp",
     "reason": null
   },
+  "openpbr-clear-glass": {
+    "ok": true,
+    "technique": "openpbr-surface",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6492,
+      "std": 0.0686,
+      "unique_colors": 37
+    },
+    "image": "/specimens/openpbr-clear-glass.webp",
+    "reason": null
+  },
+  "openpbr-water": {
+    "ok": true,
+    "technique": "openpbr-surface",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6478,
+      "std": 0.0677,
+      "unique_colors": 35
+    },
+    "image": "/specimens/openpbr-water.webp",
+    "reason": null
+  },
   "oren-nayar-specimen": {
     "ok": true,
     "technique": "oren-nayar",
@@ -1355,6 +1783,20 @@
       "unique_colors": 77
     },
     "image": "/specimens/oren-nayar-specimen.webp",
+    "reason": null
+  },
+  "parallax-corrected-reflection-split": {
+    "ok": true,
+    "technique": "reflection-probes-parallax-corrected-cubemaps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.584,
+      "std": 0.1242,
+      "unique_colors": 69
+    },
+    "image": "/specimens/parallax-corrected-reflection-split.webp",
     "reason": null
   },
   "parallax-occlusion-mapping-specimen": {
@@ -1383,6 +1825,20 @@
       "unique_colors": 218
     },
     "image": "/specimens/particle-systems-fountain.webp",
+    "reason": null
+  },
+  "path-tracing-tiny-scene": {
+    "ok": true,
+    "technique": "path-tracing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4386,
+      "std": 0.1476,
+      "unique_colors": 283
+    },
+    "image": "/specimens/path-tracing-tiny-scene.webp",
     "reason": null
   },
   "per-object-motion-blur-specimen": {
@@ -1441,18 +1897,18 @@
     "image": "/specimens/perlin-noise-specimen.webp",
     "reason": null
   },
-  "exposure-ladder-ev100": {
+  "physarum-transport-networks-live": {
     "ok": true,
-    "technique": "physical-light-units-and-exposure",
+    "technique": "physarum-transport-networks",
     "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
+    "checked_at": "2026-11-30T16:50:13.852Z",
     "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
     "stats": {
-      "mean": 0.2386,
-      "std": 0.2367,
-      "unique_colors": 191
+      "mean": 0.493,
+      "std": 0.2435,
+      "unique_colors": 479
     },
-    "image": "/specimens/exposure-ladder-ev100.webp",
+    "image": "/specimens/physarum-transport-networks-live.webp",
     "reason": null
   },
   "pixel-art-3d-rendering-specimen": {
@@ -1483,6 +1939,36 @@
     "image": "/specimens/poisson-disk-sampling-specimen.webp",
     "reason": null
   },
+  "portal-pvs-culling-live": {
+    "ok": true,
+    "technique": "portal-pvs-culling",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:36.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4654,
+      "std": 0.1753,
+      "min": 0.1903,
+      "max": 0.9524
+    },
+    "image": "/specimens/portal-pvs-culling-live.webp",
+    "reason": null
+  },
+  "position-based-dynamics-live": {
+    "ok": true,
+    "technique": "position-based-dynamics",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:36.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3254,
+      "std": 0.1196,
+      "min": 0.2055,
+      "max": 0.9006
+    },
+    "image": "/specimens/position-based-dynamics-live.webp",
+    "reason": null
+  },
   "posterization-specimen": {
     "ok": true,
     "technique": "posterization",
@@ -1497,6 +1983,48 @@
     "image": "/specimens/posterization-specimen.webp",
     "reason": null
   },
+  "pq-curve-vs-sdr-gamma-plot": {
+    "ok": true,
+    "technique": "hdr-display-output-pq",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.1077,
+      "std": 0.117,
+      "unique_colors": 111
+    },
+    "image": "/specimens/pq-curve-vs-sdr-gamma-plot.webp",
+    "reason": null
+  },
+  "pre-integrated-skin-shading-live": {
+    "ok": true,
+    "technique": "pre-integrated-skin-shading",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6478,
+      "std": 0.2004,
+      "unique_colors": 149
+    },
+    "image": "/specimens/pre-integrated-skin-shading-live.webp",
+    "reason": null
+  },
+  "precomputed-radiance-transfer-live": {
+    "ok": true,
+    "technique": "precomputed-radiance-transfer",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6371,
+      "std": 0.2494,
+      "unique_colors": 473
+    },
+    "image": "/specimens/precomputed-radiance-transfer-live.webp",
+    "reason": null
+  },
   "preetham-sky-specimen": {
     "ok": true,
     "technique": "preetham-sky",
@@ -1509,6 +2037,63 @@
       "unique_colors": 135
     },
     "image": "/specimens/preetham-sky-specimen.webp",
+    "reason": null
+  },
+  "procedural-city-roads-live": {
+    "ok": true,
+    "technique": "procedural-city-roads",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.519,
+      "std": 0.1996,
+      "unique_colors": 485
+    },
+    "image": "/specimens/procedural-city-roads-live.webp",
+    "reason": null
+  },
+  "procedural-marble-fbm": {
+    "ok": true,
+    "technique": "procedural-noise-texturing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7931,
+      "std": 0.1052,
+      "unique_colors": 61
+    },
+    "image": "/specimens/procedural-marble-fbm.webp",
+    "reason": null
+  },
+  "qem-mesh-simplification-live": {
+    "ok": true,
+    "technique": "qem-mesh-simplification",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:36.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7607,
+      "std": 0.1378,
+      "min": 0.2136,
+      "max": 0.9219
+    },
+    "image": "/specimens/qem-mesh-simplification-live.webp",
+    "reason": null
+  },
+  "radiance-cascades-live": {
+    "ok": true,
+    "technique": "radiance-cascades",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3939,
+      "std": 0.2422,
+      "unique_colors": 885
+    },
+    "image": "/specimens/radiance-cascades-live.webp",
     "reason": null
   },
   "ray-traced-ambient-occlusion-specimen": {
@@ -1539,6 +2124,20 @@
     "image": "/specimens/ray-traced-shadows-specimen.webp",
     "reason": null
   },
+  "rayleigh-mie-sky-sunset": {
+    "ok": true,
+    "technique": "rayleigh-mie-single-scattering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5055,
+      "std": 0.2629,
+      "unique_colors": 363
+    },
+    "image": "/specimens/rayleigh-mie-sky-sunset.webp",
+    "reason": null
+  },
   "reaction-diffusion-textures-specimen": {
     "ok": true,
     "technique": "reaction-diffusion-textures",
@@ -1553,18 +2152,33 @@
     "image": "/specimens/reaction-diffusion-textures-specimen.webp",
     "reason": null
   },
-  "parallax-corrected-reflection-split": {
+  "real-time-glints-live": {
     "ok": true,
-    "technique": "reflection-probes-parallax-corrected-cubemaps",
+    "technique": "real-time-glints",
     "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
+    "checked_at": "2026-11-30T16:15:34.232Z",
     "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
     "stats": {
-      "mean": 0.584,
-      "std": 0.1242,
-      "unique_colors": 69
+      "mean": 0.5449,
+      "std": 0.1624,
+      "unique_colors": 214
     },
-    "image": "/specimens/parallax-corrected-reflection-split.webp",
+    "image": "/specimens/real-time-glints-live.webp",
+    "reason": null
+  },
+  "reflective-shadow-maps-live": {
+    "ok": true,
+    "technique": "reflective-shadow-maps",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:36.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3997,
+      "std": 0.2794,
+      "min": 0.0727,
+      "max": 0.9713
+    },
+    "image": "/specimens/reflective-shadow-maps-live.webp",
     "reason": null
   },
   "reinhard-tonemapping-specimen": {
@@ -1579,6 +2193,20 @@
       "unique_colors": 76
     },
     "image": "/specimens/reinhard-tonemapping-specimen.webp",
+    "reason": null
+  },
+  "relaxed-cone-step-mapping-live": {
+    "ok": true,
+    "technique": "relaxed-cone-step-mapping",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7473,
+      "std": 0.2206,
+      "unique_colors": 265
+    },
+    "image": "/specimens/relaxed-cone-step-mapping-live.webp",
     "reason": null
   },
   "relief-mapping-specimen": {
@@ -1609,6 +2237,36 @@
     "image": "/specimens/restir-di-specimen.webp",
     "reason": null
   },
+  "restir-gi-live": {
+    "ok": true,
+    "technique": "restir-gi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:37.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.737,
+      "std": 0.1645,
+      "min": 0.1255,
+      "max": 0.9765
+    },
+    "image": "/specimens/restir-gi-live.webp",
+    "reason": null
+  },
+  "reverse-z-depth-buffer-live": {
+    "ok": true,
+    "technique": "reverse-z-depth-buffer",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:37.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5064,
+      "std": 0.1969,
+      "min": 0.2758,
+      "max": 0.9014
+    },
+    "image": "/specimens/reverse-z-depth-buffer-live.webp",
+    "reason": null
+  },
   "rotation-minimizing-frames-specimen": {
     "ok": true,
     "technique": "rotation-minimizing-frames",
@@ -1623,6 +2281,21 @@
     "image": "/specimens/rotation-minimizing-frames-specimen.webp",
     "reason": null
   },
+  "sah-bvh-construction-live": {
+    "ok": true,
+    "technique": "sah-bvh-construction",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:37.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.458,
+      "std": 0.1588,
+      "min": 0.2509,
+      "max": 0.9167
+    },
+    "image": "/specimens/sah-bvh-construction-live.webp",
+    "reason": null
+  },
   "screen-space-edge-outline-specimen": {
     "ok": true,
     "technique": "screen-space-edge-outline",
@@ -1635,6 +2308,20 @@
       "unique_colors": 181
     },
     "image": "/specimens/screen-space-edge-outline-specimen.webp",
+    "reason": null
+  },
+  "screen-space-gi-live": {
+    "ok": true,
+    "technique": "screen-space-gi",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.587,
+      "std": 0.209,
+      "unique_colors": 348
+    },
+    "image": "/specimens/screen-space-gi-live.webp",
     "reason": null
   },
   "screen-space-reflections-specimen": {
@@ -1665,6 +2352,77 @@
     "image": "/specimens/sdf-ambient-occlusion-specimen.webp",
     "reason": null
   },
+  "sdf-smooth-union-scene": {
+    "ok": true,
+    "technique": "sdf-csg-smooth-min",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7739,
+      "std": 0.1006,
+      "unique_colors": 170
+    },
+    "image": "/specimens/sdf-smooth-union-scene.webp",
+    "reason": null
+  },
+  "sdf-soft-shadows-spheres-box": {
+    "ok": true,
+    "technique": "sdf-soft-shadows",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6215,
+      "std": 0.2487,
+      "unique_colors": 115
+    },
+    "image": "/specimens/sdf-soft-shadows-spheres-box.webp",
+    "reason": null
+  },
+  "segment-tracing-live": {
+    "ok": true,
+    "technique": "segment-tracing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:37.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7029,
+      "std": 0.101,
+      "min": 0.474,
+      "max": 0.9014
+    },
+    "image": "/specimens/segment-tracing-live.webp",
+    "reason": null
+  },
+  "separable-sss-skin": {
+    "ok": true,
+    "technique": "separable-sss",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7151,
+      "std": 0.0923,
+      "unique_colors": 31
+    },
+    "image": "/specimens/separable-sss-skin.webp",
+    "reason": null
+  },
+  "sh-l2-irradiance-comparison": {
+    "ok": true,
+    "technique": "spherical-harmonics-lighting",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.2791,
+      "std": 0.185,
+      "unique_colors": 64
+    },
+    "image": "/specimens/sh-l2-irradiance-comparison.webp",
+    "reason": null
+  },
   "shadow-bias-acne-vs-peter-panning": {
     "ok": true,
     "technique": "shadow-map-bias-slope-scale-normal-offset",
@@ -1691,6 +2449,48 @@
       "unique_colors": 171
     },
     "image": "/specimens/shadow-mapping-specimen.webp",
+    "reason": null
+  },
+  "shallow-water-equations-live": {
+    "ok": true,
+    "technique": "shallow-water-equations",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7551,
+      "std": 0.1037,
+      "unique_colors": 307
+    },
+    "image": "/specimens/shallow-water-equations-live.webp",
+    "reason": null
+  },
+  "sheen-velvet-red": {
+    "ok": true,
+    "technique": "charlie-sheen",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5396,
+      "std": 0.1257,
+      "unique_colors": 63
+    },
+    "image": "/specimens/sheen-velvet-red.webp",
+    "reason": null
+  },
+  "shell-fur-rendering-live": {
+    "ok": true,
+    "technique": "shell-fur-rendering",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:15:34.232Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5493,
+      "std": 0.1546,
+      "unique_colors": 532
+    },
+    "image": "/specimens/shell-fur-rendering-live.webp",
     "reason": null
   },
   "simplex-noise-specimen": {
@@ -1721,6 +2521,21 @@
     "image": "/specimens/smith-masking-shadowing-specimen.webp",
     "reason": null
   },
+  "sph-fluids-live": {
+    "ok": true,
+    "technique": "sph-fluids",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:38.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5398,
+      "std": 0.2534,
+      "min": 0.1886,
+      "max": 0.9596
+    },
+    "image": "/specimens/sph-fluids-live.webp",
+    "reason": null
+  },
   "sphere-tracing-specimen": {
     "ok": true,
     "technique": "sphere-tracing",
@@ -1735,6 +2550,34 @@
     "image": "/specimens/sphere-tracing-specimen.webp",
     "reason": null
   },
+  "split-sum-sphere-grid": {
+    "ok": true,
+    "technique": "split-sum-ibl",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4358,
+      "std": 0.1514,
+      "unique_colors": 146
+    },
+    "image": "/specimens/split-sum-sphere-grid.webp",
+    "reason": null
+  },
+  "srgb-vs-linear-blend-comparison": {
+    "ok": true,
+    "technique": "linear-color-workflow",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.5563,
+      "std": 0.243,
+      "unique_colors": 65
+    },
+    "image": "/specimens/srgb-vs-linear-blend-comparison.webp",
+    "reason": null
+  },
   "ssao-specimen": {
     "ok": true,
     "technique": "ssao",
@@ -1747,6 +2590,62 @@
       "unique_colors": 212
     },
     "image": "/specimens/ssao-specimen.webp",
+    "reason": null
+  },
+  "sss-marble": {
+    "ok": true,
+    "technique": "christensen-burley-sss",
+    "runtime": "three-material",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7246,
+      "std": 0.1009,
+      "unique_colors": 29
+    },
+    "image": "/specimens/sss-marble.webp",
+    "reason": null
+  },
+  "stable-fluids-live": {
+    "ok": true,
+    "technique": "stable-fluids",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7582,
+      "std": 0.1662,
+      "unique_colors": 1480
+    },
+    "image": "/specimens/stable-fluids-live.webp",
+    "reason": null
+  },
+  "stream-power-erosion-live": {
+    "ok": true,
+    "technique": "stream-power-erosion",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8276,
+      "std": 0.1166,
+      "unique_colors": 334
+    },
+    "image": "/specimens/stream-power-erosion-live.webp",
+    "reason": null
+  },
+  "suggestive-contours-live": {
+    "ok": true,
+    "technique": "suggestive-contours",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.9151,
+      "std": 0.0825,
+      "unique_colors": 113
+    },
+    "image": "/specimens/suggestive-contours-live.webp",
     "reason": null
   },
   "surface-nets-specimen": {
@@ -1791,6 +2690,48 @@
     "image": "/specimens/temporal-anti-aliasing-specimen.webp",
     "reason": null
   },
+  "three-acesfilmic-exposure-1": {
+    "ok": true,
+    "technique": "aces-tonemapping",
+    "runtime": "three-tonemap",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7503,
+      "std": 0.1174,
+      "unique_colors": 83
+    },
+    "image": "/specimens/three-acesfilmic-exposure-1.webp",
+    "reason": null
+  },
+  "three-agx-exposure-1": {
+    "ok": true,
+    "technique": "agx-tonemapping",
+    "runtime": "three-tonemap",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.682,
+      "std": 0.1008,
+      "unique_colors": 88
+    },
+    "image": "/specimens/three-agx-exposure-1.webp",
+    "reason": null
+  },
+  "three-neutral-exposure-1": {
+    "ok": true,
+    "technique": "khronos-pbr-neutral",
+    "runtime": "three-tonemap",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.676,
+      "std": 0.132,
+      "unique_colors": 83
+    },
+    "image": "/specimens/three-neutral-exposure-1.webp",
+    "reason": null
+  },
   "tiled-deferred-shading-specimen": {
     "ok": true,
     "technique": "tiled-deferred-shading",
@@ -1833,6 +2774,20 @@
     "image": "/specimens/tonal-art-maps-specimen.webp",
     "reason": null
   },
+  "toon-ramp-sdf-sphere": {
+    "ok": true,
+    "technique": "toon-shading",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6832,
+      "std": 0.1853,
+      "unique_colors": 76
+    },
+    "image": "/specimens/toon-ramp-sdf-sphere.webp",
+    "reason": null
+  },
   "triplanar-mapping-specimen": {
     "ok": true,
     "technique": "triplanar-mapping",
@@ -1847,6 +2802,20 @@
     "image": "/specimens/triplanar-mapping-specimen.webp",
     "reason": null
   },
+  "turing-pattern-look": {
+    "ok": true,
+    "technique": "gray-scott-reaction-diffusion",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.4565,
+      "std": 0.3521,
+      "unique_colors": 77
+    },
+    "image": "/specimens/turing-pattern-look.webp",
+    "reason": null
+  },
   "variance-shadow-maps-specimen": {
     "ok": true,
     "technique": "variance-shadow-maps",
@@ -1859,6 +2828,35 @@
       "unique_colors": 195
     },
     "image": "/specimens/variance-shadow-maps-specimen.webp",
+    "reason": null
+  },
+  "visibility-bitmask-ssao-live": {
+    "ok": true,
+    "technique": "visibility-bitmask-ssao",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.6727,
+      "std": 0.121,
+      "unique_colors": 247
+    },
+    "image": "/specimens/visibility-bitmask-ssao-live.webp",
+    "reason": null
+  },
+  "visibility-buffer-live": {
+    "ok": true,
+    "technique": "visibility-buffer",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T19:04:38.000Z",
+    "renderer": "Headless EGL Tesla T4/PCIe/SSE2, OpenGL 3.30 Core, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.573,
+      "std": 0.1857,
+      "min": 0.2239,
+      "max": 0.9213
+    },
+    "image": "/specimens/visibility-buffer-live.webp",
     "reason": null
   },
   "volume-ray-marching-specimen": {
@@ -1917,6 +2915,20 @@
     "image": "/specimens/voronoi-lloyd-relaxation-specimen.webp",
     "reason": null
   },
+  "voxel-cone-tracing-live": {
+    "ok": true,
+    "technique": "voxel-cone-tracing",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-30T16:50:13.852Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.8439,
+      "std": 0.1035,
+      "unique_colors": 205
+    },
+    "image": "/specimens/voxel-cone-tracing-live.webp",
+    "reason": null
+  },
   "voxel-dda-terrain": {
     "ok": true,
     "technique": "voxel-grid-dda-traversal",
@@ -1959,230 +2971,6 @@
     "image": "/specimens/water-caustics-realtime-specimen.webp",
     "reason": null
   },
-  "wboit-overlap-vs-unsorted": {
-    "ok": true,
-    "technique": "weighted-blended-oit",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7109,
-      "std": 0.1302,
-      "unique_colors": 79
-    },
-    "image": "/specimens/wboit-overlap-vs-unsorted.webp",
-    "reason": null
-  },
-  "xdog-ink-spheres": {
-    "ok": true,
-    "technique": "xdog-stylization",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-29T15:51:50.471Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.9582,
-      "std": 0.1616,
-      "unique_colors": 32
-    },
-    "image": "/specimens/xdog-ink-spheres.webp",
-    "reason": null
-  },
-  "alchemy-ambient-obscurance-live": {
-    "ok": true,
-    "technique": "alchemy-ambient-obscurance",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7701,
-      "std": 0.0917,
-      "unique_colors": 38
-    },
-    "image": "/specimens/alchemy-ambient-obscurance-live.webp",
-    "reason": null
-  },
-  "cascaded-shadow-maps-live": {
-    "ok": true,
-    "technique": "cascaded-shadow-maps",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7762,
-      "std": 0.1005,
-      "unique_colors": 52
-    },
-    "image": "/specimens/cascaded-shadow-maps-live.webp",
-    "reason": null
-  },
-  "fft-ocean-live": {
-    "ok": true,
-    "technique": "fft-ocean",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7763,
-      "std": 0.1089,
-      "unique_colors": 95
-    },
-    "image": "/specimens/fft-ocean-live.webp",
-    "reason": null
-  },
-  "film-emulation-live": {
-    "ok": true,
-    "technique": "film-emulation",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.3723,
-      "std": 0.2679,
-      "unique_colors": 1142
-    },
-    "image": "/specimens/film-emulation-live.webp",
-    "reason": null
-  },
-  "froxel-volumetric-fog-live": {
-    "ok": true,
-    "technique": "froxel-volumetric-fog",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6674,
-      "std": 0.2586,
-      "unique_colors": 125
-    },
-    "image": "/specimens/froxel-volumetric-fog-live.webp",
-    "reason": null
-  },
-  "greebling-live": {
-    "ok": true,
-    "technique": "greebling",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6422,
-      "std": 0.1545,
-      "unique_colors": 378
-    },
-    "image": "/specimens/greebling-live.webp",
-    "reason": null
-  },
-  "guilty-gear-xrd-shading-live": {
-    "ok": true,
-    "technique": "guilty-gear-xrd-shading",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4777,
-      "std": 0.2924,
-      "unique_colors": 319
-    },
-    "image": "/specimens/guilty-gear-xrd-shading-live.webp",
-    "reason": null
-  },
-  "hosek-wilkie-sky-live": {
-    "ok": true,
-    "technique": "hosek-wilkie-sky",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.8386,
-      "std": 0.1046,
-      "unique_colors": 82
-    },
-    "image": "/specimens/hosek-wilkie-sky-live.webp",
-    "reason": null
-  },
-  "jump-flooding-algorithm-live": {
-    "ok": true,
-    "technique": "jump-flooding-algorithm",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4763,
-      "std": 0.2062,
-      "unique_colors": 1679
-    },
-    "image": "/specimens/jump-flooding-algorithm-live.webp",
-    "reason": null
-  },
-  "ltc-area-lights-live": {
-    "ok": true,
-    "technique": "ltc-area-lights",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.2929,
-      "std": 0.2712,
-      "unique_colors": 122
-    },
-    "image": "/specimens/ltc-area-lights-live.webp",
-    "reason": null
-  },
-  "pre-integrated-skin-shading-live": {
-    "ok": true,
-    "technique": "pre-integrated-skin-shading",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6478,
-      "std": 0.2004,
-      "unique_colors": 149
-    },
-    "image": "/specimens/pre-integrated-skin-shading-live.webp",
-    "reason": null
-  },
-  "radiance-cascades-live": {
-    "ok": true,
-    "technique": "radiance-cascades",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.3939,
-      "std": 0.2422,
-      "unique_colors": 885
-    },
-    "image": "/specimens/radiance-cascades-live.webp",
-    "reason": null
-  },
-  "real-time-glints-live": {
-    "ok": true,
-    "technique": "real-time-glints",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5449,
-      "std": 0.1624,
-      "unique_colors": 214
-    },
-    "image": "/specimens/real-time-glints-live.webp",
-    "reason": null
-  },
-  "shell-fur-rendering-live": {
-    "ok": true,
-    "technique": "shell-fur-rendering",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:15:34.232Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5493,
-      "std": 0.1546,
-      "unique_colors": 532
-    },
-    "image": "/specimens/shell-fur-rendering-live.webp",
-    "reason": null
-  },
   "watercolor-rendering-curtis-live": {
     "ok": true,
     "technique": "watercolor-rendering-curtis",
@@ -2197,356 +2985,6 @@
     "image": "/specimens/watercolor-rendering-curtis-live.webp",
     "reason": null
   },
-  "blue-noise-screen-space-sampler-live": {
-    "ok": true,
-    "technique": "blue-noise-screen-space-sampler",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6605,
-      "std": 0.1659,
-      "unique_colors": 111
-    },
-    "image": "/specimens/blue-noise-screen-space-sampler-live.webp",
-    "reason": null
-  },
-  "boids-live": {
-    "ok": true,
-    "technique": "boids",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.347,
-      "std": 0.1035,
-      "unique_colors": 353
-    },
-    "image": "/specimens/boids-live.webp",
-    "reason": null
-  },
-  "cellular-automata-cave-generation-live": {
-    "ok": true,
-    "technique": "cellular-automata-cave-generation",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5711,
-      "std": 0.1206,
-      "unique_colors": 451
-    },
-    "image": "/specimens/cellular-automata-cave-generation-live.webp",
-    "reason": null
-  },
-  "ddgi-live": {
-    "ok": true,
-    "technique": "ddgi",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7243,
-      "std": 0.1262,
-      "unique_colors": 225
-    },
-    "image": "/specimens/ddgi-live.webp",
-    "reason": null
-  },
-  "deferred-shading-live": {
-    "ok": true,
-    "technique": "deferred-shading",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6445,
-      "std": 0.2759,
-      "unique_colors": 865
-    },
-    "image": "/specimens/deferred-shading-live.webp",
-    "reason": null
-  },
-  "delta-tracking-live": {
-    "ok": true,
-    "technique": "delta-tracking",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6338,
-      "std": 0.1653,
-      "unique_colors": 159
-    },
-    "image": "/specimens/delta-tracking-live.webp",
-    "reason": null
-  },
-  "disney-hair-bsdf-live": {
-    "ok": true,
-    "technique": "disney-hair-bsdf",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6661,
-      "std": 0.1405,
-      "unique_colors": 362
-    },
-    "image": "/specimens/disney-hair-bsdf-live.webp",
-    "reason": null
-  },
-  "error-diffusion-dithering-live": {
-    "ok": true,
-    "technique": "error-diffusion-dithering",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.702,
-      "std": 0.2774,
-      "unique_colors": 48
-    },
-    "image": "/specimens/error-diffusion-dithering-live.webp",
-    "reason": null
-  },
-  "grass-blade-rendering-live": {
-    "ok": true,
-    "technique": "grass-blade-rendering",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7746,
-      "std": 0.1286,
-      "unique_colors": 518
-    },
-    "image": "/specimens/grass-blade-rendering-live.webp",
-    "reason": null
-  },
-  "ground-truth-specular-occlusion-live": {
-    "ok": true,
-    "technique": "ground-truth-specular-occlusion",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.4657,
-      "std": 0.2423,
-      "unique_colors": 473
-    },
-    "image": "/specimens/ground-truth-specular-occlusion-live.webp",
-    "reason": null
-  },
-  "hardware-hatching-tone-control-live": {
-    "ok": true,
-    "technique": "hardware-hatching-tone-control",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6135,
-      "std": 0.2566,
-      "unique_colors": 60
-    },
-    "image": "/specimens/hardware-hatching-tone-control-live.webp",
-    "reason": null
-  },
-  "heat-method-geodesics-live": {
-    "ok": true,
-    "technique": "heat-method-geodesics",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5694,
-      "std": 0.2219,
-      "unique_colors": 343
-    },
-    "image": "/specimens/heat-method-geodesics-live.webp",
-    "reason": null
-  },
-  "image-quilting-live": {
-    "ok": true,
-    "technique": "image-quilting",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6394,
-      "std": 0.1623,
-      "unique_colors": 546
-    },
-    "image": "/specimens/image-quilting-live.webp",
-    "reason": null
-  },
-  "jump-flood-outline-live": {
-    "ok": true,
-    "technique": "jump-flood-outline",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.5853,
-      "std": 0.164,
-      "unique_colors": 416
-    },
-    "image": "/specimens/jump-flood-outline-live.webp",
-    "reason": null
-  },
-  "physarum-transport-networks-live": {
-    "ok": true,
-    "technique": "physarum-transport-networks",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.493,
-      "std": 0.2435,
-      "unique_colors": 479
-    },
-    "image": "/specimens/physarum-transport-networks-live.webp",
-    "reason": null
-  },
-  "precomputed-radiance-transfer-live": {
-    "ok": true,
-    "technique": "precomputed-radiance-transfer",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6371,
-      "std": 0.2494,
-      "unique_colors": 473
-    },
-    "image": "/specimens/precomputed-radiance-transfer-live.webp",
-    "reason": null
-  },
-  "procedural-city-roads-live": {
-    "ok": true,
-    "technique": "procedural-city-roads",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.519,
-      "std": 0.1996,
-      "unique_colors": 485
-    },
-    "image": "/specimens/procedural-city-roads-live.webp",
-    "reason": null
-  },
-  "relaxed-cone-step-mapping-live": {
-    "ok": true,
-    "technique": "relaxed-cone-step-mapping",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7473,
-      "std": 0.2206,
-      "unique_colors": 265
-    },
-    "image": "/specimens/relaxed-cone-step-mapping-live.webp",
-    "reason": null
-  },
-  "screen-space-gi-live": {
-    "ok": true,
-    "technique": "screen-space-gi",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.587,
-      "std": 0.209,
-      "unique_colors": 348
-    },
-    "image": "/specimens/screen-space-gi-live.webp",
-    "reason": null
-  },
-  "shallow-water-equations-live": {
-    "ok": true,
-    "technique": "shallow-water-equations",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7551,
-      "std": 0.1037,
-      "unique_colors": 307
-    },
-    "image": "/specimens/shallow-water-equations-live.webp",
-    "reason": null
-  },
-  "stable-fluids-live": {
-    "ok": true,
-    "technique": "stable-fluids",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.7582,
-      "std": 0.1662,
-      "unique_colors": 1480
-    },
-    "image": "/specimens/stable-fluids-live.webp",
-    "reason": null
-  },
-  "stream-power-erosion-live": {
-    "ok": true,
-    "technique": "stream-power-erosion",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.8276,
-      "std": 0.1166,
-      "unique_colors": 334
-    },
-    "image": "/specimens/stream-power-erosion-live.webp",
-    "reason": null
-  },
-  "suggestive-contours-live": {
-    "ok": true,
-    "technique": "suggestive-contours",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.9151,
-      "std": 0.0825,
-      "unique_colors": 113
-    },
-    "image": "/specimens/suggestive-contours-live.webp",
-    "reason": null
-  },
-  "visibility-bitmask-ssao-live": {
-    "ok": true,
-    "technique": "visibility-bitmask-ssao",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.6727,
-      "std": 0.121,
-      "unique_colors": 247
-    },
-    "image": "/specimens/visibility-bitmask-ssao-live.webp",
-    "reason": null
-  },
-  "voxel-cone-tracing-live": {
-    "ok": true,
-    "technique": "voxel-cone-tracing",
-    "runtime": "glsl-fragment",
-    "checked_at": "2026-11-30T16:50:13.852Z",
-    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
-    "stats": {
-      "mean": 0.8439,
-      "std": 0.1035,
-      "unique_colors": 205
-    },
-    "image": "/specimens/voxel-cone-tracing-live.webp",
-    "reason": null
-  },
   "wave-function-collapse-live": {
     "ok": true,
     "technique": "wave-function-collapse",
@@ -2559,6 +2997,48 @@
       "unique_colors": 482
     },
     "image": "/specimens/wave-function-collapse-live.webp",
+    "reason": null
+  },
+  "wboit-overlap-vs-unsorted": {
+    "ok": true,
+    "technique": "weighted-blended-oit",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.7109,
+      "std": 0.1302,
+      "unique_colors": 79
+    },
+    "image": "/specimens/wboit-overlap-vs-unsorted.webp",
+    "reason": null
+  },
+  "worley-cells-edges": {
+    "ok": true,
+    "technique": "worley-noise",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.3872,
+      "std": 0.1893,
+      "unique_colors": 1286
+    },
+    "image": "/specimens/worley-cells-edges.webp",
+    "reason": null
+  },
+  "xdog-ink-spheres": {
+    "ok": true,
+    "technique": "xdog-stylization",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-11-29T15:51:50.471Z",
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime=1.5",
+    "stats": {
+      "mean": 0.9582,
+      "std": 0.1616,
+      "unique_colors": 32
+    },
+    "image": "/specimens/xdog-ink-spheres.webp",
     "reason": null
   }
 }
