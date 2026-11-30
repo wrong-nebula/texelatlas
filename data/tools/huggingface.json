@@ -1,0 +1,48 @@
+{
+  "id": "huggingface",
+  "name": "Hugging Face",
+  "url": "https://huggingface.co/",
+  "docs_url": "https://huggingface.co/docs",
+  "category": "model-hub",
+  "access": [
+    "open-weights",
+    "hosted-api",
+    "open-source",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "video",
+    "mesh",
+    "code"
+  ],
+  "outputs": [
+    "mesh",
+    "splat",
+    "depth",
+    "texture",
+    "image",
+    "code"
+  ],
+  "summary": "Open-weights repository, dataset hub, and hosted Spaces runtime where most research 3D generation, neural reconstruction, monocular depth, and Gaussian splatting checkpoints are published. Provides hosted inference endpoints, Python libraries, and an official MCP server.",
+  "techniques": [
+    "trellis",
+    "trellis-2",
+    "hunyuan3d-2",
+    "hunyuan3d-2-1",
+    "triposr",
+    "instantmesh",
+    "depth-anything-v2",
+    "dust3r"
+  ],
+  "exports": [
+    "Safetensors",
+    "ONNX",
+    "GLB",
+    "PLY",
+    "PNG"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

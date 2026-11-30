@@ -1,0 +1,254 @@
+{
+  "engine": "babylonjs",
+  "engine_version": "9.38.0",
+  "checked": "2026-12-01",
+  "cells": {
+    "physical-light-units-and-exposure": {
+      "level": "builtin",
+      "how": "light.intensityMode = Light.INTENSITYMODE_LUMINOUSPOWER (or LUMINOUSINTENSITY / ILLUMINANCE / LUMINANCE) with scene.imageProcessingConfiguration.exposure",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/light.ts",
+          "match": "INTENSITYMODE_LUMINOUSPOWER"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/imageProcessingConfiguration.pure.ts",
+          "match": "get exposure()"
+        }
+      ]
+    },
+    "normal-distribution-filtering": {
+      "level": "builtin",
+      "how": "pbrMaterial.enableSpecularAntiAliasing = true (screen-space normal derivative variance filtering in pbrHelperFunctions.fx)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBaseMaterial.pure.ts",
+          "match": "_enableSpecularAntiAliasing"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/pbrHelperFunctions.fx",
+          "match": "SPECULARAA"
+        }
+      ]
+    },
+    "ground-truth-specular-occlusion": {
+      "level": "builtin",
+      "how": "PBRBaseMaterial bent-normal Spherical Gaussian specular occlusion (environmentBentNormalOcclusion / bentNormalSGOcclusion) and useRadianceOcclusion",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/pbrIBLFunctions.fx",
+          "match": "bentNormalSGOcclusion"
+        }
+      ]
+    },
+    "disney-principled-brdf": {
+      "level": "builtin",
+      "how": "new BABYLON.OpenPBRMaterial(...) or PBRMaterial (Burley diffuse + GGX + clearcoat + sheen + anisotropy)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/openpbrMaterial.pure.ts",
+          "match": "OpenPBRMaterial"
+        }
+      ]
+    },
+    "frostbite-pbr": {
+      "level": "builtin",
+      "how": "PBRMaterial combines Burley diffuse, GGX NDF, height-correlated Smith visibility (smithVisibility_GGXCorrelated), and photometric light units",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/pbrDirectLightingFunctions.fx",
+          "match": "smithVisibility_GGXCorrelated"
+        }
+      ]
+    },
+    "procedural-noise-texturing": {
+      "level": "builtin",
+      "how": "new BABYLON.NoiseProceduralTexture(...) and Node Material SimplexPerlin3DBlock / WorleyNoise3DBlock / CloudBlock",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Textures/Procedurals/noiseProceduralTexture.pure.ts",
+          "match": "class NoiseProceduralTexture"
+        }
+      ]
+    },
+    "fractal-brownian-motion": {
+      "level": "builtin",
+      "how": "NoiseProceduralTexture (octaves, persistence in noise.fragment.fx) and Node Material CloudBlock (octaves)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/noise.fragment.fx",
+          "match": "persistence"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Node/Blocks/cloudBlock.pure.ts",
+          "match": "class CloudBlock"
+        }
+      ]
+    },
+    "improved-perlin-noise": {
+      "level": "official",
+      "how": "@babylonjs/procedural-textures PerlinNoiseProceduralTexture (and core NoiseProceduralTexture perlinNoise2D)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/proceduralTextures/src/perlinNoise/perlinNoiseProceduralTexture.ts",
+          "match": "PerlinNoiseProceduralTexture"
+        }
+      ]
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "official",
+      "how": "@babylonjs/materials SkyMaterial (rayleigh, mieCoefficient, mieDirectionalG)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/materials/src/sky/skyMaterial.ts",
+          "match": "mieDirectionalG"
+        }
+      ]
+    },
+    "fixed-timestep-integration": {
+      "level": "builtin",
+      "how": "physicsEngine.setTimeStep(1 / 60) and physicsEngine.setSubTimeStep(ms) in Physics v2",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Physics/v2/physicsEngine.ts",
+          "match": "setSubTimeStep"
+        }
+      ]
+    },
+    "sequential-impulses": {
+      "level": "official",
+      "how": "@babylonjs/havok with new BABYLON.HavokPlugin(true, havokInstance) via scene.enablePhysics(...)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Physics/v2/Plugins/havokPlugin.ts",
+          "match": "HavokPlugin"
+        }
+      ]
+    },
+    "multiple-importance-sampling": {
+      "level": "builtin",
+      "how": "new BABYLON.IblCdfGenerator(engine) builds cumulative distribution function textures for IBL importance sampling",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Rendering/iblCdfGenerator.ts",
+          "match": "class IblCdfGenerator"
+        }
+      ]
+    },
+    "rotation-minimizing-frames": {
+      "level": "builtin",
+      "how": "new BABYLON.Path3D(points) computes smooth tangent, normal, and binormal frames along a 3D curve",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Maths/math.path.ts",
+          "match": "Path3D"
+        }
+      ]
+    },
+    "web-gaussian-splat-viewers": {
+      "level": "builtin",
+      "how": "new BABYLON.GaussianSplattingMesh(name, url, scene) loads and renders depth-sorted 3D Gaussian splats in WebGL2/WebGPU",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/GaussianSplatting/gaussianSplattingMesh.pure.ts",
+          "match": "GaussianSplattingMesh"
+        }
+      ]
+    },
+    "hdr-display-output-pq": {
+      "level": "builtin",
+      "how": "WebGPU canvas configuration exposes CanvasToneMappingMode.Extended for HDR display output",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Engines/WebGPU/webgpuConstants.ts",
+          "match": "CanvasToneMappingMode"
+        }
+      ],
+      "note": "Requires a browser and display supporting WebGPU extended-range canvas presentation."
+    },
+    "separable-sss": {
+      "level": "none",
+      "note": "SubSurfaceScatteringPostProcess uses polar-sampled Christensen-Burley diffusion profiles rather than two-pass Jimenez separable SSS."
+    },
+    "auto-exposure-histogram": {
+      "level": "none",
+      "note": "ImageProcessingConfiguration exposes manual exposure; automatic luminance-histogram exposure adaptation is not built in."
+    },
+    "contact-shadows": {
+      "level": "none",
+      "note": "No built-in screen-space contact shadow pass."
+    },
+    "contrast-adaptive-sharpening": {
+      "level": "none",
+      "note": "DefaultRenderingPipeline.sharpenEnabled uses a 3x3 convolution kernel (SharpenPostProcess), not AMD FidelityFX CAS."
+    },
+    "ordered-dithering-bayer": {
+      "level": "none",
+      "note": "ImageProcessingConfiguration.ditheringEnabled applies pseudo-random screen-space dithering rather than a tiled Bayer matrix."
+    },
+    "blue-noise-dithering": {
+      "level": "none",
+      "note": "Built-in post-process dithering uses a pseudo-random hash rather than blue-noise textures."
+    },
+    "hashed-alpha-testing": {
+      "level": "none",
+      "note": "PBRBaseMaterial uses fixed-threshold alphaCutOff alpha testing rather than stochastic hashed alpha testing."
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "none",
+      "note": "Built-in occlusion culling uses GPU hardware occlusion queries (mesh.occlusionType), not Hi-Z pyramid culling."
+    },
+    "mesh-shaders": {
+      "level": "none",
+      "note": "Neither WebGL2 nor standard WebGPU exposes mesh shader stages to Babylon.js."
+    },
+    "materialx": {
+      "level": "none",
+      "note": "Babylon.js provides NodeMaterial and OpenPBRMaterial; MaterialX document import is not built in."
+    },
+    "openvdb": {
+      "level": "none",
+      "note": "No built-in OpenVDB loader or sparse volume renderer."
+    },
+    "nanovdb": {
+      "level": "none",
+      "note": "No built-in NanoVDB loader or sparse grid ray-marcher."
+    },
+    "volume-ray-marching": {
+      "level": "none",
+      "note": "Built-in scene fog is analytic distance/exponential fog; general volumetric ray marching requires a custom shader."
+    },
+    "toksvig-mipmapping": {
+      "level": "none",
+      "note": "Specular antialiasing uses screen-space normal derivatives (enableSpecularAntiAliasing), not Toksvig normal-map mip variance."
+    },
+    "oklab": {
+      "level": "none",
+      "note": "No built-in Oklab color-space conversion helpers."
+    },
+    "octahedral-impostors": {
+      "level": "none",
+      "note": "No built-in octahedral impostor baker or renderer."
+    },
+    "nerf": {
+      "level": "none",
+      "note": "Neural radiance field rendering is not built in (3D Gaussian Splatting is supported via GaussianSplattingMesh)."
+    },
+    "instant-ngp": {
+      "level": "none",
+      "note": "Multiresolution hash-grid NeRF rendering is not built in."
+    },
+    "three-mesh-bvh": {
+      "level": "n/a",
+      "note": "three.js-specific library; not applicable to Babylon.js."
+    },
+    "n8ao": {
+      "level": "n/a",
+      "note": "three.js-specific post-processing library; not applicable to Babylon.js."
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "none",
+      "note": "Official Physics v2 plugin uses Havok (@babylonjs/havok), not MuJoCo."
+    }
+  }
+}

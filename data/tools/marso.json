@@ -1,0 +1,42 @@
+{
+  "id": "marso",
+  "name": "Marso Studio",
+  "url": "https://marso.app/",
+  "docs_url": "https://docs.m-xr.com/marso-studio",
+  "category": "3d-generation",
+  "access": [
+    "closed-app",
+    "hosted-api",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "image",
+    "text",
+    "mesh",
+    "texture"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "scene"
+  ],
+  "summary": "Node-based 3D asset generation and PBR texturing platform from M-XR whose I2M material model predicts measured albedo, metallic, roughness, IOR, and normal maps from images or existing meshes. Provides single-object and scene workflows, UV-preserving 3D retexturing, DCC bridges (Blender, Maya, Unreal), a REST API, and an official MCP server.",
+  "techniques": [
+    "svbrdf-single-photo-capture",
+    "disney-principled-brdf",
+    "normal-map-baking",
+    "view-projected-texture-painting",
+    "gltf-2-0",
+    "materialx"
+  ],
+  "exports": [
+    "GLB",
+    "glTF",
+    "FBX",
+    "OBJ",
+    "USD",
+    "PNG"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

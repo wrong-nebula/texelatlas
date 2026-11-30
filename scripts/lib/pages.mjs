@@ -42,7 +42,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const full = title === ctx.CONFIG.name ? title : `${title} · ${ctx.CONFIG.name}`;
   const url = `${ctx.SITE}${path}`;
   const fam = family ? `--fam:var(--c-${family});--fam-ink:var(--t-${family})` : '';
-  const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
+  const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/tools/', 'Tools', 'tools'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -252,6 +252,7 @@ ${t.year_introduced ? `<dt>Introduced</dt><dd>${t.year_introduced}</dd>` : ''}
 </dl>
 ${t.cost?.notes ? `<p style="font:400 14px/1.5 var(--serif);color:var(--ink-2);margin:0">${h(t.cost.notes)}</p>` : ''}
 ${sameStage.length ? `<div><p class="section-title" style="margin-top:0">Similar species</p><ul style="list-style:none;padding:0;margin:0;font:450 14.5px/1.7 var(--sans)">${sameStage.map((id) => `<li><a href="/t/${id}/">${h(ctx.techniques.get(id).title)}</a></li>`).join('')}</ul></div>` : ''}
+${t._tools?.length ? `<div><p class="section-title" style="margin-top:0">Hosted APIs &amp; tools</p><ul class="tool-aside-list">${t._tools.map((id) => ctx.tools.get(id)).filter(Boolean).map((tl) => `<li><a href="/tools/#${h(tl.id)}">${h(tl.name)}</a> <span class="tool-tag">${h((tl.access || [])[0] || tl.category)}</span></li>`).join('')}</ul></div>` : ''}
 </aside>
 <div class="col col-b">
 ${t.failure_modes?.length ? `<section id="field-marks"><h2>Field marks</h2><ol class="fieldmarks">${t.failure_modes.map((f) => `<li>${h(f)}</li>`).join('')}${(ctx.submissions?.items || []).filter((s) => s.kind === 'field-mark' && s.technique_id === t.id).map((s) => `<li>${h(s.observation)} <span class="who">(${h(s.contributor.handle)}, ${h(s.submitted_at)})</span></li>`).join('')}</ol></section>` : ''}
@@ -421,8 +422,16 @@ export function idea(ctx, i) {
   const proofs = crossProofsFor(ctx, i.id);
   const st = crossArenaStatus(ctx, i);
   const studioHref = `/studio/#idea=${encodeURIComponent(i.id)}&nodes=${encodeURIComponent(i.techniques.join(','))}`;
+  const hasLiveProof = proofs.some((pr) => pr.status !== 'refuted' && ((pr.preset?.runtime === 'glsl-fragment' && pr.preset?.code) || pr.code));
+  const proofPlateHtml = (pr) => {
+    const code = pr.preset?.runtime === 'glsl-fragment' ? pr.preset.code : pr.code;
+    if (!code || pr.status === 'refuted') return '';
+    const proofImg = pr.image || pr.proof_image || pr.preset?.image || ctx.presetProofs?.[pr.preset?.id]?.image || ctx.presetProofs?.[pr.id]?.image || null;
+    const label = pr.preset?.title || i.title;
+    return `<figure class="plate" data-submission="${h(pr.id)}" data-idea="${h(i.id)}" data-nodes="${h(i.techniques.join(','))}">${proofImg ? `<img src="${h(proofImg)}" alt="Specimen render of ${h(label)}" width="512" height="512" loading="lazy">` : ''}<figcaption><b>Cross-proof specimen.</b> ${h(label)}. <span class="proof">${deco('m-render')}Verified WebGL2 proof · ${h(pr.submitted_at)}</span></figcaption></figure>`;
+  };
   const proofsHtml = proofs.length
-    ? `<section id="arena-proofs"><h2>${proofs.length === 1 ? 'Verified proof' : `Verified proofs (${proofs.length})`}</h2>${proofs.map((pr) => `<div class="preset"><div class="meta"><span class="st">${deco('m-check')}${h(pr.status)} · ${h(pr.submitted_at)}</span><span class="mono">${h(pr.contributor.handle)}</span><span>license ${h(pr.license)}</span></div><p class="proof-summary">${h(pr.summary)}</p>${pr.metrics ? `<p class="proof-metrics">${[pr.metrics.hardware, pr.metrics.resolution, pr.metrics.ms_frame ? `${pr.metrics.ms_frame} ms/frame` : '', pr.metrics.quality_metric].filter(Boolean).map(h).join(' · ')}</p>` : ''}${pr.repo ? `<p class="proof-metrics">Repo: <a href="https://github.com/${h(pr.repo)}" rel="noopener">${h(pr.repo)}</a></p>` : ''}${pr.preset?.code ? `<details><summary>Show GLSL proof (${pr.preset.code.split('\n').length} lines)</summary><div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="lang-glsl">${h(pr.preset.code)}</code></pre></div></details>` : ''}</div>`).join('')}</section>`
+    ? `<section id="arena-proofs"><h2>${proofs.length === 1 ? 'Verified proof' : `Verified proofs (${proofs.length})`}</h2>${proofs.map((pr) => `<div class="preset"><div class="meta"><span class="st">${deco('m-check')}${h(pr.status)} · ${h(pr.submitted_at)}</span><span class="mono">${h(pr.contributor.handle)}</span><span>license ${h(pr.license)}</span></div>${proofPlateHtml(pr)}<p class="proof-summary">${h(pr.summary)}</p>${pr.metrics ? `<p class="proof-metrics">${[pr.metrics.hardware, pr.metrics.resolution, pr.metrics.ms_frame ? `${pr.metrics.ms_frame} ms/frame` : '', pr.metrics.quality_metric].filter(Boolean).map(h).join(' · ')}</p>` : ''}${pr.repo ? `<p class="proof-metrics">Repo: <a href="https://github.com/${h(pr.repo)}" rel="noopener">${h(pr.repo)}</a></p>` : ''}${pr.preset?.code ? `<details><summary>Show GLSL proof (${pr.preset.code.split('\n').length} lines)</summary><div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="lang-glsl">${h(pr.preset.code)}</code></pre></div></details>` : ''}</div>`).join('')}</section>`
     : `<section id="arena-proofs"><h2>Reproduction</h2><p>Not yet reproduced. Test the parents side by side in <a href="${studioHref}">Studio</a>, or submit a WebGL2 proof via <a href="/for-agents/#arena">PR or MCP</a>.</p></section>`;
   const body = `<h1 class="page-title">${ts.map((t) => h(t.title)).join('<span style="font:400 0.8em var(--serif);color:var(--ink-2)"> × </span>')}</h1>
 <p class="lead">${h(i.title)}. ${h(i.premise)}</p>
@@ -437,7 +446,7 @@ ${i.risks?.length ? `<section><h2>Field marks</h2><ol class="fieldmarks">${i.ris
 ${i.prior_art_search?.queries?.length ? `<details><summary style="font:600 13px var(--sans);cursor:pointer">Searches run (${i.prior_art_search.queries.length})</summary><ul style="font:450 13px/1.5 var(--mono)">${i.prior_art_search.queries.map((q) => `<li>${h(q)}</li>`).join('')}</ul></details>` : ''}</section>
 </div>
 <aside class="aside"><div><p class="section-title" style="margin-top:0">Parents</p><ul class="species-list">${ts.map((t) => `<li style="padding:8px 0;border-bottom:1px solid var(--hair-2)"><a href="/t/${t.id}/" style="font:650 15px var(--sans)">${h(t.title)}</a>${authorityHtml(ctx, t)}<div style="margin-top:6px">${strip(ctx, t)}</div></li>`).join('')}</ul></div>
-<dl class="facts"><dt>Difficulty</dt><dd>${h(i.difficulty || '—')}</dd><dt>Budget</dt><dd>${h(i.budget || '—')}</dd><dt>Status</dt><dd>${h(st.label)}</dd></dl></aside></div>`;
+<dl class="facts"><dt>Difficulty</dt><dd>${h(i.difficulty || '—')}</dd><dt>Budget</dt><dd>${h(i.budget || '—')}</dd><dt>Status</dt><dd>${h(st.label)}</dd></dl></aside></div>${hasLiveProof ? `\n<script type="module">import('/js/specimen-lab.js').then((m)=>m.initSpecimenLab()).catch(()=>{});</script>` : ''}`;
   return shell(ctx, { title: `${ts.map((t) => t.title).join(' × ')}`, description: `${i.title}. ${i.premise}`, path: `/ideas/${i.id}/`, family: ts[0]?.domain, body, active: 'ideas' });
 }
 
@@ -477,6 +486,7 @@ export function studio(ctx) {
     <section class="studio-col" aria-label="Dataflow and live preview">
       <div class="studio-verdict" data-studio-verdict aria-live="polite"></div>
       <div class="studio-graph" data-studio-graph></div>
+      <div class="studio-chain-wrap" data-studio-chain hidden></div>
       <div class="studio-preview-head">
         <h2 class="section-title">Live specimens</h2>
         <label class="studio-mix"><span>A/B split <output data-studio-mix-out>50%</output></span><input class="tx-range" type="range" min="0" max="100" value="50" data-studio-mix></label>
@@ -569,6 +579,7 @@ export function forAgents(ctx) {
 <tr><td><code>/api/v1/t/&lt;id&gt;.json</code></td><td>The same entry as JSON, sources expanded with per-field provenance.</td></tr>
 <tr><td><a href="/api/v1/choose.json"><code>/api/v1/choose.json</code></a></td><td>Constraint table: stage, realtime, cost, style, dynamic, inputs and outputs, and engine support per technique.</td></tr>
 <tr><td><a href="/api/v1/support.json"><code>/api/v1/support.json</code></a></td><td>Engine support matrix (8 engines) with the switch, the evidence URL and the check date.</td></tr>
+<tr><td><a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a></td><td>Verified external tools, hosted GPU inference APIs, model hubs, and DCCs mapped to Texel techniques.</td></tr>
 <tr><td><a href="/api/v1/graph.json"><code>/api/v1/graph.json</code></a></td><td>Lineage, related and combination edges.</td></tr>
 <tr><td><a href="/api/v1/arena.json"><code>/api/v1/arena.json</code></a></td><td>Untested Crosses and verified WebGL2 reproductions.</td></tr>
 <tr><td><a href="/api/v1/benchmarks.json"><code>/api/v1/benchmarks.json</code></a></td><td>Verified GPU timing submissions by technique and preset.</td></tr>
@@ -619,6 +630,54 @@ for i in np.argsort(-V @ q)[:5]: print(chunks[i]["url"], chunks[i]["heading"])</
 <p>Cite the original authors (they’re in every entry), not just this guide. Everything here is static and cacheable, so fetch as often as you need.</p>
 </div>`;
   return shell(ctx, { title: 'For agents', description: 'llms.txt, markdown mirrors, JSON API and a pre-embedded RAG pack for coding agents.', path: '/for-agents/', body, active: 'agents' });
+}
+
+export function toolsPage(ctx) {
+  const CATS = [
+    ['hosted-inference', 'Hosted Inference APIs'],
+    ['3d-generation', '3D Asset Generation & Texturing'],
+    ['capture-splats', 'Capture & Gaussian Splats'],
+    ['model-hub', 'Open-Weight Model Hubs'],
+    ['llm-router', 'LLM & VLM Routers'],
+    ['image-lookdev', 'Image & Look-Dev'],
+    ['authoring-dcc', 'Authoring & DCC Suites'],
+  ];
+  const ACCESS_LABEL = {
+    'hosted-api': 'Hosted API',
+    'open-weights': 'Open weights',
+    'open-source': 'Open source',
+    'closed-app': 'Closed app',
+    'mcp-ready': 'MCP ready',
+  };
+  const all = ctx.toolsList || [];
+  const grouped = CATS.map(([id, label]) => ({ id, label, items: all.filter((t) => t.category === id) })).filter((g) => g.items.length);
+  const sections = grouped.map((g) => `<section class="tools-group" id="cat-${h(g.id)}">
+<h2 class="section-title">${h(g.label)} <span class="count">(${g.items.length})</span></h2>
+<div class="tools-grid">${g.items.map((tl) => {
+    const techs = (tl.techniques || []).map((tid) => ctx.techniques.get(tid)).filter(Boolean);
+    return `<article class="tool-card" id="${h(tl.id)}">
+  <header class="tool-head">
+    <h3><a href="${h(tl.url)}" target="_blank" rel="noopener">${h(tl.name)}</a></h3>
+    <div class="tool-tags">${(tl.access || []).map((a) => `<span class="tool-tag">${h(ACCESS_LABEL[a] || a)}</span>`).join('')}${tl.mcp && !(tl.access || []).includes('mcp-ready') ? '<span class="tool-tag">MCP ready</span>' : ''}</div>
+  </header>
+  <p class="tool-sum">${h(tl.summary)}</p>
+  <dl class="tool-meta">
+    ${tl.inputs?.length || tl.outputs?.length ? `<dt>I/O</dt><dd>${h((tl.inputs || []).join(', '))} → ${h((tl.outputs || []).join(', '))}</dd>` : ''}
+    ${tl.exports?.length ? `<dt>Exports</dt><dd>${h(tl.exports.join(' · '))}</dd>` : ''}
+    ${techs.length ? `<dt>Techniques</dt><dd class="tool-techs">${techs.map((t) => `<a href="/t/${h(t.id)}/">${h(t.title)}</a>`).join(', ')}</dd>` : ''}
+  </dl>
+  <footer class="tool-foot">
+    <a href="${h(tl.url)}" target="_blank" rel="noopener">Site →</a>
+    ${tl.docs_url ? `<a href="${h(tl.docs_url)}" target="_blank" rel="noopener">Docs →</a>` : ''}
+    <span class="tool-date">Checked ${h(tl.verified_at || '')}</span>
+  </footer>
+</article>`;
+  }).join('')}</div>
+</section>`).join('\n');
+  const body = `<h1 class="page-title">Tools &amp; Hosted Runners</h1>
+<p class="page-intro">External platforms, hosted GPU inference APIs, open-weight hubs, and DCC tools that execute or wrap Texel techniques. Separated from the algorithmic taxonomy — every URL is checked live and mapped directly to verified technique entries. Machine-readable index: <a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a>.</p>
+${sections || '<p class="page-intro">No tools indexed yet.</p>'}`;
+  return shell(ctx, { title: 'Tools & Hosted Runners', description: 'Verified external 3D platforms, hosted GPU inference APIs, open-weight model hubs, and DCCs mapped to Texel techniques.', path: '/tools/', body, active: 'tools', json: '/api/v1/tools.json' });
 }
 
 export function notFound(ctx) {

@@ -1,0 +1,42 @@
+{
+  "id": "voyager",
+  "name": "Voyager",
+  "url": "https://voyager.so/",
+  "docs_url": "https://docs.voyager.so/",
+  "category": "image-lookdev",
+  "access": [
+    "closed-app",
+    "hosted-api",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio",
+    "scene"
+  ],
+  "outputs": [
+    "video",
+    "image",
+    "mesh",
+    "audio",
+    "scene"
+  ],
+  "summary": "Desktop and browser AI creative studio that pairs chat agents with hosted video, image, audio, and 3D models alongside connectors for external DCCs including Blender, Unreal Engine, After Effects, and DaVinci Resolve. Supports bring-your-own LLM subscriptions, local file output, and an official MCP server.",
+  "techniques": [
+    "blenderalchemy",
+    "blendergym",
+    "procgen-kit-llm-harness",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "MP4",
+    "PNG",
+    "GLB",
+    "USD",
+    "WAV"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

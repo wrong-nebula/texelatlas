@@ -1,0 +1,34 @@
+{
+  "id": "openrouter",
+  "name": "OpenRouter",
+  "url": "https://openrouter.ai/",
+  "docs_url": "https://openrouter.ai/docs/quickstart",
+  "category": "llm-router",
+  "access": [
+    "hosted-api"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "code"
+  ],
+  "outputs": [
+    "text",
+    "code"
+  ],
+  "summary": "Unified OpenAI-compatible HTTP router aggregating frontier LLMs and vision-language models across providers with fallback routing and usage accounting. Used in 3D pipelines for procedural shader generation, Blender and Three.js code synthesis, and automated visual QA critique of rendered frames.",
+  "techniques": [
+    "ll3m",
+    "procgen-kit-llm-harness",
+    "blenderalchemy",
+    "blendergym"
+  ],
+  "exports": [
+    "JSON",
+    "GLSL",
+    "WGSL",
+    "Python"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

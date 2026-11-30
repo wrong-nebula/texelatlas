@@ -1,0 +1,44 @@
+{
+  "id": "replicate",
+  "name": "Replicate",
+  "url": "https://replicate.com/",
+  "docs_url": "https://replicate.com/docs",
+  "category": "hosted-inference",
+  "access": [
+    "hosted-api",
+    "open-weights",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "video",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "image",
+    "video",
+    "depth",
+    "texture"
+  ],
+  "summary": "Cloud model runner built on open-source Cog containers for deploying and invoking open-weight 3D reconstruction, depth estimation, segmentation, and image synthesis models. Exposes an asynchronous HTTP API, client SDKs, and an official MCP server.",
+  "techniques": [
+    "trellis",
+    "hunyuan3d-2",
+    "triposr",
+    "instantmesh",
+    "depth-anything-v2",
+    "sam2",
+    "zero-1-to-3"
+  ],
+  "exports": [
+    "GLB",
+    "OBJ",
+    "PLY",
+    "PNG",
+    "MP4"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

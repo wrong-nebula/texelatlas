@@ -53,7 +53,7 @@ function patchGlslParams(code, values) {
 }
 
 // Pure-WebGL2 offline-capable shader generator for three-material & three-tonemap presets
-function synthMaterialGlsl(params = {}) {
+export function synthMaterialGlsl(params = {}) {
   const hex = (c, fb) => {
     if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c)) return fb;
     return `vec3(${(parseInt(c.slice(1, 3), 16) / 255).toFixed(3)},${(parseInt(c.slice(3, 5), 16) / 255).toFixed(3)},${(parseInt(c.slice(5, 7), 16) / 255).toFixed(3)})`;
@@ -106,7 +106,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
 }`;
 }
 
-function synthTonemapGlsl(params = {}) {
+export function synthTonemapGlsl(params = {}) {
   const mode = { AgX: 0, ACESFilmic: 1, Neutral: 2, Reinhard: 3, Cineon: 4, Linear: 5 }[params.toneMapping] ?? 0;
   const exp = Number(params.exposure ?? 1.0).toFixed(4);
   return `
@@ -246,17 +246,38 @@ async function runBenchmark(gl, drawFrame, width, height) {
   };
 }
 
-export function initSpecimenLab() {
-  const plate = document.querySelector('figure.plate[data-technique]');
-  if (!plate) return;
-  const techId = plate.dataset.technique;
-  const presetId = plate.dataset.preset;
-  if (!techId || !presetId) return;
+let arenaCacheP = null;
+const fetchArena = () => (arenaCacheP ||= fetch('/api/v1/arena.json').then((r) => r.json()));
+
+function mountPlate(plate, allowAutoLaunch) {
+  if (plate.dataset.labReady) return;
+  const techId = plate.dataset.technique || '';
+  const presetId = plate.dataset.preset || '';
+  const submissionId = plate.dataset.submission || '';
+  const ideaId = plate.dataset.idea || '';
+  const nodesAttr = plate.dataset.nodes || '';
+  const isSubmission = Boolean(submissionId);
+  if (!isSubmission && (!techId || !presetId)) return;
+  plate.dataset.labReady = '1';
+
+  const studioHref = isSubmission
+    ? (ideaId && nodesAttr
+        ? `/studio/#idea=${encodeURIComponent(ideaId)}&nodes=${encodeURIComponent(nodesAttr)}`
+        : nodesAttr
+          ? `/studio/#nodes=${encodeURIComponent(nodesAttr)}`
+          : ideaId
+            ? `/studio/#idea=${encodeURIComponent(ideaId)}`
+            : '/studio/')
+    : `/studio/#nodes=${encodeURIComponent(techId)}`;
 
   // Add subtle field-guide toolbar directly inside the specimen plate
   const bar = document.createElement('div');
   bar.className = 'lab-bar';
-  bar.innerHTML = `<button type="button" class="lab-btn solid" data-lab-start>Run live</button><a class="lab-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Open in Studio</a>`;
+  const renderBar = () => {
+    bar.innerHTML = `<button type="button" class="lab-btn solid" data-lab-start>Run live</button><a class="lab-btn" href="${esc(studioHref)}">Open in Studio</a>`;
+    bar.querySelector('[data-lab-start]').addEventListener('click', () => launch());
+  };
+  renderBar();
   plate.appendChild(bar);
 
   let active = false;
@@ -268,16 +289,34 @@ export function initSpecimenLab() {
     const startBtn = bar.querySelector('[data-lab-start]');
     if (startBtn) { startBtn.textContent = 'Starting…'; startBtn.disabled = true; }
 
-    let tech;
+    let subjectTitle = '';
+    let preset = null;
+    let resolvedIdeaId = ideaId;
     try {
-      tech = await (await fetch(`/api/v1/t/${techId}.json`)).json();
+      if (isSubmission) {
+        const arena = await fetchArena();
+        const proof = (arena.proofs || []).find((p) => p.id === submissionId);
+        if (!proof) throw new Error('Submission not found');
+        resolvedIdeaId = resolvedIdeaId || proof.idea_id || '';
+        preset = proof.preset && proof.preset.code
+          ? { runtime: 'glsl-fragment', ...proof.preset }
+          : (proof.code ? { id: proof.id, title: proof.title || proof.id, runtime: proof.runtime || 'glsl-fragment', code: proof.code } : null);
+        subjectTitle = preset?.title || proof.idea_id || proof.id;
+      } else {
+        const tech = await (await fetch(`/api/v1/t/${techId}.json`)).json();
+        subjectTitle = tech.title;
+        preset = (tech.presets || []).find((p) => p.id === presetId) || (tech.presets || []).find((p) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(p.runtime));
+      }
     } catch {
       if (startBtn) { startBtn.textContent = 'Run live'; startBtn.disabled = false; }
       active = false;
       return;
     }
-    const preset = (tech.presets || []).find((p) => p.id === presetId) || (tech.presets || []).find((p) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(p.runtime));
-    if (!preset) { active = false; return; }
+    if (!preset) {
+      if (startBtn) { startBtn.textContent = 'Run live'; startBtn.disabled = false; }
+      active = false;
+      return;
+    }
 
     const baseCode = preset.runtime === 'glsl-fragment'
       ? preset.code
@@ -293,7 +332,7 @@ export function initSpecimenLab() {
     stage.className = 'lab-stage';
     const canvas = document.createElement('canvas');
     canvas.width = 512; canvas.height = 512;
-    canvas.setAttribute('aria-label', `Live WebGL2 specimen for ${tech.title}`);
+    canvas.setAttribute('aria-label', `Live WebGL2 specimen for ${subjectTitle}`);
     stage.appendChild(canvas);
 
     // Split comparison wipe overlay (default static specimen on left, live shader on right)
@@ -301,14 +340,18 @@ export function initSpecimenLab() {
     splitWrap.className = 'lab-split';
     splitWrap.hidden = true;
     const refImg = document.createElement('img');
-    refImg.src = img.src;
+    if (img) refImg.src = img.src;
     refImg.alt = '';
     splitWrap.appendChild(refImg);
     stage.appendChild(splitWrap);
 
-    img.hidden = true;
     plate.classList.add('is-live');
-    img.after(stage);
+    if (img) {
+      img.hidden = true;
+      img.after(stage);
+    } else {
+      plate.prepend(stage);
+    }
 
     const syncCanvasSize = () => {
       const w = stage.clientWidth || 512;
@@ -330,32 +373,48 @@ export function initSpecimenLab() {
       return;
     }
 
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
     let prog = null;
     let paused = false;
     let tNow = 1.5;
     let lastTs = performance.now();
     let mouse = [0, 0, 0, 0];
 
-    const buildProg = () => {
-      const code = patchGlslParams(baseCode, values);
+    const buildProg = (vals = values) => {
+      const code = patchGlslParams(baseCode, vals);
       const next = compileGL2(gl, code);
       if (prog) gl.deleteProgram(prog);
       prog = next;
     };
 
-    try { buildProg(); } catch (e) {
-      stage.innerHTML = `<p class="lab-err">Shader compile error: ${esc(e.message)}</p>`;
-      return;
-    }
-
     const drawFrame = (t) => {
       gl.useProgram(prog);
+      gl.bindVertexArray(vao);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform3f(gl.getUniformLocation(prog, 'iResolution'), canvas.width, canvas.height, 1);
       gl.uniform1f(gl.getUniformLocation(prog, 'iTime'), t);
       gl.uniform4f(gl.getUniformLocation(prog, 'iMouse'), mouse[0], mouse[1], mouse[2], mouse[3]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+
+    try {
+      if (!img && initialValues && paramDefs.length) {
+        const defaults = Object.fromEntries(paramDefs.map((d) => [d.name, d.defaultVal]));
+        buildProg(defaults);
+        drawFrame(1.5);
+        try { refImg.src = canvas.toDataURL('image/png'); } catch {}
+      }
+      buildProg(values);
+      if (!img && !refImg.src) {
+        drawFrame(1.5);
+        try { refImg.src = canvas.toDataURL('image/png'); } catch {}
+      }
+    } catch (e) {
+      stage.innerHTML = `<p class="lab-err">Shader compile error: ${esc(e.message)}</p>`;
+      return;
+    }
 
     const tick = (now) => {
       const dt = Math.min(0.1, (now - lastTs) / 1000);
@@ -400,7 +459,7 @@ export function initSpecimenLab() {
         <button type="button" class="lab-hud-btn" data-share>Share</button>
         <button type="button" class="lab-hud-btn" data-copy-glsl>Copy GLSL</button>
         ${paramDefs.length ? '<button type="button" class="lab-hud-btn" data-reset>Reset</button>' : ''}
-        <a class="lab-hud-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Studio →</a>
+        <a class="lab-hud-btn" href="${esc(studioHref)}">Studio →</a>
       </div>
     `;
 
@@ -493,17 +552,30 @@ export function initSpecimenLab() {
       e.target.textContent = '…';
       cancelAnimationFrame(raf);
       const res = await runBenchmark(gl, drawFrame, canvas.width, canvas.height);
-      const subJson = {
-        id: `bench-${techId}-${Date.now().toString(36)}`,
-        kind: 'benchmark',
-        contributor: { handle: 'browser-visitor', type: 'human' },
-        submitted_at: new Date().toISOString().slice(0, 10),
-        technique_id: techId,
-        preset_id: preset.id,
-        hardware: { gpu: res.gpu, resolution: res.resolution },
-        measurement: { p50_ms: res.p50_ms, p95_ms: res.p95_ms, frames: res.frames, method: res.method },
-      };
-      outEl.innerHTML = `<div class="bench-card"><div class="bench-head"><span><strong>${res.p50_ms} ms</strong> p50 · ${res.p95_ms} ms p95 · ~${res.fps_est} fps</span><button type="button" class="lab-hud-btn" data-copy-bench>Copy JSON</button></div><span class="mono">${esc(res.gpu)} · ${res.resolution}</span></div>`;
+      const subJson = isSubmission
+        ? {
+            id: `bench-${submissionId}-${Date.now().toString(36)}`,
+            kind: 'benchmark',
+            contributor: { handle: 'browser-visitor', type: 'human' },
+            submitted_at: new Date().toISOString().slice(0, 10),
+            idea_id: resolvedIdeaId || submissionId,
+            submission_id: submissionId,
+            preset_id: preset.id || submissionId,
+            hardware: { gpu: res.gpu, resolution: res.resolution },
+            measurement: { p50_ms: res.p50_ms, p95_ms: res.p95_ms, frames: res.frames, method: res.method },
+          }
+        : {
+            id: `bench-${techId}-${Date.now().toString(36)}`,
+            kind: 'benchmark',
+            contributor: { handle: 'browser-visitor', type: 'human' },
+            submitted_at: new Date().toISOString().slice(0, 10),
+            technique_id: techId,
+            preset_id: preset.id,
+            hardware: { gpu: res.gpu, resolution: res.resolution },
+            measurement: { p50_ms: res.p50_ms, p95_ms: res.p95_ms, frames: res.frames, method: res.method },
+          };
+      const prUrl = `https://github.com/wrong-nebula/texelatlas/new/main?filename=${encodeURIComponent(`data/submissions/${subJson.id}.json`)}&value=${encodeURIComponent(JSON.stringify(subJson, null, 2))}`;
+      outEl.innerHTML = `<div class="bench-card"><div class="bench-head"><span><strong>${res.p50_ms} ms</strong> p50 · ${res.p95_ms} ms p95 · ~${res.fps_est} fps</span><span class="bench-acts"><button type="button" class="lab-hud-btn" data-copy-bench>Copy JSON</button><a class="lab-hud-btn" href="${prUrl}" target="_blank" rel="noopener">Submit PR →</a></span></div><span class="mono">${esc(res.gpu)} · ${res.resolution}</span></div>`;
       outEl.querySelector('[data-copy-bench]').addEventListener('click', async (ev) => {
         try { await navigator.clipboard.writeText(JSON.stringify(subJson, null, 2)); ev.target.textContent = 'Copied'; setTimeout(() => (ev.target.textContent = 'Copy JSON'), 1400); } catch {}
       });
@@ -517,21 +589,25 @@ export function initSpecimenLab() {
       cancelAnimationFrame(raf);
       if (ro) ro.disconnect();
       if (prog) gl.deleteProgram(prog);
+      if (vao) gl.deleteVertexArray(vao);
       stage.remove();
       plate.classList.remove('is-live');
-      img.hidden = false;
+      if (img) img.hidden = false;
       bar.hidden = false;
       active = false;
-      bar.innerHTML = `<button type="button" class="lab-btn solid" data-lab-start>Run live</button><a class="lab-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Open in Studio</a>`;
-      bar.querySelector('[data-lab-start]').addEventListener('click', () => launch());
+      renderBar();
     });
   }
 
-  bar.querySelector('[data-lab-start]').addEventListener('click', () => launch());
-
   // Auto-launch if URL hash carries #live or #preset=...
-  if (location.hash.includes('live') || location.hash.includes('preset=')) {
+  if (allowAutoLaunch && (location.hash.includes('live') || location.hash.includes('preset='))) {
     const m = location.hash.match(/preset=([A-Za-z0-9_-]+)/);
     launch(m ? decodeState(m[1]) : null, { fromHash: true });
   }
+}
+
+export function initSpecimenLab() {
+  const plates = [...document.querySelectorAll('figure.plate[data-technique], figure.plate[data-submission]')];
+  if (!plates.length) return;
+  plates.forEach((plate, idx) => mountPlate(plate, idx === 0));
 }

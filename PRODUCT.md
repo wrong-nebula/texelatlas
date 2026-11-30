@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Plain static HTML/CSS + JSON. Everything is emitted by a zero-dependency Node build script (`scripts/build.mjs`). There is no framework and no serverless functions. It deploys to Vercel's Hobby plan in team `nebula-71e4`, the team that also hosts sillage3d. Dev-only tools (embeddings, headless render proofs) run locally, and their outputs are committed.
+Plain static HTML/CSS + JSON. Everything is emitted by a zero-dependency Node build script (`scripts/build.mjs`). There is no framework and no serverless functions. It deploys as a static site to Vercel (`https://texelatlas.vercel.app`). Dev-only tools (embeddings, headless render proofs) run locally or in GitHub Actions, and their outputs are committed.
 
 ## Users
 

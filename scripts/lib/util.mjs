@@ -115,7 +115,7 @@ export function escapeHtml(s = '') {
 
 // --- privacy guard ------------------------------------------------------
 export const ALLOWED_OWN_REPOS = new Set([
-  'wrong-nebula/fast-sdf-ao', 'wrong-nebula/afntc', 'wrong-nebula/procgen-kit', 'wrong-nebula/potemkin3d', 'wrong-nebula/sillage3d',
+  'wrong-nebula/texelatlas', 'wrong-nebula/fast-sdf-ao', 'wrong-nebula/afntc', 'wrong-nebula/procgen-kit', 'wrong-nebula/potemkin3d', 'wrong-nebula/sillage3d',
 ]);
 // The maintainer's private name and home paths must never ship (anywhere in any output file).
 const PRIVATE_MARKERS = [/\/Users\/[a-z]/i, /~\/conductor/i, /\/conductor\//i];

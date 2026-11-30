@@ -1,0 +1,41 @@
+{
+  "id": "fal",
+  "name": "fal",
+  "url": "https://fal.ai/",
+  "docs_url": "https://docs.fal.ai/",
+  "category": "hosted-inference",
+  "access": [
+    "hosted-api"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "video",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "image",
+    "video",
+    "depth"
+  ],
+  "summary": "Serverless GPU inference API hosting open-weight and commercial generative media endpoints, including single-image 3D mesh generators, monocular depth estimators, and diffusion image models. Supports synchronous and queued HTTP execution with per-run billing.",
+  "techniques": [
+    "trellis",
+    "trellis-2",
+    "hunyuan3d-2",
+    "triposr",
+    "depth-anything-v2",
+    "sam2"
+  ],
+  "exports": [
+    "GLB",
+    "OBJ",
+    "PNG",
+    "MP4",
+    "JSON"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,48 @@
+{
+  "id": "blender",
+  "name": "Blender",
+  "url": "https://www.blender.org/",
+  "docs_url": "https://docs.blender.org/manual/en/latest/",
+  "category": "authoring-dcc",
+  "access": [
+    "open-source"
+  ],
+  "inputs": [
+    "mesh",
+    "scene",
+    "texture",
+    "volume",
+    "code"
+  ],
+  "outputs": [
+    "mesh",
+    "scene",
+    "image",
+    "video",
+    "texture"
+  ],
+  "summary": "Open-source 3D creation suite combining mesh modeling, Geometry Nodes, sculpting, rigging, Cycles path tracing, EEVEE real-time rendering, AgX color management, and Python scripting (bpy) for automated asset pipelines.",
+  "techniques": [
+    "path-tracing",
+    "agx-tonemapping",
+    "disney-principled-brdf",
+    "catmull-clark-subdivision",
+    "open-image-denoise",
+    "gltf-2-0",
+    "openvdb",
+    "lscm-uv-unwrapping"
+  ],
+  "exports": [
+    "BLEND",
+    "glTF",
+    "GLB",
+    "USD",
+    "FBX",
+    "OBJ",
+    "ABC",
+    "EXR",
+    "PNG"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

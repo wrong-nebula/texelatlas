@@ -1,0 +1,43 @@
+{
+  "id": "polycam",
+  "name": "Polycam",
+  "url": "https://poly.cam/",
+  "docs_url": "https://learn.poly.cam/hc/en-us",
+  "category": "capture-splats",
+  "access": [
+    "closed-app",
+    "hosted-api"
+  ],
+  "inputs": [
+    "photos",
+    "lidar",
+    "video"
+  ],
+  "outputs": [
+    "mesh",
+    "splat",
+    "point-cloud",
+    "texture"
+  ],
+  "summary": "Mobile and web 3D capture platform combining iOS/Android LiDAR scanning, cloud photogrammetry, drone mapping, and 3D Gaussian Splatting for objects and architectural spaces. Exports measured meshes, splats, point clouds, and CAD floor plans.",
+  "techniques": [
+    "structure-from-motion-colmap",
+    "multi-view-stereo-patchmatch",
+    "gaussian-splatting-3dgs",
+    "poisson-surface-reconstruction",
+    "icp-registration",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "GLB",
+    "glTF",
+    "OBJ",
+    "FBX",
+    "USDZ",
+    "PLY",
+    "LAS",
+    "DXF"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}
