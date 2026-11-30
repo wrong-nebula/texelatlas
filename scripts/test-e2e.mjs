@@ -211,6 +211,14 @@ async function main() {
       assert.equal(typeof bench.by_technique, 'object');
       assert.ok(bench.colab_notebook?.includes('texel_gpu_bench.ipynb'), 'Expected colab_notebook link in /api/v1/benchmarks.json');
       assert.equal(typeof bench.standardized_gpu_weights?.by_technique, 'object');
+      const benchHtml = await (await fetch(`${BASE}/benchmarks/`)).text();
+      assert.ok(benchHtml.includes('data-bench-scatter'), 'Expected [data-bench-scatter] SVG on /benchmarks/');
+      const scatterPts = (benchHtml.match(/class="bench-scatter-pt\b/g) || []).length;
+      assert.ok(scatterPts >= 200, `Expected >= 200 scatter points on /benchmarks/, got ${scatterPts}`);
+      assert.ok(benchHtml.includes('L4 = T4'), 'Expected L4 = T4 identity diagonal label in scatter plot');
+      const rcHtml = await (await fetch(`${BASE}/t/radiance-cascades/`)).text();
+      assert.ok(rcHtml.includes('facts-gw-sub') && rcHtml.includes('faster on L4'), 'Expected L4 scaling readout on /t/radiance-cascades/');
+      assert.ok(rcHtml.includes('NVIDIA L4') && rcHtml.includes('bench-tech-table'), 'Expected L4 row in #benchmarks table on /t/radiance-cascades/');
       const tools = await (await fetch(`${BASE}/api/v1/tools.json`)).json();
       assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
       const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();
@@ -272,6 +280,7 @@ async function main() {
         { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'texel_get', arguments: { id: 'radiance-cascades' } } },
         { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'texel_choose', arguments: { max_weight_x: 6, limit: 10 } } },
         { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'texel_budget_plan', arguments: { stages: ['gi', 'shadows', 'post'], target_fps: 60, gpu: 't4' } } },
+        { jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'texel_budget_plan', arguments: { stages: ['gi', 'shadows', 'post'], target_fps: 60, gpu: 'a100' } } },
       ]);
       const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
       assert.equal(byId[1].result.serverInfo.name, 'texel-mcp');
@@ -289,6 +298,7 @@ async function main() {
       const rc = JSON.parse(byId[7].result.content[0].text);
       assert.equal(rc.id, 'radiance-cascades');
       assert.ok(typeof rc.gpu_weight?.weight_x === 'number' && rc.gpu_weight.weight_x > 0, 'texel_get(radiance-cascades) missing gpu_weight');
+      assert.ok(typeof rc.gpu_weight?.l4?.p50_ms === 'number' && typeof rc.gpu_weight?.l4?.speedup_x === 'number', 'texel_get(radiance-cascades) missing l4 scaling');
       const chosen = JSON.parse(byId[8].result.content[0].text);
       assert.ok(Array.isArray(chosen) && chosen.length > 0, 'texel_choose(max_weight_x: 6) returned no results');
       for (let i = 0; i < chosen.length; i++) {
@@ -299,6 +309,10 @@ async function main() {
       assert.equal(plan.fits_budget, true, `Expected texel_budget_plan to fit 60 fps budget: ${JSON.stringify(plan)}`);
       assert.equal(plan.stages.length, 3, `Expected 3 stages in texel_budget_plan, got ${plan.stages.length}`);
       assert.ok(typeof plan.total_ms === 'number' && plan.total_ms <= 16.7, `Expected total_ms <= 16.7, got ${plan.total_ms}`);
+      const planA100 = JSON.parse(byId[10].result.content[0].text);
+      assert.equal(planA100.fits_budget, true, `Expected texel_budget_plan(gpu: a100) to fit 60 fps budget: ${JSON.stringify(planA100)}`);
+      assert.ok(['a100', 'l4', 't4'].includes(planA100.gpu), `Unexpected gpu fallback: ${planA100.gpu}`);
+      assert.equal(planA100.stages.length, 3, `Expected 3 stages in a100 plan, got ${planA100.stages.length}`);
     });
 
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);

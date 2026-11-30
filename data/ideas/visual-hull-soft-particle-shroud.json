@@ -1,0 +1,51 @@
+{
+  "id": "visual-hull-soft-particle-shroud",
+  "title": "Depth-feathered soft-particle smoke wrapping live visual-hull silhouettes",
+  "techniques": [
+    "visual-hull",
+    "soft-particles"
+  ],
+  "pipeline": [
+    "visual-hull",
+    "soft-particles"
+  ],
+  "edges": [
+    {
+      "from": "visual-hull",
+      "to": "soft-particles",
+      "type": "composite"
+    }
+  ],
+  "premise": "Carving an instant multi-camera visual hull of a moving actor or sculpture supplies a real-time 3D proxy depth buffer that lets soft-particle mist, steam, or glowing dust wrap seamlessly around live bodies without hard billboard clipping lines.",
+  "dataflow": "[[visual-hull]] intersects silhouette masks from calibrated multi-view cameras across a 3D voxel grid, outputting occupied boundary voxels and a coarse watertight proxy mesh. The hop to [[soft-particles]] is composite: rasterize the carved visual-hull proxy into the active camera's linear depth buffer (and optionally spawn emitter particles along boundary voxels with outward silhouette normals). [[soft-particles]] then draws camera-facing smoke and mist billboards against that proxy depth buffer, smoothly attenuating particle alpha whenever |z_hull - z_particle| shrinks below the particle radius.",
+  "how": "Project each cell of a 64^3 voxel volume into 4-8 calibrated virtual or live silhouette masks; keep voxels projecting inside every foreground mask and ray-march or mesh the carved shell into a linear scene-depth target (plus a screen-space normal/velocity estimate). Spawn buoyant soft smoke particles along the hull's silhouette rim or ambiently around the stage, sort back-to-front, and compute depth fade fade = smoothstep(0.0, particleRadius, linearDepth(sceneDepth) - linearDepth(gl_FragCoord.z)) multiplied by a radial Gaussian sprite mask. The visual hull provides both occlusion and smooth depth feathering at interactive frame rates.",
+  "risks": [
+    "Visual hulls cannot carve true concavities (such as cupped hands or concave bowls), causing smoke particles to fade early in phantom convex pockets.",
+    "Sparse camera counts (<4 views) create faceted polyhedral depth edges that reveal subtle angular seams in dense fog.",
+    "Noisy live silhouette segmentation flickers boundary voxels frame to frame, introducing temporal pumping in soft-particle opacity.",
+    "Overdraw from dozens of overlapping large soft sprites around a close-up hull quickly becomes fill-rate bound on integrated GPUs."
+  ],
+  "budget": "Cheap: 64^3 voxel silhouette projection plus standard depth-faded billboard particles (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "visual hull",
+      "soft particles"
+    ],
+    [
+      "shape from silhouette",
+      "depth faded particles",
+      "volumetric smoke"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"visual hull\" AND all:\"soft particles\"",
+      "GitHub repos: \"visual hull\" \"soft particles\""
+    ]
+  },
+  "prior_art": []
+}

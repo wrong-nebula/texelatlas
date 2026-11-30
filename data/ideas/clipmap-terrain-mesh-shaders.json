@@ -1,0 +1,51 @@
+{
+  "id": "clipmap-terrain-mesh-shaders",
+  "title": "Mesh-shader amplified geometry clipmaps with zero CPU draw calls",
+  "techniques": [
+    "geometry-clipmaps-terrain",
+    "mesh-shaders"
+  ],
+  "pipeline": [
+    "geometry-clipmaps-terrain",
+    "mesh-shaders"
+  ],
+  "edges": [
+    {
+      "from": "geometry-clipmaps-terrain",
+      "to": "mesh-shaders",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Concentric terrain clipmap rings generated and frustum-culled directly inside GPU task and mesh shaders eliminate CPU footprint updates, index-buffer stitching tables, and T-junction seam skirts across continental draw distances.",
+  "dataflow": "[[geometry-clipmaps-terrain]] organizes a multi-resolution heightfield pyramid into nested square rings centered on the camera, outputting ring patch descriptors and smooth morph weights. Those ring patches stream directly into [[mesh-shaders]]: task shaders test each 8x8 terrain tile's heightfield min/max bounding box against the camera frustum and Hi-Z pyramid, and surviving tiles invoke mesh shaders that sample the toroidal heightfield mipmap, apply geomorphing along ring borders, and emit up to 64 vertices and 98 triangles per workgroup straight into the rasterizer G-buffer and depth buffer.",
+  "how": "Store terrain elevations as a mipmapped toroidal clipmap texture plus a companion min/max elevation pyramid per 8x8 tile. Dispatch a single indirect task-shader grid covering all active clipmap levels. Each task thread computes the world-space tile AABB from the min/max pyramid, rejects out-of-frustum or occluded tiles, and emits mesh workgroup counts only for visible patches. Each mesh workgroup generates a local 8x8 vertex grid, evaluates the clipmap blend factor alpha near ring transitions to morph vertices smoothly toward the coarser mip level, and computes analytical or finite-difference normals. In a WebGL2 specimen, emulate the meshlet dispatch via instanced 8x8 tile meshes with vertex-shader clipmap snapping and visible meshlet coloration.",
+  "risks": [
+    "Floating-point precision loss far from the world origin causes swimming vertices unless ring origins are snapped to camera-relative grid increments.",
+    "Steep cliffs produce tall min/max tile bounds that defeat conservative Hi-Z occlusion culling.",
+    "Geomorphing blend bands narrower than one tile width create subtle pop ripples when the camera accelerates horizontally.",
+    "WebGL2 lacks native hardware mesh shaders, requiring an instanced-patch emulation path for browser verification."
+  ],
+  "budget": "Cheap: single GPU-driven dispatch with tight tile culling and fixed-size 8x8 meshlets (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "geometry clipmaps",
+      "mesh shaders"
+    ],
+    [
+      "clipmap terrain",
+      "meshlets",
+      "task shader"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"geometry clipmaps\" AND all:\"mesh shaders\"",
+      "GitHub repos: \"geometry clipmaps\" \"mesh shader\""
+    ]
+  },
+  "prior_art": []
+}

@@ -63,10 +63,12 @@ function classifyProfile(ratio) {
 
 const fileA = p('data/_provenance/gpu-weights.json');
 const fileB = p('data/_provenance/gpu-weights-l4.json');
+const fileC = p('data/_provenance/gpu-weights-a100.json');
 const outFile = p('data/_provenance/gpu-weights-comparison.json');
 
 const dataA = readJSON(fileA);
 const dataB = readJSON(fileB);
+const dataC = readJSON(fileC, null);
 
 const mapA = dataA.by_technique || {};
 const mapB = dataB.by_technique || {};
@@ -142,6 +144,70 @@ const spearmanRho = spearman(weightsA, weightsB);
 const byRatioAsc = [...rows].sort((x, y) => x.ratio_l4_t4 - y.ratio_l4_t4 || x.id.localeCompare(y.id));
 const byRatioDesc = [...rows].sort((x, y) => y.ratio_l4_t4 - x.ratio_l4_t4 || x.id.localeCompare(y.id));
 
+let a100Block = null;
+const mapC = dataC?.by_technique || null;
+if (mapC && Object.keys(mapC).length > 0) {
+  const sharedA100 = Object.keys(mapA)
+    .filter((id) => Object.prototype.hasOwnProperty.call(mapC, id))
+    .sort();
+  const logWA = [];
+  const logWC = [];
+  const wA = [];
+  const wC = [];
+  const spC = [];
+  let exactC = 0;
+  let adjC = 0;
+  const byTechC = {};
+  for (const id of sharedA100) {
+    const a = mapA[id];
+    const c = mapC[id];
+    if (!(a.weight_x > 0 && c.weight_x > 0 && a.p50_ms > 0 && c.p50_ms > 0)) continue;
+    const sp = a.p50_ms / c.p50_ms;
+    const ratioC = c.weight_x / a.weight_x;
+    logWA.push(Math.log10(a.weight_x));
+    logWC.push(Math.log10(c.weight_x));
+    wA.push(a.weight_x);
+    wC.push(c.weight_x);
+    spC.push(sp);
+    const tiA = tierIndex(a.tier);
+    const tiC = tierIndex(c.tier);
+    if (tiA >= 0 && tiC >= 0) {
+      if (tiA === tiC) exactC++;
+      if (Math.abs(tiA - tiC) <= 1) adjC++;
+    }
+    byTechC[id] = {
+      t4_weight_x: round(a.weight_x, 2),
+      a100_weight_x: round(c.weight_x, 2),
+      t4_ms: round(a.p50_ms, 4),
+      a100_ms: round(c.p50_ms, 4),
+      speedup_x: round(sp, 2),
+      ratio_a100_t4: round(ratioC, 3),
+      tier: c.tier || null,
+    };
+  }
+  const nC = spC.length;
+  if (nC > 0) {
+    const sortedSpC = [...spC].sort((x, y) => x - y);
+    const rC = pearson(logWA, logWC);
+    a100Block = {
+      gpu: dataC.hardware?.gpu ?? 'NVIDIA A100',
+      resolution: dataC.hardware?.resolution ?? null,
+      baseline_p50_ms: dataC.baseline?.p50_ms ?? null,
+      count: nC,
+      log_r2: round(rC * rC, 4),
+      spearman_rho: round(spearman(wA, wC), 4),
+      exact_tier_pct: round((exactC / nC) * 100, 2),
+      within_one_tier_pct: round((adjC / nC) * 100, 2),
+      raw_speedup: {
+        median: round(quantile(sortedSpC, 0.5), 2),
+        p25: round(quantile(sortedSpC, 0.25), 2),
+        p75: round(quantile(sortedSpC, 0.75), 2),
+      },
+      by_technique: byTechC,
+    };
+  }
+}
+
 const comparison = {
   schema_version: 1,
   generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
@@ -177,6 +243,7 @@ const comparison = {
   alu_bound_examples: byRatioAsc.slice(0, 8),
   bw_bound_examples: byRatioDesc.slice(0, 8),
   per_technique: perTechnique,
+  ...(a100Block ? { a100: a100Block } : {}),
 };
 
 const leaks = privacyViolations(JSON.stringify(comparison));
@@ -198,4 +265,9 @@ console.log(
   `Tier agreement: ${comparison.correlation.tier_agreement_pct}% exact, ${comparison.correlation.tier_adjacent_pct}% within ±1 tier`
 );
 console.log(`Median ratio (L4/T4 weight_x): ${comparison.median_ratio_l4_over_t4} | Profiles:`, profileCounts);
+if (a100Block) {
+  console.log(
+    `A100 (${a100Block.count} paired): median speedup ${a100Block.raw_speedup.median}x, R^2=${a100Block.log_r2}, rho=${a100Block.spearman_rho}, exact tier=${a100Block.exact_tier_pct}%`
+  );
+}
 console.log('Wrote data/_provenance/gpu-weights-comparison.json');

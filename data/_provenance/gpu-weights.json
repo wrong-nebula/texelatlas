@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T19:59:34Z",
+  "generated_at": "2026-11-30T20:36:15Z",
   "notebook": "https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb",
   "hardware": {
     "gpu": "Tesla T4/PCIe/SSE2",
@@ -30,7 +30,7 @@
     "min_ms": 0.0311,
     "max_ms": 0.0345
   },
-  "count": 252,
+  "count": 300,
   "by_technique": {
     "2d-gaussian-splatting": {
       "preset_id": "2d-gaussian-splatting-live",
@@ -43,6 +43,32 @@
       "batch": 1,
       "method": "opengl-timer-query",
       "weight_x": 296.46,
+      "tier": "extreme"
+    },
+    "3d-gaussian-ray-tracing": {
+      "preset_id": "3d-gaussian-ray-tracing-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.5256,
+      "p95_ms": 0.543,
+      "min_ms": 0.5049,
+      "iqr_ms": 0.025,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 15.98,
+      "tier": "moderate"
+    },
+    "4d-gaussian-splatting": {
+      "preset_id": "4d-gaussian-splatting-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 3.3984,
+      "p95_ms": 3.6849,
+      "min_ms": 3.2979,
+      "iqr_ms": 0.2548,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 103.29,
       "tier": "extreme"
     },
     "aces-tonemapping": {
@@ -161,6 +187,32 @@
       "frames": 40,
       "batch": 2,
       "method": "opengl-timer-query"
+    },
+    "bidirectional-path-tracing": {
+      "preset_id": "bidirectional-path-tracing-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6575,
+      "p95_ms": 0.7245,
+      "min_ms": 0.6115,
+      "iqr_ms": 0.0484,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 19.98,
+      "tier": "moderate"
+    },
+    "bilateral-normal-integration": {
+      "preset_id": "bilateral-normal-integration-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 9.0353,
+      "p95_ms": 9.1495,
+      "min_ms": 8.9088,
+      "iqr_ms": 0.1562,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 274.63,
+      "tier": "extreme"
     },
     "blinn-phong-reflection": {
       "preset_id": "blinn-phong-sphere",
@@ -357,6 +409,19 @@
       "batch": 16,
       "method": "opengl-timer-query"
     },
+    "clay": {
+      "preset_id": "clay-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.5202,
+      "p95_ms": 0.5426,
+      "min_ms": 0.4892,
+      "iqr_ms": 0.042,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 15.81,
+      "tier": "moderate"
+    },
     "clearcoat-layer": {
       "preset_id": "clearcoat-car-paint",
       "runtime": "three-material",
@@ -369,6 +434,32 @@
       "frames": 40,
       "batch": 32,
       "method": "opengl-timer-query"
+    },
+    "climbing-plants-simulation": {
+      "preset_id": "climbing-plants-simulation-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 3.2283,
+      "p95_ms": 3.5529,
+      "min_ms": 3.1108,
+      "iqr_ms": 0.2633,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 98.12,
+      "tier": "extreme"
+    },
+    "cloth-simulation-filter": {
+      "preset_id": "cloth-simulation-filter-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.3344,
+      "p95_ms": 0.3355,
+      "min_ms": 0.3237,
+      "iqr_ms": 0.0077,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 10.16,
+      "tier": "moderate"
     },
     "clustered-forward-shading": {
       "preset_id": "clustered-forward-shading-specimen",
@@ -408,6 +499,19 @@
       "frames": 40,
       "batch": 6,
       "method": "opengl-timer-query"
+    },
+    "continuous-wavelength-spectral-dispersion": {
+      "preset_id": "continuous-wavelength-spectral-dispersion-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.8197,
+      "p95_ms": 0.8307,
+      "min_ms": 0.7916,
+      "iqr_ms": 0.0162,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 24.91,
+      "tier": "heavy"
     },
     "contrast-adaptive-sharpening": {
       "preset_id": "contrast-adaptive-sharpening-specimen",
@@ -526,6 +630,19 @@
       "batch": 1,
       "method": "opengl-timer-query"
     },
+    "depth-anything-v2": {
+      "preset_id": "depth-anything-v2-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 1.1488,
+      "p95_ms": 1.2269,
+      "min_ms": 1.1164,
+      "iqr_ms": 0.0335,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 34.92,
+      "tier": "heavy"
+    },
     "depth-of-field-scatter-as-gather": {
       "preset_id": "depth-of-field-scatter-as-gather-specimen",
       "runtime": "glsl-fragment",
@@ -591,6 +708,19 @@
       "batch": 2,
       "method": "opengl-timer-query"
     },
+    "dreamgaussian": {
+      "preset_id": "dreamgaussian-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.9419,
+      "p95_ms": 0.9653,
+      "min_ms": 0.896,
+      "iqr_ms": 0.0379,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 28.63,
+      "tier": "heavy"
+    },
     "dual-contouring": {
       "preset_id": "dual-contouring-live",
       "runtime": "glsl-fragment",
@@ -629,6 +759,32 @@
       "frames": 40,
       "batch": 32,
       "method": "opengl-timer-query"
+    },
+    "dust3r": {
+      "preset_id": "dust3r-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6675,
+      "p95_ms": 0.7352,
+      "min_ms": 0.6349,
+      "iqr_ms": 0.0373,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 20.29,
+      "tier": "heavy"
+    },
+    "ecosystem-plant-distribution": {
+      "preset_id": "ecosystem-plant-distribution-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6106,
+      "p95_ms": 0.6488,
+      "min_ms": 0.5952,
+      "iqr_ms": 0.0258,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 18.56,
+      "tier": "moderate"
     },
     "enhanced-sphere-tracing": {
       "preset_id": "enhanced-sphere-tracing-specimen",
@@ -851,6 +1007,19 @@
       "batch": 6,
       "method": "opengl-timer-query"
     },
+    "gamengen": {
+      "preset_id": "gamengen-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.4303,
+      "p95_ms": 0.4472,
+      "min_ms": 0.3916,
+      "iqr_ms": 0.024,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 13.08,
+      "tier": "moderate"
+    },
     "gaussian-splatting-3dgs": {
       "preset_id": "gaussian-splatting-3dgs-live",
       "runtime": "glsl-fragment",
@@ -862,6 +1031,19 @@
       "batch": 1,
       "method": "opengl-timer-query",
       "weight_x": 214.53,
+      "tier": "extreme"
+    },
+    "genie-world-models": {
+      "preset_id": "genie-world-models-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 2.3243,
+      "p95_ms": 2.4424,
+      "min_ms": 2.2736,
+      "iqr_ms": 0.0752,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 70.65,
       "tier": "extreme"
     },
     "geometry-clipmaps-terrain": {
@@ -941,6 +1123,19 @@
       "frames": 40,
       "batch": 32,
       "method": "opengl-timer-query"
+    },
+    "gpu-pipe-model-erosion": {
+      "preset_id": "gpu-pipe-model-erosion-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 3.5727,
+      "p95_ms": 3.813,
+      "min_ms": 3.5168,
+      "iqr_ms": 0.1209,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 108.59,
+      "tier": "extreme"
     },
     "grass-blade-rendering": {
       "preset_id": "grass-blade-rendering-live",
@@ -1189,6 +1384,19 @@
       "batch": 1,
       "method": "opengl-timer-query"
     },
+    "histogram-preserving-blending": {
+      "preset_id": "histogram-preserving-blending-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6093,
+      "p95_ms": 0.6211,
+      "min_ms": 0.5862,
+      "iqr_ms": 0.018,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 18.52,
+      "tier": "moderate"
+    },
     "hosek-wilkie-sky": {
       "preset_id": "hosek-wilkie-sky-live",
       "runtime": "glsl-fragment",
@@ -1201,6 +1409,45 @@
       "frames": 40,
       "batch": 16,
       "method": "opengl-timer-query"
+    },
+    "hydraulic-erosion-stava": {
+      "preset_id": "hydraulic-erosion-stava-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 8.2673,
+      "p95_ms": 8.3171,
+      "min_ms": 8.0995,
+      "iqr_ms": 0.1014,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 251.29,
+      "tier": "extreme"
+    },
+    "hydrology-terrain-synthesis": {
+      "preset_id": "hydrology-terrain-synthesis-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 1.3444,
+      "p95_ms": 1.4474,
+      "min_ms": 1.281,
+      "iqr_ms": 0.0969,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 40.86,
+      "tier": "heavy"
+    },
+    "icp-registration": {
+      "preset_id": "icp-registration-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 1.4917,
+      "p95_ms": 1.5431,
+      "min_ms": 1.4817,
+      "iqr_ms": 0.0375,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 45.34,
+      "tier": "heavy"
     },
     "image-quilting": {
       "preset_id": "image-quilting-live",
@@ -1241,6 +1488,19 @@
       "batch": 6,
       "method": "opengl-timer-query"
     },
+    "instant-ngp": {
+      "preset_id": "instant-ngp-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 15.6795,
+      "p95_ms": 15.8455,
+      "min_ms": 15.4501,
+      "iqr_ms": 0.1132,
+      "frames": 16,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 476.58,
+      "tier": "extreme"
+    },
     "instant-radiosity": {
       "preset_id": "instant-radiosity-live",
       "runtime": "glsl-fragment",
@@ -1253,6 +1513,19 @@
       "method": "opengl-timer-query",
       "weight_x": 30.53,
       "tier": "heavy"
+    },
+    "instantmesh": {
+      "preset_id": "instantmesh-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.4558,
+      "p95_ms": 0.4861,
+      "min_ms": 0.4048,
+      "iqr_ms": 0.0459,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 13.85,
+      "tier": "moderate"
     },
     "inverted-hull-outline": {
       "preset_id": "inverted-hull-outline-specimen",
@@ -1409,6 +1682,19 @@
       "frames": 40,
       "batch": 1,
       "method": "opengl-timer-query"
+    },
+    "large-reconstruction-model": {
+      "preset_id": "large-reconstruction-model-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 1.2663,
+      "p95_ms": 1.2916,
+      "min_ms": 1.22,
+      "iqr_ms": 0.0222,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 38.49,
+      "tier": "heavy"
     },
     "lattice-boltzmann-fluids": {
       "preset_id": "lattice-boltzmann-fluids-live",
@@ -1605,6 +1891,19 @@
       "weight_x": 71.81,
       "tier": "extreme"
     },
+    "manifold-next-event-estimation": {
+      "preset_id": "manifold-next-event-estimation-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.0929,
+      "p95_ms": 0.0952,
+      "min_ms": 0.0883,
+      "iqr_ms": 0.002,
+      "frames": 32,
+      "batch": 16,
+      "method": "opengl-timer-query",
+      "weight_x": 2.82,
+      "tier": "light"
+    },
     "marching-cubes": {
       "preset_id": "marching-cubes-specimen",
       "runtime": "glsl-fragment",
@@ -1630,6 +1929,32 @@
       "method": "opengl-timer-query",
       "weight_x": 44.13,
       "tier": "heavy"
+    },
+    "markov-junior-rewrite-rules": {
+      "preset_id": "markov-junior-rewrite-rules-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.1112,
+      "p95_ms": 0.1142,
+      "min_ms": 0.0969,
+      "iqr_ms": 0.0068,
+      "frames": 32,
+      "batch": 16,
+      "method": "opengl-timer-query",
+      "weight_x": 3.38,
+      "tier": "light"
+    },
+    "marschner-hair-scattering": {
+      "preset_id": "marschner-hair-scattering-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6182,
+      "p95_ms": 0.6622,
+      "min_ms": 0.57,
+      "iqr_ms": 0.0311,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 18.79,
+      "tier": "moderate"
     },
     "masked-software-occlusion-culling": {
       "preset_id": "masked-software-occlusion-culling-live",
@@ -1670,6 +1995,19 @@
       "weight_x": 16.18,
       "tier": "moderate"
     },
+    "mesh-neural-cellular-automata": {
+      "preset_id": "mesh-neural-cellular-automata-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.5175,
+      "p95_ms": 0.5446,
+      "min_ms": 0.4808,
+      "iqr_ms": 0.0381,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 15.73,
+      "tier": "moderate"
+    },
     "mesh-shaders": {
       "preset_id": "mesh-shaders-live",
       "runtime": "glsl-fragment",
@@ -1681,6 +2019,19 @@
       "batch": 2,
       "method": "opengl-timer-query",
       "weight_x": 39.43,
+      "tier": "heavy"
+    },
+    "meshgpt": {
+      "preset_id": "meshgpt-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6821,
+      "p95_ms": 0.7068,
+      "min_ms": 0.6662,
+      "iqr_ms": 0.0201,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 20.73,
       "tier": "heavy"
     },
     "meshlets": {
@@ -1695,6 +2046,32 @@
       "method": "opengl-timer-query",
       "weight_x": 35.62,
       "tier": "heavy"
+    },
+    "metropolis-light-transport": {
+      "preset_id": "metropolis-light-transport-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.4325,
+      "p95_ms": 0.4549,
+      "min_ms": 0.4116,
+      "iqr_ms": 0.0241,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 13.15,
+      "tier": "moderate"
+    },
+    "mip-nerf-360": {
+      "preset_id": "mip-nerf-360-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.1126,
+      "p95_ms": 0.1158,
+      "min_ms": 0.094,
+      "iqr_ms": 0.0044,
+      "frames": 32,
+      "batch": 16,
+      "method": "opengl-timer-query",
+      "weight_x": 3.42,
+      "tier": "light"
     },
     "mip-splatting": {
       "preset_id": "mip-splatting-live",
@@ -1721,6 +2098,19 @@
       "method": "opengl-timer-query",
       "weight_x": 5.03,
       "tier": "light"
+    },
+    "model-synthesis": {
+      "preset_id": "model-synthesis-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 2.1842,
+      "p95_ms": 2.2517,
+      "min_ms": 2.052,
+      "iqr_ms": 0.0308,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 66.39,
+      "tier": "extreme"
     },
     "moller-trumbore-ray-triangle": {
       "preset_id": "moller-trumbore-tetrahedron",
@@ -1838,6 +2228,45 @@
       "method": "opengl-timer-query",
       "weight_x": 127.68,
       "tier": "extreme"
+    },
+    "neural-cellular-automata-textures": {
+      "preset_id": "neural-cellular-automata-textures-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 3.7093,
+      "p95_ms": 4.0252,
+      "min_ms": 3.6524,
+      "iqr_ms": 0.1806,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 112.74,
+      "tier": "extreme"
+    },
+    "neural-radiance-caching": {
+      "preset_id": "neural-radiance-caching-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.7212,
+      "p95_ms": 0.7983,
+      "min_ms": 0.6967,
+      "iqr_ms": 0.0644,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 21.92,
+      "tier": "heavy"
+    },
+    "neuralangelo": {
+      "preset_id": "neuralangelo-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.7023,
+      "p95_ms": 0.7294,
+      "min_ms": 0.6655,
+      "iqr_ms": 0.0233,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 21.35,
+      "tier": "heavy"
     },
     "neus": {
       "preset_id": "neus-live",
@@ -2020,6 +2449,19 @@
       "frames": 40,
       "batch": 1,
       "method": "opengl-timer-query"
+    },
+    "path-guiding": {
+      "preset_id": "path-guiding-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.1086,
+      "p95_ms": 0.1108,
+      "min_ms": 0.0956,
+      "iqr_ms": 0.0078,
+      "frames": 32,
+      "batch": 16,
+      "method": "opengl-timer-query",
+      "weight_x": 3.3,
+      "tier": "light"
     },
     "path-tracing": {
       "preset_id": "path-tracing-tiny-scene",
@@ -2320,6 +2762,19 @@
       "batch": 2,
       "method": "opengl-timer-query"
     },
+    "progressive-photon-mapping": {
+      "preset_id": "progressive-photon-mapping-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.2611,
+      "p95_ms": 0.2697,
+      "min_ms": 0.2556,
+      "iqr_ms": 0.0121,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 7.94,
+      "tier": "moderate"
+    },
     "qem-mesh-simplification": {
       "preset_id": "qem-mesh-simplification-live",
       "runtime": "glsl-fragment",
@@ -2384,6 +2839,19 @@
       "frames": 40,
       "batch": 2,
       "method": "opengl-timer-query"
+    },
+    "ray-traced-prism-displacement-mapping": {
+      "preset_id": "ray-traced-prism-displacement-mapping-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.7122,
+      "p95_ms": 0.7445,
+      "min_ms": 0.6908,
+      "iqr_ms": 0.0269,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 21.65,
+      "tier": "heavy"
     },
     "ray-traced-shadows": {
       "preset_id": "ray-traced-shadows-specimen",
@@ -2502,6 +2970,19 @@
       "batch": 16,
       "method": "opengl-timer-query"
     },
+    "reoriented-normal-mapping": {
+      "preset_id": "reoriented-normal-mapping-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.1363,
+      "p95_ms": 0.1387,
+      "min_ms": 0.1284,
+      "iqr_ms": 0.0063,
+      "frames": 32,
+      "batch": 16,
+      "method": "opengl-timer-query",
+      "weight_x": 4.14,
+      "tier": "light"
+    },
     "restir-di": {
       "preset_id": "restir-di-specimen",
       "runtime": "glsl-fragment",
@@ -2579,6 +3060,19 @@
       "method": "opengl-timer-query",
       "weight_x": 13.32,
       "tier": "moderate"
+    },
+    "score-distillation-sampling": {
+      "preset_id": "score-distillation-sampling-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 1.4445,
+      "p95_ms": 1.5597,
+      "min_ms": 1.4224,
+      "iqr_ms": 0.0845,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 43.91,
+      "tier": "heavy"
     },
     "screen-space-edge-outline": {
       "preset_id": "screen-space-edge-outline-specimen",
@@ -2749,6 +3243,19 @@
       "weight_x": 49.32,
       "tier": "heavy"
     },
+    "sharc": {
+      "preset_id": "sharc-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.8459,
+      "p95_ms": 0.8751,
+      "min_ms": 0.7662,
+      "iqr_ms": 0.0659,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 25.71,
+      "tier": "heavy"
+    },
     "shell-fur-rendering": {
       "preset_id": "shell-fur-rendering-live",
       "runtime": "glsl-fragment",
@@ -2813,6 +3320,19 @@
       "method": "opengl-timer-query",
       "weight_x": 27.45,
       "tier": "heavy"
+    },
+    "space-colonization-trees": {
+      "preset_id": "space-colonization-trees-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.6155,
+      "p95_ms": 0.6487,
+      "min_ms": 0.5844,
+      "iqr_ms": 0.0449,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 18.71,
+      "tier": "moderate"
     },
     "sph-fluids": {
       "preset_id": "sph-fluids-live",
@@ -2918,6 +3438,19 @@
       "batch": 1,
       "method": "opengl-timer-query"
     },
+    "surface-gradient-bump-mapping": {
+      "preset_id": "surface-gradient-bump-mapping-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.3341,
+      "p95_ms": 0.3452,
+      "min_ms": 0.3047,
+      "iqr_ms": 0.0129,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 10.16,
+      "tier": "moderate"
+    },
     "surface-nets": {
       "preset_id": "surface-nets-specimen",
       "runtime": "glsl-fragment",
@@ -2944,6 +3477,19 @@
       "weight_x": 69.78,
       "tier": "extreme"
     },
+    "tangent-frame-diffraction-grating": {
+      "preset_id": "tangent-frame-diffraction-grating-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.3496,
+      "p95_ms": 0.356,
+      "min_ms": 0.3455,
+      "iqr_ms": 0.0082,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 10.63,
+      "tier": "moderate"
+    },
     "taubin-smoothing": {
       "preset_id": "taubin-smoothing-specimen",
       "runtime": "glsl-fragment",
@@ -2969,6 +3515,19 @@
       "frames": 40,
       "batch": 16,
       "method": "opengl-timer-query"
+    },
+    "thermal-erosion": {
+      "preset_id": "thermal-erosion-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 16.8195,
+      "p95_ms": 17.145,
+      "min_ms": 16.513,
+      "iqr_ms": 0.1862,
+      "frames": 16,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 511.23,
+      "tier": "extreme"
     },
     "thin-film-iridescence": {
       "preset_id": "iridescence-soap-film",
@@ -3034,6 +3593,19 @@
       "frames": 40,
       "batch": 6,
       "method": "opengl-timer-query"
+    },
+    "trellis": {
+      "preset_id": "trellis-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.3896,
+      "p95_ms": 0.4209,
+      "min_ms": 0.3633,
+      "iqr_ms": 0.0227,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 11.84,
+      "tier": "moderate"
     },
     "triplanar-mapping": {
       "preset_id": "triplanar-mapping-specimen",
@@ -3125,6 +3697,19 @@
       "method": "opengl-timer-query",
       "weight_x": 64.42,
       "tier": "extreme"
+    },
+    "vndf-sampling": {
+      "preset_id": "vndf-sampling-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.4213,
+      "p95_ms": 0.4407,
+      "min_ms": 0.3936,
+      "iqr_ms": 0.0249,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 12.81,
+      "tier": "moderate"
     },
     "volume-ray-marching": {
       "preset_id": "volume-ray-marching-specimen",
@@ -3256,6 +3841,32 @@
       "batch": 16,
       "method": "opengl-timer-query"
     },
+    "wavelet-all-frequency-relighting": {
+      "preset_id": "wavelet-all-frequency-relighting-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.9171,
+      "p95_ms": 0.945,
+      "min_ms": 0.8078,
+      "iqr_ms": 0.0697,
+      "frames": 32,
+      "batch": 2,
+      "method": "opengl-timer-query",
+      "weight_x": 27.88,
+      "tier": "heavy"
+    },
+    "weathering-simulation": {
+      "preset_id": "weathering-simulation-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 3.2947,
+      "p95_ms": 3.5439,
+      "min_ms": 3.247,
+      "iqr_ms": 0.1297,
+      "frames": 32,
+      "batch": 1,
+      "method": "opengl-timer-query",
+      "weight_x": 100.14,
+      "tier": "extreme"
+    },
     "weighted-blended-oit": {
       "preset_id": "wboit-overlap-vs-unsorted",
       "runtime": "glsl-fragment",
@@ -3307,6 +3918,19 @@
       "method": "opengl-timer-query",
       "weight_x": 145.23,
       "tier": "extreme"
+    },
+    "zero-1-to-3": {
+      "preset_id": "zero-1-to-3-live",
+      "runtime": "glsl-fragment",
+      "p50_ms": 0.5318,
+      "p95_ms": 0.5811,
+      "min_ms": 0.503,
+      "iqr_ms": 0.0302,
+      "frames": 32,
+      "batch": 6,
+      "method": "opengl-timer-query",
+      "weight_x": 16.16,
+      "tier": "moderate"
     }
   }
 }

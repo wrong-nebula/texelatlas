@@ -1,0 +1,52 @@
+{
+  "id": "caustic-photon-map-planar-reflections",
+  "title": "Mirrored refractive caustics via photon mapping and oblique planar reflections",
+  "techniques": [
+    "photon-mapping",
+    "planar-reflections-oblique-clipping"
+  ],
+  "pipeline": [
+    "photon-mapping",
+    "planar-reflections-oblique-clipping"
+  ],
+  "edges": [
+    {
+      "from": "photon-mapping",
+      "to": "planar-reflections-oblique-clipping",
+      "type": "composite"
+    }
+  ],
+  "premise": "Combining a caustic photon map with an oblique-clipped planar mirror pass renders sharp, physically focused refractive caustics both on diffuse floors and cleanly reflected inside polished marble tables, mirrors, or still water basins.",
+  "dataflow": "[[photon-mapping]] traces photon packets from lights through refractive glass or lenses and stores diffuse surface hits in a spatial photon map (or splatted world-space caustic irradiance texture), outputting focal caustic radiance. The hop to [[planar-reflections-oblique-clipping]] is composite: bind the converged caustic photon irradiance map as an emissive lighting contribution during BOTH the main camera pass and the mirrored oblique-clipped reflection pass, ensuring that refractive SDS (specular-diffuse-specular) caustic reflections appear razor-sharp inside planar mirrors without noisy path-traced SDS variance.",
+  "how": "Emit 50k-200k caustic photons toward refractive glass meshes, refract via Snell's law with wavelength-jittered IOR for subtle dispersion, and splat diffuse hit energy with a narrow cone/Epanechnikov kernel into a receiver caustic texture or spatial hash grid. Next, reflect the active camera across the polished marble or water plane, apply Lengyel's oblique near-plane projection matrix so geometry below the mirror plane is clipped cleanly, and render the scene (sampling the pre-gathered caustic photon map on every diffuse receiver) into a reflection render target. In the main pass, composite the planar reflection weighted by Schlick Fresnel over the primary caustic-lit geometry.",
+  "risks": [
+    "Photon density estimation bias blurs crisp caustic cusps if the gathering radius is too wide, and the blur becomes doubly conspicuous in a sharp mirror reflection.",
+    "Oblique near-plane clipping can truncate tall refractive glass objects sitting directly on the mirror plane unless the clip plane sits flush with the mirror surface.",
+    "Secondary reflections between two facing planar mirrors require recursive reflection passes and rapidly multiply draw calls.",
+    "Animated refractive objects require rebuilding or re-splatting the caustic photon map every frame, dominating frame time on WebGL2."
+  ],
+  "budget": "Medium: photon trace + splat pass plus one oblique-clipped reflection render pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "photon mapping",
+      "planar reflections",
+      "caustics"
+    ],
+    [
+      "SDS caustics",
+      "oblique clipping",
+      "photon map"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"photon mapping\" AND all:\"planar reflection\"",
+      "GitHub repos: \"photon mapping\" \"planar reflection\" caustic"
+    ]
+  },
+  "prior_art": []
+}

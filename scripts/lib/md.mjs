@@ -13,8 +13,14 @@ function inline(s, ctx = {}) {
     if (!t) return label || id;
     return `<a class="xref" href="/t/${id}/">${label || escapeHtml(t.title)}</a>`;
   });
-  // [label](url): only http(s) and site-relative
+  // [label](url): http(s), site-relative, or bare technique id slug
   out = out.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g, (_, l, u) => `<a href="${u}"${u.startsWith('http') ? ' rel="noopener"' : ''}>${l}</a>`);
+  out = out.replace(/\[([^\]]+)\]\(([a-z0-9-]+)\)/g, (m, l, id) => {
+    const t = ctx.techniques?.get(id);
+    if (!t) return l;
+    const text = l.toLowerCase() === id ? escapeHtml(t.title) : l;
+    return `<a class="xref" href="/t/${id}/">${text}</a>`;
+  });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   out = out.replace(/\u0000(\d+)\u0000/g, (_, i) => {

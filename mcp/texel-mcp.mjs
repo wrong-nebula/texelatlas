@@ -29,9 +29,10 @@ function loadCorpus() {
   const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { by_technique: {} });
   const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, hardware: null, baseline: null, methodology: null, by_technique: {} });
   const gpuWeightsL4 = readJSON(p('data/_provenance/gpu-weights-l4.json'), null);
+  const gpuWeightsA100 = readJSON(p('data/_provenance/gpu-weights-a100.json'), null);
   const bm25Data = readJSON(p('data/_build/bm25.json'), null);
   const facts = readJSON(p('data/_build/facts.json'), {});
-  CACHE = { siteUrl, techniques, sources, ideas, support, presetProofs, submissions, benchmarks, gpuWeights, gpuWeightsL4, bm25Data, facts };
+  CACHE = { siteUrl, techniques, sources, ideas, support, presetProofs, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, bm25Data, facts };
   return CACHE;
 }
 
@@ -39,6 +40,7 @@ function gpuWeightOf(C, id) {
   const row = C.gpuWeights?.by_technique?.[id];
   if (!row) return null;
   const l4 = C.gpuWeightsL4?.by_technique?.[id] || null;
+  const a100 = C.gpuWeightsA100?.by_technique?.[id] || null;
   return {
     weight_x: row.weight_x,
     tier: row.tier,
@@ -58,8 +60,20 @@ function gpuWeightOf(C, id) {
         tier: l4.tier,
         p50_ms: l4.p50_ms,
         p95_ms: l4.p95_ms,
+        speedup_x: row.p50_ms > 0 && l4.p50_ms > 0 ? Number((row.p50_ms / l4.p50_ms).toFixed(2)) : null,
         gpu: C.gpuWeightsL4.hardware?.gpu || 'NVIDIA L4',
         baseline_ms: C.gpuWeightsL4.baseline?.p50_ms || null,
+      },
+    } : {}),
+    ...(a100 && Number.isFinite(a100.p50_ms) ? {
+      a100: {
+        weight_x: a100.weight_x,
+        tier: a100.tier,
+        p50_ms: a100.p50_ms,
+        p95_ms: a100.p95_ms,
+        speedup_x: row.p50_ms > 0 && a100.p50_ms > 0 ? Number((row.p50_ms / a100.p50_ms).toFixed(2)) : null,
+        gpu: C.gpuWeightsA100.hardware?.gpu || 'NVIDIA A100',
+        baseline_ms: C.gpuWeightsA100.baseline?.p50_ms || null,
       },
     } : {}),
   };
@@ -185,7 +199,7 @@ const TOOLS = [
   },
   {
     name: 'texel_budget_plan',
-    description: 'Plan a multi-pass rendering stack that fits within a target hardware frame budget (ms) on NVIDIA Tesla T4 or NVIDIA L4. Accepts 1–8 domain IDs or free-text stage queries, ranks GPU-timed techniques by relevance, quality, and engine support, and greedily downgrades heaviest passes to lighter valid alternatives when needed.',
+    description: 'Plan a multi-pass rendering stack that fits within a target hardware frame budget (ms) on NVIDIA Tesla T4, NVIDIA L4, or optional NVIDIA A100. Accepts 1–8 domain IDs or free-text stage queries, ranks GPU-timed techniques by relevance, quality, and engine support, and greedily downgrades heaviest passes to lighter valid alternatives when needed.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -198,7 +212,7 @@ const TOOLS = [
         },
         target_fps: { type: 'number', minimum: 1, maximum: 1000, default: 60, description: 'Target frame rate (e.g. 30, 60, 90, 120); sets default budget_ms = 1000 / target_fps' },
         budget_ms: { type: 'number', minimum: 0.05, description: 'Explicit frame budget in milliseconds (defaults to 1000 / target_fps)' },
-        gpu: { type: 'string', enum: ['t4', 'l4'], default: 't4', description: 'Hardware GPU reference ("t4" for NVIDIA Tesla T4 or "l4" for NVIDIA L4)' },
+        gpu: { type: 'string', enum: ['t4', 'l4', 'a100'], default: 't4', description: 'Hardware GPU reference ("t4" for NVIDIA Tesla T4, "l4" for NVIDIA L4, or "a100" for NVIDIA A100 when available)' },
         engine: { type: 'string', description: 'Optional engine filter/boost (e.g. "three", "unreal", "unity", "godot", "blender", "webgpu", "metal")' },
         realtime: { type: 'boolean', default: true, description: 'Restrict to real-time techniques (default true)' },
       },
@@ -414,10 +428,12 @@ function handleTool(name, args = {}) {
     }
     const targetFps = Number.isFinite(Number(args.target_fps)) && Number(args.target_fps) > 0 ? Number(args.target_fps) : 60;
     const budgetMs = Number.isFinite(Number(args.budget_ms)) && Number(args.budget_ms) > 0 ? Number(args.budget_ms) : (1000 / targetFps);
-    const reqGpu = String(args.gpu || 't4').toLowerCase() === 'l4' ? 'l4' : 't4';
-    const useL4 = reqGpu === 'l4' && Boolean(C.gpuWeightsL4?.by_technique && Object.keys(C.gpuWeightsL4.by_technique).length > 0);
-    const activeGpu = useL4 ? 'l4' : 't4';
-    const weightTable = useL4 ? C.gpuWeightsL4 : C.gpuWeights;
+    const rawGpu = String(args.gpu || 't4').toLowerCase();
+    const reqGpu = rawGpu === 'a100' ? 'a100' : rawGpu === 'l4' ? 'l4' : 't4';
+    const hasA100 = Boolean(C.gpuWeightsA100?.by_technique && Object.keys(C.gpuWeightsA100.by_technique).length > 0);
+    const hasL4 = Boolean(C.gpuWeightsL4?.by_technique && Object.keys(C.gpuWeightsL4.by_technique).length > 0);
+    const activeGpu = reqGpu === 'a100' && hasA100 ? 'a100' : (reqGpu === 'l4' || (reqGpu === 'a100' && !hasA100)) && hasL4 ? 'l4' : 't4';
+    const weightTable = activeGpu === 'a100' ? C.gpuWeightsA100 : activeGpu === 'l4' ? C.gpuWeightsL4 : C.gpuWeights;
     const byTech = weightTable?.by_technique || {};
     const engKey = normalizeEngine(args.engine);
     const onlyRealtime = args.realtime !== false;

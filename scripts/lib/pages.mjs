@@ -226,9 +226,17 @@ function benchmarksHtml(ctx, t) {
   if (!gw && !rows.length) {
     return `<section id="benchmarks"><h2>Measured GPU weight</h2><p style="font:450 14px/1.55 var(--sans);color:var(--ink-2)">Not yet timed in the standardized NVIDIA T4 sweep. Run the browser profiler above, or time all live specimens at 1080p in <a href="${h(colabUrl)}" rel="noopener">Google Colab (NVIDIA T4)</a>.</p></section>`;
   }
-  const gwRow = gw ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(gw.gpu)} <span class="ver">${h(gw.resolution)}</span></td><td><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)})</span> · ${gw.p50_ms} ms / ${gw.p95_ms} ms</td><td class="how"><code>${h(gw.method)}</code> · ${gw.frames} frames · <a href="/benchmarks/">GPU Weight Atlas</a> · <a href="${h(colabUrl)}" rel="noopener">Colab T4 sweep</a></td></tr>` : '';
-  const subRows = rows.map((b) => `<tr><td class="mono">${h(b.preset_id)}</td><td>${h(b.gpu)} <span class="ver">${h(b.resolution)}</span></td><td>${typeof b.weight_x === 'number' ? `<strong>${b.weight_x}×</strong> · ` : ''}<strong>${b.p50_ms} ms</strong> / ${b.p95_ms} ms</td><td class="how"><code>${h(b.method)}</code> · ${b.frames} frames · by ${h(b.contributor)}</td></tr>`).join('');
-  return `<section id="benchmarks"><h2>Measured GPU weight &amp; timing</h2><table class="range"><thead><tr><th scope="col">Preset</th><th scope="col">GPU</th><th scope="col">Weight / p50 / p95</th><th scope="col">Method</th></tr></thead><tbody>${gwRow}${subRows}</tbody></table></section>`;
+  const gwRow = gw
+    ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(cleanGpuName(gw.gpu, 'Tesla T4'))} <span class="ver">${h(gw.resolution)}</span></td><td class="bench-val-cell"><strong>${fmtBenchWeight(gw.weight_x)}×</strong> baseline <span class="ver">(${h(gw.tier)})</span> · ${fmtBenchMs(gw.p50_ms)} ms / ${fmtBenchMs(gw.p95_ms)} ms</td><td class="how"><code>${h(gw.method)}</code> · ${gw.frames} frames · <a href="/benchmarks/">GPU Weight Atlas</a> · <a href="${h(colabUrl)}" rel="noopener">Colab T4 sweep</a></td></tr>`
+    : '';
+  const l4Row = gw?.l4
+    ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(cleanGpuName(gw.l4.gpu, 'NVIDIA L4'))} <span class="ver">${h(gw.l4.resolution || gw.resolution)}</span></td><td class="bench-val-cell"><strong>${fmtBenchWeight(gw.l4.weight_x)}×</strong> baseline <span class="ver">(${h(gw.l4.tier)})</span> · ${fmtBenchMs(gw.l4.p50_ms)} ms${Number.isFinite(gw.l4.p95_ms) ? ` / ${fmtBenchMs(gw.l4.p95_ms)} ms` : ''}${Number.isFinite(gw.l4.speedup_x) ? ` · <strong>${gw.l4.speedup_x.toFixed(1)}× faster on L4</strong>` : ''}</td><td class="how"><code>${h(gw.method)}</code> · <a href="/benchmarks/#cross-arch">Cross-architecture validation</a></td></tr>`
+    : '';
+  const a100Row = gw?.a100
+    ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(cleanGpuName(gw.a100.gpu, 'NVIDIA A100'))} <span class="ver">${h(gw.a100.resolution || gw.resolution)}</span></td><td class="bench-val-cell"><strong>${fmtBenchWeight(gw.a100.weight_x)}×</strong> baseline <span class="ver">(${h(gw.a100.tier)})</span> · ${fmtBenchMs(gw.a100.p50_ms)} ms${Number.isFinite(gw.a100.p95_ms) ? ` / ${fmtBenchMs(gw.a100.p95_ms)} ms` : ''}${Number.isFinite(gw.a100.speedup_x) ? ` · <strong>${gw.a100.speedup_x.toFixed(1)}× faster on A100</strong>` : ''}</td><td class="how"><code>${h(gw.method)}</code> · <a href="/benchmarks/#cross-arch">Cross-architecture validation</a></td></tr>`
+    : '';
+  const subRows = rows.map((b) => `<tr><td class="mono">${h(b.preset_id)}</td><td>${h(b.gpu)} <span class="ver">${h(b.resolution)}</span></td><td class="bench-val-cell">${typeof b.weight_x === 'number' ? `<strong>${b.weight_x}×</strong> · ` : ''}<strong>${b.p50_ms} ms</strong> / ${b.p95_ms} ms</td><td class="how"><code>${h(b.method)}</code> · ${b.frames} frames · by ${h(b.contributor)}</td></tr>`).join('');
+  return `<section id="benchmarks"><h2>Measured GPU weight &amp; timing</h2><table class="range bench-tech-table"><thead><tr><th scope="col">Preset</th><th scope="col">GPU</th><th scope="col">Weight / p50 / p95</th><th scope="col">Method</th></tr></thead><tbody>${gwRow}${l4Row}${a100Row}${subRows}</tbody></table></section>`;
 }
 
 export function technique(ctx, t) {
@@ -261,7 +269,19 @@ ${plateFigure(ctx, t)}
 <dl class="facts">
 <dt>Stage</dt><dd>${h(STAGE[t.stage])}</dd>
 <dt>Speed</dt><dd>${h(REALTIME[t.realtime])}${t.cost?.class ? ` · ${h(COST[t.cost.class] || t.cost.class)}` : ''}</dd>
-${ctx.gpuWeightOf?.(t.id) ? (() => { const gw = ctx.gpuWeightOf(t.id); return `<dt>GPU weight</dt><dd><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)} · ${gw.p50_ms} ms @ ${h(gw.resolution)})</span></dd>`; })() : ''}
+${ctx.gpuWeightOf?.(t.id) ? (() => {
+  const gw = ctx.gpuWeightOf(t.id);
+  const lines = [
+    `<span class="facts-gw-row"><strong>${fmtBenchWeight(gw.weight_x)}×</strong> baseline <span class="ver">(${h(gw.tier)} · ${fmtBenchMs(gw.p50_ms)} ms on T4)</span></span>`,
+  ];
+  if (gw.l4) {
+    lines.push(`<span class="facts-gw-sub">L4: <strong>${fmtBenchWeight(gw.l4.weight_x)}×</strong> <span class="ver">(${fmtBenchMs(gw.l4.p50_ms)} ms${Number.isFinite(gw.l4.speedup_x) ? ` · ${gw.l4.speedup_x.toFixed(1)}× faster on L4` : ''})</span></span>`);
+  }
+  if (gw.a100) {
+    lines.push(`<span class="facts-gw-sub">A100: <strong>${fmtBenchWeight(gw.a100.weight_x)}×</strong> <span class="ver">(${fmtBenchMs(gw.a100.p50_ms)} ms${Number.isFinite(gw.a100.speedup_x) ? ` · ${gw.a100.speedup_x.toFixed(1)}× faster on A100` : ''})</span></span>`);
+  }
+  return `<dt>GPU weight</dt><dd class="facts-gw">${lines.join('')}</dd>`;
+})() : ''}
 ${t.year_introduced ? `<dt>Introduced</dt><dd>${t.year_introduced}</dd>` : ''}
 <dt>Style</dt><dd>${h({ photoreal: 'Photoreal', stylized: 'Stylized', both: 'Photoreal or stylized' }[t.style] || t.style)}</dd>
 <dt>Scenes</dt><dd>${h({ dynamic: 'Dynamic', static: 'Static', both: 'Static or dynamic' }[t.dynamic] || t.dynamic)}</dd>
@@ -386,7 +406,16 @@ export function pipelineSvg(ctx, idea, { compact = false } = {}) {
 }
 
 function ideaPlate(ctx, i) {
-  // A hybrid plate: real specimen renders of the parents, side by side, when at least two parents have one.
+  // Prefer a proved cross specimen thumbnail when available; otherwise fall back to split parent plates or compact pipeline SVG.
+  const proofs = crossProofsFor(ctx, i.id);
+  for (const pr of proofs) {
+    if (pr.status === 'refuted') continue;
+    const img = pr.image || pr.proof_image || pr.preset?.image || ctx.presetProofs?.[pr.preset?.id]?.image || ctx.presetProofs?.[pr.id]?.image || null;
+    if (img) {
+      const label = pr.preset?.title || i.title;
+      return `<img class="cross-specimen-img" src="${h(img)}" alt="Specimen render of ${h(label)}" width="512" height="512" loading="lazy">`;
+    }
+  }
   const specs = i.techniques.map((id) => ctx.techniques.get(id)).filter(Boolean).map((t) => ({ t, pl: plateOf(ctx, t) })).filter((x) => x.pl);
   if (specs.length >= 2) {
     return `<div class="hybrid" style="--n:${specs.length}">${specs.map(({ t, pl }) => `<span class="half"><img src="${pl.image}" alt="" loading="lazy" width="512" height="512"><span class="lab">${h(t.title)}</span></span>`).join('<span class="x" aria-hidden="true">×</span>')}</div>`;
@@ -548,9 +577,15 @@ export function choose(ctx) {
     return { k, label, n: cells.length };
   });
   const hasL4 = Boolean(ctx.gpuWeightsL4 && Object.keys(ctx.gpuWeightsL4.by_technique || {}).length > 0);
+  const hasA100 = Boolean(ctx.gpuWeightsA100 && Object.keys(ctx.gpuWeightsA100.by_technique || {}).length > 0);
   const timedCount = Object.keys(ctx.gpuWeights?.by_technique || {}).length;
-  const gpuToggleHtml = hasL4
-    ? `<fieldset class="choose-gpu-field" data-choose-gpu-wrap><legend>GPU reference</legend><div class="choose-gpu-toggle" role="radiogroup" aria-label="GPU reference"><label class="choose-gpu-opt"><input type="radio" name="gpu" value="t4" checked data-choose-gpu="t4"><span>Tesla T4</span></label><label class="choose-gpu-opt"><input type="radio" name="gpu" value="l4" data-choose-gpu="l4"><span>NVIDIA L4</span></label></div></fieldset>`
+  const gpuOpts = [
+    ['t4', 'Tesla T4'],
+    ...(hasL4 ? [['l4', 'NVIDIA L4']] : []),
+    ...(hasA100 ? [['a100', 'NVIDIA A100']] : []),
+  ];
+  const gpuToggleHtml = gpuOpts.length > 1
+    ? `<fieldset class="choose-gpu-field" data-choose-gpu-wrap><legend>GPU reference</legend><div class="choose-gpu-toggle" style="--gpu-n:${gpuOpts.length}" role="radiogroup" aria-label="GPU reference">${gpuOpts.map(([val, label], idx) => `<label class="choose-gpu-opt"><input type="radio" name="gpu" value="${val}"${idx === 0 ? ' checked' : ''} data-choose-gpu="${val}"><span>${h(label)}</span></label>`).join('')}</div></fieldset>`
     : '';
   const body = `<h1 class="page-title">Choose</h1>
 <p class="page-intro">Pick your target engine, hardware frame budget, platform, and look — then assemble a budgeted Render Pipeline Spec with engine switches, live WebGL2 shaders, and verified tools.</p>
@@ -887,6 +922,185 @@ function renderWeightHistogramSvg(rows, baselineMsNum) {
   return s;
 }
 
+function renderCrossArchScatterSvg(ctx, cmp, hwA, hwB) {
+  const perTech = cmp?.per_technique;
+  if (!perTech || typeof perTech !== 'object') return '';
+  const pts = Object.entries(perTech)
+    .map(([id, row]) => {
+      const t4w = Number(row.t4_weight_x);
+      const l4w = Number(row.l4_weight_x);
+      const t4ms = Number(row.t4_ms);
+      const l4ms = Number(row.l4_ms);
+      const sp = Number(row.speedup_x);
+      if (!(t4w > 0 && l4w > 0)) return null;
+      const t = ctx.techniques.get(id);
+      const tier = tierOfWeight(t4w);
+      return {
+        id,
+        title: t?.title || id,
+        exists: Boolean(t),
+        t4w,
+        l4w,
+        t4ms,
+        l4ms,
+        sp,
+        tier,
+      };
+    })
+    .filter(Boolean);
+  if (!pts.length) return '';
+
+  const W = 740, H = 270;
+  const padL = 56, padR = 20, padT = 18, padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const vMin = 0.7;
+  const vMax = 4500;
+  const logMin = Math.log10(vMin);
+  const logMax = Math.log10(vMax);
+  const logSpan = logMax - logMin;
+
+  const xRaw = (v) => padL + ((Math.log10(v) - logMin) / logSpan) * plotW;
+  const yRaw = (v) => padT + plotH - ((Math.log10(v) - logMin) / logSpan) * plotH;
+  const xOf = (v) => xRaw(Math.max(vMin, Math.min(vMax, v)));
+  const yOf = (v) => yRaw(Math.max(vMin, Math.min(vMax, v)));
+
+  const ticks = [1, 3, 10, 30, 100, 300, 1000, 3000];
+  const TIER_STYLE = {
+    feather: { fillOpacity: '0.32', strokeOpacity: '0.55', r: 3.1 },
+    light: { fillOpacity: '0.48', strokeOpacity: '0.70', r: 3.3 },
+    moderate: { fillOpacity: '0.66', strokeOpacity: '0.84', r: 3.5 },
+    heavy: { fillOpacity: '0.84', strokeOpacity: '0.94', r: 3.7 },
+    extreme: { fillOpacity: '1', strokeOpacity: '1', r: 3.9 },
+  };
+
+  // ±25% parity band polygon corners (clipped to plot box)
+  const pLo = vMin * 0.5;
+  const pHi = vMax * 2;
+  const bandPts = [
+    `${xRaw(pLo).toFixed(1)},${yRaw(pLo * 1.25).toFixed(1)}`,
+    `${xRaw(pHi).toFixed(1)},${yRaw(pHi * 1.25).toFixed(1)}`,
+    `${xRaw(pHi).toFixed(1)},${yRaw(pHi * 0.75).toFixed(1)}`,
+    `${xRaw(pLo).toFixed(1)},${yRaw(pLo * 0.75).toFixed(1)}`,
+  ].join(' ');
+
+  let s = `<figure class="bench-scatter-plate"><div class="bench-scatter-scroll">`;
+  s += `<svg class="bench-scatter" data-bench-scatter viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-log scatter plot of ${h(hwA)} weight versus ${h(hwB)} weight across ${pts.length} paired shader specimens">`;
+  s += `<defs><clipPath id="bench-scatter-clip"><rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/></clipPath></defs>`;
+
+  // Plot frame backdrop
+  s += `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="#ffffff" stroke="#d9dbd6" stroke-width="1"/>`;
+
+  // Log gridlines & ticks
+  for (const tk of ticks) {
+    const x = xOf(tk);
+    const y = yOf(tk);
+    const lbl = fmtLogTick(tk);
+    s += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#e9eae6" stroke-width="1"/>`;
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="#e9eae6" stroke-width="1"/>`;
+    s += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#15171a" stroke-width="1"/>`;
+    s += `<text x="${x.toFixed(1)}" y="${padT + plotH + 17}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="${tk === 1 ? '#15171a' : '#565c63'}"${tk === 1 ? ' font-weight="700"' : ''}>${h(lbl)}</text>`;
+    s += `<line x1="${padL - 4}" y1="${y.toFixed(1)}" x2="${padL}" y2="${y.toFixed(1)}" stroke="#15171a" stroke-width="1"/>`;
+    s += `<text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="${tk === 1 ? '#15171a' : '#565c63'}"${tk === 1 ? ' font-weight="700"' : ''}>${h(lbl)}</text>`;
+  }
+
+  // Parity band (±25%) and dashed L4 = T4 identity diagonal
+  s += `<g clip-path="url(#bench-scatter-clip)">`;
+  s += `<polygon points="${bandPts}" fill="#15171a" fill-opacity="0.055"/>`;
+  s += `<line x1="${xRaw(vMin).toFixed(1)}" y1="${yRaw(vMin).toFixed(1)}" x2="${xRaw(vMax).toFixed(1)}" y2="${yRaw(vMax).toFixed(1)}" stroke="#565c63" stroke-width="1.15" stroke-dasharray="4 3"/>`;
+  s += `</g>`;
+
+  // Subtle in-plot reference label
+  const lx = xOf(1400);
+  const ly = yOf(2400);
+  s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#565c63" paint-order="stroke" stroke="#ffffff" stroke-width="3">L4 = T4 (±25% parity)</text>`;
+
+  // Clickable specimen points (render lighter tiers first so extreme/heavy points stay crisp)
+  const tierRank = { feather: 0, light: 1, moderate: 2, heavy: 3, extreme: 4 };
+  const sortedPts = [...pts].sort((a, b) => (tierRank[a.tier] - tierRank[b.tier]) || (a.t4w - b.t4w));
+  for (const pt of sortedPts) {
+    const cx = xOf(pt.t4w).toFixed(1);
+    const cy = yOf(pt.l4w).toFixed(1);
+    const st = TIER_STYLE[pt.tier] || TIER_STYLE.moderate;
+    const tip = `${pt.title} · T4 ${fmtBenchWeight(pt.t4w)}× (${fmtBenchMs(pt.t4ms)} ms) → L4 ${fmtBenchWeight(pt.l4w)}× (${fmtBenchMs(pt.l4ms)} ms)${Number.isFinite(pt.sp) ? ` · ${pt.sp.toFixed(2)}× speedup` : ''}`;
+    const circle = `<circle cx="${cx}" cy="${cy}" r="${st.r}" fill="#15171a" fill-opacity="${st.fillOpacity}" stroke="#15171a" stroke-opacity="${st.strokeOpacity}" stroke-width="0.9"/>`;
+    if (pt.exists) {
+      s += `<a class="bench-scatter-pt tier-${h(pt.tier)}" href="/t/${h(pt.id)}/" aria-label="${h(tip)}"><title>${h(tip)}</title>${circle}</a>`;
+    } else {
+      s += `<g class="bench-scatter-pt tier-${h(pt.tier)}"><title>${h(tip)}</title>${circle}</g>`;
+    }
+  }
+
+  // Axis border lines & titles
+  s += `<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#15171a" stroke-width="1.2"/>`;
+  s += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#15171a" stroke-width="1.2"/>`;
+  s += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="10.5" letter-spacing="0.06em" fill="#6e747b">${h(hwA.toUpperCase())} WEIGHT (× BASELINE, LOG SCALE)</text>`;
+  s += `<text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="10.5" letter-spacing="0.06em" fill="#6e747b">${h(hwB.toUpperCase())} WEIGHT (×)</text>`;
+  s += '</svg></div>';
+  s += `<figcaption>Each point is one paired 1080p specimen (${pts.length} total). Points inside the shaded band stay within ±25% of the dashed <code>L4 = T4</code> identity line; click any point to open its technique account.</figcaption>`;
+  s += '</figure>';
+  return s;
+}
+
+function renderArchScalingStrip(ctx, cmp, hwA, hwB) {
+  const a100Cmp = cmp?.a100 || null;
+  const a100Raw = ctx.gpuWeightsA100 && Object.keys(ctx.gpuWeightsA100.by_technique || {}).length > 0 ? ctx.gpuWeightsA100 : null;
+  if (!a100Cmp && !a100Raw) return '';
+
+  const t4Base = Number(cmp?.hardware_a?.baseline_p50_ms ?? ctx.gpuWeights?.baseline?.p50_ms);
+  const l4Base = Number(cmp?.hardware_b?.baseline_p50_ms ?? ctx.gpuWeightsL4?.baseline?.p50_ms);
+  const a100Base = Number(a100Cmp?.baseline_p50_ms ?? a100Raw?.baseline?.p50_ms);
+  const a100Name = cleanGpuName(a100Cmp?.gpu || a100Raw?.hardware?.gpu, 'NVIDIA A100');
+
+  const l4Sp = Number(cmp?.raw_speedup?.median);
+  const l4R2 = Number(cmp?.correlation?.log_r2);
+  const l4Rho = Number(cmp?.correlation?.spearman_rho);
+
+  let a100Sp = Number(a100Cmp?.raw_speedup?.median);
+  let a100R2 = Number(a100Cmp?.log_r2);
+  let a100Rho = Number(a100Cmp?.spearman_rho);
+  if (!Number.isFinite(a100Sp) && a100Raw && ctx.gpuWeights?.by_technique) {
+    const sps = Object.entries(a100Raw.by_technique)
+      .map(([id, c]) => {
+        const a = ctx.gpuWeights.by_technique[id];
+        return a?.p50_ms > 0 && c?.p50_ms > 0 ? a.p50_ms / c.p50_ms : null;
+      })
+      .filter((v) => Number.isFinite(v))
+      .sort((x, y) => x - y);
+    if (sps.length) a100Sp = sps[Math.floor(sps.length / 2)];
+  }
+
+  const cols = [
+    {
+      arch: 'Turing',
+      gpu: hwA,
+      base: Number.isFinite(t4Base) ? `${t4Base.toFixed(4)} ms` : '—',
+      speedup: '1.00× reference',
+      fit: 'Baseline architecture',
+    },
+    {
+      arch: 'Ada Lovelace',
+      gpu: hwB,
+      base: Number.isFinite(l4Base) ? `${l4Base.toFixed(4)} ms` : '—',
+      speedup: Number.isFinite(l4Sp) ? `${l4Sp.toFixed(2)}× median vs T4` : '—',
+      fit: [Number.isFinite(l4R2) ? `R² ${l4R2.toFixed(4)}` : '', Number.isFinite(l4Rho) ? `ρ ${l4Rho.toFixed(4)}` : ''].filter(Boolean).join(' · ') || 'Paired sweep',
+    },
+    {
+      arch: 'Ampere',
+      gpu: a100Name,
+      base: Number.isFinite(a100Base) ? `${a100Base.toFixed(4)} ms` : '—',
+      speedup: Number.isFinite(a100Sp) ? `${a100Sp.toFixed(2)}× median vs T4` : '—',
+      fit: [Number.isFinite(a100R2) ? `R² ${a100R2.toFixed(4)}` : '', Number.isFinite(a100Rho) ? `ρ ${a100Rho.toFixed(4)}` : ''].filter(Boolean).join(' · ') || 'Paired sweep',
+    },
+  ];
+
+  return `<div class="bench-arch-strip" data-bench-arch-strip aria-label="3-architecture GPU scaling progression">
+  <div class="bench-arch-strip-head"><span class="bench-arch-kicker">3-Architecture Scaling</span><span class="bench-section-meta">Turing T4 → Ada L4 → Ampere A100</span></div>
+  <ol class="bench-arch-steps">${cols.map((c) => `<li class="bench-arch-step"><span class="bench-arch-gen">${h(c.arch)}</span><strong>${h(c.gpu)}</strong><span class="bench-arch-val mono">${h(c.speedup)}</span><span class="bench-arch-meta mono">1× base ${h(c.base)} · ${h(c.fit)}</span></li>`).join('')}</ol>
+</div>`;
+}
+
 function renderCrossArchComparison(ctx) {
   const cmp = ctx.gpuWeightsComparison;
   if (!cmp || typeof cmp !== 'object') return '';
@@ -945,12 +1159,15 @@ function renderCrossArchComparison(ctx) {
     </div>`;
   };
 
+  const scatterHtml = renderCrossArchScatterSvg(ctx, cmp, hwA, hwB);
+  const archStripHtml = renderArchScalingStrip(ctx, cmp, hwA, hwB);
+
   const examplesHtml = [
     renderDeltaTable('Biggest gains on Ada L4', 'ALU-heavy passes that outpace the 2.07× baseline speedup.', cmp.alu_bound_examples),
     renderDeltaTable('Tightest scaling', 'Memory- and branch-heavy passes scaling closest to baseline.', cmp.bw_bound_examples),
   ].filter(Boolean).join('');
 
-  if (!kpis.length && !examplesHtml) return '';
+  if (!kpis.length && !examplesHtml && !scatterHtml) return '';
 
   const rhoStr = Number.isFinite(Number(corr.spearman_rho)) ? Number(corr.spearman_rho).toFixed(3) : null;
   const agreeStr = Number.isFinite(Number(corr.tier_agreement_pct)) ? `${Math.round(Number(corr.tier_agreement_pct))}%` : null;
@@ -966,6 +1183,8 @@ function renderCrossArchComparison(ctx) {
   </div>
   <p class="bench-takeaway">${h(takeaway)}</p>
   ${kpis.length ? `<dl class="bench-ledger bench-cmp-ledger">${kpis.map((k) => `<div class="bench-stat"><dt>${k.labelHtml || h(k.label)}</dt><dd><strong>${h(k.val)}</strong><span>${h(k.note)}</span></dd></div>`).join('')}</dl>` : ''}
+  ${archStripHtml}
+  ${scatterHtml}
   ${examplesHtml ? `<div class="bench-cmp-grid">${examplesHtml}</div>` : ''}
 </section>`;
 }

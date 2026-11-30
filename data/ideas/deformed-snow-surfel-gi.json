@@ -1,0 +1,51 @@
+{
+  "id": "deformed-snow-surfel-gi",
+  "title": "Dynamic surfel GI inside carved snow trenches and footprints",
+  "techniques": [
+    "snow-terrain-deformation",
+    "surfel-gi"
+  ],
+  "pipeline": [
+    "snow-terrain-deformation",
+    "surfel-gi"
+  ],
+  "edges": [
+    {
+      "from": "snow-terrain-deformation",
+      "to": "surfel-gi",
+      "type": "composite"
+    }
+  ],
+  "premise": "Deep footprints, vehicle tracks, and plowed snow berms dynamically shift real-time bounce lighting — casting cool blue sky-filled shadows inside fresh trenches and warm sunlight bounce off steep compressed snow walls.",
+  "dataflow": "[[snow-terrain-deformation]] outputs a continuously updated snow heightfield and reconstructed terrain normals stamped by moving actors. The hop to [[surfel-gi]] is composite: whenever a heightfield tile is stamped, update the world-space positions, normals, and compressed-snow albedos of surfels residing in that spatial hash cell (and spawn fresh surfels along steep newly exposed trench walls). [[surfel-gi]] traces short hemisphere rays per surfel against the displaced heightfield and nearby scene geometry, exponentially blending irradiance so indirect blue bounce and colored torchlight respond immediately to freshly carved snow.",
+  "how": "Maintain a 2D ping-pong snow heightfield texture updated by orthographic depth stamps of moving feet or wheels, adding raised rim displacement around compressed basins. Tessellate or ray-march the snow terrain into the primary G-buffer with normals derived via central differences. Partition world space into a uniform surfel hash grid anchored to the terrain: mark tiles touched by the deformation brush as dirty, lift or depress surfels onto the new heightfield elevation, and reorient their disk normals. Trace 8-16 stochastic rays per active surfel against the heightfield mip hierarchy and dynamic lights, then gather weighted surfel irradiance during deferred snow shading.",
+  "risks": [
+    "Surfels parked on flat snow before a deep trench is carved can end up floating above or buried below the surface if dirty-tile updates lag by even a frame.",
+    "High-albedo snow (>0.85 reflectance) amplifies multi-bounce feedback instability unless surfel energy conservation and temporal clamping are enforced.",
+    "Sharp footprint sidewalls smaller than the surfel radius suffer light leaking across thin ridges.",
+    "Camera-centered clipmap recentering of the snow heightfield must preserve surfel world coordinates without wiping accumulated GI history."
+  ],
+  "budget": "Medium: lightweight 2D heightfield stamp plus amortized per-surfel ray updates on dirty snow tiles (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "snow deformation",
+      "surfel GI"
+    ],
+    [
+      "deformable terrain",
+      "surfel global illumination",
+      "snow"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"snow deformation\" AND all:\"surfel\"",
+      "GitHub repos: \"snow deformation\" \"surfel gi\""
+    ]
+  },
+  "prior_art": []
+}

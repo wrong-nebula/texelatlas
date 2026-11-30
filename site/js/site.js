@@ -130,6 +130,7 @@ if (chooseForm) {
 
   let rows = null;
   let hasL4 = false;
+  let hasA100 = false;
   let toolsMap = null;
   let lastFiltered = [];
   let stackCollapsed = false;
@@ -155,18 +156,31 @@ if (chooseForm) {
       ]);
       rows = c.rows;
       hasL4 = Boolean(c.has_l4 || rows.some((r) => Number.isFinite(r.l4_p50_ms)));
+      hasA100 = Boolean(c.has_a100 || rows.some((r) => Number.isFinite(r.a100_p50_ms)));
       toolsMap = Object.fromEntries((tl.tools || []).map((t) => [t.id, t]));
     }
   };
 
-  const activeGpu = (f) => (hasL4 && f.gpu === 'l4' ? 'l4' : 't4');
+  const activeGpu = (f) => {
+    if (hasA100 && f.gpu === 'a100') return 'a100';
+    if (hasL4 && f.gpu === 'l4') return 'l4';
+    return 't4';
+  };
   const metricFor = (r, gpu) => {
+    if (gpu === 'a100' && typeof r.a100_p50_ms === 'number' && Number.isFinite(r.a100_p50_ms)) {
+      return {
+        p50_ms: r.a100_p50_ms,
+        weight_x: Number.isFinite(r.a100_weight_x) ? r.a100_weight_x : r.gpu_weight?.weight_x,
+        gpuName: 'NVIDIA A100',
+        tier: r.gpu_weight?.a100?.tier || r.gpu_weight?.tier || null,
+      };
+    }
     if (gpu === 'l4' && typeof r.l4_p50_ms === 'number' && Number.isFinite(r.l4_p50_ms)) {
       return {
         p50_ms: r.l4_p50_ms,
         weight_x: Number.isFinite(r.l4_weight_x) ? r.l4_weight_x : r.gpu_weight?.weight_x,
         gpuName: 'NVIDIA L4',
-        tier: r.gpu_weight?.tier || null,
+        tier: r.gpu_weight?.l4?.tier || r.gpu_weight?.tier || null,
       };
     }
     if (r.gpu_weight && typeof r.gpu_weight.p50_ms === 'number' && Number.isFinite(r.gpu_weight.p50_ms)) {
@@ -196,10 +210,12 @@ if (chooseForm) {
 
     const t4Timed = picks.filter((r) => Number.isFinite(r.gpu_weight?.p50_ms));
     const l4Timed = picks.filter((r) => Number.isFinite(r.l4_p50_ms));
+    const a100Timed = picks.filter((r) => Number.isFinite(r.a100_p50_ms));
     const t4Total = t4Timed.reduce((s, r) => s + r.gpu_weight.p50_ms, 0);
     const l4Total = l4Timed.reduce((s, r) => s + r.l4_p50_ms, 0);
-    const activeTotal = gpu === 'l4' && l4Timed.length ? l4Total : t4Total;
-    const activeTimedCount = gpu === 'l4' ? l4Timed.length : t4Timed.length;
+    const a100Total = a100Timed.reduce((s, r) => s + r.a100_p50_ms, 0);
+    const activeTotal = gpu === 'a100' && a100Timed.length ? a100Total : gpu === 'l4' && l4Timed.length ? l4Total : t4Total;
+    const activeTimedCount = gpu === 'a100' ? a100Timed.length : gpu === 'l4' ? l4Timed.length : t4Timed.length;
     const unmeasuredCount = picks.length - activeTimedCount;
 
     const pct = Math.round((activeTotal / target.ms) * 100);
@@ -231,6 +247,7 @@ if (chooseForm) {
         target_ms: target.ms,
         t4_total_ms: Number(t4Total.toFixed(4)),
         ...(hasL4 ? { l4_total_ms: Number(l4Total.toFixed(4)) } : {}),
+        ...(hasA100 ? { a100_total_ms: Number(a100Total.toFixed(4)) } : {}),
         pct_of_budget: pct,
         fits_budget: !overBudget,
       },
@@ -238,6 +255,7 @@ if (chooseForm) {
         id: r.id, title: r.title, stage: r.stage, cost: r.cost, realtime: r.realtime, live_shader: r.live,
         ...(r.gpu_weight ? { gpu_weight: { weight_x: r.gpu_weight.weight_x, tier: r.gpu_weight.tier, p50_ms: r.gpu_weight.p50_ms, gpu: r.gpu_weight.gpu, resolution: r.gpu_weight.resolution } } : {}),
         ...(Number.isFinite(r.l4_p50_ms) ? { l4_p50_ms: r.l4_p50_ms, l4_weight_x: r.l4_weight_x } : {}),
+        ...(Number.isFinite(r.a100_p50_ms) ? { a100_p50_ms: r.a100_p50_ms, a100_weight_x: r.a100_weight_x } : {}),
         ...(eng ? { engine_support: r.support?.[eng] || 'unknown', engine_switch: r.support_how?.[eng] || null } : {}),
         url: r.url,
       })),
@@ -263,6 +281,7 @@ if (chooseForm) {
         <div class="stack-bar-gpus">
           <span class="${gpu === 't4' ? 'is-active' : ''}">T4 ${t4Timed.length ? `${fmtMs(t4Total)} ms` : '—'}</span>
           ${hasL4 ? `<span class="${gpu === 'l4' ? 'is-active' : ''}">L4 ${l4Timed.length ? `${fmtMs(l4Total)} ms` : '—'}</span>` : ''}
+          ${hasA100 ? `<span class="${gpu === 'a100' ? 'is-active' : ''}">A100 ${a100Timed.length ? `${fmtMs(a100Total)} ms` : '—'}</span>` : ''}
         </div>
       </div>
       <div class="stack-meter${overBudget ? ' is-over' : ''}" role="progressbar" aria-valuenow="${Math.min(100, pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Frame budget utilization: ${pct}%"><span style="width:${fillPct.toFixed(1)}%"></span></div>
@@ -271,10 +290,12 @@ if (chooseForm) {
       <ol class="stack-pass-list">${picks.map((r) => {
         const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
         const how = eng ? (r.support_how?.[eng] || '') : '';
-        const t4m = Number.isFinite(r.gpu_weight?.p50_ms) ? `${fmtMs(r.gpu_weight.p50_ms)} ms` : null;
-        const l4m = Number.isFinite(r.l4_p50_ms) ? `${fmtMs(r.l4_p50_ms)} ms` : null;
-        const msCell = t4m || l4m
-          ? `<span class="stack-pass-ms">${t4m ? `T4 ${t4m}` : ''}${t4m && l4m ? ' · ' : ''}${l4m ? `L4 ${l4m}` : ''}</span>`
+        const t4m = Number.isFinite(r.gpu_weight?.p50_ms) ? `T4 ${fmtMs(r.gpu_weight.p50_ms)} ms` : null;
+        const l4m = Number.isFinite(r.l4_p50_ms) ? `L4 ${fmtMs(r.l4_p50_ms)} ms` : null;
+        const a100m = Number.isFinite(r.a100_p50_ms) ? `A100 ${fmtMs(r.a100_p50_ms)} ms` : null;
+        const parts = [t4m, l4m, a100m].filter(Boolean);
+        const msCell = parts.length
+          ? `<span class="stack-pass-ms">${parts.join(' · ')}</span>`
           : '<span class="stack-pass-ms is-untimed">unmeasured</span>';
         return `<li><span class="stack-stage">${esc(r.stage)}</span><a class="stack-pass-name" href="/t/${r.id}/">${esc(r.title)}</a>${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${lvl ? ` <span class="tool-tag">${esc(LABEL[lvl])}</span>` : ''}${how ? ` <code class="stack-how">${esc(how.slice(0, 56))}${how.length > 56 ? '…' : ''}</code>` : ''}${msCell}<button type="button" class="stack-rm" data-stack-toggle="${esc(r.id)}" aria-label="Remove ${esc(r.title)}">×</button></li>`;
       }).join('')}</ol>
@@ -342,7 +363,7 @@ if (chooseForm) {
 
     lastFiltered = list;
     const shown = list.slice(0, 60);
-    const gpuLabel = gpu === 'l4' ? 'NVIDIA L4' : 'Tesla T4';
+    const gpuLabel = gpu === 'a100' ? 'NVIDIA A100' : gpu === 'l4' ? 'NVIDIA L4' : 'Tesla T4';
     const budgetNote = hasBudget ? ` within ≤ ${budgetMs} ms on ${gpuLabel}` : '';
     count.textContent = `${list.length} technique${list.length === 1 ? '' : 's'} fit${budgetNote}${f.engine ? `, ranked by support in ${chooseForm.elements.engine.selectedOptions[0].text}` : ''}${list.length > 60 ? ' (showing 60)' : ''}.`;
     out.innerHTML = shown.map((r) => {

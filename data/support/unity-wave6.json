@@ -1,0 +1,82 @@
+{
+  "engine": "unity",
+  "engine_version": "Unity 6 (6000.3; URP/HDRP 17.3 source). HDRP-only features noted.",
+  "checked": "2026-12-01",
+  "cells": {
+    "ltc-cylindrical-tube-lights": {
+      "level": "builtin",
+      "how": "HDRP Light > Type = Area > Shape = Tube (LightType.Tube evaluated via analytic LTC line integration I_diffuse_line / ComputeLineWidthFactor in AreaLighting.hlsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/Light/HDAdditionalLightData.cs",
+          "match": "LightType.Tube"
+        },
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.core/ShaderLibrary/AreaLighting.hlsl",
+          "match": "I_diffuse_line"
+        }
+      ],
+      "note": "HDRP-only; URP does not support real-time tube area lights."
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none",
+      "note": "No built-in fp16 stochastically rounded ground reaction-front field solver."
+    },
+    "maccormack-clamped-advection": {
+      "level": "none",
+      "note": "No built-in Eulerian grid fluid solver or MacCormack clamped advection pass in URP/HDRP."
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none",
+      "note": "No built-in analytical modal Bessel/Chladni plate vibration shader or solver."
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none",
+      "note": "No built-in narrow-range screen-space fluid depth filtering pass."
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none",
+      "note": "No built-in relativistic Schwarzschild null-geodesic gravitational lensing shader."
+    },
+    "ihmsen-unified-whitewater": {
+      "level": "none",
+      "note": "HDRP Water System provides surface foam masks rather than a particle-based Ihmsen unified spray/foam/bubble whitewater solver."
+    },
+    "manifold-next-event-estimation": {
+      "level": "none",
+      "note": "HDRP Path Tracer does not implement Manifold Next Event Estimation for refractive SDS caustics."
+    },
+    "atomic-fixed-point-compute-point-rasterization": {
+      "level": "none",
+      "note": "No built-in atomic fixed-point compute point-cloud rasterizer; requires custom compute shaders."
+    },
+    "hierarchical-binary-tree-3dgs-lod": {
+      "level": "none",
+      "note": "Stock Unity does not include native 3D Gaussian Splatting or hierarchical binary-tree splat LOD streaming."
+    },
+    "self-organizing-gaussians-compression": {
+      "level": "none",
+      "note": "No built-in Self-Organizing Gaussians 2D codebook splat compression."
+    },
+    "sort-free-stochastic-splatting-msaa": {
+      "level": "none",
+      "note": "No built-in sort-free stochastic MSAA Gaussian splatting renderer."
+    },
+    "directional-voxel-sky-ao-volumes": {
+      "level": "none",
+      "note": "Adaptive Probe Volumes store SH sky occlusion rather than 6-axis directional voxel sky-visibility volumes."
+    },
+    "least-squares-vertex-baking": {
+      "level": "none",
+      "note": "Progressive Lightmapper bakes UV lightmaps and Adaptive Probe Volumes rather than least-squares per-vertex lighting."
+    },
+    "margolus-3d-block-cellular-automata": {
+      "level": "none",
+      "note": "No built-in 3D Margolus 2x2x2 block cellular automata simulation framework."
+    },
+    "silhouette-strip-octahedral-impostors": {
+      "level": "none",
+      "note": "No built-in silhouette-strip depth-parallax octahedral impostor baker or shader."
+    }
+  }
+}

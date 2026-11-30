@@ -1,0 +1,52 @@
+{
+  "id": "block-compressed-virtual-texture-cache",
+  "title": "Block-compressed tile streaming inside a hardware-filtered virtual texture cache",
+  "techniques": [
+    "block-texture-compression",
+    "virtual-texturing"
+  ],
+  "pipeline": [
+    "block-texture-compression",
+    "virtual-texturing"
+  ],
+  "edges": [
+    {
+      "from": "block-texture-compression",
+      "to": "virtual-texturing",
+      "type": "texture"
+    }
+  ],
+  "premise": "Packing gigapixel worlds into block-aligned BC7/ASTC 128x128 tiles with 4-texel (1-block) border gutters streams 4x-6x more unique surface detail into a fixed virtual-texture physical page cache while keeping hardware anisotropic filtering seam-free.",
+  "dataflow": "[[block-texture-compression]] encodes source mip levels into fixed 4x4 texel blocks (BC1/BC7/ASTC) aligned strictly to page boundaries, outputting compressed texture tiles with duplicated 4-texel border aprons so block endpoints never bleed across unrelated neighbors. Those compressed tiles stream directly into [[virtual-texturing]]: a feedback pass records visible (pageX, pageY, mip) IDs, uploads only missing block-compressed tiles via compressedTexSubImage2D into the GPU physical cache atlas, updates the sparse page indirection table, and translates virtual UVs into physical atlas coordinates with clamped anisotropic footprints.",
+  "how": "Tile a large procedural or photographic virtual canvas into 128x128 logical pages padded to 136x136 physical slots (34x34 4x4 compression blocks) so hardware bilinear and up to 8x anisotropic taps stay strictly inside each tile's compressed border. Render a quarter-resolution feedback buffer encoding virtual page coordinates and computed dFdx/dFdy mip level. Read back unique requested pages, evict LRU slots from the physical cache atlas, upload block-compressed payloads directly without CPU decompression, and write (physX, physY, residentMip) into the indirection texture. During final shading, look up the page table, fall back gracefully to the finest resident ancestor mip if a page is still streaming, and sample the physical atlas with explicit derivatives.",
+  "risks": [
+    "Page borders not aligned to 4x4 (or ASTC NxM) block multiples cause compressedTexSubImage2D upload errors or severe block-endpoint seam bleeding.",
+    "Hardware anisotropic filtering across large screen-space UV gradients can overshoot a 4-texel gutter unless max anisotropy is clamped to gutter width.",
+    "Feedback readback latency of 1-3 frames causes brief blurry mip pops during fast camera whips unless mip-bias prefetching is enabled.",
+    "Non-uniform BC block compression artifacts become noticeably stark when adjacent tiles sit at different resident mip levels during streaming."
+  ],
+  "budget": "Cheap per pixel (two texture fetches); VRAM footprint stays strictly bounded by physical cache size (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "block texture compression",
+      "virtual texturing",
+      "page cache"
+    ],
+    [
+      "BC7",
+      "sparse virtual texturing",
+      "tile gutter"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"virtual texturing\" AND all:\"block compression\"",
+      "GitHub repos: \"virtual texturing\" BC7 OR ASTC"
+    ]
+  },
+  "prior_art": []
+}

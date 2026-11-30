@@ -1,0 +1,51 @@
+{
+  "id": "loop-subdivision-semi-sharp-creases",
+  "title": "Triangle-native Loop subdivision with continuous semi-sharp creases",
+  "techniques": [
+    "loop-subdivision",
+    "semi-sharp-creases"
+  ],
+  "pipeline": [
+    "loop-subdivision",
+    "semi-sharp-creases"
+  ],
+  "edges": [
+    {
+      "from": "loop-subdivision",
+      "to": "semi-sharp-creases",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Bringing DeRose-style continuous sharpness weights to pure triangle Loop subdivision surfaces lets triangle-first game meshes and sculpted assets hold crisp mechanical bevels and tapered ridges without converting to quad Catmull-Clark topology.",
+  "dataflow": "[[loop-subdivision]] takes a triangle control cage and recursively performs 1-to-4 face splits with smooth vertex/edge stencils, outputting a refined triangle mesh. [[semi-sharp-creases]] operates directly on that triangle mesh topology by tagging edges with scalar sharpness s >= 0: at every subdivision level, edges with s >= 1 use sharp 1/2-1/2 midpoint rules and crease vertex rules (1/8, 6/8, 1/8) while decrementing sharpness by 1, fractional sharpness 0 < s < 1 linearly interpolates between smooth Loop and crease positions, and s == 0 reverts to C2 smooth Loop masks.",
+  "how": "Represent the control mesh with half-edge adjacency and a float sharpness attribute per undirected edge. On each subdivision iteration, compute smooth Loop edge-vertex and old-vertex weights alongside sharp crease-edge and dart/corner rules (handling 0, 1, 2, and >=3 incident sharp edges cleanly). When an edge carries fractional sharpness s in (0, 1), blend smooth and sharp positions linearly and set child edge sharpness to max(s - 1, 0). Compute exact limit-surface positions and tangent/bitangent limit normals at the final level using Loop's eigen-weighted limit stencils modified for crease vertices so specular highlights remain ripple-free along beveled triangle seams.",
+  "risks": [
+    "Extraordinary vertices (valence != 6) adjacent to terminating semi-sharp darts exhibit subtle normal pinching unless limit tangents use crease-aware eigenmasks.",
+    "Non-manifold or open boundary edges must be classified identically to infinite-sharpness creases to prevent tearing.",
+    "Animating sharpness values continuously across integer thresholds can cause small C1 curvature jumps unless Chaikin-style vertex sharpness blending is applied.",
+    "Exponential 4x triangle growth per level demands adaptive feature-based subdivision near creases for real-time budgets."
+  ],
+  "budget": "Cheap for static/low-level cages; adaptive near creases for real-time editing (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "Loop subdivision",
+      "semi-sharp creases"
+    ],
+    [
+      "triangle subdivision",
+      "crease sharpness",
+      "DeRose"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"Loop subdivision\" AND all:\"semi-sharp\"",
+      "GitHub repos: \"loop subdivision\" \"semi-sharp\" crease"
+    ]
+  },
+  "prior_art": []
+}

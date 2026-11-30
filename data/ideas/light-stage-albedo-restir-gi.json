@@ -1,0 +1,51 @@
+{
+  "id": "light-stage-albedo-restir-gi",
+  "title": "ReSTIR GI relighting of light-stage reflectance captures",
+  "techniques": [
+    "light-stage-reflectance-capture",
+    "restir-gi"
+  ],
+  "pipeline": [
+    "light-stage-reflectance-capture",
+    "restir-gi"
+  ],
+  "edges": [
+    {
+      "from": "light-stage-reflectance-capture",
+      "to": "restir-gi",
+      "type": "normals"
+    }
+  ],
+  "premise": "Separating polarized diffuse and specular micro-normals from a light-stage scan directly into a ReSTIR GI reservoir pass lets captured faces and hero props absorb crisp multi-bounce room color bleeding in real time without precomputed OLAT convolution.",
+  "dataflow": "[[light-stage-reflectance-capture]] acquires cross- and parallel-polarized spherical gradient illumination to output decoupled diffuse albedo, specular albedo, roughness, and separate diffuse versus specular normal maps. Those surface normals and material maps populate the G-buffer consumed directly by [[restir-gi]], which traces one initial indirect bounce ray per pixel (biased toward the specular normal for glossy grazing reflections and the diffuse normal for subsurface/matte bounce), builds spatiotemporal radiance reservoirs, and shades the scanned actor with live surrounding environment bounce.",
+  "how": "Pack the light-stage capture into a standard G-buffer plus auxiliary diffuse-normal and specular-normal attachments (or synthesize polarized gradient-illumination reflectance maps in a standalone WebGL2 specimen). Run a 1-spp initial bounce pass around the scanned mesh against dynamic scene cards or analytical room walls, storing sample hit point, hit normal, and outgoing radiance in each pixel's ReSTIR GI reservoir. Perform temporal reuse via reprojected motion vectors (clamping history weight M <= 30) and spatial reuse across a 5-sample Poisson disk with Jacobian determinant compensation and normal/depth rejection so pore-scale normal detail stays sharp while indirect bounce converges smoothly.",
+  "risks": [
+    "Subsurface scattering in skin blurs diffuse normals relative to specular pore normals; sharing a single normal rejection threshold across both lobes during spatial resampling causes either over-blurring or noisy pores.",
+    "Unclamped Jacobian weights during spatial reuse near grazing silhouettes (cheeks, ears, noses) create bright firefly outlines.",
+    "Facial blendshape animation invalidates temporal reservoirs unless per-vertex skinning motion vectors are written accurately into the G-buffer.",
+    "Specular lobe energy from narrow roughness maps is poorly sampled by diffuse-cosine initial bounce rays without lobe-aware MIS."
+  ],
+  "budget": "Medium-heavy: dual-normal G-buffer plus 1-spp bounce trace and spatiotemporal ReSTIR GI reuse (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "light stage",
+      "ReSTIR GI"
+    ],
+    [
+      "polarized spherical gradient",
+      "reservoir resampling",
+      "relighting"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"light stage\" AND all:\"ReSTIR\"",
+      "GitHub repos: \"light stage\" restir gi"
+    ]
+  },
+  "prior_art": []
+}

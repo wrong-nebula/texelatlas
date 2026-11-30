@@ -1,0 +1,51 @@
+{
+  "id": "deepsdf-isosurface-marching-tetrahedra",
+  "title": "Crack-free latent morphing via DeepSDF and Marching Tetrahedra",
+  "techniques": [
+    "deepsdf-neural-sdf",
+    "marching-tetrahedra"
+  ],
+  "pipeline": [
+    "deepsdf-neural-sdf",
+    "marching-tetrahedra"
+  ],
+  "edges": [
+    {
+      "from": "deepsdf-neural-sdf",
+      "to": "marching-tetrahedra",
+      "type": "sdf"
+    }
+  ],
+  "premise": "Interpolating latent shape codes inside a compact DeepSDF MLP and extracting the evolving zero level set with Marching Tetrahedra yields guaranteed watertight, ambiguity-free triangle meshes that morph smoothly across topological changes.",
+  "dataflow": "[[deepsdf-neural-sdf]] decodes a latent shape vector z and 3D query coordinates x into a continuous signed distance field sdf(x; z) whose zero contour can split holes or merge handles continuously as z interpolates. That scalar sdf flows directly into [[marching-tetrahedra]], which subdivides each occupied voxel cube into 5 or 6 Kuhn tetrahedra, evaluates exact sign-change crossings along tetrahedron edges with zero ambiguous saddle configurations, and outputs a watertight triangle mesh with analytical normals obtained from the MLP gradient (or central differences).",
+  "how": "Encode a tiny 3-4 layer siren/ReLU MLP (or pre-trained latent SDF weights packed into float textures) that accepts a blended latent code z = mix(z_A, z_B, t) and outputs signed distance on a coarse-to-fine octree or 32^3-64^3 3D grid. Cull empty blocks where |sdf(center)| > block_radius * sqrt(3) before evaluating fine corners, then run Marching Tetrahedra over active cells using the 16-entry simplex lookup table (producing 0, 1, or 2 triangles per tetrahedron). Compute smooth surface normals by backpropagating d(sdf)/dx or taking small finite differences at each interpolated edge vertex so shading stays crisp during live latent sliders.",
+  "risks": [
+    "Evaluating a full MLP at every grid vertex is bandwidth- and ALU-heavy unless coarse-grid culling skips far-field voxels.",
+    "Marching Tetrahedra generates more sliver triangles than Marching Cubes and exhibits subtle diagonal striping along flat planes unless edge-flipping or one Laplacian smoothing pass follows.",
+    "Non-unit SDF gradients (violation of the Eikonal condition |grad f| = 1) in latent interpolation midpoints make coarse-block culling overly aggressive and clip thin features.",
+    "Sharp geometric corners are slightly rounded by linear edge interpolation without a secondary Newton step onto f(x) = 0."
+  ],
+  "budget": "Medium: coarse-culled neural SDF evaluation plus lightweight lookup-table tetrahedron extraction (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "DeepSDF",
+      "marching tetrahedra"
+    ],
+    [
+      "neural SDF",
+      "marching tetrahedra",
+      "latent interpolation"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"DeepSDF\" AND all:\"marching tetrahedra\"",
+      "GitHub repos: \"DeepSDF\" \"marching tetrahedra\""
+    ]
+  },
+  "prior_art": []
+}

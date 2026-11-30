@@ -1,0 +1,51 @@
+{
+  "id": "poisson-reconstructed-isotropic-remesh",
+  "title": "Watertight scan-to-simulation pipeline via Poisson reconstruction and isotropic remeshing",
+  "techniques": [
+    "poisson-surface-reconstruction",
+    "isotropic-remeshing"
+  ],
+  "pipeline": [
+    "poisson-surface-reconstruction",
+    "isotropic-remeshing"
+  ],
+  "edges": [
+    {
+      "from": "poisson-surface-reconstruction",
+      "to": "isotropic-remeshing",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Cleaning the skinny marching-cubes sliver triangles produced by screened Poisson surface reconstruction with Botsch-Kobbelt isotropic remeshing turns raw oriented point-cloud scans directly into simulation-ready, nearly equilateral watertight meshes.",
+  "dataflow": "[[poisson-surface-reconstruction]] solves a sparse octree Poisson PDE from an oriented point cloud and extracts a watertight zero-isosurface triangle mesh (often containing needle-thin triangles where the isosurface grazes octree cell faces). That triangle mesh feeds directly into [[isotropic-remeshing]], which iteratively splits edges longer than (4/3)L, collapses edges shorter than (4/5)L, flips edges to equalize vertex valence toward 6, and applies tangential Laplacian smoothing projected back onto the Poisson implicit surface so all output triangles approach uniform target edge length L without losing volume.",
+  "how": "Reconstruct the implicit indicator function chi(x) on an adaptive octree (or compact 3D grid in WebGL2) from oriented point samples and extract the initial contour mesh. Build a half-edge mesh and run 3-5 iterations of Botsch-Kobbelt incremental remeshing: (1) split edges > 4/3 * targetL, (2) collapse edges < 4/5 * targetL while preserving manifoldness and crease angles, (3) flip interior edges whenever valence deviation sum |val - 6| decreases, and (4) slide each vertex tangentially toward the area-weighted centroid of its 1-ring before projecting back along the Poisson indicator gradient onto chi(x) = isoValue so fine surface curvature never shrinks.",
+  "risks": [
+    "Projection back onto a noisy raw triangle mesh instead of the smooth Poisson implicit field introduces subtle faceting during tangential relaxation.",
+    "Uniform target edge length L over-tessellates flat planes and under-samples tight ridges unless L is modulated locally by mean curvature.",
+    "Inconsistent point-cloud normal orientations invert local Poisson bubbles, which isotropic remeshing faithfully preserves as spurious closed shells.",
+    "Edge collapses across thin sheets narrower than L can pinch opposite sides into self-intersecting non-manifold folds."
+  ],
+  "budget": "Medium geometry processing step (interactive for 5k-20k triangles; offline for dense scans) (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "Poisson surface reconstruction",
+      "isotropic remeshing"
+    ],
+    [
+      "screened Poisson",
+      "Botsch Kobbelt",
+      "remeshing"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"Poisson surface reconstruction\" AND all:\"isotropic remeshing\"",
+      "GitHub repos: \"poisson surface reconstruction\" \"isotropic remeshing\""
+    ]
+  },
+  "prior_art": []
+}

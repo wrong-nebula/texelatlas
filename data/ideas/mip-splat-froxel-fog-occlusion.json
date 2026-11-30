@@ -1,0 +1,52 @@
+{
+  "id": "mip-splat-froxel-fog-occlusion",
+  "title": "Scale-consistent volumetric fog shafts through Mip-Splatting scenes",
+  "techniques": [
+    "mip-splatting",
+    "froxel-volumetric-fog"
+  ],
+  "pipeline": [
+    "mip-splatting",
+    "froxel-volumetric-fog"
+  ],
+  "edges": [
+    {
+      "from": "mip-splatting",
+      "to": "froxel-volumetric-fog",
+      "type": "composite"
+    }
+  ],
+  "premise": "Alias-free Mip-Splatting captures gain crisp, depth-aware volumetric fog and sunbeams by injecting band-limited 3D splat opacity directly into a camera-aligned froxel volume instead of faking depth fog in post.",
+  "dataflow": "[[mip-splatting]] outputs 3D band-limited Gaussians whose 3D smoothing filter adapts to sampling frequency so distant structures never sparkle or vanish. The hop to [[froxel-volumetric-fog]] is composite: splat the band-limited Gaussians into both the primary color/expected-depth buffer and a low-resolution camera frustum voxel grid (froxels) to record coarse transmittance and shadow occlusion. [[froxel-volumetric-fog]] then evaluates single-scattered in-scattering with Henyey-Greenstein phase, temporally reprojects froxel slices, integrates transmittance front-to-back, and composites fog accurately between foreground and background splat layers.",
+  "how": "Render the Mip-Splatting scene at full resolution while writing alpha-weighted median depth into a linear depth texture. In parallel, inject splat extinction bounds into a 160x90x64 frustum-aligned 3D texture (or tile-packed 2D atlas in WebGL2) using exponential depth slicing, clamping each splat's minimum 3D variance to the froxel cell width so thin wires and branches remain temporally stable. Evaluate directional and spot light shadows against a coarse splat transmittance shadow map, accumulate in-scattering + extinction along Z slices, and lookup the integrated fog slice at each pixel's splat depth during final compositing.",
+  "risks": [
+    "Semi-transparent splat edges produce ambiguous single-depth values, causing bright fog halos around blurred silhouettes.",
+    "Coarse froxel depth slices leak volumetric light through thin captured walls unless shadow-map bias and froxel jitter are coupled.",
+    "Temporal froxel reprojection leaves ghosting trails behind moving spotlights or rapid camera orbits.",
+    "Double-fogging occurs if the original outdoor photographs already contained heavy atmospheric haze baked into splat colors."
+  ],
+  "budget": "Medium: Mip-Splatting rasterization plus a 3D froxel scattering and Z-integration pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "Mip-Splatting",
+      "froxel",
+      "volumetric fog"
+    ],
+    [
+      "gaussian splatting",
+      "volumetric lighting",
+      "froxel grid"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"Mip-Splatting\" AND all:\"volumetric fog\"",
+      "GitHub repos: \"mip-splatting\" froxel fog"
+    ]
+  },
+  "prior_art": []
+}

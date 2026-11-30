@@ -1,0 +1,115 @@
+{
+  "engine": "godot",
+  "engine_version": "Godot 4.x stable (checked against 4.4-stable)",
+  "checked": "2026-12-01",
+  "cells": {
+    "depth-of-field-scatter-as-gather": {
+      "level": "builtin",
+      "how": "CameraAttributesPractical > dof_blur_far_enabled / dof_blur_near_enabled (gather-based bokeh depth of field)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/scene/resources/camera_attributes.cpp",
+          "match": "dof_blur_far_enabled"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/doc/classes/CameraAttributesPractical.xml",
+          "match": "Enables depth of field blur"
+        }
+      ],
+      "since": "4.0"
+    },
+    "worley-noise": {
+      "level": "builtin",
+      "how": "FastNoiseLite > noise_type = FastNoiseLite.TYPE_CELLULAR (Voronoi / Worley cellular noise)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/fastnoise_lite.cpp",
+          "match": "TYPE_CELLULAR"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "Worley"
+        }
+      ],
+      "since": "4.0"
+    },
+    "fractal-brownian-motion": {
+      "level": "builtin",
+      "how": "FastNoiseLite > fractal_type = FastNoiseLite.FRACTAL_FBM with configurable fractal_octaves",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/fastnoise_lite.cpp",
+          "match": "FRACTAL_FBM"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "Fractional Brownian Motion"
+        }
+      ],
+      "since": "4.0"
+    },
+    "domain-warping": {
+      "level": "builtin",
+      "how": "FastNoiseLite > domain_warp_enabled = true (Simplex and BasicGrid coordinate warping)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/fastnoise_lite.cpp",
+          "match": "domain_warp_enabled"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "used to warp the space"
+        }
+      ],
+      "since": "4.0"
+    },
+    "ltc-cylindrical-tube-lights": {
+      "level": "none",
+      "note": "Godot 4.4 ships OmniLight3D, SpotLight3D, and DirectionalLight3D; no built-in LTC cylindrical or tube area light node."
+    },
+    "maccormack-clamped-advection": {
+      "level": "none",
+      "note": "No built-in Eulerian grid fluid solver or MacCormack clamped advection compute pass."
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none",
+      "note": "No built-in fp16 stochastically rounded ground reaction-front field solver."
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none",
+      "note": "No built-in analytical modal Bessel/Chladni plate vibration renderer."
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none",
+      "note": "No built-in screen-space fluid narrow-range depth filter pass."
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none",
+      "note": "No built-in relativistic Schwarzschild null-geodesic gravitational lensing shader."
+    },
+    "voronoi-island-map-generation": {
+      "level": "none",
+      "note": "FastNoiseLite exposes cellular noise textures, not a built-in Voronoi polygonal island terrain generator."
+    },
+    "voronoi-lloyd-relaxation": {
+      "level": "none",
+      "note": "No built-in Lloyd relaxation Voronoi diagram generator."
+    },
+    "voxel-grid-dda-traversal": {
+      "level": "none",
+      "note": "VoxelGI uses mipmapped voxel cone tracing rather than exposing a general-purpose voxel DDA ray-traversal primitive."
+    },
+    "watercolor-rendering-curtis": {
+      "level": "none",
+      "note": "No built-in Curtis fluid-pigment watercolor shader or post-process pipeline."
+    },
+    "vndf-sampling": {
+      "level": "none",
+      "note": "Forward+ and Mobile PBR shaders evaluate isotropic/anisotropic GGX BRDFs and cubemap filtering without Heitz VNDF importance sampling."
+    },
+    "manifold-next-event-estimation": {
+      "level": "none",
+      "note": "LightmapGI uses standard path tracing without specular manifold next-event estimation for caustics."
+    }
+  }
+}

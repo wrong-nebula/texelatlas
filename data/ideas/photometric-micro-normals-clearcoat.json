@@ -1,0 +1,52 @@
+{
+  "id": "photometric-micro-normals-clearcoat",
+  "title": "Dual-normal varnished surfaces from photometric stereo capture",
+  "techniques": [
+    "photometric-stereo",
+    "clearcoat-layer"
+  ],
+  "pipeline": [
+    "photometric-stereo",
+    "clearcoat-layer"
+  ],
+  "edges": [
+    {
+      "from": "photometric-stereo",
+      "to": "clearcoat-layer",
+      "type": "normals"
+    }
+  ],
+  "premise": "Separating high-frequency brush, wood-grain, or hammered-metal micro-normals recovered via photometric stereo from a smoother lacquer topcoat lets real-world craft materials be re-varnished, scuffed, or wet-coated interactively.",
+  "dataflow": "[[photometric-stereo]] recovers a dense per-pixel normal map and integrated depth relief from multi-light observations under known illumination directions. Those recovered normals flow directly into [[clearcoat-layer]] as the underlying base-layer normal map, while a low-pass filtered version of the same normal field (or a separately thresholded specular lobe residual) drives the clearcoat normal. [[clearcoat-layer]] then evaluates dual-lobe GGX shading where light refracts and attenuates through the dielectric coat before interacting with the crisp photometric micro-relief beneath.",
+  "how": "Solve linear or robust photometric stereo across 4-8 directional light observations (or synthesize live multi-light inputs on a procedural relief specimen in WebGL2) to obtain per-pixel base normals N_base and diffuse albedo. Compute a bilateral-smoothed coat normal N_coat representing pooled resin or lacquer that fills fine scratches while following macro-curvature. Feed N_base, N_coat, base roughness, coat roughness, and coat thickness into a physically based clearcoat BRDF shader: evaluate dielectric Fresnel F_c at N_coat, attenuate the base diffuse and specular lobes by (1 - F_c) and Beer-Lambert coat tint, and expose interactive sliders for varnish thickness and wear masks.",
+  "risks": [
+    "Specular highlights already present in the input photographs bias linear Lambertian photometric stereo normal estimates unless median/RANSAC or cross-polarized light rejection is applied.",
+    "High-frequency photometric noise aliases into shimmering base glints under a smooth glossy clearcoat without Toksvig or LEAN normal-to-roughness filtering.",
+    "Energy loss occurs if the dielectric coat reflection is added naively without attenuating the underlying base BRDF by transmittance.",
+    "Strong self-shadowing in deep carved grooves violates simple photometric stereo assumptions and tilts normals away from light directions."
+  ],
+  "budget": "Cheap at runtime: two normal lookups plus a dual-lobe GGX clearcoat evaluation (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "photometric stereo",
+      "clearcoat"
+    ],
+    [
+      "dual normal",
+      "photometric stereo",
+      "lacquer",
+      "BRDF"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"photometric stereo\" AND all:\"clearcoat\"",
+      "GitHub repos: \"photometric stereo\" clearcoat"
+    ]
+  },
+  "prior_art": []
+}

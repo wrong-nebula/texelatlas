@@ -1,0 +1,51 @@
+{
+  "id": "nerf-oracle-lightmap-baking",
+  "title": "Baking trained NeRF radiance fields into directional mesh lightmaps",
+  "techniques": [
+    "nerf",
+    "lightmap-baking"
+  ],
+  "pipeline": [
+    "nerf",
+    "lightmap-baking"
+  ],
+  "edges": [
+    {
+      "from": "nerf",
+      "to": "lightmap-baking",
+      "type": "composite"
+    }
+  ],
+  "premise": "Treating a trained NeRF volume as a directional incident-radiance oracle during UV lightmap baking distills expensive neural ray-marching into static L1/L2 spherical-harmonic lightmaps that run at 120 FPS on any WebGL2 or mobile mesh renderer.",
+  "dataflow": "[[nerf]] represents a captured 3D environment as a continuous volumetric radiance-field mapping (position, view-direction) to color and density. The hop to [[lightmap-baking]] is composite: extract a coarse UV-unwrapped proxy mesh from the NeRF's 0.5-transmittance iso-surface, rasterize every UV texel to world-space position and surface normal, and evaluate hemisphere rays directly through the NeRF radiance field (instead of a traditional mesh path tracer). [[lightmap-baking]] projects the gathered neural radiance into directional irradiance textures (e.g., HL2 radiosity normal mapping or L1 spherical harmonics) with gutter dilation for artifact-free mipmapping.",
+  "how": "From a trained NeRF (or analytical neural radiance field in a standalone browser specimen), extract and UV-pack a low-poly proxy mesh. For each occupied lightmap texel (p, n), cast 32-64 cosine-weighted hemisphere rays r(t) = p + (eps + t) * d through the NeRF volume, integrating volumetric emission + transmittance to obtain incoming radiance L_i(d). Project L_i(d) onto L1 spherical-harmonic basis coefficients (or 3 Half-Life 2 directional basis vectors), dilate occupied texels by 4-8 pixels across chart boundaries to prevent UV seam bleeding, and apply a joint bilateral normal-aware denoiser. At runtime, render the lightweight textured proxy mesh with zero neural inference cost.",
+  "risks": [
+    "NeRF radiance fields encode view-dependent specular highlights tightly coupled to original camera angles, which average into milky sheen when projected onto low-order diffuse SH lightmaps.",
+    "Small geometric offsets between the coarse proxy mesh and the true NeRF high-density surface cause self-occlusion darkening unless ray origins step outward by a normal bias eps.",
+    "Floater density clouds inside the trained NeRF cast phantom dark blotches onto baked lightmap texels.",
+    "UV chart seams show color discontinuities across high-curvature areas unless seam dilation and conservative rasterization are applied during texel baking."
+  ],
+  "budget": "Heavy offline bake (seconds-minutes); ultra-cheap runtime (single SH lightmap texture lookup) (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "NeRF",
+      "lightmap baking"
+    ],
+    [
+      "neural radiance field",
+      "directional lightmap",
+      "spherical harmonics"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"NeRF\" AND all:\"lightmap\"",
+      "GitHub repos: \"nerf\" \"lightmap baking\""
+    ]
+  },
+  "prior_art": []
+}

@@ -1,0 +1,52 @@
+{
+  "id": "surfel-splats-restir-path-tracing",
+  "title": "ReSTIR path-traced relighting on 2D Gaussian surfels",
+  "techniques": [
+    "2d-gaussian-splatting",
+    "restir-pt"
+  ],
+  "pipeline": [
+    "2d-gaussian-splatting",
+    "restir-pt"
+  ],
+  "edges": [
+    {
+      "from": "2d-gaussian-splatting",
+      "to": "restir-pt",
+      "type": "mesh"
+    }
+  ],
+  "premise": "A captured scene represented as view-consistent 2D Gaussian surfels and an extracted proxy mesh relit interactively with multi-bounce ReSTIR path tracing, uniting photogrammetric capture with dynamic area lights and color bleeding.",
+  "dataflow": "[[2d-gaussian-splatting]] outputs flattened oriented 2D Gaussian surfels alongside an unbiased depth map and TSDF-extracted proxy mesh with smooth analytical normals. That mesh and its primary-hit surface attributes feed directly into [[restir-pt]], which rasterizes a primary G-buffer (albedo de-lit from the DC spherical-harmonic term, surfel normals, roughness estimate, and linear depth) and traces secondary bounce rays against the proxy mesh BVH while reusing path-space reservoirs temporally and spatially across pixels.",
+  "how": "Train or load a 2DGS scene and extract its TSDF triangle mesh for secondary-ray intersection. For primary visibility, rasterize the 2D Gaussian surfels into an albedo/normal/depth G-buffer (using depth-median normal blending so silhouette edges remain crisp), or rasterize the proxy mesh directly with baked surfel textures. Run a ReSTIR PT pass that maintains one path reservoir per pixel, performs temporal reprojection via motion vectors, applies pairwise MIS spatial resampling over a 3-5 neighbor stencil, and shifts secondary vertices across surface reconnection offsets. In a WebGL2 specimen, approximate the secondary bounce over a compact BVH texture or screen-space depth hierarchy against dynamic emissive primitives.",
+  "risks": [
+    "Baked ambient lighting inside the 2DGS DC color produces double-shaded shadows unless albedo is factored or approximated prior to relighting.",
+    "Depth discontinuities between thin surfel clusters and the TSDF proxy mesh cause self-intersection acne or light leaks at grazing angles.",
+    "Spatial reservoir reuse across sharp normal creases on noisy captured geometry introduces dark bias unless Jacobian rejection thresholds are tuned tightly.",
+    "High-frequency alpha fringes around foliage violate opaque-surface path reconnection assumptions."
+  ],
+  "budget": "Heavy: 2DGS G-buffer rasterization plus temporal/spatial ReSTIR path-space resampling (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "2D gaussian splatting",
+      "ReSTIR",
+      "path tracing"
+    ],
+    [
+      "gaussian surfels",
+      "reservoir resampling",
+      "relighting"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"2D gaussian splatting\" AND all:\"ReSTIR\"",
+      "GitHub repos: \"2d gaussian splatting\" restir relighting"
+    ]
+  },
+  "prior_art": []
+}

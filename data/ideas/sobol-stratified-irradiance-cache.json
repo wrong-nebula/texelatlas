@@ -1,0 +1,51 @@
+{
+  "id": "sobol-stratified-irradiance-cache",
+  "title": "Owen-scrambled Sobol hemisphere sampling for blotch-free irradiance caches",
+  "techniques": [
+    "owen-scrambled-sobol-sampling",
+    "irradiance-caching"
+  ],
+  "pipeline": [
+    "owen-scrambled-sobol-sampling",
+    "irradiance-caching"
+  ],
+  "edges": [
+    {
+      "from": "owen-scrambled-sobol-sampling",
+      "to": "irradiance-caching",
+      "type": "composite"
+    }
+  ],
+  "premise": "Replacing stratified jittered hemisphere grids in Ward-style irradiance caching with hash-based Owen-scrambled Sobol sequences cuts per-cache-point ray counts by 2-4x while eliminating correlated low-frequency GI blotches.",
+  "dataflow": "[[owen-scrambled-sobol-sampling]] produces well-distributed, decorrelated 2D low-discrepancy sample coordinates for every cache-point seed using bit-reversed Laine-Karras / Burley Owen hashing. The hop to [[irradiance-caching]] is composite: map each scrambled (u, v) Sobol point onto cosine-weighted hemisphere directions at a newly inserted cache record, trace rays against the scene, accumulate both irradiance and Ward translational/rotational gradients, and store the finished record in the spatial octree or hash cache for smooth per-pixel interpolation.",
+  "how": "Precompute Sobol direction numbers for 2D (or 4D for two-bounce paths) in a small constant table. When an irradiance cache miss occurs at surface point P with normal N, seed a per-record Owen scramble hash from a quantized spatial hash of P so neighboring cache records never share identical correlation patterns. Map the first K (e.g., 64-128) Owen-scrambled Sobol samples via concentric disk / Malley cosine hemisphere projection, accumulate radiance and harmonic mean hit distance R0 (which defines the valid interpolation radius), and estimate rotational/translational irradiance gradients directly from the directional ray hits. Interpolate nearby valid cache records across pixels using Ward's error-bounded weighting function.",
+  "risks": [
+    "Using the exact same scramble seed across adjacent cache records introduces coherent structured banding across smooth walls.",
+    "Ward's analytic translational and rotational gradient formulas originally assume regular (theta, phi) cell stratification, so unstratified Sobol samples require either Hessian/MLS regression or cell-binned gradient accumulation.",
+    "Small bright emissive sources still cause outlier spikes in sparse caches unless combined with next-event estimation or firefly clamping.",
+    "Cache record placement depends on ray hit distances, so subtle sample noise can shift record density from frame to frame in animated scenes."
+  ],
+  "budget": "Cheap after cache warm-up; ray-count savings directly reduce cache-fill spikes (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "Owen scrambled Sobol",
+      "irradiance caching"
+    ],
+    [
+      "low discrepancy",
+      "Sobol",
+      "Ward irradiance cache"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"Owen\" AND all:\"Sobol\" AND all:\"irradiance caching\"",
+      "GitHub repos: \"sobol\" \"irradiance caching\""
+    ]
+  },
+  "prior_art": []
+}

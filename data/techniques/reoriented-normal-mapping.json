@@ -49,7 +49,22 @@
       "role": "primary"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "reoriented-normal-mapping-live",
+      "title": "Reoriented Normal Mapping (RNM) — linear/UDN normal blend flattening (left) vs quaternion RNM rotation (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "P_MACRO_STEEP": 1,
+        "P_DETAIL_STR": 0.85,
+        "P_LIGHT_SPIN": 0.65,
+        "P_SPLIT": 0.48
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index.",
+      "code": "const float P_MACRO_STEEP = 1.0; // P Base Slope Steep [0.2, 1.5, 0.05]\nconst float P_DETAIL_STR = 0.85; // P Detail Strength [0.1, 1.5, 0.05]\nconst float P_LIGHT_SPIN = 0.65; // P Light Orbit [0.0, 2.2, 0.05]\nconst float P_SPLIT = 0.48; // P Linear / RNM Split [0.0, 1.0, 0.02]\n\n// Base macro normal map: bold embossed circular domes & deep fluted ridges (very steep base slopes!)\nvec3 evalBaseNormal(vec2 uv, float steep) {\n  vec2 p = uv * 3.2;\n  vec2 cell = fract(p) - 0.5;\n  float r = length(cell);\n  // Steep spherical bump + wave ridges\n  vec2 grad = vec2(0.0);\n  if (r < 0.38) {\n    grad += (cell / max(r, 1e-4)) * smoothstep(0.38, 0.05, r) * 2.4;\n  }\n  grad += vec2(cos(uv.x * 14.0), sin(uv.y * 14.0)) * 0.85;\n  grad *= steep;\n  return normalize(vec3(-grad.x, -grad.y, 1.0));\n}\n\n// High-frequency detail normal map: crisp micro-hexagonal scales / embossed fabric studs\nvec3 evalDetailNormal(vec2 uv, float str) {\n  vec2 q = uv * 34.0;\n  vec2 f = fract(q) - 0.5;\n  float r = length(f);\n  vec2 dg = (r < 0.38) ? (f / max(r, 1e-4)) * smoothstep(0.38, 0.08, r) * 1.65 : vec2(0.0);\n  dg += vec2(cos(q.x * 3.14159), sin(q.y * 3.14159)) * 0.45;\n  dg *= str;\n  return normalize(vec3(-dg.x, -dg.y, 1.0));\n}\n\n// Reoriented Normal Mapping (Barre-Brisebois & Hill 2012): shortest-arc quaternion rotation of n2 onto n1!\nvec3 blendRNM(vec3 n1, vec3 n2) {\n  vec3 t = n1 + vec3(0.0, 0.0, 1.0);\n  vec3 u = n2 * vec3(-1.0, -1.0, 1.0);\n  return normalize(t * (dot(t, u) / max(t.z, 1e-4)) - u);\n}\n\n// Naive linear normal blending (washes out detail when base normal tilts steeply away from +Z!)\nvec3 blendLinear(vec3 n1, vec3 n2) {\n  return normalize(n1 + n2);\n}\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float screenX = fragCoord.x / max(iResolution.x, 1.0);\n  float split = clamp(P_SPLIT, 0.0, 1.0);\n  bool isRNM = screenX >= split;\n  float steep = clamp(P_MACRO_STEEP, 0.15, 1.6);\n  float detStr = clamp(P_DETAIL_STR, 0.05, 1.6);\n  float spin = iTime * max(P_LIGHT_SPIN, 0.0);\n\n  vec3 nBase = evalBaseNormal(uv, steep);\n  vec3 nDet = evalDetailNormal(uv, detStr);\n  vec3 n = isRNM ? blendRNM(nBase, nDet) : blendLinear(nBase, nDet);\n\n  // Orbiting grazing studio key light + cool fill light so slope-normal differences pop unmistakably!\n  vec3 l1 = normalize(vec3(cos(spin * 0.75) * 0.85, sin(spin * 0.75) * 0.85, 0.42));\n  vec3 l2 = normalize(vec3(-0.65, 0.55, 0.65));\n  vec3 v = vec3(0.0, 0.0, 1.0);\n\n  float diff1 = max(dot(n, l1), 0.0);\n  float diff2 = max(dot(n, l2), 0.0);\n  float spec1 = pow(max(dot(n, normalize(l1 + v)), 0.0), 48.0);\n  float spec2 = pow(max(dot(n, normalize(l2 + v)), 0.0), 28.0);\n\n  // Anodized copper-slate ceramic shader\n  vec3 alb = mix(vec3(0.18, 0.24, 0.34), vec3(0.84, 0.46, 0.26), smoothstep(0.4, 0.95, nBase.z));\n  vec3 col = alb * (0.16 + 0.95 * diff1 + 0.30 * diff2)\n           + vec3(1.0, 0.90, 0.78) * spec1 * 0.88\n           + vec3(0.32, 0.74, 1.0) * spec2 * 0.35;\n\n  // Subtle normal-map diagnostic strip along bottom edge\n  float screenY = fragCoord.y / max(iResolution.y, 1.0);\n  if (screenY < 0.12) {\n    col = mix(col, n * 0.5 + 0.5, smoothstep(0.12, 0.11, screenY) * 0.92);\n  }\n\n  float sep = smoothstep(0.0035, 0.0008, abs(screenX - split));\n  col = mix(col, vec3(0.95, 0.97, 1.0), sep);\n\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
   "related": [
     "normal-mapping-mikktspace",
     "surface-gradient-bump-mapping",

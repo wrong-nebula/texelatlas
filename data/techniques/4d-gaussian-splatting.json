@@ -52,7 +52,22 @@
       "role": "implementation"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "4d-gaussian-splatting-live",
+      "title": "4D Gaussian Splatting — spacetime hexplane velocity trails (left) vs dynamic 4D splats (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "P_TIME_RATE": 1,
+        "P_DEFORM_AMP": 0.75,
+        "P_SPLAT_RAD": 0.12,
+        "P_SPLIT": 0.46
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index.",
+      "code": "const float P_TIME_RATE = 1.0; // P Temporal Speed [0.0, 2.5, 0.05]\nconst float P_DEFORM_AMP = 0.75; // P 4D Motion Amp [0.1, 1.4, 0.04]\nconst float P_SPLAT_RAD = 0.12; // P Splat Radius [0.05, 0.24, 0.01]\nconst float P_SPLIT = 0.46; // P Trajectories / 4DGS [0.0, 1.0, 0.02]\n\nmat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }\n\n// Canonical 3D Gaussian i deformed by a smooth HexPlane spatiotemporal displacement field dX(x, t)\nvec3 eval4DPos(float fi, float t, float amp) {\n  float u = fi / 32.0;\n  float phi = fi * 2.3999632; // golden angle\n  float y0 = (u - 0.5) * 1.15;\n  float r0 = 0.42 * sqrt(max(1.0 - y0 * y0 * 0.9, 0.05)) + 0.14;\n  vec3 base = vec3(cos(phi) * r0, y0, sin(phi) * r0);\n\n  // HexPlane time-varying shear, wave ripple & flapping wing motion\n  float wave = sin(t * 2.2 + base.y * 4.2 + phi * 0.5);\n  float wing = cos(t * 1.8 - abs(base.x) * 3.5);\n  vec3 dx = vec3(\n    0.22 * wave * sign(base.x + 1e-4),\n    0.16 * wing + 0.10 * sin(t * 2.6 + phi),\n    0.20 * cos(t * 2.0 + base.y * 3.8)\n  ) * amp;\n  vec3 pos = base + dx;\n  pos.xz = rot2(t * 0.42) * pos.xz;\n  return pos;\n}\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float screenX = fragCoord.x / max(iResolution.x, 1.0);\n  float split = clamp(P_SPLIT, 0.0, 1.0);\n  bool isTrail = screenX < split;\n  float t = iTime * max(P_TIME_RATE, 0.0);\n  float amp = clamp(P_DEFORM_AMP, 0.05, 1.6);\n  float rad = clamp(P_SPLAT_RAD, 0.04, 0.26);\n\n  vec3 ro = vec3(0.0, 0.14, 2.35);\n  vec3 rd = normalize(vec3(uv, -1.52));\n  vec3 bg = mix(vec3(0.020, 0.026, 0.048), vec3(0.055, 0.072, 0.122), smoothstep(-0.55, 0.55, uv.y));\n\n  vec3 acc = vec3(0.0);\n  float T = 1.0;\n\n  for (int i = 0; i < 32; i++) {\n    float fi = float(i);\n    vec3 pNow = eval4DPos(fi, t, amp);\n    vec3 pPrev = eval4DPos(fi, t - 0.14, amp);\n    vec3 vel = pNow - pPrev;\n    float speed = length(vel);\n    vec3 vDir = vel / max(speed, 1e-4);\n\n    // Current Gaussian response\n    vec3 oc = pNow - ro;\n    float tProj = dot(oc, rd);\n    if (tProj > 0.2) {\n      vec3 perp = oc - rd * tProj;\n      // 4D covariance elongates along instantaneous velocity direction\n      float dV = dot(perp, vDir);\n      vec3 dN = perp - vDir * dV;\n      float stretch = 1.0 + speed * 5.0;\n      float m2 = (dot(dN, dN) + (dV * dV) / (stretch * stretch)) / max(rad * rad, 1e-4);\n      float g = exp(-m2 * 2.1);\n\n      if (g > 0.012) {\n        float a = clamp(g * 0.78, 0.0, 0.92);\n        vec3 baseCol = mix(vec3(0.14, 0.76, 0.96), vec3(0.98, 0.42, 0.24), fi / 32.0);\n        vec3 velCol = mix(vec3(0.18, 0.42, 0.92), vec3(1.0, 0.86, 0.24), clamp(speed * 7.0, 0.0, 1.0));\n        vec3 gCol = isTrail ? velCol : baseCol;\n        acc += T * a * gCol * (0.75 + 0.55 * g);\n        T *= (1.0 - a);\n        if (T < 0.02) break;\n      }\n    }\n\n    // On left side, draw spacetime motion trails (3 past temporal slices)\n    if (isTrail) {\n      for (int s = 1; s <= 3; s++) {\n        float fs = float(s);\n        vec3 pOld = eval4DPos(fi, t - fs * 0.10, amp);\n        vec3 oc2 = pOld - ro;\n        float tp2 = dot(oc2, rd);\n        if (tp2 > 0.2) {\n          vec3 perp2 = oc2 - rd * tp2;\n          float g2 = exp(-dot(perp2, perp2) / max(rad * rad * 0.18, 1e-5));\n          acc += T * g2 * 0.22 * (1.0 - fs * 0.25) * vec3(0.24, 0.92, 0.88);\n        }\n      }\n    }\n  }\n\n  vec3 col = acc + T * bg;\n  float sep = smoothstep(0.0035, 0.0008, abs(screenX - split));\n  col = mix(col, vec3(0.95, 0.97, 1.0), sep);\n\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
   "related": [
     "gaussian-splatting-3dgs",
     "web-gaussian-splat-viewers",

@@ -1,0 +1,171 @@
+{
+  "engine": "blender",
+  "engine_version": "5.2",
+  "checked": "2026-12-01",
+  "cells": {
+    "manifold-next-event-estimation": {
+      "level": "builtin",
+      "how": "Cycles > Object Properties > Shading > Caustics (Shadow Caustics via Manifold Next Event Estimation in intern/cycles/kernel/integrator/mnee.h)",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/intern/cycles/kernel/integrator/mnee.h",
+          "match": "Manifold Next Event Estimation"
+        }
+      ],
+      "since": "3.2"
+    },
+    "nanovdb": {
+      "level": "builtin",
+      "how": "Cycles GPU Volume rendering converts OpenVDB grids to NanoVDB via intern/cycles/scene/image_vdb.cpp",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/intern/cycles/scene/image_vdb.cpp",
+          "match": "NanoVDB"
+        }
+      ],
+      "since": "2.92"
+    },
+    "sah-bvh-construction": {
+      "level": "builtin",
+      "how": "Cycles CPU/GPU acceleration structure builder uses Surface Area Heuristic (SAH) splitting in intern/cycles/bvh/build.cpp",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/intern/cycles/bvh/build.cpp",
+          "match": "BVHBuild"
+        }
+      ]
+    },
+    "moller-trumbore-ray-triangle": {
+      "level": "builtin",
+      "how": "Cycles ray-triangle intersection kernel in intern/cycles/kernel/geom/triangle_intersect.h",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/intern/cycles/kernel/geom/triangle_intersect.h",
+          "match": "triangle_intersect"
+        }
+      ]
+    },
+    "smith-masking-shadowing": {
+      "level": "builtin",
+      "how": "Cycles Principled / Glossy GGX microfacet closures evaluate Smith masking-shadowing in intern/cycles/kernel/closure/bsdf_microfacet.h",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/intern/cycles/kernel/closure/bsdf_microfacet.h",
+          "match": "Smith"
+        }
+      ]
+    },
+    "deferred-shading": {
+      "level": "builtin",
+      "how": "EEVEE Next default opaque lighting runs through DeferredPipeline with multi-layer G-buffer closures",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_pipeline.cc",
+          "match": "DeferredPipeline"
+        }
+      ],
+      "since": "4.2"
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "builtin",
+      "how": "EEVEE maintains a mipmapped HiZBuffer pyramid for screen-space raytracing and visibility culling",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_hizbuffer.cc",
+          "match": "HiZBuffer"
+        }
+      ],
+      "since": "4.2"
+    },
+    "froxel-volumetric-fog": {
+      "level": "builtin",
+      "how": "EEVEE Volumetrics evaluates participating media on a frustum-aligned 3D froxel grid in eevee_volume.cc",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_volume.cc",
+          "match": "froxel grid"
+        }
+      ]
+    },
+    "irradiance-caching": {
+      "level": "builtin",
+      "how": "EEVEE Light Probe > Volume bakes and caches indirect diffuse irradiance in eevee_lightprobe_volume.cc",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_lightprobe_volume.cc",
+          "match": "irradiance"
+        }
+      ]
+    },
+    "spherical-harmonics-lighting": {
+      "level": "builtin",
+      "how": "EEVEE Volume Light Probes encode baked indirect irradiance as spherical harmonic coefficients (sh_coef) in eevee_lightprobe_volume.cc",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_lightprobe_volume.cc",
+          "match": "sh_coef"
+        }
+      ]
+    },
+    "separable-sss": {
+      "level": "builtin",
+      "how": "EEVEE SubsurfaceModule evaluates screen-space Burley subsurface scattering on deferred closure buffers",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/draw/engines/eevee/eevee_subsurface.cc",
+          "match": "SubsurfaceModule"
+        }
+      ]
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "builtin",
+      "how": "EEVEE Render Properties > Depth of Field (gather/scatter bokeh blur driven by Camera Aperture)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/depth_of_field.html",
+          "match": "Depth of Field"
+        }
+      ]
+    },
+    "dual-contouring": {
+      "level": "builtin",
+      "how": "Modifiers > Generate > Remesh (Blocks / Smooth / Sharp octree modes call dualcon dual-contouring library)",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/modifiers/intern/MOD_remesh.cc",
+          "match": "dualcon.h"
+        }
+      ]
+    },
+    "implicit-cloth-integration": {
+      "level": "builtin",
+      "how": "Physics Properties > Cloth uses an implicit mass-spring Baraff-Witkin integrator in source/blender/blenkernel/intern/cloth.cc",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/blenkernel/intern/cloth.cc",
+          "match": "SIM_mass_spring_set_implicit_vertex_mass"
+        }
+      ]
+    },
+    "quaternion-slerp-interpolation": {
+      "level": "builtin",
+      "how": "Object/Pose Quaternion rotation interpolation and BLI_math_quaternion.hh shortest-arc spherical linear interpolation",
+      "evidence": [
+        {
+          "url": "https://github.com/blender/blender/blob/main/source/blender/blenlib/BLI_math_quaternion.hh",
+          "match": "Always interpolate along the shortest angle."
+        }
+      ]
+    },
+    "materialx": {
+      "level": "builtin",
+      "how": "File > Import/Export > Universal Scene Description (USD) with Hydra MaterialX shader graph translation",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/files/import_export/usd.html",
+          "match": "MaterialX"
+        }
+      ]
+    }
+  }
+}

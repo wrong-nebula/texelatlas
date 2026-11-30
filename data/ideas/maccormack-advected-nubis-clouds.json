@@ -1,0 +1,51 @@
+{
+  "id": "maccormack-advected-nubis-clouds",
+  "title": "Billowing Nubis volumetric clouds driven by MacCormack clamped advection",
+  "techniques": [
+    "maccormack-clamped-advection",
+    "nubis-volumetric-clouds"
+  ],
+  "pipeline": [
+    "maccormack-clamped-advection",
+    "nubis-volumetric-clouds"
+  ],
+  "edges": [
+    {
+      "from": "maccormack-clamped-advection",
+      "to": "nubis-volumetric-clouds",
+      "type": "composite"
+    }
+  ],
+  "premise": "Advecting cloud moisture and cumulus anvil density with second-order MacCormack clamped advection keeps curling thunderhead edges razor-crisp over minutes of live weather evolution, eliminating the syrupy blurring of standard semi-Lagrangian wind scroll.",
+  "dataflow": "[[maccormack-clamped-advection]] transports a 3D moisture/density grid (or 2D weather coverage + height-band anvil fields) through a divergence-free thermal updraft velocity field via forward-backward predictor-corrector steps clamped tightly to local stencil min/max bounds. The hop to [[nubis-volumetric-clouds]] is composite: feed the sharpened advected coverage/density volume as the macro weather-and-shape field into the Nubis cloud ray-marcher, which carves fine-scale billowing edges using tiling 3D Perlin-Worley detail noise, evaluates dual-lobe Henyey-Greenstein scattering plus powder-sugar dark-edge attenuation, and outputs physically lit volumetric clouds.",
+  "how": "Maintain a 2D multi-channel weather texture (coverage, precipitation, cloud-top height) or compact 3D density volume advected by a curl-plus-buoyancy velocity field. Each step, compute phi_hat = Advect(phi, +u, dt), reverse-advect phi_back = Advect(phi_hat, -u, dt), form the second-order estimate phi_mc = phi_hat + 0.5 * (phi - phi_back), and clamp phi_mc strictly to [min_neighbors, max_neighbors] around the departure cell to prevent dispersive ringing. In the Nubis cloud fragment pass, ray-march the cloud layer, sample the MacCormack-advected macro density, erode its outer shell with animated 3D Worley fBM, and integrate Beer-Powder transmittance with multiple-scattering octaves toward the sun.",
+  "risks": [
+    "Clamping fallback near sharp velocity shear reverts locally to first-order semi-Lagrangian dissipation, softening small isolated wisps.",
+    "High CFL wind speeds (u * dt > 1 cell) break the 2x2x2 neighbor clamping assumption and can introduce stair-stepped density streaks.",
+    "Mixing dynamically advected macro density with static tiling Worley detail noise creates visible texture-swimming unless UV detail coordinates are also flow-advected and phase-blended.",
+    "Full 3D advection + 64-step volumetric ray-marching with sun shadow marches saturates fragment ALU without temporal reprojection or quarter-res cloud rendering."
+  ],
+  "budget": "Medium-heavy: 2-pass MacCormack advection plus temporally reprojected Nubis volumetric ray-marching (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "MacCormack advection",
+      "volumetric clouds"
+    ],
+    [
+      "clamped MacCormack",
+      "Nubis clouds",
+      "dynamic weather"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"MacCormack\" AND all:\"volumetric clouds\"",
+      "GitHub repos: \"maccormack\" volumetric clouds"
+    ]
+  },
+  "prior_art": []
+}

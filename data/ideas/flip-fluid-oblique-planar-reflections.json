@@ -1,0 +1,52 @@
+{
+  "id": "flip-fluid-oblique-planar-reflections",
+  "title": "Oblique-clipped planar reflections on sloshing FLIP fluid pools",
+  "techniques": [
+    "flip-pic-fluids",
+    "planar-reflections-oblique-clipping"
+  ],
+  "pipeline": [
+    "flip-pic-fluids",
+    "planar-reflections-oblique-clipping"
+  ],
+  "edges": [
+    {
+      "from": "flip-pic-fluids",
+      "to": "planar-reflections-oblique-clipping",
+      "type": "composite"
+    }
+  ],
+  "premise": "A sloshing FLIP fluid tank or tidal basin combines lively splashes and surface ripples with razor-sharp, full-resolution planar reflections warped cleanly by the evolving liquid surface normals.",
+  "dataflow": "[[flip-pic-fluids]] advances marker particles and a staggered MAC velocity grid, outputting particle positions, pressure-projected velocities, and an extracted free-surface height/normal field. The hop to [[planar-reflections-oblique-clipping]] is composite: fit a dynamic best-fit water plane (centroid elevation and low-pass mean surface tilt) from the FLIP free-surface particles every frame, mirror the main camera across that plane, and modify its projection matrix with Lengyel's oblique near-plane clip so submerged walls and floor geometry are clipped cleanly at the waterline. The fluid surface shader then samples the reflected render target with UV distortion driven by the FLIP surface normals and Schlick Fresnel weighting.",
+  "how": "Run a 2D/2.5D or compact 3D FLIP/PIC solver (advect particles, transfer velocities to MAC grid, solve divergence-free pressure via Gauss-Seidel/Jacobi, blend 95% FLIP + 5% PIC back to particles) and splat or reconstruct a smooth water surface heightfield and normal map. Compute the mean water plane (P0, N0) from active free-surface cells, construct the reflection matrix R = I - 2 N0 N0^T, and rewrite row 3 of the reflected projection matrix using the view-space clip plane so only above-water geometry renders into the half-res reflection FBO. During the main fluid shading pass, perturb screen-space reflection UVs by the local FLIP normal deviation from N0, fade distortion near screen edges, and blend reflection with depth-tinted refraction.",
+  "risks": [
+    "High-amplitude sloshing waves deviate far from a single flat plane, exposing reflection detachment gaps along tank walls unless the clip plane is slightly recessed.",
+    "Oblique projection matrices compress far-plane depth precision, causing Z-fighting on distant reflected architecture unless reverse-Z or generous near-clip margins are used.",
+    "Normal-driven UV distortion can sample background sky or invalid pixels off the edge of the reflection texture unless clamped and faded gracefully.",
+    "Rendering the scene twice per frame doubles geometry draw cost for complex surroundings."
+  ],
+  "budget": "Medium: FLIP grid/particle step plus one half-resolution oblique-clipped reflection pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "FLIP fluid",
+      "planar reflections",
+      "oblique"
+    ],
+    [
+      "PIC FLIP",
+      "oblique near plane clipping",
+      "water reflection"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"FLIP fluid\" AND all:\"planar reflection\"",
+      "GitHub repos: \"FLIP\" \"planar reflection\" oblique"
+    ]
+  },
+  "prior_art": []
+}

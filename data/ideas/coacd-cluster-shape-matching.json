@@ -1,0 +1,52 @@
+{
+  "id": "coacd-cluster-shape-matching",
+  "title": "Concavity-aware deformable clusters via CoACD and shape matching",
+  "techniques": [
+    "coacd-convex-decomposition",
+    "shape-matching-deformation"
+  ],
+  "pipeline": [
+    "coacd-convex-decomposition",
+    "shape-matching-deformation"
+  ],
+  "edges": [
+    {
+      "from": "coacd-convex-decomposition",
+      "to": "shape-matching-deformation",
+      "type": "composite"
+    }
+  ],
+  "premise": "Partitioning arbitrary concave props into tight approximate convex hulls via CoACD automatically builds semantic, crease-respecting overlapping clusters for fast polar-decomposed shape matching and controllable plastic bending.",
+  "dataflow": "[[coacd-convex-decomposition]] splits a concave triangle mesh along collision-aware cutting planes into a compact set of convex parts that respect natural limbs, hinges, and cavities. The hop to [[shape-matching-deformation]] is composite: convert each convex hull plus a thin collar of shared boundary vertices across cutting planes into a shape-matching particle cluster, compute each cluster's rest center of mass and covariance matrix, and feed those clusters into [[shape-matching-deformation]] so every step extracts optimal rigid or quadratic goal frames via polar decomposition and blends shared-collar particles back to smooth elastic or plastic motion.",
+  "how": "Preprocess a concave mesh with CoACD at a moderate concavity threshold (e.g., 0.05-0.1) to obtain 8-32 convex sub-hulls. Sample or reuse mesh vertices inside each hull as simulation particles, duplicating boundary-plane adjacency links so neighboring CoACD parts share an overlapping ring of particles (creating natural flexible hinges without rigid snapping). At runtime, integrate particle velocities under gravity and collisions, compute each cluster's deformed covariance matrix A_pq = sum m_i (x_i - c)(q_i - q0)^T, extract rotation R via 4-6 iterations of fast quaternion polar decomposition, optionally update rest positions q_i past a yield threshold for permanent denting, and pull particles toward goal positions g_i = R(q_i - q0) + c.",
+  "risks": [
+    "Zero-overlap cutting planes let adjacent CoACD hulls drift apart cleanly unless collar sharing or inter-cluster distance springs are enforced.",
+    "Very small convex shards containing nearly coplanar vertices produce singular covariance matrices during polar decomposition.",
+    "Over-aggressive concavity thresholds spawn dozens of tiny clusters that increase stiffness mismatch across thin necks or handles.",
+    "Visual mesh triangles straddling a CoACD cut require smooth dual-cluster skinning weights to avoid creasing artifacts."
+  ],
+  "budget": "Cheap: O(N) particle integration plus a handful of 3x3 polar decompositions per frame (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "CoACD",
+      "shape matching",
+      "deformation"
+    ],
+    [
+      "convex decomposition",
+      "cluster shape matching",
+      "polar decomposition"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"CoACD\" AND all:\"shape matching\"",
+      "GitHub repos: \"CoACD\" \"shape matching\""
+    ]
+  },
+  "prior_art": []
+}

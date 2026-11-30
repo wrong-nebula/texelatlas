@@ -59,7 +59,22 @@
       "role": "implementation"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "icp-registration-live",
+      "title": "ICP Registration — misaligned scans & correspondences (left) vs converged rigid SVD alignment (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "P_ITER_PROG": 0.88,
+        "P_INIT_ERR": 0.75,
+        "P_CORR_VIS": 0.95,
+        "P_SPLIT": 0.48
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index.",
+      "code": "const float P_ITER_PROG = 0.88; // P ICP Convergence [0.0, 1.0, 0.02]\nconst float P_INIT_ERR = 0.75; // P Initial Pose Err [0.1, 1.2, 0.04]\nconst float P_CORR_VIS = 0.95; // P Match Lines [0.0, 1.5, 0.05]\nconst float P_SPLIT = 0.48; // P Unaligned / Aligned [0.0, 1.0, 0.02]\n\nmat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }\n\nfloat sdSeg(vec2 p, vec2 a, vec2 b) {\n  vec2 pa = p - a, ba = b - a;\n  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);\n  return length(pa - ba * h);\n}\n\n// Target 2D/3D-projected curved LiDAR scan profile (24 scanned surface points)\nvec2 targetPt(int idx) {\n  float u = (float(idx) / 23.0) * 2.0 - 1.0;\n  float ang = u * 2.25;\n  float r = 0.27 + 0.075 * sin(ang * 3.0) + 0.045 * cos(ang * 5.0);\n  return vec2(cos(ang) * r, sin(ang) * r);\n}\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float screenX = fragCoord.x / max(iResolution.x, 1.0);\n  float split = clamp(P_SPLIT, 0.0, 1.0);\n  bool isRight = screenX >= split;\n  float prog = clamp(P_ITER_PROG, 0.0, 1.0);\n  float initErr = clamp(P_INIT_ERR, 0.05, 1.4);\n  float corrVis = clamp(P_CORR_VIS, 0.0, 1.5);\n\n  // Engineering coordinate backdrop\n  vec3 col = mix(vec3(0.022, 0.030, 0.050), vec3(0.052, 0.068, 0.108), smoothstep(-0.55, 0.55, uv.y));\n  vec2 g = abs(fract(uv * 8.0 - 0.5) - 0.5);\n  col += vec3(0.018, 0.028, 0.044) * smoothstep(0.035, 0.008, min(g.x, g.y));\n\n  // Periodic ICP iteration sweep on right side; initial unaligned pose on left side\n  float iterCycle = 0.5 + 0.5 * sin(iTime * 0.9 - 1.2);\n  float conv = isRight ? clamp(prog * (0.45 + 0.55 * iterCycle), 0.0, 1.0) : 0.08;\n  float remErr = (1.0 - conv) * initErr;\n\n  float rotErr = 0.58 * remErr;\n  vec2 transErr = vec2(0.16, -0.11) * remErr;\n  vec2 center = isRight ? vec2(0.32, 0.0) : vec2(-0.32, 0.0);\n  vec2 p = uv - center;\n\n  // Draw 24 target points (cyan), source points (amber), and closest-point correspondence vectors\n  for (int i = 0; i < 24; i++) {\n    vec2 qt = targetPt(i);\n    // Rigidly misaligned source scan + slight sensor noise\n    vec2 qs = rot2(rotErr) * qt + transErr + vec2(0.006 * sin(float(i) * 4.3), 0.006 * cos(float(i) * 3.1));\n\n    // Closest-point correspondence line from source point to target point\n    float dLine = sdSeg(p, qs, qt);\n    float lineMask = smoothstep(0.0045, 0.0012, dLine);\n    float errLen = clamp(length(qs - qt) * 3.5, 0.0, 1.0);\n    vec3 lineCol = mix(vec3(0.24, 0.95, 0.58), vec3(0.98, 0.34, 0.28), errLen);\n    col += lineCol * lineMask * 0.65 * corrVis;\n\n    // Target scan point (cyan)\n    float dT = length(p - qt);\n    col = mix(col, vec3(0.14, 0.84, 0.98), smoothstep(0.014, 0.006, dT));\n    col += vec3(0.14, 0.84, 0.98) * exp(-dT * 42.0) * 0.25;\n\n    // Source scan point (warm amber)\n    float dS = length(p - qs);\n    col = mix(col, vec3(0.98, 0.58, 0.16), smoothstep(0.013, 0.005, dS));\n    col += vec3(0.98, 0.58, 0.16) * exp(-dS * 42.0) * 0.25;\n  }\n\n  // Residual RMSE convergence ring around centroid\n  float rmseR = 0.04 + 0.18 * remErr;\n  float ring = exp(-abs(length(p) - rmseR) * 48.0);\n  col += mix(vec3(0.22, 0.96, 0.58), vec3(0.98, 0.36, 0.24), remErr) * ring * 0.55;\n\n  float sep = smoothstep(0.0035, 0.0008, abs(screenX - split));\n  col = mix(col, vec3(0.95, 0.97, 1.0), sep);\n\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
   "related": [
     "structure-from-motion-colmap",
     "dust3r",

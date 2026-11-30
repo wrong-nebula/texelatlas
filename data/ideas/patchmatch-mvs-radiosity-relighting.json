@@ -1,0 +1,52 @@
+{
+  "id": "patchmatch-mvs-radiosity-relighting",
+  "title": "Progressive radiosity relighting on PatchMatch multi-view stereo rooms",
+  "techniques": [
+    "multi-view-stereo-patchmatch",
+    "radiosity"
+  ],
+  "pipeline": [
+    "multi-view-stereo-patchmatch",
+    "radiosity"
+  ],
+  "edges": [
+    {
+      "from": "multi-view-stereo-patchmatch",
+      "to": "radiosity",
+      "type": "composite"
+    }
+  ],
+  "premise": "Dense depth and normal maps recovered by PatchMatch MVS are clustered into planar architectural patches whose diffuse inter-reflection is solved by progressive radiosity, turning multi-view room photos into interactively relit global-illumination spaces.",
+  "dataflow": "[[multi-view-stereo-patchmatch]] estimates per-pixel depth and oriented plane normals via randomized plane hypotheses and spatial propagation across calibrated views, outputting dense depth, normals, and a fused point cloud. The hop to [[radiosity]] is composite: merge coplanar depth-normal samples into a coarse patch mesh (estimating patch diffuse reflectance by dividing out initial ambient illumination or using median chromaticity), compute patch-to-patch visibility form factors via hemicube rasterization, and iterate progressive refinement [[radiosity]] so moving virtual skylights or glowing panels cast soft view-independent color bleeding across the reconstructed room.",
+  "how": "Run a 3-iteration PatchMatch MVS depth/normal solver (using photometric NCC cost + neighbor plane propagation and perturbation) across multi-view images, then fuse consistent points into planar quads or simplified triangle patches (500-2000 elements). Assign each patch an unshot radiosity buffer and reflectance rho_i. For each iteration, pick the patch with highest unshot energy, render a 5-face hemicube of patch IDs from its centroid to evaluate discrete delta-form-factors F_ij, distribute bounce energy delta_B_j = rho_j * B_unshot_i * F_ij * (A_i / A_j), and interpolate converged patch radiosities smoothly across vertices for interactive walkthroughs.",
+  "risks": [
+    "Depth noise and missing occluded regions in PatchMatch MVS create tiny pinholes in the patch mesh that leak false radiosity between rooms.",
+    "Glossy surfaces violate both PatchMatch photometric constancy and Lambertian radiosity assumptions, injecting dark or oversaturated reflectance patches.",
+    "Coarse patch tessellation produces blocky shadow edges on floors unless substructured around shadow discontinuities or blended with sharp direct shadows.",
+    "Hemicube aliasing misses small, intense emissive patches unless hemicube resolution or analytical direct-light shooting is used."
+  ],
+  "budget": "Medium offline/progressive bake; negligible runtime display cost once patch radiosity converges (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "PatchMatch",
+      "multi-view stereo",
+      "radiosity"
+    ],
+    [
+      "MVS reconstruction",
+      "progressive radiosity",
+      "relighting"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"PatchMatch\" AND all:\"radiosity\"",
+      "GitHub repos: \"patchmatch\" radiosity"
+    ]
+  },
+  "prior_art": []
+}

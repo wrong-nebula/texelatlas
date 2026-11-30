@@ -41,11 +41,16 @@ const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { count: 0, b
 const COLAB_BENCH_URL = 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
 const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, baseline: null, hardware: null, methodology: null, by_technique: {} });
 const gpuWeightsL4 = readJSON(p('data/_provenance/gpu-weights-l4.json'), null);
+const gpuWeightsA100 = readJSON(p('data/_provenance/gpu-weights-a100.json'), null);
 const gpuWeightsComparison = readJSON(p('data/_provenance/gpu-weights-comparison.json'), null);
 const crossGpuWeights = readJSON(p('data/_provenance/gpu-weights-crosses.json'), null);
 function gpuWeightOf(id) {
   const row = gpuWeights?.by_technique?.[id];
   if (!row) return null;
+  const l4 = gpuWeightsL4?.by_technique?.[id] || null;
+  const a100 = gpuWeightsA100?.by_technique?.[id] || null;
+  const l4Ok = l4 && Number.isFinite(l4.p50_ms) && Number.isFinite(l4.weight_x);
+  const a100Ok = a100 && Number.isFinite(a100.p50_ms) && Number.isFinite(a100.weight_x);
   return {
     weight_x: row.weight_x,
     tier: row.tier,
@@ -58,6 +63,30 @@ function gpuWeightOf(id) {
     frames: row.frames || 40,
     preset_id: row.preset_id,
     generated_at: gpuWeights.generated_at || null,
+    ...(l4Ok ? {
+      l4: {
+        weight_x: l4.weight_x,
+        tier: l4.tier,
+        p50_ms: l4.p50_ms,
+        p95_ms: l4.p95_ms ?? null,
+        speedup_x: row.p50_ms > 0 && l4.p50_ms > 0 ? Number((row.p50_ms / l4.p50_ms).toFixed(2)) : null,
+        gpu: gpuWeightsL4.hardware?.gpu || 'NVIDIA L4',
+        resolution: gpuWeightsL4.hardware?.resolution || '1920x1080',
+        baseline_p50_ms: gpuWeightsL4.baseline?.p50_ms ?? null,
+      },
+    } : {}),
+    ...(a100Ok ? {
+      a100: {
+        weight_x: a100.weight_x,
+        tier: a100.tier,
+        p50_ms: a100.p50_ms,
+        p95_ms: a100.p95_ms ?? null,
+        speedup_x: row.p50_ms > 0 && a100.p50_ms > 0 ? Number((row.p50_ms / a100.p50_ms).toFixed(2)) : null,
+        gpu: gpuWeightsA100.hardware?.gpu || 'NVIDIA A100',
+        resolution: gpuWeightsA100.hardware?.resolution || '1920x1080',
+        baseline_p50_ms: gpuWeightsA100.baseline?.p50_ms ?? null,
+      },
+    } : {}),
   };
 }
 function crossGpuWeightOf(ideaId) {
@@ -172,6 +201,7 @@ const idsToTitles = (txt = '') => String(txt)
 function chooseTable() {
   return [...techniques.values()].map((t) => {
     const l4 = gpuWeightsL4?.by_technique?.[t.id] || null;
+    const a100 = gpuWeightsA100?.by_technique?.[t.id] || null;
     return {
       id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime, platforms: t.platforms || [],
       cost: t.cost?.class || null, style: t.style, dynamic: t.dynamic, inputs: t.inputs, outputs: t.outputs,
@@ -184,6 +214,8 @@ function chooseTable() {
       gpu_weight: gpuWeightOf(t.id),
       l4_p50_ms: Number.isFinite(l4?.p50_ms) ? l4.p50_ms : null,
       l4_weight_x: Number.isFinite(l4?.weight_x) ? l4.weight_x : null,
+      a100_p50_ms: Number.isFinite(a100?.p50_ms) ? a100.p50_ms : null,
+      a100_weight_x: Number.isFinite(a100?.weight_x) ? a100.weight_x : null,
       trade_offs: plain(idsToTitles(t.when_to_use)).slice(0, 400),
     };
   });
@@ -207,7 +239,15 @@ function techniqueMarkdown(t) {
   L.push('## How it works', '', linkIds(t.how_it_works), '');
   L.push('## When to use it', '', linkIds(t.when_to_use), '');
   const gw = gpuWeightOf(t.id);
-  if (t.cost || gw) L.push('## Cost', '', ...(t.cost ? [`${t.cost.class}${t.cost.notes ? ` — ${t.cost.notes}` : ''}`] : []), ...(gw ? [`Measured GPU Weight: ${gw.weight_x}× baseline (${gw.tier}) — ${gw.p50_ms} ms median / ${gw.p95_ms} ms p95 on ${gw.gpu} @ ${gw.resolution} (${gw.method}).`] : []), '');
+  if (t.cost || gw) {
+    const gwLines = [];
+    if (gw) {
+      gwLines.push(`Measured GPU Weight: ${gw.weight_x}× baseline (${gw.tier}) — ${gw.p50_ms} ms median / ${gw.p95_ms} ms p95 on ${gw.gpu} @ ${gw.resolution} (${gw.method}).`);
+      if (gw.l4) gwLines.push(`Ada L4 scaling: ${gw.l4.weight_x}× baseline (${gw.l4.tier}) — ${gw.l4.p50_ms} ms median${gw.l4.speedup_x ? ` (${gw.l4.speedup_x}× faster on L4)` : ''}.`);
+      if (gw.a100) gwLines.push(`Ampere A100 scaling: ${gw.a100.weight_x}× baseline (${gw.a100.tier}) — ${gw.a100.p50_ms} ms median${gw.a100.speedup_x ? ` (${gw.a100.speedup_x}× faster on A100)` : ''}.`);
+    }
+    L.push('## Cost', '', ...(t.cost ? [`${t.cost.class}${t.cost.notes ? ` — ${t.cost.notes}` : ''}`] : []), ...gwLines, '');
+  }
   if (t.failure_modes?.length) L.push('## Failure modes', '', ...t.failure_modes.map((f) => `- ${f}`), '');
   const sup = Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]]).filter(([, c]) => c && ['builtin', 'official', 'plugin'].includes(c.level));
   if (sup.length) L.push('## Engine support', '', ...sup.map(([eng, c]) => `- ${eng}: ${c.level}${c.how ? ` — \`${c.how}\`` : ''}${c.evidence ? ` (evidence: ${c.evidence.url}, checked ${c.evidence.checked_at.slice(0, 10)})` : ''}${c.note ? ` — ${c.note}` : ''}`), '');
@@ -278,7 +318,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsComparison, gpuWeightOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
+    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -311,6 +351,7 @@ function main() {
     help: `${SITE}/for-agents/#choose`,
     cost_rank: COST_RANK,
     has_l4: Boolean(gpuWeightsL4 && Object.keys(gpuWeightsL4.by_technique || {}).length > 0),
+    has_a100: Boolean(gpuWeightsA100 && Object.keys(gpuWeightsA100.by_technique || {}).length > 0),
     rows: chooseTable(),
   }));
   out('api/v1/ideas.json', JSON.stringify([...ideas.values()].map((i) => ({ ...i, url: `${SITE}/ideas/${i.id}/` }))));

@@ -1,0 +1,139 @@
+{
+  "engine": "unreal",
+  "engine_version": "5.7",
+  "checked": "2026-12-01",
+  "cells": {
+    "surfel-gi": {
+      "level": "builtin",
+      "how": "Lumen Global Illumination parameterizes scene geometry into Surface Cache Mesh Cards and world-space Radiance Cache probes",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine",
+          "match": "Surface Cache"
+        }
+      ],
+      "since": "5.0"
+    },
+    "light-bvh-many-lights": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > MegaLights (stochastic direct-lighting importance sampling across many dynamic area lights)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/megalights-in-unreal-engine",
+          "match": "MegaLights is a stochastic direct lighting technique"
+        }
+      ],
+      "since": "5.5"
+    },
+    "ltc-cylindrical-tube-lights": {
+      "level": "builtin",
+      "how": "Point Light > Light > Source Length and Source Radius turn a point light into an analytic capsule/tube area light",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/point-lights-in-unreal-engine",
+          "match": "Source Length"
+        }
+      ]
+    },
+    "percentage-closer-soft-shadows": {
+      "level": "builtin",
+      "how": "Virtual Shadow Maps > Shadow Map Ray Tracing (SMRT) evaluates contact-hardening variable-penumbra soft shadows",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine",
+          "match": "Shadow Map Ray Tracing"
+        }
+      ],
+      "since": "5.0"
+    },
+    "multiple-importance-sampling": {
+      "level": "builtin",
+      "how": "Path Tracer and MegaLights combine light and BRDF importance sampling for HDRI skylight and area emitters",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/path-tracer-in-unreal-engine",
+          "match": "importance sampling"
+        }
+      ]
+    },
+    "disney-hair-bsdf": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Hair paired with Groom Hair Strands (implements Chiang/Marschner multi-lobe strand scattering)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine",
+          "match": "Hair"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/hair-rendering-and-simulation-in-unreal-engine",
+          "match": "Hair Rendering and Simulation"
+        }
+      ]
+    },
+    "position-based-fluids": {
+      "level": "official",
+      "how": "Niagara Fluids plugin provides GPU-accelerated 2D/3D particle and grid fluid simulation templates",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-fluids-in-unreal-engine",
+          "match": "Fluid simulation methods"
+        }
+      ],
+      "since": "5.0"
+    },
+    "irradiance-caching": {
+      "level": "builtin",
+      "how": "World Settings > Lightmass > Volumetric Lightmaps cache precomputed indirect irradiance probes in a 3D brick hierarchy",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-lightmaps-in-unreal-engine",
+          "match": "Volumetric Lightmaps"
+        }
+      ]
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "builtin",
+      "how": "Post Process Volume > Ambient Occlusion (Screen Space Ambient Occlusion / GTAO via r.AmbientOcclusion.Method)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Screen Space Ambient Occlusion"
+        }
+      ]
+    },
+    "implicit-cloth-integration": {
+      "level": "builtin",
+      "how": "Chaos Cloth Simulation provides interactive implicit/XPBD garment solvers on Skeletal Meshes",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/cloth-simulation-in-unreal-engine",
+          "match": "Cloth"
+        }
+      ]
+    },
+    "maccormack-clamped-advection": {
+      "level": "none",
+      "note": "Niagara Fluids Grid2D/Grid3D ships semi-Lagrangian and FLIP advection stages rather than a built-in clamped MacCormack advection module."
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none",
+      "note": "No built-in fp16 stochastically rounded ground reaction-front field solver."
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none",
+      "note": "No built-in analytical modal Bessel/Chladni vibrating plate synthesizer."
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none",
+      "note": "No built-in narrow-range screen-space fluid depth filter pass; Niagara Fluids surfaces use meshing or custom materials."
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none",
+      "note": "No built-in relativistic Schwarzschild null-geodesic gravitational lensing shader."
+    },
+    "radiance-cascades": {
+      "level": "none",
+      "note": "Real-time global illumination uses Lumen Surface/Radiance Cache rather than Radiance Cascades."
+    }
+  }
+}

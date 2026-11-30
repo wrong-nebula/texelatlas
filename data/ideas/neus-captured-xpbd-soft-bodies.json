@@ -1,0 +1,52 @@
+{
+  "id": "neus-captured-xpbd-soft-bodies",
+  "title": "Deformable XPBD soft bodies carved straight from NeuS captures",
+  "techniques": [
+    "neus",
+    "xpbd"
+  ],
+  "pipeline": [
+    "neus",
+    "xpbd"
+  ],
+  "edges": [
+    {
+      "from": "neus",
+      "to": "xpbd",
+      "type": "composite"
+    }
+  ],
+  "premise": "Objects reconstructed as watertight neural signed distance fields via NeuS become immediately squishy, tearable, or elastic XPBD soft bodies without manual retopology or hand-authored collision cages.",
+  "dataflow": "[[neus]] outputs a continuous neural sdf and an extracted watertight surface mesh from multi-view images. The hop to [[xpbd]] is composite: sample the interior region where sdf < 0 on a body-centered cubic lattice to generate tetrahedral elements and simulation particles, assign inverse masses proportional to local cell volume, and bind the extracted NeuS surface vertices to enclosing tetrahedra via barycentric coordinates. At runtime, [[xpbd]] projects distance and neo-Hookean volume-preservation constraints every substep and warps the visual surface mesh smoothly.",
+  "how": "Offline or during asset load, evaluate the NeuS SDF on a regular 3D grid, extract the zero-level isosurface, and keep interior grid points with sdf < -h as tetrahedral mesh vertices (or subdivide occupied cubes into 5-tet stencils). Store per-particle position, previous position, inverse mass, and rest-volume tetrahedron indices in flat buffers or float textures. Each frame run 4-8 XPBD substeps solving edge-stretch and tetrahedral volume constraints with compliance alpha = 1 / (k * dt^2) while resolving ground/obstacle collisions directly via SDF gradient queries. Skin the high-resolution NeuS surface vertices from their parent tetrahedron's deformed frame.",
+  "risks": [
+    "Thin appendages in the NeuS SDF can fall below the tetrahedral grid spacing and disconnect into floating simulation islands.",
+    "Large aspect-ratio boundary tetrahedra invert easily under impact unless positive-volume clamping and substepping are enforced.",
+    "Baked view-dependent highlights in the NeuS appearance field stay frozen on the deforming mesh unless shading is decoupled from static view directions.",
+    "High-resolution tetrahedral lattices scale cubically in constraint count and quickly saturate mobile or WebGL2 vertex-update budgets."
+  ],
+  "budget": "Medium: one-time SDF-to-tet extraction plus lightweight per-frame XPBD substepping (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "NeuS",
+      "XPBD",
+      "soft body"
+    ],
+    [
+      "neural signed distance field",
+      "extended position based dynamics",
+      "deformable"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"NeuS\" AND all:\"XPBD\"",
+      "GitHub repos: \"NeuS\" xpbd soft body"
+    ]
+  },
+  "prior_art": []
+}

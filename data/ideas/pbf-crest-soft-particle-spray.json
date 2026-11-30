@@ -1,0 +1,52 @@
+{
+  "id": "pbf-crest-soft-particle-spray",
+  "title": "Depth-feathered soft-particle mist emitted from PBF splash crests",
+  "techniques": [
+    "position-based-fluids",
+    "soft-particles"
+  ],
+  "pipeline": [
+    "position-based-fluids",
+    "soft-particles"
+  ],
+  "edges": [
+    {
+      "from": "position-based-fluids",
+      "to": "soft-particles",
+      "type": "particles"
+    }
+  ],
+  "premise": "Triggering buoyant, depth-faded soft-particle spray and sea-mist billboards directly from high-vorticity, low-neighbor PBF wave crests adds believable breaking-wave atmosphere without needing a full multi-million-particle whitewater solver.",
+  "dataflow": "[[position-based-fluids]] advances core incompressible liquid particles via spatial-grid neighbor density projection and vorticity confinement, outputting particle positions, velocities, neighbor counts, and local vorticity magnitudes. Those particles feed directly into [[soft-particles]]: fluid particles exceeding both a velocity-divergence / crest curvature threshold and a low-neighbor free-surface criterion spawn secondary ballistic mist particles that expand, decelerate under aerodynamic drag, and render as camera-facing depth-faded billboards against both solid tank walls and the core fluid depth buffer.",
+  "how": "Run a compact PBF solver (2-4 Jacobi density iterations + XSPH viscosity + vorticity confinement) and flag surface particles whose neighbor count drops below 50% of rest density while speed exceeds a splash threshold. Spawn mist billboards into a fixed-size ring buffer inheriting the parent particle's velocity plus a small outward normal impulse. Render opaque tank walls and the core fluid body first to populate a linear depth texture, then draw sorted soft-particle spray quads modulated by radial fBM noise, lifetime fade, and smoothstep(0, fadeDepth, sceneLinearDepth - fragLinearDepth) so spray kisses walls and water surfaces without sharp intersection seams.",
+  "risks": [
+    "Violent sloshing can exhaust the fixed mist ring buffer in a few frames, causing abrupt popping as active mist sprites get recycled early.",
+    "Blending unlit white mist billboards over dark refracted liquid looks pasted-on unless billboards sample the scene's directional sun and ambient sky tint.",
+    "Overlapping large expanding mist quads quickly become fill-rate bound when the camera moves inside a splash zone.",
+    "Low-neighbor thresholds accidentally trigger mist emission on thin laminar films sliding down walls unless combined with an upward velocity or vorticity gate."
+  ],
+  "budget": "Cheap-medium: standard PBF step plus a capped pool of 2k-8k depth-faded spray billboards (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "position based fluids",
+      "soft particles",
+      "spray"
+    ],
+    [
+      "PBF",
+      "depth faded billboards",
+      "splash mist"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-12-01",
+    "queries": [
+      "arXiv: all:\"position based fluids\" AND all:\"soft particles\"",
+      "GitHub repos: \"position based fluids\" \"soft particles\""
+    ]
+  },
+  "prior_art": []
+}

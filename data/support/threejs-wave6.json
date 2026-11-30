@@ -1,0 +1,71 @@
+{
+  "engine": "threejs",
+  "engine_version": "r187",
+  "checked": "2026-12-01",
+  "cells": {
+    "ltc-cylindrical-tube-lights": {
+      "level": "none",
+      "note": "RectAreaLight + RectAreaLightUniformsLib implements rectangular LTC area lights only, not cylindrical or tube LTC emitters."
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none",
+      "note": "No built-in fp16 stochastically rounded ground reaction-front field solver; requires custom ping-pong render targets or WebGPU compute."
+    },
+    "maccormack-clamped-advection": {
+      "level": "none",
+      "note": "No built-in Eulerian fluid solver or MacCormack predictor-corrector clamped advection pass."
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none",
+      "note": "No built-in analytical modal Bessel/Chladni plate vibration shader or mesh generator."
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none",
+      "note": "No built-in screen-space fluid rendering or narrow-range depth filter post-processing pass."
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none",
+      "note": "No built-in relativistic Schwarzschild null-geodesic gravitational lensing shader."
+    },
+    "ihmsen-unified-whitewater": {
+      "level": "none",
+      "note": "Core and official addons have no particle fluid or Ihmsen unified whitewater solver."
+    },
+    "manifold-next-event-estimation": {
+      "level": "none",
+      "note": "Rasterization-first engine with no built-in path tracer or Manifold Next Event Estimation caustic solver."
+    },
+    "atomic-fixed-point-compute-point-rasterization": {
+      "level": "none",
+      "note": "Points renders via hardware point sprites; no built-in atomic fixed-point compute point rasterizer."
+    },
+    "hierarchical-binary-tree-3dgs-lod": {
+      "level": "none",
+      "note": "Core three.js has no built-in 3D Gaussian Splatting or hierarchical binary-tree LOD streamer; third-party renderers provide splats."
+    },
+    "self-organizing-gaussians-compression": {
+      "level": "none",
+      "note": "No built-in Self-Organizing Gaussians codebook decoder or loader."
+    },
+    "sort-free-stochastic-splatting-msaa": {
+      "level": "none",
+      "note": "No built-in sort-free stochastic MSAA Gaussian splatting renderer."
+    },
+    "directional-voxel-sky-ao-volumes": {
+      "level": "none",
+      "note": "No built-in 6-axis directional voxel sky-visibility AO volume generator or shader."
+    },
+    "least-squares-vertex-baking": {
+      "level": "none",
+      "note": "No built-in least-squares per-vertex lightmap baker."
+    },
+    "margolus-3d-block-cellular-automata": {
+      "level": "none",
+      "note": "No built-in 3D Margolus block cellular automata compute pipeline."
+    },
+    "silhouette-strip-octahedral-impostors": {
+      "level": "none",
+      "note": "No built-in octahedral impostor or silhouette-strip depth-parallax impostor baker."
+    }
+  }
+}
