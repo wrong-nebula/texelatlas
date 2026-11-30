@@ -1,0 +1,87 @@
+{
+  "id": "tangent-frame-diffraction-grating",
+  "title": "Multi-Order Tangent-Frame Diffraction Grating & Spectral Replay Hologram",
+  "aliases": [
+    "diffraction shader",
+    "grating iridescence",
+    "spectral replay hologram",
+    "Stam diffraction BRDF"
+  ],
+  "domain": "materials",
+  "subdomain": "wave-optics BRDFs",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "blender"
+  ],
+  "year_introduced": 1999,
+  "inputs": [
+    "normals",
+    "uv-atlas",
+    "material-params",
+    "gbuffer",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Evaluates wave-optical grating diffraction in a surface tangent frame, summing integer diffraction orders into spectral RGB lobes to render holographic foils, optical discs, and white-light replay holograms in real time.",
+  "how_it_works": "Periodic microscopic grooves or recorded interference fringes scatter incident light into angle-dependent spectral orders rather than a single mirror lobe. At each shaded point, the shader builds a local **tangent frame** `(T, B, N)` whose tangent aligns with the grating groove direction—derived either from UV derivatives, polar coordinates on discs, or a brushed-foil anisotropy map.\n\nProjecting the half-vector `H = L + V` (the optical path-difference vector between light and view directions) onto the groove axis gives the grating phase offset `u = dot(H, T)`. For a grating pitch `d` and non-zero integer order `m`, constructive interference selects the wavelength `lambda = d * |u| / |m|`. Summing visible orders `m = ±1, ±2, …` weighted by groove-profile envelope falloff and converting each wavelength to linear RGB (via CIE color-matching curves or spectral basis fits) produces sharp rainbow dispersion bands.\n\nFor **white-light reflection holograms** (such as dichromated gelatin or foil cards), a pre-baked depth or multi-view parallax field is sampled along the refracted view ray inside the plate and modulated by this grating dispersion term, replaying a floating 3D motif whose hue shifts continuously as the card tilts.",
+  "when_to_use": "Choose it when shading periodic micro-structured surfaces—optical media, embossed holographic trading cards, security foils, or diffraction-etched metals—where dispersion depends on groove orientation and viewing angle.\n\nPrefer [thin-film-iridescence](thin-film-iridescence) when interference comes from a smooth dielectric coating thickness (soap bubbles, oil slicks, oxide layers) without directional grooves. Prefer [anisotropic-ggx](anisotropic-ggx) when brushed metal needs elongated highlights without rainbow spectral splitting. Prefer [real-time-glints](real-time-glints) when discrete stochastic micro-facets dominate rather than coherent periodic fringes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Evaluating the grating condition across a handful of integer diffraction orders and converting wavelengths to RGB takes tens of ALU instructions per light sample, staying well under 1 ms at 1080p on mid-range desktop GPUs."
+  },
+  "failure_modes": [
+    "Aliasing and shimmering when UV seams or high-frequency tangent maps flip groove orientation across adjacent pixels",
+    "Over-saturated out-of-gamut spectral spikes if narrow-band wavelengths are summed without bandwidth integration or gamut-aware tonemapping",
+    "Zero-order specular energy and diffracted orders can violate energy conservation unless balanced against the base microfacet BRDF",
+    "Point-sampled grating pitch assumes strictly periodic grooves and misses broadband blur caused by irregular groove spacing"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/311535.311546",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3130800.3130840",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:spite/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "thin-film-iridescence",
+    "anisotropic-ggx",
+    "real-time-glints",
+    "spectral-upsampling-sigmoid"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "normal-mapping-mikktspace",
+      "why": "Provides consistent orthonormal tangent frames across curved meshes so grating grooves orient without seam discontinuities."
+    },
+    {
+      "id": "agx-tonemapping",
+      "why": "Compresses highly saturated spectral diffraction orders into display gamut gracefully without harsh hue clipping."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/materials/tangent-frame-diffraction-grating.json"
+  }
+}

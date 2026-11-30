@@ -1,0 +1,88 @@
+{
+  "id": "self-organizing-gaussians-compression",
+  "title": "Self-Organizing Gaussians (SOG) 2D Codebook Image Compression",
+  "aliases": [
+    "SOG",
+    "Self-Organizing Gaussian Grids",
+    "SOGS"
+  ],
+  "domain": "capture",
+  "subdomain": "gaussian splatting compression",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "gaussians"
+  ],
+  "outputs": [
+    "texture",
+    "gaussians"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Arranges unstructured 3D Gaussian attributes onto locally smooth 2D grids via spatial sorting and k-means codebooks, compressing splat scenes by over an order of magnitude with standard PNG or WebP image codecs.",
+  "how_it_works": "Uncompressed 3D Gaussian Splatting PLY files store floating-point positions, rotations, scales, opacities, and spherical-harmonic coefficients in arbitrary order, routinely reaching hundreds of megabytes. Self-Organizing Gaussians (SOG) turns this irregular point set into smooth **2D attribute images** that conventional image compressors handle efficiently.\n\nFirst, Gaussians are mapped onto a 2D pixel grid using a **parallel linear assignment / Morton-to-grid sorting** pass (such as PLAS) that places spatially and attribute-similar splats at neighboring texels. Continuous attributes—scales, base colors, quaternion rotations, and higher-order spherical harmonics—are quantized via **1D or vector k-means codebooks** stored as compact lookup tables, while positions are split across low- and high-byte log-encoded channels to retain precision.\n\nBecause adjacent pixels now share strongly correlated indices and values, lossless WebP or PNG compression shrinks the packed attribute textures by roughly 15×–40× with minimal PSNR loss. At load time, browsers decode the images natively with hardware or OS image decoders and reconstruct splats directly from textures and tiny JSON codebook metadata on the GPU.",
+  "when_to_use": "Choose it when shipping 3D Gaussian splats over the web or storing large libraries of static captures where download size, native browser decoding speed, and low GPU memory footprint matter.\n\nPrefer [gaussian-splatting-3dgs](gaussian-splatting-3dgs) raw PLY/SPZ storage during active training or iterative editing before final export. Prefer [basis-universal-ktx2](basis-universal-ktx2) when compressing conventional PBR surface textures rather than unstructured splat attributes. Prefer [draco-mesh-compression](draco-mesh-compression) for indexed triangle meshes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Decoding uses native browser PNG/WebP decoders plus simple texel/codebook lookups on the GPU; offline grid sorting and k-means clustering take seconds to minutes depending on splat count."
+  },
+  "failure_modes": [
+    "Over-aggressive codebook quantization can band smooth specular highlights or flatten subtle spherical-harmonic color shifts",
+    "Lossy image compression applied to position or index textures corrupts splat coordinates catastrophically; index/position maps must stay lossless",
+    "Spatial grid sorting is offline and breaks incremental insertion or deletion of individual splats",
+    "Very large scenes can exceed GPU maximum 2D texture dimensions unless split into tiled regions or LOD chunks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-031-73013-9_2",
+      "role": "primary"
+    },
+    {
+      "key": "gh:fraunhoferhhi/self-organizing-gaussians",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:williamliu-1997/gaussian-splat-lite",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:playcanvas/splat-transform",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "web-gaussian-splat-viewers",
+    "basis-universal-ktx2",
+    "neural-texture-compression",
+    "hierarchical-binary-tree-3dgs-lod"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-binary-tree-3dgs-lod",
+      "why": "Packs each streamed spatial LOD node into compact lossless WebP codebook textures for low-latency web streaming."
+    },
+    {
+      "id": "web-gaussian-splat-viewers",
+      "why": "Lets browser viewers decode and render compressed splats directly from image textures without shipping huge PLY files."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/capture/self-organizing-gaussians-compression.json"
+  }
+}

@@ -49,7 +49,22 @@
       "role": "tutorial"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "stable-fluids-live",
+      "title": "Stable fluids — semi-Lagrangian divergence-free advection & vorticity dye plumes",
+      "runtime": "glsl-fragment",
+      "params": {
+        "P_VISCOSITY": 0.35,
+        "P_VORTICITY": 1.35,
+        "P_ADVECTION": 1.1,
+        "P_SPEED": 1
+      },
+      "basis": "original",
+      "license_note": "Original interactive WebGL2 fragment shader written for Texel Atlas (MIT).",
+      "code": "const float P_VISCOSITY = 0.35; // P Viscosity [0.05, 1.2, 0.02]\nconst float P_VORTICITY = 1.35; // P Vorticity [0.2, 2.5, 0.05]\nconst float P_ADVECTION = 1.1; // P Advect Step [0.2, 2.2, 0.05]\nconst float P_SPEED = 1.0; // P Flow Speed [0.0, 2.5, 0.05]\n\n// Analytical streamfunction psi(p,t) -> curl(psi) is strictly divergence-free (div u = 0)\nfloat streamFunc(vec2 p, float t, float visc) {\n  float damp = exp(-visc * 0.45);\n  float psi = 0.0;\n  // Multi-scale Karman vortex street & dipole eddies\n  psi += 0.48 * sin(p.x * 2.1 - t * 0.65) * cos(p.y * 2.3 + t * 0.42);\n  psi += 0.28 * damp * cos(p.x * 4.3 + p.y * 3.1 + t * 0.92);\n  psi += 0.16 * damp * damp * sin(p.x * 7.8 - p.y * 6.4 - t * 1.35);\n  // Central swirling vortex dipole\n  vec2 c1 = vec2(0.28 * cos(t * 0.55), 0.24 * sin(t * 0.68));\n  vec2 c2 = -c1;\n  psi += 0.36 * exp(-dot(p - c1, p - c1) * 7.5);\n  psi -= 0.36 * exp(-dot(p - c2, p - c2) * 7.5);\n  return psi;\n}\n\n// Divergence-free velocity u = (dPsi/dy, -dPsi/dx)\nvec2 evalVelocity(vec2 p, float t, float visc, float vort) {\n  float e = 0.008;\n  float dPsiDx = (streamFunc(p + vec2(e, 0.0), t, visc) - streamFunc(p - vec2(e, 0.0), t, visc)) / (2.0 * e);\n  float dPsiDy = (streamFunc(p + vec2(0.0, e), t, visc) - streamFunc(p - vec2(0.0, e), t, visc)) / (2.0 * e);\n  return vec2(dPsiDy, -dPsiDx) * vort;\n}\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float t = iTime * max(P_SPEED, 0.0);\n  float visc = clamp(P_VISCOSITY, 0.02, 1.5);\n  float vort = clamp(P_VORTICITY, 0.1, 2.8);\n  float adv = clamp(P_ADVECTION, 0.1, 2.4);\n\n  // Semi-Lagrangian backtracing: unconditionally stable RK2 advection through 7 substeps\n  vec2 pos = uv;\n  float dt = 0.055 * adv;\n  float curlAccum = 0.0;\n  for (int i = 0; i < 7; i++) {\n    float ti = t - float(i) * dt * 0.85;\n    vec2 v1 = evalVelocity(pos, ti, visc, vort);\n    vec2 mid = pos - 0.5 * dt * v1;\n    vec2 v2 = evalVelocity(mid, ti - 0.5 * dt, visc, vort);\n    pos -= dt * v2;\n    curlAccum += length(v2);\n  }\n  curlAccum /= 7.0;\n\n  // Source dye jets injected at advected coordinates (cyan, magenta, amber-gold)\n  float band1 = exp(-pow(sin(pos.y * 3.8 + pos.x * 1.4) * 1.8, 2.0));\n  float band2 = exp(-pow(cos(pos.x * 4.1 - pos.y * 1.8) * 1.9, 2.0));\n  float band3 = exp(-pow(sin((pos.x + pos.y) * 5.2) * 2.1, 2.0));\n\n  // Viscous diffusion softens filament contrast at higher P_VISCOSITY\n  float crisp = mix(1.45, 0.65, clamp(visc, 0.0, 1.0));\n  float d1 = pow(clamp(band1, 0.0, 1.0), crisp);\n  float d2 = pow(clamp(band2, 0.0, 1.0), crisp);\n  float d3 = pow(clamp(band3, 0.0, 1.0), crisp);\n\n  vec3 col = vec3(0.018, 0.024, 0.042);\n  col += vec3(0.08, 0.82, 0.96) * d1 * 1.05;\n  col += vec3(0.96, 0.22, 0.58) * d2 * 0.95;\n  col += vec3(1.05, 0.72, 0.18) * d3 * 0.78;\n\n  // Specular-like vorticity highlight along high-shear ribbons\n  vec2 vNow = evalVelocity(uv, t, visc, vort);\n  float speedMag = length(vNow);\n  float streamIso = smoothstep(0.92, 0.99, 0.5 + 0.5 * cos(streamFunc(uv, t, visc) * 32.0));\n  col += vec3(0.75, 0.92, 1.0) * streamIso * 0.12 * clamp(speedMag, 0.0, 1.5);\n  col *= 0.65 + 0.55 * clamp(curlAccum * 0.75, 0.0, 1.4);\n\n  // Dark subtle frame vignette\n  col *= 1.0 - 0.28 * dot(uv, uv);\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
   "related": [
     "flip-pic-fluids",
     "lattice-boltzmann-fluids",

@@ -1,0 +1,80 @@
+{
+  "id": "ntsc-composite-vhs-crt-signal-emulation",
+  "title": "Physically Modeled NTSC Composite / VHS Tape & CRT Electron-Beam Emulation",
+  "aliases": [
+    "NTSC/VHS signal emulation",
+    "composite video shader",
+    "CRT electron-beam post-processing"
+  ],
+  "domain": "post",
+  "subdomain": "analog signal emulation",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Simulates the full analog NTSC/VHS broadcast and tape pipeline—YIQ subcarrier modulation, bandwidth limiting, head-switching phase skew, and notch-filter demodulation—followed by a Gaussian CRT electron beam, phosphor mask, and halation.",
+  "how_it_works": "Naive retro shaders fake VHS by adding static scanlines and RGB channel offsets, missing the coupled artifacts of real analog video. Signal-accurate emulation instead operates at the native composite resolution (typically 240 active scanlines per field, sampled at 4× the NTSC color subcarrier frequency) in four physical stages.\n\nFirst, the gamma-encoded picture converts to **YIQ** color space; the `I` and `Q` chroma channels are low-pass filtered, quadrature-modulated onto the color subcarrier, and summed with luma `Y` into a single 1D composite waveform per scanline. Tape snow, tracking jitter, and **head-switching horizontal skew** perturb that composite waveform directly—so shifting a line also shifts its subcarrier phase, naturally producing authentic hue warps. Next, an NTSC **notch or comb demodulator** separates luma and chroma; residual cross-talk creates real dot crawl and rainbow shimmering on sharp high-frequency edges. A **VHS tape pass** further band-limits luma (with edge-sharpening ringing) and heavily smears chroma horizontally and vertically.\n\nFinally, a **CRT display stage** linearizes the decoded signal, rasterizes each scanline as a brightness-modulated Gaussian electron beam with RGB deconvergence, applies an aperture-grille or shadow-mask phosphor pattern, and adds low-resolution phosphor bloom and glass halation.",
+  "when_to_use": "Choose it when you want genuinely authentic camcorder, VHS tape, or broadcast CRT imagery where rainbows, dot crawl, ringing, hue-shifted tracking errors, and blooming scanlines emerge from actual signal physics.\n\nPrefer [film-emulation](film-emulation) when aiming for photochemical celluloid cinema rather than magnetic-tape television. Prefer [chromatic-aberration](chromatic-aberration) and [film-grain-synthesis](film-grain-synthesis) when you only want subtle optical lens defects without lowering spatial resolution. Prefer [pixel-art-3d-rendering](pixel-art-3d-rendering) when crisp low-res pixels should remain sharp rather than analog-blurred.",
+  "cost": {
+    "class": "cheap",
+    "notes": "The composite encode, decode, and VHS filter passes run at tiny signal resolution (around 760×240 or 910×240), making them very cheap on GPU; only the final CRT scanline, mask, and halation pass runs at full display resolution."
+  },
+  "failure_modes": [
+    "Moiré interference patterns when an aperture-grille or shadow-mask phosphor grid is rendered on low-DPI or non-integer-scaled displays",
+    "Severe loss of UI text legibility due to authentic VHS chroma subsampling and 240p horizontal bandwidth limits",
+    "Temporal flicker or excessive eye strain if interlaced field alternation and tracking jitter are left unattenuated",
+    "Over-darkened output if phosphor mask attenuation is not balanced with brightness compensation and halation"
+  ],
+  "sources": [
+    {
+      "key": "gh:ntsc-rs/ntsc-rs",
+      "role": "primary"
+    },
+    {
+      "key": "gh:spite/codevember-2026",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:libretro/slang-shaders",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "film-emulation",
+    "chromatic-aberration",
+    "film-grain-synthesis",
+    "dual-filter-bloom",
+    "pixel-art-3d-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "acoustic-raytraced-echolocation-point-cloud",
+      "why": "Transforms sparse luminous echolocation point clouds into found-footage camcorder video with authentic VHS bleed and CRT halation."
+    },
+    {
+      "id": "agx-tonemapping",
+      "why": "Maps linear HDR scene light into display-referred gamma RGB prior to YIQ composite signal encoding."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/post/ntsc-composite-vhs-crt-signal-emulation.json"
+  }
+}

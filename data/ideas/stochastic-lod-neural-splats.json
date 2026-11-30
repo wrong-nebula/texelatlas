@@ -1,0 +1,70 @@
+{
+  "id": "stochastic-lod-neural-splats",
+  "title": "Sort-free neural-denoised LOD Gaussian splats",
+  "techniques": [
+    "gaussian-splatting-3dgs",
+    "sort-free-stochastic-splatting-msaa",
+    "hierarchical-binary-tree-3dgs-lod",
+    "temporal-spatial-neural-splat-denoising"
+  ],
+  "pipeline": [
+    "gaussian-splatting-3dgs",
+    "hierarchical-binary-tree-3dgs-lod",
+    "sort-free-stochastic-splatting-msaa",
+    "temporal-spatial-neural-splat-denoising"
+  ],
+  "edges": [
+    {
+      "from": "gaussian-splatting-3dgs",
+      "to": "hierarchical-binary-tree-3dgs-lod",
+      "type": "gaussians"
+    },
+    {
+      "from": "hierarchical-binary-tree-3dgs-lod",
+      "to": "sort-free-stochastic-splatting-msaa",
+      "type": "gaussians"
+    },
+    {
+      "from": "sort-free-stochastic-splatting-msaa",
+      "to": "temporal-spatial-neural-splat-denoising",
+      "type": "hdr-image"
+    }
+  ],
+  "premise": "Large-scale 3D Gaussian splat scenes rendered without per-frame global radix sorting. A binary LOD hierarchy caps the active splat count, stochastic alpha-to-coverage with MSAA replaces sorting with order-independent sampling, and a lightweight temporal-spatial neural denoiser cleans the resulting stipple into a stable image.",
+  "dataflow": "[[gaussian-splatting-3dgs]] provides the reconstructed anisotropic splat cloud, whose attributes can be compactly packed with [[self-organizing-gaussians-compression]] into coherent 2D grids for streaming. [[hierarchical-binary-tree-3dgs-lod]] organizes those gaussians into a binary tree of merged parent ellipsoids and selects a view-dependent cut in a compute pass, emitting a bounded list of active gaussians. [[sort-free-stochastic-splatting-msaa]] rasterizes the cut directly into an MSAA target using per-sample stochastic opacity acceptance instead of back-to-front sorting, writing noisy HDR radiance plus motion and depth guides. [[temporal-spatial-neural-splat-denoising]] consumes that hdr-image and auxiliary buffers, reprojecting history and running a compact spatial-temporal filter to remove stochastic coverage noise while preserving silhouette sharpness.",
+  "how": "Build a WebGPU or Vulkan compute-plus-raster pipeline. Offline, merge leaf splats bottom-up into a binary hierarchy (storing bounding sphere, merged covariance, opacity, and SH coefficients per node) and optionally pack leaf/node attributes with self-organizing 2D grids to cut VRAM bandwidth. Each frame, traverse the binary tree in compute against projected screen-space error to populate an indirect draw buffer of active splats. Rasterize quads into a 4x or 8x MSAA HDR target using blue-noise or interleaved-gradient-noise stochastic acceptance against each splat's evaluated alpha, writing depth and screen-space velocity for the accepted frontmost sample. Resolve MSAA and feed the noisy color, depth, normal proxy, and motion vectors into a small temporal-spatial neural denoiser (or lightweight U-Net/MLP in cooperative matrices or WGSL) with variance-guided history clamping.",
+  "risks": [
+    "Temporal denoising lags behind fast camera whips or disocclusions, briefly revealing stochastic stipple.",
+    "Parent-child LOD transitions can pop in opacity if merged Gaussians do not match leaf transmittance.",
+    "Thin semi-transparent structures (glass, foliage) lose subtle layering under low-sample stochastic acceptance.",
+    "Neural denoiser weights and feature buffers add fixed per-frame bandwidth that can outweigh radix-sort savings on small scenes."
+  ],
+  "budget": "Medium to heavy: eliminates O(N log N) sorting and caps splat count via LOD, trading sort cost for MSAA fillrate and a full-screen denoiser pass (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "stochastic gaussian splatting",
+      "LOD",
+      "denoising"
+    ],
+    [
+      "sort-free 3DGS",
+      "neural denoiser",
+      "hierarchy"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "WilliamLiu-1997/Gaussian-Splat-Lite",
+      "url": "https://github.com/WilliamLiu-1997/Gaussian-Splat-Lite",
+      "authors": [
+        "WilliamLiu-1997"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source implementation combining hierarchical binary-tree 3DGS LOD, sort-free stochastic splatting with MSAA, self-organizing Gaussian compression, and temporal-spatial neural denoising; listed here as an untested Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "meshlet-kelp-small-angle-underwater-psf",
+  "title": "Meshlet kelp forests through underwater PSF scattering",
+  "techniques": [
+    "meshlets",
+    "gpu-driven-rendering",
+    "small-angle-underwater-psf-scattering",
+    "water-caustics-realtime"
+  ],
+  "pipeline": [
+    "meshlets",
+    "gpu-driven-rendering",
+    "water-caustics-realtime",
+    "small-angle-underwater-psf-scattering"
+  ],
+  "edges": [
+    {
+      "from": "meshlets",
+      "to": "gpu-driven-rendering",
+      "type": "mesh"
+    },
+    {
+      "from": "gpu-driven-rendering",
+      "to": "water-caustics-realtime",
+      "type": "depth"
+    },
+    {
+      "from": "water-caustics-realtime",
+      "to": "small-angle-underwater-psf-scattering",
+      "type": "composite"
+    }
+  ],
+  "premise": "Dense swaying kelp forests rendered at millions of triangles without CPU draw-call overhead, then veiled in physically grounded underwater forward scattering. Caustic shafts light the blades while a depth-varying small-angle point-spread filter softens distant fronds into authentic oceanic haze instead of flat exponential fog.",
+  "dataflow": "[[meshlets]] partitions high-detail kelp stalks, bladders, and reef rocks into small triangle clusters with tight bounding spheres and normal cones. [[gpu-driven-rendering]] culls those mesh clusters on the GPU against the view frustum and Hi-Z pyramid, applies surge-current vertex sway, and emits indirect draw commands that populate the scene depth and lit G-buffer. [[water-caustics-realtime]] reads that depth buffer alongside animated surface wave normals to project shimmering caustic bands onto both kelp fronds and seafloor. The hop to [[small-angle-underwater-psf-scattering]] is composite: the caustic-lit HDR radiance and linear scene depth enter a depth-modulated forward-scattering PSF convolution (paired with wavelength-dependent Beer-Lambert absorption and in-scattering), producing realistic distance-dependent halation around bright sunlit silhouettes.",
+  "how": "Offline or at load time, run meshoptimizer to split kelp frond archetypes and reef props into 64-vertex/124-triangle meshlets with bounding cones. In a WebGPU or Vulkan compute pass, frustum- and Hi-Z-cull instanced meshlets and write surviving meshlet descriptors into an indirect draw buffer, animating blade sway in the vertex stage from a shared surge-wave field. Project animated dual-layer refracted caustics onto shaded surfaces using reconstructed world position from the depth pass. Finally, build a mip pyramid or separable multi-radius filter of the lit HDR buffer and blend depth-gated small-angle PSF kernels (parameterized by turbidity and optical depth) on top of red-heavy exponential absorption and veiled sunlight backscatter.",
+  "risks": [
+    "Large vertex sway invalidates static meshlet bounding spheres unless bounds are conservatively inflated by maximum surge amplitude.",
+    "Depth-varying PSF blur bleeds bright sunlit surface pixels over dark foreground kelp stalks unless foreground depth occlusion masks the gather.",
+    "Alpha-tested or ultra-thin kelp edges shimmer under Hi-Z occlusion and need conservative depth pyramids or solid ribbon geometry.",
+    "Over-blurring distant silhouettes can hide caustic motion unless direct transmission and forward-scattered glow are balanced by optical depth."
+  ],
+  "budget": "Medium: GPU-driven meshlet culling keeps geometry cheap; underwater PSF pyramid and caustics add a modest full-screen pass (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "meshlets",
+      "underwater scattering",
+      "kelp"
+    ],
+    [
+      "small-angle PSF",
+      "underwater rendering",
+      "caustics"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "mrdoob/codevember-2026",
+      "url": "https://github.com/mrdoob/codevember-2026",
+      "authors": [
+        "mrdoob"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source underwater kelp scene combining GPU-driven meshlets, real-time caustics, and small-angle underwater PSF scattering; listed here as an open Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

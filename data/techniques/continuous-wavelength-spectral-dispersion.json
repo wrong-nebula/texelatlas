@@ -1,0 +1,80 @@
+{
+  "id": "continuous-wavelength-spectral-dispersion",
+  "title": "Continuous-Wavelength Hero and Single-Wavelength Spectral Dispersion",
+  "aliases": [
+    "hero wavelength spectral sampling",
+    "HWSS",
+    "continuous-wavelength dispersion",
+    "spectral dispersion path tracing"
+  ],
+  "domain": "materials",
+  "subdomain": "spectral & dispersive materials",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "material-params",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Samples continuous visible wavelengths along refractive paths—either as a multi-wavelength hero bundle or a single wavelength when dispersion splits rays—so glass, prisms, and gemstones render smooth rainbow caustics without discrete RGB banding.",
+  "how_it_works": "Dispersive dielectrics such as crystal glass and diamonds refract short blue wavelengths more strongly than long red wavelengths, governed by a wavelength-dependent index of refraction `n(λ)` (commonly parameterized via Cauchy or Sellmeier equations and an Abbe number). Splitting rays into only three fixed R, G, and B channels produces stark three-color stair-stepping instead of a smooth spectrum.\n\n**Hero Wavelength Spectral Sampling** (Wilkie et al. 2014) transports a stratified tuple of `N` continuous wavelengths (often 4) together along every non-dispersive path segment, using one randomly selected **hero wavelength** `λ_h` to drive directional BSDF sampling and weighting all `N` companion wavelengths via balance-heuristic multiple importance sampling. Whenever a path encounters a dispersive specular interface where Snell's law depends on `λ`, companion wavelengths cannot share the refracted direction, so their throughput collapses to zero and the path continues purely at the hero wavelength `λ_h`.\n\nLightweight RGB path tracers adopt a **single-wavelength dispersion** variant on demand: camera paths carry RGB until they hit a dispersive material, at which point a continuous wavelength `λ ∈ [400, 700]` nm is importance-sampled from a CIE color-matching inverse CDF table, refracted using `n(λ)`, and weighted back into linear sRGB so white light integrates neutrally on average.",
+  "when_to_use": "Choose it in physically based path tracers whenever glass, prisms, crystal chandeliers, camera lenses, or gemstones must exhibit smooth rainbow dispersion and spectral caustics without discrete R/G/B fringes.\n\nPrefer [chromatic-aberration](chromatic-aberration) post-processing when you only want cheap screen-space lens fringing in a real-time rasterizer. Prefer [thin-film-iridescence](thin-film-iridescence) for wave-interference soap bubbles and oil slicks where phase shift rather than bulk refraction drives color separation. Pair with [spectral-upsampling-sigmoid](spectral-upsampling-sigmoid) when running a full spectral renderer on RGB textures.",
+  "cost": {
+    "class": "medium",
+    "notes": "Hero-wavelength bundles add SIMD-friendly per-bounce spectral arithmetic; on-demand single-wavelength dispersion incurs near-zero overhead on non-dispersive paths but introduces chromatic Monte Carlo noise that needs extra samples or denoising."
+  },
+  "failure_modes": [
+    "Single-wavelength collapse after dispersive refraction introduces high-frequency rainbow color noise that converges more slowly than luminance noise",
+    "RGB-embedded continuous-wavelength dispersion clamps out-of-gamut spectral XYZ values into sRGB, sacrificing strict colorimetric accuracy for saturated rainbows",
+    "Smooth spectral caustics still suffer high variance under unidirectional path tracing unless combined with caustic photon mapping, light tracing, or manifold sampling",
+    "Incorrect Abbe number parameterization or negative Cauchy terms can produce unphysical refractive indices outside the visible band"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.12419",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pissang/mutracer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "spectral-upsampling-sigmoid",
+    "thin-film-iridescence",
+    "openpbr-surface",
+    "path-tracing",
+    "multiple-importance-sampling",
+    "chromatic-aberration"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "spectral-upsampling-sigmoid",
+      "why": "Converts RGB albedo textures into smooth continuous reflectance spectra evaluated at each hero and companion wavelength."
+    },
+    {
+      "id": "openpbr-surface",
+      "why": "Drives wavelength-dependent dielectric refraction directly from OpenPBR's transmission dispersion scale and Abbe number parameters."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/materials/continuous-wavelength-spectral-dispersion.json"
+  }
+}

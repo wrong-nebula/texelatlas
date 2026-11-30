@@ -1,0 +1,100 @@
+{
+  "id": "narrow-range-ssf-depth-filter",
+  "title": "Narrow-Range Screen-Space Fluid Depth Filtering",
+  "aliases": [
+    "narrow-range filter",
+    "NRF screen-space fluid smoothing",
+    "adaptive threshold depth blur"
+  ],
+  "domain": "volumes",
+  "subdomain": "particle fluid rendering",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "depth",
+    "particles"
+  ],
+  "outputs": [
+    "depth",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Smooth splatted particle-fluid depth buffers in two separable passes by dynamically tracking a narrow lower/upper depth band per pixel, preventing foreground droplets from bleeding into background sheets while remaining faster than curvature flow.",
+  "how_it_works": "In [screen-space-fluid-rendering](screen-space-fluid-rendering), splatting fluid particles as sphere sprites leaves bumpy depth maps that must be smoothed before reconstructing normals. Classical bilateral filters use a fixed range sigma that either leaves particle bumps visible or blends across silhouette gaps, while iterative curvature flow needs dozens of dependent passes.\n\nThe narrow-range filter replaces the static range kernel with a **running depth interval** `[lower, upper]` initialized around the center pixel's depth (offset by a small multiple of particle radius). As the separable 1D horizontal and vertical passes step outward across neighbors, samples inside the interval contribute with Gaussian spatial weights and gently expand the upper bound to follow smooth curved surfaces. Samples closer than the lower bound are rejected outright so background fluid never pulls toward a foreground splash; samples much farther than the upper bound are clamped to the upper threshold rather than discarded, preserving smooth grazing silhouettes without staircase rims.\n\nBecause the filter is separable and converges in one to three horizontal-vertical pairs with depth-scaled world-space kernel radii, it produces clean, low-artifact normals at a fraction of curvature flow's pass count.",
+  "when_to_use": "Choose it when rendering real-time particle fluids in WebGL2, WebGPU, or game engines and you want crisp silhouette preservation with far fewer GPU passes than iterative curvature flow.\n\nPrefer [screen-space-fluid-rendering](screen-space-fluid-rendering) with curvature flow when you can afford many iterations for maximum smoothness on slow, thick liquids. Prefer [marching-cubes](marching-cubes) or [surface-nets](surface-nets) when you need true 3D water geometry for back-face refraction, reflections, or offline path tracing. Prefer [atrous-wavelet-filter](atrous-wavelet-filter) for general screen-space radiance denoising guided by normals and albedo rather than single-surface particle depth.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Separable 1D passes (typically 2 horizontal + 2 vertical iterations at half or full resolution) make it substantially cheaper than 20–40 iterations of curvature flow."
+  },
+  "failure_modes": [
+    "Separable 1D passes can introduce mild axis-aligned cross artifacts on diagonal thin fluid streams unless a small 2D cleanup pass or tuned threshold is used",
+    "Screen-space kernel radius must scale inversely with view depth, and clamping the maximum pixel radius limits smoothness at very close camera distances",
+    "Too tight a depth threshold leaves individual sphere bumps visible; too wide a threshold merges nearby splashes and detached droplets into webs",
+    "Inherits screen-space fluid limits: only the frontmost depth layer exists, so internal overlapping layers and back faces cannot be reconstructed"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3203201",
+      "role": "primary"
+    },
+    {
+      "key": "gh:humpalumps/ultra-elements",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "narrow-range-ssf-default",
+      "title": "Two-iteration separable narrow-range filter defaults",
+      "runtime": "json-params",
+      "params": {
+        "iterations": 2,
+        "world_radius_to_particle_radius": 2.5,
+        "max_pixel_radius": 18,
+        "depth_threshold_to_particle_radius": 2,
+        "clamping_factor": 1
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "screen-space-fluid-rendering",
+    "sph-fluids",
+    "flip-pic-fluids",
+    "position-based-fluids",
+    "atrous-wavelet-filter"
+  ],
+  "extends": [
+    "screen-space-fluid-rendering"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "flip-pic-fluids",
+      "why": "FLIP particle positions splat sphere depths and additive thickness that the narrow-range filter smooths into a coherent liquid surface."
+    },
+    {
+      "id": "water-caustics-realtime",
+      "why": "Noise-free view normals reconstructed from the filtered depth buffer drive refractive bending and caustic projection."
+    },
+    {
+      "id": "weighted-blended-oit",
+      "why": "Aerated spray and foam sprites composite cleanly over the filtered opaque-style liquid depth surface."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/volumes/narrow-range-ssf-depth-filter.json"
+  }
+}

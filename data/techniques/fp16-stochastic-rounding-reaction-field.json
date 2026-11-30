@@ -1,0 +1,94 @@
+{
+  "id": "fp16-stochastic-rounding-reaction-field",
+  "title": "Coupled Ground Reaction-Front Field with FP16 Stochastic Rounding",
+  "aliases": [
+    "FP16 stochastic rounding decay",
+    "coupled elemental ground field",
+    "stochastically rounded half-float surface PDE"
+  ],
+  "domain": "simulation",
+  "subdomain": "coupled surface fields",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "texture",
+    "particles"
+  ],
+  "outputs": [
+    "texture",
+    "material-params"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Evolve multi-channel persistent surface reaction fronts (heat, char, wetness, frost, cracks) in bandwidth-efficient RGBA16F ping-pong targets, using per-texel stochastic rounding so slow high-frame-rate exponential decays never stall on 10-bit mantissa quantization.",
+  "how_it_works": "Real-time arenas often track coupled persistent ground effects—heat melting frost into wetness, wetness quenching fire, frost creeping along crystalline veins, or cracks radiating outward—in world-aligned ping-pong MRT textures. Storing eight channels in `RGBA16F` halves memory bandwidth relative to `RGBA32F`, but IEEE half-precision floats have only 10 mantissa bits (a minimum relative step of $\\approx 2^{-10} \\approx 0.1\\%$). At 120–144 Hz, a slow decay with time constant $\\tau = 25\\,\\text{s}$ changes a texel by roughly $0.03\\%$ per frame, which round-to-nearest hardware silently snaps back to the old value—causing permanent stagnation.\n\n**Stochastic rounding** (Connolly, Higham & Mary 2021) eliminates this stagnation in expectation without switching to FP32. When writing a decayed value $x$ between adjacent FP16 representable levels $x_-$ and $x_+$, the shader adds a uniform hash-based dither offset proportional to the local FP16 ULP before quantizing, rounding up with probability $(x - x_-)/(x_+ - x_-)$ and down otherwise. Averaged over frames and neighboring texels, the decay remains unbiased and smooth across any refresh rate.\n\nTo stay within tight frame budgets at high resolutions, active impact regions are clustered into a few bounding boxes stepped every frame while inactive areas update via rotating row bands using accumulated `dt`, with directional masks gating propagating fronts.",
+  "when_to_use": "Choose it when maintaining large, multi-channel interactive ground or surface state textures (scorch, snow, frost, wetness, corrosion) in FP16 on bandwidth-bound desktop or mobile GPUs at high refresh rates.\n\nPrefer [deferred-and-projected-decals](deferred-and-projected-decals) when effects are isolated stamps that do not chemically react, diffuse, or propagate into neighboring texels. Prefer [gray-scott-reaction-diffusion](gray-scott-reaction-diffusion) when simulating organic Turing pattern synthesis rather than gameplay-coupled state channels. Prefer FP32 storage when exact deterministic per-texel precision is required and bandwidth headroom allows.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Halves render-target memory and bandwidth versus FP32; combining active bounding-box updates with rotating background row bands keeps a 1024×1024 dual-MRT field well under a fraction of a millisecond on desktop GPUs."
+  },
+  "failure_modes": [
+    "High-frequency spatial hash noise from stochastic rounding can become faintly visible if the field is rendered directly without material filtering or mask modulation",
+    "Rotating-band partial updates cause non-active areas to decay in subtle staggered sweeps if band count is too high or accumulated dt is large",
+    "Fixed world-aligned textures waste resolution on distant terrain unless clipped to a bounded arena or scrolled as a toroidal clipmap",
+    "Over-tight baked mask thresholds can trap propagating frost or crack fronts in fragmented isolated islands"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1137/20m1334796",
+      "role": "primary"
+    },
+    {
+      "key": "gh:humpalumps/ultra-elements",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "fp16-ground-field-default",
+      "title": "Dual-MRT FP16 reaction-field partial-update defaults",
+      "runtime": "json-params",
+      "params": {
+        "texture_format": "RGBA16F",
+        "mrt_targets": 2,
+        "max_active_boxes": 4,
+        "rotating_background_bands": 32,
+        "slow_decay_tau_seconds": 25
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "gray-scott-reaction-diffusion",
+    "reaction-diffusion-textures",
+    "deferred-and-projected-decals",
+    "weathering-simulation",
+    "gpu-particle-systems"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-particle-systems",
+      "why": "Floor-contacting particles render additively into a cleared paint target that injects heat, wetness, frost, or acid straight into the reaction field."
+    },
+    {
+      "id": "deferred-and-projected-decals",
+      "why": "Floor materials sample the persistent multi-channel reaction texture alongside static decals to blend roughness, emissive glow, and fracture reliefs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/simulation/fp16-stochastic-rounding-reaction-field.json"
+  }
+}

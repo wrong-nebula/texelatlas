@@ -1,0 +1,81 @@
+{
+  "id": "sort-free-stochastic-splatting-msaa",
+  "title": "4× MSAA Sort-Free Stochastic Gaussian Splatting",
+  "aliases": [
+    "StochasticSplats",
+    "stochastic Gaussian splatting",
+    "order-independent 3DGS"
+  ],
+  "domain": "capture",
+  "subdomain": "gaussian splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "hdr-image",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Replaces per-frame depth sorting in 3D Gaussian Splatting with stochastic alpha-to-coverage over 4× MSAA sub-samples, letting standard hardware depth testing resolve arbitrary overlapping splats and solid meshes without popping.",
+  "how_it_works": "Conventional 3D Gaussian Splatting requires a global back-to-front radix sort whenever the camera moves, which stalls frame pacing on large scenes, breaks when Gaussians interpenetrate, and makes compositing with opaque triangle meshes awkward. Sort-free stochastic splatting reformulates alpha blending as an unbiased Monte Carlo estimator executed directly inside the rasterizer.\n\nEach splat quad evaluates its analytic Gaussian opacity `alpha` at the fragment center and tests it independently against four decorrelated random thresholds—one per **4× MSAA** sub-pixel sample—setting a 4-bit `sample_mask` output. Surviving sub-samples write opaque color and exact per-fragment depth to the hardware depth buffer, so closer splats naturally occlude farther ones without any sorting pass. Hardware MSAA resolve then averages the four stochastic realizations per pixel.\n\nBecause visibility is handled by the standard Z-buffer, multiple splat clouds, dynamic rigid bodies, and opaque meshes interleave seamlessly, and view-rotation popping artifacts from approximate per-splat sort keys disappear. The trade-off is high-frequency Monte Carlo stipple noise in semi-transparent regions, which is either resolved across frames via temporal accumulation or cleaned up by a lightweight post-process denoiser.",
+  "when_to_use": "Choose it when rendering large or multi-object 3DGS scenes where global depth sorting is too slow, when Gaussians interpenetrate heavily with triangle meshes, or in VR/AR stereo pipelines where view-dependent sorting causes popping between eyes.\n\nPrefer [gaussian-splatting-3dgs](gaussian-splatting-3dgs) when you have a single static cloud and need noise-free single-frame output without a denoiser. Prefer [stopthepop](stopthepop) when you want deterministic per-pixel sorting without stochastic stipple. Prefer [3d-gaussian-ray-tracing](3d-gaussian-ray-tracing) when you require secondary rays, reflections, or arbitrary camera distortion.",
+  "cost": {
+    "class": "medium",
+    "notes": "Eliminates CPU/GPU radix-sort overhead entirely, trading it for 4× MSAA color/depth bandwidth and an optional temporal or neural denoising pass."
+  },
+  "failure_modes": [
+    "Visible stochastic stipple noise in semi-transparent edges and wispy volumes when viewed without temporal or neural denoising",
+    "High overdraw still stresses ROP bandwidth when many large low-opacity splats overlap the same screen region",
+    "Hardware early-Z rejection is disabled on fragments that write custom coverage masks or modified depth",
+    "Requires MSAA sample-mask output support, which can be expensive on tile-based mobile GPUs"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/iccv51701.2025.02443",
+      "role": "primary"
+    },
+    {
+      "key": "gh:williamliu-1997/gaussian-splat-lite",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "stopthepop",
+    "weighted-blended-oit",
+    "hashed-alpha-testing",
+    "3d-gaussian-ray-tracing",
+    "temporal-spatial-neural-splat-denoising"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "temporal-spatial-neural-splat-denoising",
+      "why": "Reconstructs clean, temporally stable images from the noisy 4× MSAA stochastic splat coverage output."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Integrates randomized sub-pixel coverage masks across jittered frames when a dedicated neural denoiser is unavailable."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/capture/sort-free-stochastic-splatting-msaa.json"
+  }
+}

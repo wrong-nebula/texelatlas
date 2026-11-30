@@ -19,6 +19,8 @@ const args = new Set(process.argv.slice(2));
 const OFFLINE = args.has('--offline');
 const REFRESH = args.has('--refresh');
 const ONLY = [...args].find((a) => a.startsWith('--only='))?.slice(7);
+const ONLY_IDS_ARG = [...args].find((a) => a.startsWith('--only-ids='))?.slice(11);
+const ONLY_IDS = ONLY_IDS_ARG ? new Set(ONLY_IDS_ARG.split(',').map((s) => s.trim()).filter(Boolean)) : null;
 const UA = '3d-technique-index-verifier/0.1 (+static site build; contact via repository)';
 const CACHE = p('data/_provenance/cache');
 const NOW = new Date().toISOString();
@@ -299,7 +301,11 @@ function validateDraft(d, file) {
 
 // ---------------------------------------------------------------- main
 async function main() {
-  const files = listJSON(p('data/drafts')).filter((f) => !ONLY || f.includes(`/drafts/${ONLY}/`));
+  const files = listJSON(p('data/drafts')).filter((f) => {
+    if (ONLY && !f.includes(`/drafts/${ONLY}/`)) return false;
+    if (ONLY_IDS && !ONLY_IDS.has(path.basename(f, '.json'))) return false;
+    return true;
+  });
   const drafts = [];
   const report = { generated_at: NOW, drafts: files.length, invalid: [], duplicates: [], rejected_sources: [], rejected_techniques: [], warnings: [] };
   const byId = new Map();
@@ -358,7 +364,8 @@ async function main() {
 
   // write sources
   const verified = new Map();
-  fs.rmSync(p('data/sources'), { recursive: true, force: true });
+  if (!ONLY_IDS) fs.rmSync(p('data/sources'), { recursive: true, force: true });
+  else fs.mkdirSync(p('data/sources'), { recursive: true });
   for (const [key, r] of results) {
     if (r.status !== 'verified') {
       report.rejected_sources.push({ key, reason: r.reason, used_by: drafts.filter((d) => d.sources.some((s) => s.__key === key)).map((d) => d.id) });
@@ -377,9 +384,13 @@ async function main() {
   for (const d of drafts) if (EXTRA_PRESETS[d.id]) { const have = new Set((d.presets || []).map((x) => x.id)); d.presets = [...(d.presets || []), ...EXTRA_PRESETS[d.id].filter((x) => !have.has(x.id))]; }
 
   // promote techniques
-  fs.rmSync(p('data/techniques'), { recursive: true, force: true });
+  if (!ONLY_IDS) fs.rmSync(p('data/techniques'), { recursive: true, force: true });
+  else fs.mkdirSync(p('data/techniques'), { recursive: true });
   let promoted = 0;
-  const ids = new Set(drafts.map((d) => d.id));
+  const ids = new Set([
+    ...drafts.map((d) => d.id),
+    ...(ONLY_IDS ? listJSON(p('data/techniques')).map((f) => path.basename(f, '.json')) : []),
+  ]);
   for (const d of drafts) {
     const seen = new Set();
     const srcs = [];
@@ -421,7 +432,8 @@ async function main() {
     sources_rejected: report.rejected_sources.length,
     by_authority: [...verified.values()].reduce((a, r) => { const k = r.provenance.url.authority; a[k] = (a[k] || 0) + 1; return a; }, {}),
   };
-  writeJSON(p('data/_provenance/verify-report.json'), report);
+  const reportPath = ONLY_IDS ? p('data/_provenance/verify-report-incremental.json') : p('data/_provenance/verify-report.json');
+  writeJSON(reportPath, report);
   console.log(JSON.stringify(report.summary, null, 2));
   if (report.invalid.length) console.log(`invalid drafts: ${report.invalid.length} (see report)`);
 }

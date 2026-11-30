@@ -1,0 +1,89 @@
+{
+  "id": "polyhedron-spanning-tree-unfolding",
+  "title": "Conway Polyhedra & Spanning-Tree Hinge Net Unfolding",
+  "aliases": [
+    "polyhedron net unfolding",
+    "Conway polyhedron notation",
+    "spanning-tree mesh unfolding",
+    "origami net folding"
+  ],
+  "domain": "geometry",
+  "subdomain": "mesh unfolding & polyhedra",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "cpu",
+    "desktop-gpu",
+    "blender",
+    "houdini"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "mesh",
+    "graph"
+  ],
+  "outputs": [
+    "mesh",
+    "animation",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Generates polyhedra via Conway topological operators, builds a non-overlapping spanning tree of the face-adjacency dual graph, and animates each face as a kinematic hinge chain between flat paper net and closed 3D solid.",
+  "how_it_works": "Starting from seed Platonic solids or architectural archetypes, **Conway polyhedron operators** (dual, ambo, kis, gyro, truncate, bevel) transform vertices, edges, and faces combinatorially to synthesize rich families of convex and star polyhedra.\n\nTo unfold a closed polyhedron into a single flat **edge-unfolded net**, the algorithm builds the mesh's **dual graph** (one node per face, one edge per shared mesh edge) and extracts a **spanning tree**. Every tree edge becomes a **hinge crease** while non-tree edges are cut open. Because naive spanning trees can cause faces to collide when flattened onto the plane, heuristics such as steepest-edge weights, minimum-perimeter trees, or topological surgery (Takahashi et al.) search for overlap-free unfoldings—or split the net into minimal non-overlapping patches when no single overlap-free net exists.\n\nAt runtime, each face stores its parent hinge edge, local axis, and target **dihedral angle** `theta_target`. Traversing the tree from the root face outward and concatenating rotations `R(axis, t * theta_target)` (optionally staggered by tree depth for wave-like motion) smoothly folds the flat net into the 3D solid without deforming face areas or edge lengths.",
+  "when_to_use": "Choose it when creating papercraft, architectural origami animations, laser-cut fabrication templates, or procedural polyhedral props that must fold isometrically from flat sheets.\n\nPrefer [lscm-uv-unwrapping](lscm-uv-unwrapping) or [xatlas](xatlas) when you need distortion-tolerant texture parameterization for arbitrary organic meshes rather than rigid isometric face unfolding. Prefer [blend-shapes-morph-targets](blend-shapes-morph-targets) when arbitrary non-isometric mesh transitions are acceptable without preserving exact crease hinges.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Dual-graph spanning-tree construction runs once in under a millisecond on the CPU for typical polyhedra, and per-frame hierarchical hinge transforms cost microseconds."
+  },
+  "failure_modes": [
+    "Random or unweighted spanning trees frequently produce self-overlapping flat nets, especially on non-convex or high-valence polyhedra",
+    "During intermediate folding angles, distant branches of the hinge tree can interpenetrate unless fold timing is scheduled carefully",
+    "Non-planar polygonal faces cannot flatten rigidly without prior triangulation, adding unintended crease lines",
+    "Deep narrow spanning trees accumulate floating-point drift at leaf faces unless dihedral rotations are composed cleanly in double precision or local frames"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2011.02053.x",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1017/cbo9780511735172",
+      "role": "book"
+    },
+    {
+      "key": "gh:spite/codevember-2026",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:ttillberg/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lscm-uv-unwrapping",
+    "xatlas",
+    "geometry-images",
+    "quaternion-slerp-interpolation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lscm-uv-unwrapping",
+      "why": "Flat unfolded nets directly serve as distortion-free UV charts for paper fiber textures and crease wear maps."
+    },
+    {
+      "id": "quaternion-slerp-interpolation",
+      "why": "Smoothly interpolates hinge rotations across tree depth so nested polyhedral flaps fold without gimbal artifacts."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/geometry/polyhedron-spanning-tree-unfolding.json"
+  }
+}

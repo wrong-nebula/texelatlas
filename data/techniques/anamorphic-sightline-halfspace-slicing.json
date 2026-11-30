@@ -1,0 +1,86 @@
+{
+  "id": "anamorphic-sightline-halfspace-slicing",
+  "title": "Sweet-Spot Anamorphic Geometry & Sutherland-Hodgman Sightline Clipping",
+  "aliases": [
+    "anamorphic perspective slicing",
+    "sweet-spot impossible sculpture",
+    "sightline half-space splitting"
+  ],
+  "domain": "geometry",
+  "subdomain": "projective & anamorphic geometry",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "cpu",
+    "desktop-gpu",
+    "blender",
+    "houdini"
+  ],
+  "year_introduced": 1974,
+  "inputs": [
+    "mesh",
+    "camera-poses"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Splits a 3D figure along planes containing the viewing rays of a chosen sweet-spot camera using Sutherland-Hodgman clipping, then scales fragments along those rays so separated depths weld into an impossible figure from one viewpoint.",
+  "how_it_works": "Optical illusions such as Penrose triangles, Escher cubes, and split architectural sculptures rely on **projective invariance**: any vertex scaled along its sightline from a fixed camera origin `C` by a depth factor `s > 0` (`p' = C + s * (p - C)`) projects to the exact same screen pixel. Under orthographic projection, shifting along the view axis achieves the same invariance without scaling.\n\nTo turn an impossible junction into physically realizable, non-intersecting solid pieces, the algorithm defines one or more **sightline cutting planes** passing through the camera origin `C` and the apparent seam line on screen. Each polygon of the sculpture is clipped against both half-spaces of the plane using the **Sutherland-Hodgman reentrant polygon clipping** algorithm, and new coplanar cap faces are closed across the cut cross-section so each half remains a watertight solid.\n\nThe separated pieces are then pushed apart in depth along their sweet-spot rays (with perspective radial scaling `s` preserving identical screen silhouettes). From the sweet spot, the fragments fuse seamlessly into the impossible geometry; orbiting away immediately reveals the staggered 3D blocks and gaps.",
+  "when_to_use": "Choose it when constructing interactive impossible-object sculptures, forced-perspective environmental puzzles, or multi-view anamorphic installations designed around one or a few canonical viewpoints.\n\nPrefer [planar-reflections-oblique-clipping](planar-reflections-oblique-clipping) when you only need GPU frustum clipping during rendering rather than generating permanent physical split meshes. Prefer [visual-hull](visual-hull) when reconstructing a single carved volume that matches arbitrary silhouettes from many viewpoints simultaneously.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Sutherland-Hodgman half-space clipping and ray scaling execute once on the CPU in under a millisecond for typical sculptural meshes, adding zero per-frame rendering overhead."
+  },
+  "failure_modes": [
+    "Cast shadows and ambient occlusion immediately betray depth splits at the sweet spot unless lighting is aligned or softened across the seam",
+    "Sutherland-Hodgman clipping assumes convex clipping regions and requires clean cap triangulation when slicing non-convex polyhedra",
+    "Extreme depth separation under perspective projection scales distant fragments dramatically, risking near/far clip-plane or shadow-map precision loss",
+    "Moving even slightly off the sweet spot breaks alignment rapidly when pieces are separated by large depth ratios"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/360767.360802",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1618452.1618502",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3272127.3275070",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:spite/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "planar-reflections-oblique-clipping",
+    "mesh-boolean-manifold",
+    "visual-hull",
+    "screen-space-edge-outline"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Crisp silhouette ink outlines help depth-separated fragments visually fuse across sightline seams at the sweet spot."
+    },
+    {
+      "id": "mesh-boolean-manifold",
+      "why": "Ensures watertight solid capping when slicing complex non-convex figures along multiple intersecting sightline planes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/geometry/anamorphic-sightline-halfspace-slicing.json"
+  }
+}

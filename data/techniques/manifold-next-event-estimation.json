@@ -1,0 +1,90 @@
+{
+  "id": "manifold-next-event-estimation",
+  "title": "Manifold Next-Event Estimation and Specular Manifold Sampling",
+  "aliases": [
+    "MNEE",
+    "SMS",
+    "Specular Manifold Sampling",
+    "manifold walk"
+  ],
+  "domain": "gi",
+  "subdomain": "caustics & specular transport",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "mesh",
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Connects shaded surfaces to light sources across smooth refractive or reflective chains by solving a specular constraint with Newton iterations on the surface manifold, recovering sharp caustics and glints that standard shadow rays miss.",
+  "how_it_works": "Ordinary [next-event-estimation](next-event-estimation) casts a straight shadow ray from a shading point to a light source, so any dielectric glass or curved mirror in between blocks the connection. **Manifold Next-Event Estimation (MNEE)** replaces that straight-line test with a constrained optimization: given a diffuse shading vertex, a light sample, and a seed chain of specular vertices along the line of sight, it formulates a half-vector constraint requiring each specular vertex to satisfy Snell's law or specular reflection.\n\nLinearizing this constraint yields a sparse block-tridiagonal Jacobian relating surface tangent steps to half-vector derivatives. Newton iterations walk the intermediate vertices along their smooth surface parameterizations (the **specular manifold**) until the constraint vanishes, then project each step back onto the geometry by ray tracing. Once converged, the path throughput is divided by the generalized geometry term given by the Jacobian determinant.\n\n**Specular Manifold Sampling (SMS)** extends MNEE from a single deterministic seed to randomized manifold walks over candidate specular surfaces and micro-normal glints, estimating the reciprocal probability of finding each solution via Bernoulli trials so the estimator remains unbiased even when multiple caustic paths connect the same endpoints.",
+  "when_to_use": "Choose it when a path tracer must render sharp refractive caustics, underwater lighting, backlit glass, or high-frequency specular glints without storing a large global photon map.\n\nPrefer [photon-mapping](photon-mapping) or [progressive-photon-mapping](progressive-photon-mapping) when caustics involve many diffuse-specular bounces or complex multi-interface glass where manifold walks struggle to converge. Prefer standard [next-event-estimation](next-event-estimation) for unobstructed direct lighting, and [bidirectional-path-tracing](bidirectional-path-tracing) or [metropolis-light-transport](metropolis-light-transport) when general difficult transport dominates beyond single-chain caustics.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Each caustic connection runs several Newton iterations with ray re-projections and Jacobian solves; unbiased SMS adds repeated Bernoulli trials that increase per-sample cost on complex curved meshes."
+  },
+  "failure_modes": [
+    "Original MNEE is biased whenever multiple specular paths connect the same shading point and light, because a single straight-line seed finds at most one solution",
+    "Newton walks diverge or stall on grazing angles, high-curvature geometry, normal-map discontinuities, or across sharp crease edges",
+    "Unbiased SMS Bernoulli estimation can exhibit high variance when a caustic solution has a very small basin of attraction",
+    "Refractive chains with many interfaces increase Jacobian size and reduce convergence rates compared to single- or double-interface glass"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.12681",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3386569.3392408",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2185520.2185554",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:pissang/mutracer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "next-event-estimation",
+    "path-tracing",
+    "photon-mapping",
+    "progressive-photon-mapping",
+    "bidirectional-path-tracing",
+    "metropolis-light-transport"
+  ],
+  "extends": [
+    "next-event-estimation"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Provides an explicit caustic estimator at diffuse vertices inside a standard unidirectional path tracer."
+    },
+    {
+      "id": "multiple-importance-sampling",
+      "why": "Blends manifold caustic connections with BSDF-sampled glossy paths to handle moderately rough specular interfaces."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/gi/manifold-next-event-estimation.json"
+  }
+}

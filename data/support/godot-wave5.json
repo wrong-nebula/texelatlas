@@ -1,0 +1,388 @@
+{
+  "engine": "godot",
+  "engine_version": "Godot 4.x stable (checked against 4.7.2-stable)",
+  "checked": "2026-12-01",
+  "cells": {
+    "blue-noise-screen-space-sampler": {
+      "level": "none",
+      "note": "Godot shaders use interleaved gradient noise / Vogel disks rather than Heitz et al. screen-space blue-noise error distribution."
+    },
+    "bsp-dungeon-generation": {
+      "level": "none",
+      "note": "No built-in procedural BSP dungeon generator."
+    },
+    "cga-shape-grammar": {
+      "level": "none",
+      "note": "No built-in CGA architectural shape-grammar engine."
+    },
+    "chaotic-attractor-density-rendering": {
+      "level": "none",
+      "note": "No built-in chaotic attractor density/histogram renderer."
+    },
+    "climbing-plants-simulation": {
+      "level": "none",
+      "note": "No built-in climbing plant growth solver."
+    },
+    "coacd-convex-decomposition": {
+      "level": "none",
+      "note": "Convex decomposition uses V-HACD rather than CoACD."
+    },
+    "cube-sphere-mapping": {
+      "level": "none",
+      "note": "No built-in cube-sphere planetary terrain mapper."
+    },
+    "curl-noise-flow": {
+      "level": "builtin",
+      "how": "GPUParticles3D > ParticleProcessMaterial.turbulence_enabled = true (evaluates 3D curl_3d noise field)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/scene/resources/particle_process_material.cpp",
+          "match": "curl_3d"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ParticleProcessMaterial.xml",
+          "match": "enables turbulence for the particle system"
+        }
+      ],
+      "since": "4.0"
+    },
+    "ecosystem-plant-distribution": {
+      "level": "none",
+      "note": "No built-in ecological plant competition/distribution simulator."
+    },
+    "enhanced-sphere-tracing": {
+      "level": "none",
+      "note": "SDFGI uses standard distance-stepped sphere tracing rather than over-relaxation enhanced sphere tracing."
+    },
+    "error-diffusion-dithering": {
+      "level": "none",
+      "note": "No built-in Floyd-Steinberg error-diffusion dithering post-process."
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none",
+      "note": "No built-in linear-time exact Euclidean distance transform utility."
+    },
+    "film-emulation": {
+      "level": "none",
+      "note": "Environment supports ACES/AgX/Filmic tonemapping and 3D LUTs, not spectral film-stock simulation."
+    },
+    "flow-map-water": {
+      "level": "none",
+      "note": "No built-in flow-map water shader; requires custom ShaderMaterial."
+    },
+    "foliage-wind-animation": {
+      "level": "none",
+      "note": "No built-in procedural foliage wind vertex-shader preset; requires custom ShaderMaterial."
+    },
+    "frostbite-pbr": {
+      "level": "none",
+      "note": "BaseMaterial3D offers Burley diffuse and Schlick-GGX specular, not the full Frostbite PBR recipe with area-light normalization."
+    },
+    "geometry-images": {
+      "level": "none",
+      "note": "No built-in geometry image parameterization or remesher."
+    },
+    "gpu-pipe-model-erosion": {
+      "level": "none",
+      "note": "Godot has no built-in terrain system or GPU pipe-model erosion solver."
+    },
+    "grass-blade-rendering": {
+      "level": "none",
+      "note": "MultiMeshInstance3D enables GPU instancing, but procedural grass blade synthesis and wind shaders are not built in."
+    },
+    "gray-scott-reaction-diffusion": {
+      "level": "none",
+      "note": "No built-in Gray-Scott reaction-diffusion simulation."
+    },
+    "greebling": {
+      "level": "none",
+      "note": "No built-in procedural greebling mesh generator."
+    },
+    "greedy-voxel-meshing": {
+      "level": "none",
+      "note": "No built-in voxel mesher; third-party godot_voxel uses face culling rather than greedy quad merging."
+    },
+    "ground-truth-specular-occlusion": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.bent_normal_enabled = true (applies Jimenez et al. SIGGRAPH 2016 specular cone-cone intersection in scene_forward_clustered.glsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl",
+          "match": "s2016_pbs_activision_occlusion"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "bent_normal_enabled"
+        }
+      ]
+    },
+    "guilty-gear-xrd-shading": {
+      "level": "none",
+      "note": "No built-in Guilty Gear Xrd anime shading pipeline; requires custom shaders and vertex-color tooling."
+    },
+    "hardware-hatching-tone-control": {
+      "level": "none",
+      "note": "No built-in hardware hatching shader or tone-control pass."
+    },
+    "heat-method-geodesics": {
+      "level": "none",
+      "note": "No built-in geodesic heat-method solver on meshes."
+    },
+    "hydraulic-erosion-stava": {
+      "level": "none",
+      "note": "No built-in heightfield hydraulic erosion solver."
+    },
+    "hydrology-terrain-synthesis": {
+      "level": "none",
+      "note": "No built-in river-first hydrology terrain synthesis tool."
+    },
+    "image-quilting": {
+      "level": "none",
+      "note": "No built-in texture image-quilting synthesizer."
+    },
+    "implicit-cloth-integration": {
+      "level": "none",
+      "note": "SoftBody3D uses iterative position-based link constraints rather than Baraff-Witkin implicit Euler integration."
+    },
+    "infinigen": {
+      "level": "n/a",
+      "note": "Blender-specific procedural photorealistic world generator."
+    },
+    "instant-meshes": {
+      "level": "none",
+      "note": "No built-in field-aligned quad remesher."
+    },
+    "intrinsic-delaunay-triangulation": {
+      "level": "none",
+      "note": "No built-in intrinsic Delaunay triangulation mesh operator."
+    },
+    "isotropic-remeshing": {
+      "level": "none",
+      "note": "No built-in isotropic surface remesher."
+    },
+    "jump-flood-outline": {
+      "level": "none",
+      "note": "No built-in jump-flood wide outline post-process."
+    },
+    "jump-flooding-algorithm": {
+      "level": "none",
+      "note": "No built-in Jump Flooding Algorithm compute or shader pass."
+    },
+    "ligne-claire-moebius-shading": {
+      "level": "none",
+      "note": "No built-in ligne-claire/Moebius stylization pipeline."
+    },
+    "lscm-uv-unwrapping": {
+      "level": "builtin",
+      "how": "ArrayMesh.lightmap_unwrap() / Mesh Import > Light Baking = Static Lightmaps (bundled xatlas uses ChartType::LSCM parameterization)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/thirdparty/xatlas/xatlas.cpp",
+          "match": "ChartType::LSCM"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/xatlas_unwrap/register_types.cpp",
+          "match": "xatlas_mesh_lightmap_unwrap_callback"
+        }
+      ],
+      "since": "3.0"
+    },
+    "map-elites": {
+      "level": "none",
+      "note": "No built-in MAP-Elites quality-diversity evolutionary search framework."
+    },
+    "markov-junior-rewrite-rules": {
+      "level": "none",
+      "note": "No built-in MarkovJunior rewrite-rule generator."
+    },
+    "model-synthesis": {
+      "level": "none",
+      "note": "No built-in Merrell Model Synthesis procedural generator."
+    },
+    "next-event-estimation": {
+      "level": "none",
+      "note": "LightmapGI separates direct lighting and bounce passes via cached lightmap texels rather than per-vertex NEE shadow rays."
+    },
+    "obra-dinn-1bit-dithered-3d": {
+      "level": "none",
+      "note": "No built-in 1-bit spherical-projected dithered rendering pipeline."
+    },
+    "oklab-palette-quantization": {
+      "level": "none",
+      "note": "Color supports OKHSL helpers, but no built-in OKLab palette quantization post-process."
+    },
+    "owen-scrambled-sobol-sampling": {
+      "level": "none",
+      "note": "No built-in Owen-scrambled Sobol low-discrepancy sampler."
+    },
+    "painterly-animation-meier": {
+      "level": "none",
+      "note": "No built-in particle-attached painterly brush-stroke renderer."
+    },
+    "painterly-curved-brush-strokes": {
+      "level": "none",
+      "note": "No built-in curved brush-stroke painterly filter."
+    },
+    "physarum-transport-networks": {
+      "level": "none",
+      "note": "No built-in Physarum agent transport-network simulation."
+    },
+    "poisson-surface-reconstruction": {
+      "level": "none",
+      "note": "No built-in point-cloud Poisson surface reconstructor."
+    },
+    "posterization": {
+      "level": "none",
+      "note": "No dedicated built-in Posterize VisualShader node or post-process effect."
+    },
+    "procedural-city-roads": {
+      "level": "none",
+      "note": "No built-in procedural L-system city road generator."
+    },
+    "procedural-cross-hatching": {
+      "level": "none",
+      "note": "No built-in procedural cross-hatching material or post-process."
+    },
+    "procedural-kit-modeling": {
+      "level": "none",
+      "note": "No built-in verified parametric procedural kit-modeling graph."
+    },
+    "quadriflow": {
+      "level": "none",
+      "note": "No built-in QuadriFlow quad remeshing library."
+    },
+    "reaction-diffusion-textures": {
+      "level": "none",
+      "note": "No built-in reaction-diffusion texture generator."
+    },
+    "relief-mapping": {
+      "level": "none",
+      "note": "BaseMaterial3D.heightmap_deep_parallax uses linear POM interpolation rather than binary-search relief refinement."
+    },
+    "rotation-minimizing-frames": {
+      "level": "builtin",
+      "how": "Curve3D.up_vector_enabled = true (Curve3D::_bake computes a Parallel Transport Frame along baked points)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/scene/resources/curve.cpp",
+          "match": "Calculate the Parallel Transport Frame"
+        }
+      ],
+      "since": "3.0"
+    },
+    "screen-space-edge-outline": {
+      "level": "none",
+      "note": "No built-in depth/normal Sobel edge-outline post-process; requires a custom screen-space shader."
+    },
+    "screened-poisson-surface-reconstruction": {
+      "level": "none",
+      "note": "No built-in screened Poisson point-cloud surface reconstructor."
+    },
+    "sdf-csg-smooth-min": {
+      "level": "none",
+      "note": "CSGShape3D performs polygonal mesh booleans rather than SDF CSG with smooth-minimum blending."
+    },
+    "segment-tracing": {
+      "level": "none",
+      "note": "No built-in Lipschitz-bounded segment tracer."
+    },
+    "semi-sharp-creases": {
+      "level": "none",
+      "note": "Godot does not ship Catmull-Clark subdivision surfaces with semi-sharp creases."
+    },
+    "shape-matching-deformation": {
+      "level": "none",
+      "note": "No built-in meshless shape-matching deformable solver."
+    },
+    "sillage-brush-splatting": {
+      "level": "none",
+      "note": "No built-in Gaussian brush-mark splatting renderer."
+    },
+    "snow-terrain-deformation": {
+      "level": "none",
+      "note": "No built-in real-time snow/terrain heightmap deformation system."
+    },
+    "space-colonization-trees": {
+      "level": "none",
+      "note": "No built-in space-colonization procedural tree generator."
+    },
+    "spectral-upsampling-sigmoid": {
+      "level": "none",
+      "note": "Godot renders in RGB rather than spectral space with sigmoid upsampling."
+    },
+    "sphere-tracing": {
+      "level": "builtin",
+      "how": "Environment.sdfgi_enabled = true (sdfgi_direct_light.glsl sphere-traces 3D SDF cascades by advancing by sampled SDF distance)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/environment/sdfgi_direct_light.glsl",
+          "match": "sdf_cascades"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "sdfgi_enabled"
+        }
+      ],
+      "since": "4.0"
+    },
+    "stream-power-erosion": {
+      "level": "none",
+      "note": "No built-in fluvial stream-power terrain erosion solver."
+    },
+    "stroke-based-rendering": {
+      "level": "none",
+      "note": "No built-in stroke-based painterly renderer."
+    },
+    "stylized-gaussian-splatting": {
+      "level": "none",
+      "note": "No built-in stylized Gaussian splatting renderer."
+    },
+    "stylized-nonlinear-monte-carlo": {
+      "level": "none",
+      "note": "No built-in stylized nonlinear Monte Carlo renderer."
+    },
+    "suggestive-contours": {
+      "level": "none",
+      "note": "No built-in view-dependent suggestive-contour line renderer."
+    },
+    "surface-gradient-bump-mapping": {
+      "level": "none",
+      "note": "BaseMaterial3D uses tangent-space normal maps rather than Mikkelsen's surface-gradient bump mapping framework."
+    },
+    "svbrdf-single-photo-capture": {
+      "level": "none",
+      "note": "No built-in single-photo SVBRDF material capture pipeline."
+    },
+    "taubin-smoothing": {
+      "level": "none",
+      "note": "No built-in Taubin non-shrinking mesh smoothing operator."
+    },
+    "thermal-erosion": {
+      "level": "none",
+      "note": "No built-in terrain thermal/talus erosion solver."
+    },
+    "tonal-art-maps": {
+      "level": "none",
+      "note": "No built-in Tonal Art Map real-time hatching shader."
+    },
+    "tufted-laplacian": {
+      "level": "none",
+      "note": "No built-in tufted-cover Laplacian mesh operator."
+    },
+    "verlet-integration-constraints": {
+      "level": "builtin",
+      "how": "SoftBody3D under GodotPhysics3D (GodotSoftBody3D::solve_constraints iteratively relaxes link constraints and updates velocity from position delta)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/godot_physics_3d/godot_soft_body_3d.cpp",
+          "match": "generate_bending_constraints"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/SoftBody3D.xml",
+          "match": "SoftBody3D"
+        }
+      ],
+      "since": "4.0"
+    }
+  }
+}

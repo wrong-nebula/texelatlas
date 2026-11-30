@@ -1,0 +1,84 @@
+{
+  "id": "directional-voxel-sky-ao-volumes",
+  "title": "Local-Frame 6-Axis Directional Voxel Sky-Visibility Volumes",
+  "aliases": [
+    "directional voxel AO volume",
+    "6-axis voxel sky visibility",
+    "per-building voxel AO volume"
+  ],
+  "domain": "visibility",
+  "subdomain": "volumetric ambient occlusion",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "voxels",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Precomputes sky visibility along six local-frame cardinal lobes (±X, ±Y, ±Z) inside a coarse per-structure voxel grid packed into two RGBA8 3D textures, giving architectural interiors view-independent directional AO with zero screen-space passes.",
+  "how_it_works": "Screen-space ambient occlusion fails inside deep architectural recesses, colonnades, and overhangs because off-screen roofs and walls are invisible in the depth buffer. A **local-frame 6-axis directional voxel sky-visibility volume** bakes large-scale occlusion directly around each building or modular structure in its own local coordinate frame.\n\nFirst, simplified proxy primitives (boxes, cylinders, prisms, or implicit predicates) rasterize into a coarse binary occupancy grid enclosing the structure. Only empty voxels within a small band of solid cells need evaluation. From each near-surface voxel, Fibonacci-sphere rays are marched through the voxel grid up to a cutoff distance to test whether they escape to the sky or strike an occluder (with a small floor value to emulate ambient bounce).\n\nRather than collapsing visibility to a single scalar, ray hits are cosine-weighted onto the six axis-aligned directional lobes (`+X`, `-X`, `+Y`, `-Y`, `+Z`, `-Z`) and packed into two compact `RGBA8` 3D textures. At shade time, world positions and normals transform into the structure's local frame, offset slightly along the surface normal (`P + N * cell`) to prevent self-occlusion, and blend the three positive or negative lobe channels matching the normal's sign using squared normal weights.",
+  "when_to_use": "Choose it for architectural exteriors and semi-enclosed spaces—temples, porticoes, bridges, and modular buildings—where you want stable, view-independent directional sky occlusion that survives camera cuts and instanced building rotations without UV lightmaps.\n\nPrefer [ground-truth-ambient-occlusion](ground-truth-ambient-occlusion) or [hbao](hbao) for fine contact creases and dynamic characters. Prefer [sdf-ambient-occlusion](sdf-ambient-occlusion) when the entire scene already has a continuous signed distance field. Prefer [voxel-cone-tracing](voxel-cone-tracing) when dynamic geometry and multi-bounce color bleeding are required.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime evaluation is two hardware trilinear 3D texture fetches per shaded fragment; CPU baking a coarse architectural grid takes milliseconds to a fraction of a second."
+  },
+  "failure_modes": [
+    "Coarse voxel cell size misses sub-cell crevices, moldings, and thin brackets unless layered with screen-space AO",
+    "Thin walls narrower than one voxel can leak sky visibility across interior and exterior rooms if the normal offset crosses the wall",
+    "Static local occupancy does not react to moving doors, dynamic props, or nearby neighboring buildings outside the local volume bounds",
+    "Axis-aligned 6-lobe basis smooths out sharp diagonal occlusion openings compared to higher-order spherical harmonics or ray-traced AO"
+  ],
+  "sources": [
+    {
+      "key": "gh:leonxlnx/athenaion",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1730804.1730984",
+      "role": "secondary"
+    },
+    {
+      "key": "doi:10.1111/j.1467-8659.2011.02063.x",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sdf-ambient-occlusion",
+    "voxel-cone-tracing",
+    "bent-normals",
+    "ground-truth-ambient-occlusion",
+    "irradiance-volumes",
+    "voxel-grid-dda-traversal"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hillaire-sky-atmosphere",
+      "why": "Modulates physically based ambient sky irradiance with directional sky visibility so shaded ceilings and colonnades receive realistic skylight falloff."
+    },
+    {
+      "id": "cascaded-shadow-maps",
+      "why": "Supplies soft ambient sky occlusion in shadowed recesses where direct sunlight from the shadow map is blocked."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/visibility/directional-voxel-sky-ao-volumes.json"
+  }
+}

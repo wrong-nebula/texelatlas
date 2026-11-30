@@ -1,0 +1,82 @@
+{
+  "id": "recursive-oblique-portal-rendering",
+  "title": "Recursive Non-Euclidean Portal Rendering with Oblique Near-Plane Clipping",
+  "aliases": [
+    "recursive portal rendering",
+    "non-Euclidean portals",
+    "oblique-clipped portals",
+    "stencil portal rendering"
+  ],
+  "domain": "visibility",
+  "subdomain": "portals & visibility",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2005,
+  "inputs": [
+    "mesh",
+    "depth",
+    "camera-poses"
+  ],
+  "outputs": [
+    "visibility-mask",
+    "radiance",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Renders seamless non-Euclidean portals by transforming a virtual camera into the linked twin portal's frame, rewriting the projection matrix with an oblique near plane aligned to the exit face, and recursing via render targets or stencil masking.",
+  "how_it_works": "A non-Euclidean portal connects two arbitrarily placed and oriented apertures `A` and `B` in space so looking into `A` reveals the scene as seen from `B`. To compute the virtual camera pose, the viewer's world transform is mapped into portal `A`'s local frame, rotated 180 degrees around the portal's up axis to face outward, and placed into portal `B`'s world frame.\n\nA naive virtual camera renders geometry sitting *behind* portal `B` (between the virtual camera and the exit plane), which wrongly occludes the view through the opening. Using **Lengyel's oblique near-plane clipping** (2005), the exit portal plane is transformed into the virtual camera's view space and used to replace the third row of the perspective projection matrix, scaling it so the far plane still encloses the view frustum. Hardware clip-space culling then discards every fragment behind the exit portal with zero extra fragment shader cost.\n\nTo render **portals seen through portals**, the renderer recurses up to a bounded depth—either nesting stencil-buffer masks and clearing depth inside each portal silhouette, or rendering nested off-screen portal textures bottom-up from deepest bounce to shallowest—while culling portals that are back-facing or outside the parent portal's screen-space bounds.",
+  "when_to_use": "Choose it for non-Euclidean spatial puzzles, impossible architecture, seamless teleporters, and linked wormhole apertures where players can inspect and walk directly through arbitrary wall-to-wall connections.\n\nPrefer [planar-reflections-oblique-clipping](planar-reflections-oblique-clipping) when reflecting a single flat mirror or water surface rather than teleporting the camera to a distinct exit frame. Prefer [portal-pvs-culling](portal-pvs-culling) when portals only act as Euclidean room-to-room visibility boundaries for frustum culling rather than spatial warps.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Each visible portal and recursion level adds a full scene pass; screen-space bounding-rect scissor tests, frustum narrowing, and recursion depth caps (typically 2–6) keep frame times bounded."
+  },
+  "failure_modes": [
+    "Severe oblique angles tilt the far clipping plane toward the viewer and compress depth buffer precision, causing distant z-fighting unless paired with reverse-Z depth buffers",
+    "Crossing a portal plane causes near-plane clipping gaps if the portal surface is paper-thin instead of extruded into a shallow box or switched smoothly on camera traversal",
+    "Mutually facing portals trigger exponential pass counts without strict recursion depth limits and screen-space occlusion culling",
+    "Screen-space post-processing effects (SSAO, SSR, bloom) fail to cross portal boundaries seamlessly when portals are composited from separate render targets"
+  ],
+  "sources": [
+    {
+      "key": "url:http://www.terathon.com/lengyel/Lengyel-Oblique.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "gh:acher249/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "planar-reflections-oblique-clipping",
+    "portal-pvs-culling",
+    "reverse-z-depth-buffer"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "reverse-z-depth-buffer",
+      "why": "Preserves distant depth precision when oblique near-plane matrices tilt the frustum's far plane."
+    },
+    {
+      "id": "portal-pvs-culling",
+      "why": "Narrows each recursive portal camera's frustum to the screen-space bounds of the aperture to skip unseen geometry."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/visibility/recursive-oblique-portal-rendering.json"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "id": "margolus-3d-block-cellular-automata",
+  "title": "3D Margolus 2×2×2 Block Cellular Automata",
+  "aliases": [
+    "Margolus neighborhood CA",
+    "partitioning cellular automata",
+    "3D block cellular automata",
+    "mass-conserving voxel falling sand"
+  ],
+  "domain": "simulation",
+  "subdomain": "voxel cellular automata",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 1984,
+  "inputs": [
+    "voxels"
+  ],
+  "outputs": [
+    "voxels"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Partition a 3D voxel grid into disjoint 2×2×2 blocks whose origin shifts each substep, letting GPU threads update all blocks in place in parallel while strictly conserving voxel count and avoiding write conflicts.",
+  "how_it_works": "Ordinary cellular automata update one cell at a time by reading neighbors, which makes mass-conserving transport (such as falling sand, rubble, or granular collapse) hard to parallelize on GPUs: two grains can simultaneously try to move into the same empty voxel, causing race conditions or lost matter.\n\nThe Margolus partitioning scheme eliminates write hazards by decomposing the 3D lattice into non-overlapping $2\\times 2\\times 2$ blocks. On each step, a single GPU thread owns one 8-voxel block, reads all eight cells, applies a local mass-conserving permutation rule (such as letting sediment drop vertically into empty lower cells, slide diagonally off slopes, or erode when exposed to wind or water jets), and writes all eight voxels back **in place** with zero atomics and zero double-buffering.\n\nTo allow matter to travel across block boundaries, the grid partition origin shifts between steps across offsets $(ox, oy, oz) \\in \\{0, 1\\}^3$ (cycling or randomizing parity to prevent directional bias). Because every local rule only permutes states within a disjoint $2\\times 2\\times 2$ cube, total particle mass is conserved by construction while achieving full hardware parallelism across millions of voxels.",
+  "when_to_use": "Choose it for real-time 3D granular sand, sandstone erosion, rubble avalanches, or interactive destructible voxel sandboxes where strict mass conservation and race-free GPU compute performance matter.\n\nPrefer [gpu-pipe-model-erosion](gpu-pipe-model-erosion) or [shallow-water-equations](shallow-water-equations) for flowing water with hydrostatic pressure (Margolus voxel water lacks pressure gradients and creeps slowly without forming streams). Prefer [mpm-snow](mpm-snow) or [sph-fluids](sph-fluids) for smooth continuum deformation and free-flowing liquids. Prefer [cellular-automata-cave-generation](cellular-automata-cave-generation) when generating static procedural caverns without conservation laws.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Each thread updates 8 packed voxels in place with no ping-pong buffer copy or atomic contention; a 128^3 grid dispatches only 64^3 block threads per pass in WebGPU compute."
+  },
+  "failure_modes": [
+    "No long-range hydrostatic pressure or momentum transmission: bulk liquids creep at most one voxel per step and pile up instead of rushing downhill",
+    "Regular parity cycling can create subtle diagonal bias or checkerboarding unless block shift orders are randomized or well-balanced",
+    "Maximum transport speed is bounded by one voxel per substep, requiring multiple substeps per frame for fast-falling debris",
+    "Fixed-resolution dense 3D voxel buffers scale cubically in memory with world extent"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1016/0167-2789(84)90252-5",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.7551/mitpress/1763.001.0001",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ttillberg/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cellular-automata-cave-generation",
+    "lattice-boltzmann-fluids",
+    "thermal-erosion",
+    "gpu-pipe-model-erosion",
+    "voxel-grid-dda-traversal"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "voxel-grid-dda-traversal",
+      "why": "Direct 3D DDA ray traversal renders the live voxel storage buffer immediately after each Margolus step without remeshing."
+    },
+    {
+      "id": "gpu-pipe-model-erosion",
+      "why": "Virtual-pipe surface water cuts into solid rock voxels and feeds loosened sediment directly into the Margolus falling-block pass."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/simulation/margolus-3d-block-cellular-automata.json"
+  }
+}

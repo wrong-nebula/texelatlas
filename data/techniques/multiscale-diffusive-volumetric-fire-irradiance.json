@@ -1,0 +1,85 @@
+{
+  "id": "multiscale-diffusive-volumetric-fire-irradiance",
+  "title": "Multi-Scale 3D Diffusive Volumetric Irradiance",
+  "aliases": [
+    "diffusive fire light volumes",
+    "multi-scale volumetric light diffusion",
+    "volumetric fire irradiance grid"
+  ],
+  "domain": "gi",
+  "subdomain": "volumetric lighting & GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1995,
+  "inputs": [
+    "volume-density",
+    "voxels",
+    "normals"
+  ],
+  "outputs": [
+    "irradiance-probes",
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Propagates emissive fire radiance through 3D smoke and surrounding surfaces by iterating extinction-attenuated diffusion across nested coarse voxel grids, deriving dominant fire direction from the volume gradient without shadow maps.",
+  "how_it_works": "Physically accurate multiple scattering inside dense fire and soot plumes is expensive to ray-trace in real time. Treating diffuse radiative transport as a **3D diffusion process** (Stam 1995; Koerner et al. 2014) turns volumetric self-illumination into a fast grid relaxation pass: each voxel injects local blackbody or flame emission and updates its stored irradiance as an extinction-attenuated average of its six face neighbors.\n\nOn a single grid, explicit diffusion advances only one cell per iteration, and per-step attenuation `l` caps effective reach to roughly `h * sqrt(1 / (6 * l))` world units. **Multi-scale diffusive irradiance** solves this by running nested lower-resolution 3D light volumes in parallel—for example, a quarter-resolution near field with soot absorption for tight inner-plume glow, paired with an eighth-resolution far field with minimal loss and open-boundary decay so warm firelight reaches distant terrain and cliffs in just a few compute dispatches.\n\nOpaque scene geometry (ground, cliffs, shields) and the volume ray-marcher both trilinearly sample these grids. Taking finite differences of the coarse light volume supplies an approximate **dominant light direction** per point, letting normal-mapped surfaces react to moving flames with no point-light proxies or shadow passes.",
+  "when_to_use": "Choose it for real-time GPU fluid fire, explosions, and lava plumes where flames must self-illuminate billowing smoke and cast soft, temporally coherent bounce light onto nearby terrain without spawning dozens of proxy lights.\n\nPrefer [light-propagation-volumes](light-propagation-volumes) when propagating directional sunlight bounces across solid architecture using spherical harmonics. Prefer [froxel-volumetric-fog](froxel-volumetric-fog) when external spotlights and shadow maps dominate scattering in view-frustum fog. Prefer [delta-tracking](delta-tracking) offline for unbiased heterogeneous multi-scattering.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runs as a handful of 3D compute shader Jacobi/diffusion passes over quarter- and eighth-resolution grids, typically a fraction of the underlying fluid simulation cost."
+  },
+  "failure_modes": [
+    "Isotropic diffusion blurs out crisp directional shafts and hard occlusion edges behind solid obstacles unless solid blocker terms or flux limiters are injected",
+    "Insufficient iteration count causes temporal lag as bright flame pulses ripple across the coarse grid over several frames",
+    "Clamped boundary conditions reflect light back into the domain at grid edges, producing artificial glow near the bounding box unless open-face decay is applied",
+    "Coarse-grid gradient directionality degrades when multiple equally bright fire lobes surround a surface, causing flattened normal-map response"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-7091-9430-0_5",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1111/cgf.12342",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/566654.566643",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:lejrimostfa/force-field-vfx-threejs",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "light-propagation-volumes",
+    "froxel-volumetric-fog",
+    "volume-ray-marching",
+    "irradiance-volumes",
+    "voxel-cone-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "volume-ray-marching",
+      "why": "Samples the near-field diffused irradiance grid at each march step to shade dense smoke illuminated by internal flames."
+    },
+    {
+      "id": "stable-fluids",
+      "why": "Consumes the advected 3D temperature and soot density fields from the gas solver as emission and extinction sources."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/gi/multiscale-diffusive-volumetric-fire-irradiance.json"
+  }
+}

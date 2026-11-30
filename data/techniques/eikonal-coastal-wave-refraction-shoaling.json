@@ -1,0 +1,89 @@
+{
+  "id": "eikonal-coastal-wave-refraction-shoaling",
+  "title": "Fast-Sweeping Eikonal Coastal Wave Refraction & Ray-Tube Shoaling",
+  "aliases": [
+    "eikonal wave refraction",
+    "fast-sweeping shore breakers",
+    "bathymetry wave shoaling"
+  ],
+  "domain": "volumes",
+  "subdomain": "water & coastal waves",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "heightfield",
+    "texture"
+  ],
+  "outputs": [
+    "heightfield",
+    "normals",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Solves the 2D Eikonal equation over seabed bathymetry via fast sweeping to obtain wave travel times, propagation directions, and ray-tube shoaling amplitudes so ocean swells bend realistically around islands and break onto shores.",
+  "how_it_works": "In shallow water, surface wave phase speed drops with seabed depth `h` according to linear shallow-water dispersion (`c ≈ sqrt(g * h)` in the shallow limit). By geometric optics, wave crests bend toward shallower contours and satisfy the **Eikonal equation** `|grad(tau)| = 1 / c(x, z)`, where `tau(x, z)` is the wave arrival travel time.\n\nGiven a bathymetry heightfield, **Zhao's fast sweeping method** initializes `tau` along the shoreline or offshore boundary and performs alternating Gauss-Seidel grid sweeps across the four diagonal directions, solving a local quadratic upwind update at each cell until convergence in `O(N)` work. From the resulting travel-time texture `tau`, finite differences yield the local wave propagation direction `k_hat = grad(tau) / |grad(tau)|`, wavefront curvature (divergence of `k_hat`), and a **ray-tube shoaling factor** combining Green's law (`h^(-1/4)`) with energy focusing on headlands and defocusing in bays.\n\nAt runtime, the vertex and fragment shaders evaluate wave phase `omega * (tau + t)` directly from the precomputed map, steepening crests into plunging asymmetric breakers up to the depth-limited breaking threshold (`~0.42–0.78 * h`), while damping regions where colliding wavefronts form shocks.",
+  "when_to_use": "Choose it when rendering large coastlines, islands, and reefs where offshore swells must smoothly refract parallel to beaches, wrap around sea stacks, and shoal into breaking surf at minimal runtime cost.\n\nPrefer [fft-ocean](fft-ocean) for open deep-water wind seas where bathymetry is uniform and periodic spectral synthesis excels. Prefer [shallow-water-equations](shallow-water-equations) when you need two-way dynamic fluid interactions, wakes, or rapidly changing water levels rather than steady-state swell refraction. Prefer [gerstner-waves](gerstner-waves) when a handful of unrefracted analytic wave trains suffice.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Fast-sweeping Eikonal baking runs once per bathymetry change in milliseconds on CPU or GPU; runtime evaluation needs only texture lookups per vertex/pixel (Ultra-Water reports ~1.9–3.0 ms total for its full water pass at 1440p on an RTX 3060)."
+  },
+  "failure_modes": [
+    "Eikonal shocks where wavefronts wrap around opposite sides of an island or rock and collide produce discontinuous gradients that cause folded mesh sheets unless damped",
+    "Pure geometric optics ignores wave diffraction behind sharp breakwaters and narrow harbor mouths, leaving overly stark shadow zones",
+    "Static baked travel-time fields must be re-swept if seabed bathymetry or large submerged obstacles move dynamically",
+    "Unfiltered steep coastal displacement on a sliding camera-centered mesh causes waterline swimming unless wave amplitudes are band-limited to local vertex spacing"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1090/s0025-5718-04-01678-3",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1016/s0097-8493(01)00181-9",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3072959.3073678",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:humpalumps/ultra-water",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fft-ocean",
+    "gerstner-waves",
+    "shallow-water-equations",
+    "jonswap-spectrum",
+    "flow-map-water"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fft-ocean",
+      "why": "Provides multi-cascade deep-water wind waves that blend seamlessly into Eikonal refracted breakers as seabed depth shoals."
+    },
+    {
+      "id": "water-caustics-realtime",
+      "why": "Uses the refracted surface slopes and shallow bathymetry map to project depth-accurate animated caustics onto the seabed."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/volumes/eikonal-coastal-wave-refraction-shoaling.json"
+  }
+}

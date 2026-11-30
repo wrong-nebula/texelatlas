@@ -1,0 +1,98 @@
+{
+  "id": "ray-traced-prism-displacement-mapping",
+  "title": "Ray-Traced Prism Displacement Mapping",
+  "aliases": [
+    "PDM",
+    "tessellation-free displacement ray tracing",
+    "prism displacement mapping",
+    "direct displacement ray tracing"
+  ],
+  "domain": "materials",
+  "subdomain": "displacement & micro-geometry",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "mesh",
+    "heightfield",
+    "normals",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "normals",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Ray-traces height-map displacement directly on coarse base triangles without tessellation by bounding each displaced triangle inside a curved-side triangular prism, intersecting its bilinear faces, and marching or subdividing against a min-max height hierarchy.",
+  "how_it_works": "Traditional displacement mapping subdivides base meshes into millions of micro-triangles, blowing up BVH build time and GPU memory. **Ray-traced prism displacement mapping** keeps only the coarse base mesh in the acceleration structure (with AABBs inflated by the displacement bounds) and resolves fine relief lazily inside a custom ray-intersection routine.\n\nEach base triangle `(pA, pB, pC)` is extruded along its smooth vertex normals `(nA, nB, nC)` between its minimum and maximum height offsets, forming a watertight **triangular prism** bounded by two flat endcap triangles and three **bilinear patch** side faces. When a ray enters a leaf prism's AABB, the intersector computes exact entry and exit distances `[tMin, tMax]` against the two cap triangles and three bilinear side patches (e.g. via Reshetov's closed-form ray-bilinear test). Because vertex normals are shared across adjacent base triangles, neighboring prisms meet seamlessly along identical bilinear surfaces.\n\nWithin `[tMin, tMax]`, the ray maps continuously into local barycentric `(u, v)` and height `h` coordinates inside the prism—forming a curved trajectory in texture space—and searches for the first crossing of the scalar height field using either hierarchical min-max mipmap / RMIP traversal or adaptive ray marching followed by secant/binary refinement, computing exact displaced shading normals via finite differences or micro-triangle reconstruction.",
+  "when_to_use": "Choose it in GPU or CPU ray and path tracers when you need true displaced silhouettes, accurate self-shadowing, and crisp micro-geometry over large surfaces without pre-tessellating millions of triangles into a heavy BVH.\n\nPrefer [parallax-occlusion-mapping](parallax-occlusion-mapping) or [relaxed-cone-step-mapping](relaxed-cone-step-mapping) in rasterized pipelines where only screen-space depth perturbation is needed. Prefer [normal-mapping-mikktspace](normal-mapping-mikktspace) when silhouettes do not need to change. Prefer [nanite-virtualized-geometry](nanite-virtualized-geometry) when rasterizing pre-authored high-poly triangle meshes.",
+  "cost": {
+    "class": "medium",
+    "notes": "Drastically cuts BVH memory and build cost compared to dense tessellation, trading it for per-ray prism intersection and height-hierarchy traversal inside displaced primitives."
+  },
+  "failure_modes": [
+    "Step-marching variants can miss thin spikes or ridges if the step size is too coarse relative to height-map frequency, whereas hierarchical min-max or RMIP bounds avoid missed intersections",
+    "Strongly diverging vertex normals on concave creases can cause adjacent prisms to self-intersect or invert, producing cracks unless displacement scale is bounded by local curvature",
+    "Grazing rays spend many traversal iterations inside long shallow prisms, increasing ray-tracing thread divergence on GPUs",
+    "Requires watertight continuous vertex normals and consistent UV seams across base triangles to avoid gaps along UV chart boundaries"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3478513.3480535",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3610548.3618182",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1007/978-3-7091-6303-0_28",
+      "role": "secondary"
+    },
+    {
+      "key": "doi:10.1145/1073204.1073239",
+      "role": "secondary"
+    },
+    {
+      "key": "doi:10.1007/978-1-4842-4427-2_8",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:pissang/mutracer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "parallax-occlusion-mapping",
+    "relief-mapping",
+    "relaxed-cone-step-mapping",
+    "normal-mapping-mikktspace",
+    "path-tracing",
+    "sah-bvh-construction"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Provides true displaced silhouettes and self-shadowing inside a path tracer without exploding scene triangle counts."
+    },
+    {
+      "id": "sah-bvh-construction",
+      "why": "Stores each base triangle's inflated prism AABB as a custom primitive inside a standard BVH."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/materials/ray-traced-prism-displacement-mapping.json"
+  }
+}

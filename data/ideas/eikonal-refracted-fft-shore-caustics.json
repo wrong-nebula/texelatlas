@@ -1,0 +1,63 @@
+{
+  "id": "eikonal-refracted-fft-shore-caustics",
+  "title": "Bathymetry-refracted coastal ocean with shore caustics",
+  "techniques": [
+    "eikonal-coastal-wave-refraction-shoaling",
+    "fft-ocean",
+    "water-caustics-realtime"
+  ],
+  "pipeline": [
+    "eikonal-coastal-wave-refraction-shoaling",
+    "fft-ocean",
+    "water-caustics-realtime"
+  ],
+  "edges": [
+    {
+      "from": "eikonal-coastal-wave-refraction-shoaling",
+      "to": "fft-ocean",
+      "type": "composite"
+    },
+    {
+      "from": "fft-ocean",
+      "to": "water-caustics-realtime",
+      "type": "normals"
+    }
+  ],
+  "premise": "Deep-water spectral swells that physically bend parallel to curving coastlines, steepen as water shallows, and project crisp dancing caustics onto the submerged sand. Solving the eikonal phase field from seabed depth bridges open-ocean FFT synthesis with realistic nearshore breaking and refraction.",
+  "dataflow": "[[eikonal-coastal-wave-refraction-shoaling]] reads the coastal bathymetry heightfield and solves the dispersion-coupled eikonal equation to produce local wave phase, refracted wavevector direction, and shoaling amplitude amplification. The hop to [[fft-ocean]] is composite: deep-water spectral cascades supply broad-spectrum capillary and wind chop, while the eikonal coastal field bends low-frequency swell crests toward the shoreline and scales their steepness as depth drops. The combined water surface normals and heightfield flow into [[water-caustics-realtime]], which refracts sunlight through the shoaling surface onto the shallow seabed to output a caustic irradiance texture aligned with the visible waves.",
+  "how": "Precompute or incrementally update a 2D coastal eikonal phase and shoaling-factor texture from the terrain depth map using fast sweeping or an iterative GPU jump/relaxation solver under the shallow-water dispersion relation. Every frame, synthesize two or three tiling JONSWAP/TMA cascades with inverse FFT compute passes for wind detail, then blend the deep-water displacement with the eikonal-refracted nearshore swell weighted by water depth. In a caustic pass, project a displaced water-surface grid or screen-space Jacobian of refracted sun rays onto the seabed depth buffer, accumulating intensity where wave crests focus light and adding subtle RGB dispersion offset by depth. Composite the caustic texture into the underwater seabed lighting before applying depth-based absorption and Fresnel reflection.",
+  "risks": [
+    "Blending periodic FFT swell with non-periodic eikonal shore waves can cause phase cancellation or double-crest seams in the transition zone.",
+    "Sharp bathymetry ledges create eikonal phase caustics (crossing rays) that need smoothing or multi-direction decomposition to avoid kinks.",
+    "Shallow breaking crests fold back on themselves, producing inverted normals that blow up Jacobian-based caustic intensity without clamping.",
+    "Re-solving the eikonal field dynamically when terrain deforms requires amortizing iterations across frames."
+  ],
+  "budget": "Medium: one-time or amortized eikonal solve, 2-3 FFT cascades, and a single caustic projection pass (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "eikonal wave refraction",
+      "FFT ocean",
+      "caustics"
+    ],
+    [
+      "coastal wave shoaling",
+      "spectral ocean",
+      "realtime caustics"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "Humpalumps/Ultra-Water",
+      "url": "https://github.com/Humpalumps/Ultra-Water",
+      "authors": [
+        "Humpalumps"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source real-time coastal water system coupling eikonal wave refraction and shoaling with FFT ocean cascades and real-time seabed caustics; listed here as an untested Arena cross awaiting a standalone WebGL2 proof."
+    }
+  ]
+}

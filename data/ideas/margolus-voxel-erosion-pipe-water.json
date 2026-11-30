@@ -1,0 +1,63 @@
+{
+  "id": "margolus-voxel-erosion-pipe-water",
+  "title": "Overhang-capable voxel erosion with pipe-model water",
+  "techniques": [
+    "margolus-3d-block-cellular-automata",
+    "gpu-pipe-model-erosion",
+    "voxel-grid-dda-traversal"
+  ],
+  "pipeline": [
+    "gpu-pipe-model-erosion",
+    "margolus-3d-block-cellular-automata",
+    "voxel-grid-dda-traversal"
+  ],
+  "edges": [
+    {
+      "from": "gpu-pipe-model-erosion",
+      "to": "margolus-3d-block-cellular-automata",
+      "type": "composite"
+    },
+    {
+      "from": "margolus-3d-block-cellular-automata",
+      "to": "voxel-grid-dda-traversal",
+      "type": "voxels"
+    }
+  ],
+  "premise": "Interactive hydraulic erosion that carves real 3D caves, undercut banks, and collapsing arches instead of flat 2.5D heightfields. A fast pipe-model water solver drives surface runoff and scouring, a mass-conserving 3D Margolus cellular automaton moves loosened sand and rock voxels through overhangs, and exact DDA ray traversal renders the evolving volume with zero remeshing.",
+  "dataflow": "[[gpu-pipe-model-erosion]] simulates shallow-water flux across the top exposed surface column map, computing flow velocity, shear stress, and sediment capacity every step. The hop to [[margolus-3d-block-cellular-automata]] is composite: high-velocity pipe fluxes erode bedrock voxels into mobile sediment granules and inject water droplets into the 3D grid, where alternating 2x2x2 Margolus block updates conserve mass locally as sand cascades, undercuts collapse, and tunnels settle without race conditions. [[voxel-grid-dda-traversal]] consumes the live 3D voxels directly, marching primary and shadow rays across the grid (accelerated by an occupancy mipmap) to output crisp depth, normals, and shaded terrain every frame without rebuilding meshes.",
+  "how": "Store the 3D terrain as a packed 3D texture or storage buffer (material ID: air, bedrock, wet regolith, mobile sand, water) alongside a 2D surface height/water/flux grid for the pipe solver. Each simulation tick, step the GPU virtual-pipe water model to update surface water height and velocity; where bed shear exceeds rock hardness, convert boundary bedrock voxels into falling sand and advance water into porous cavities. Run two staggered 2x2x2 Margolus compute passes (even and odd block origins) to resolve gravity, angle-of-repose slumping, and water percolation with strict voxel conservation. Render directly with a 3D DDA raymarcher backed by a 2-level coarse occupancy bitmask, casting short DDA shadow and ambient-occlusion rays from each hit face.",
+  "risks": [
+    "Heightfield pipe water only tracks the topmost exposed layer, so subterranean tunnels need separate 3D Margolus water rules to stay consistent.",
+    "2x2x2 Margolus neighborhoods limit per-step travel to one voxel, requiring multiple substeps per frame for fast waterfall cascades.",
+    "Pure voxel normals look blocky up close unless smoothed by local neighborhood occupancy gradients or bevel shading.",
+    "Memory grows cubically with grid size, capping interactive editing volumes unless chunked sparsely."
+  ],
+  "budget": "Medium: lightweight 2D pipe pass, fast coalesced 3D Margolus block updates, and hierarchical DDA raymarching (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "Margolus cellular automata",
+      "hydraulic erosion",
+      "voxels"
+    ],
+    [
+      "3D voxel erosion",
+      "pipe model",
+      "DDA raymarching"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "ttillberg/codevember-2026",
+      "url": "https://github.com/ttillberg/codevember-2026",
+      "authors": [
+        "ttillberg"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source interactive 3D voxel erosion demo pairing GPU pipe-model hydrology with 3D Margolus block cellular automata and DDA voxel traversal; listed here as an open Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

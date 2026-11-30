@@ -1,0 +1,80 @@
+{
+  "id": "joint-non-local-means-denoising",
+  "title": "Joint Non-Local Means (JNLM) Path-Tracing Denoiser",
+  "aliases": [
+    "JNLM",
+    "non-local means Monte Carlo denoising",
+    "feature-guided NLM denoising"
+  ],
+  "domain": "post",
+  "subdomain": "denoising",
+  "stage": "post",
+  "realtime": "interactive",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "hdr-image",
+    "gbuffer",
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Denoises Monte Carlo path-traced images by averaging pixels whose surrounding radiance patches and auxiliary G-buffer features (albedo, normal, depth) match under variance-normalized squared distance, requiring zero trained weights.",
+  "how_it_works": "Standard bilateral filters compare single pixels, which breaks down under heavy Monte Carlo noise because individual noisy samples cannot reliably distinguish edges from variance. Joint Non-Local Means (JNLM) instead compares small **spatial patches** (for example 3×3 or 7×7 neighborhoods) around a center pixel `p` and each candidate neighbor `q` inside a larger search window.\n\nThe squared patch distance in color space is normalized by the **estimated per-pixel sample variance** (tracked across progressive path-tracing iterations or dual half-buffers) so high-variance regions filter more aggressively while converged pixels stay sharp. To prevent blurring across geometric discontinuities and fine textures, JNLM combines the color patch distance with **joint feature weights** computed from noise-free auxiliary AOVs—surface albedo, shading normal, and world depth—taking the strictest similarity criterion across channels.\n\nEach pixel's denoised radiance is the weighted average of its search window. Because the entire algorithm is analytic and needs no neural network weights, it runs cleanly on both WebGPU and WebGL2 with predictable memory use and optional adaptive sampling feedback.",
+  "when_to_use": "Choose it when building a lightweight or browser-based progressive path tracer that needs clean, edge-preserving denoising on both WebGPU and WebGL2 without bundling tens of megabytes of neural network weights.\n\nPrefer [open-image-denoise](open-image-denoise) when you can afford neural weights and need crisp reconstruction at 1–4 samples per pixel during interactive camera motion. Prefer [svgf](svgf) or [nvidia-nrd-relax-reblur](nvidia-nrd-relax-reblur) for real-time 60 fps games with motion vectors and temporal reprojection. Prefer [atrous-wavelet-filter](atrous-wavelet-filter) when a tiny fixed-cost spatial pass is required.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Search-window times patch-size comparisons scale quadratically in window radius; interactive at moderate radii on GPU via separable patch-distance passes, though heavier than à-trous wavelet filters."
+  },
+  "failure_modes": [
+    "At very low sample counts (1–4 spp), noisy radiance patches can still smear glossy reflections, caustics, or soft shadow penumbrae",
+    "Extreme fireflies bias both the sample variance estimate and patch distances unless clamped or filtered beforehand",
+    "Over-smoothing of fine bump-mapped or procedural micro-details that are absent from the smooth shading normal and albedo AOVs",
+    "Frame-to-frame temporal flickering on animated sequences because the filter is purely spatial without temporal reprojection"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2366145.2366214",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pissang/mutracer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "open-image-denoise",
+    "svgf",
+    "atrous-wavelet-filter",
+    "nvidia-nrd-relax-reblur",
+    "path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Consumes progressive HDR radiance, sample variance, albedo, and normal AOVs to produce converged-looking renders at far fewer samples."
+    },
+    {
+      "id": "owen-scrambled-sobol-sampling",
+      "why": "Well-stratified low-discrepancy samples yield lower-noise variance estimates that improve NLM patch-similarity accuracy."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/post/joint-non-local-means-denoising.json"
+  }
+}

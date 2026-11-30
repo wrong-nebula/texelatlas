@@ -1,0 +1,63 @@
+{
+  "id": "chladni-driven-iridescent-soap-film",
+  "title": "Chladni-vibrated iridescent soap film",
+  "techniques": [
+    "modal-bessel-chladni-plate-vibration",
+    "stable-fluids",
+    "thin-film-iridescence"
+  ],
+  "pipeline": [
+    "modal-bessel-chladni-plate-vibration",
+    "stable-fluids",
+    "thin-film-iridescence"
+  ],
+  "edges": [
+    {
+      "from": "modal-bessel-chladni-plate-vibration",
+      "to": "stable-fluids",
+      "type": "composite"
+    },
+    {
+      "from": "stable-fluids",
+      "to": "thin-film-iridescence",
+      "type": "material-params"
+    }
+  ],
+  "premise": "Acoustic standing waves on a circular membrane stir a viscous soap film into swirling interference bands. Modal Bessel eigenmodes push fluid away from antinodes toward nodal rings, sculpting nanometre-scale film thickness that flashes across the spectrum under thin-film interference.",
+  "dataflow": "[[modal-bessel-chladni-plate-vibration]] evaluates superposed circular Bessel eigenmodes and their spatial gradients across the film domain. The hop to [[stable-fluids]] is composite: the acoustic radiation-pressure gradient and local surface acceleration are injected as external body forces and vorticity sources into the 2D incompressible Navier-Stokes velocity field, which advects a scalar soap-film thickness field (plus gravity drainage and surfactant diffusion). That advected thickness map (in nanometres) and surface normal enter [[thin-film-iridescence]] as material-params, turning every eddy and standing-wave ridge into physically ordered spectral fringes via Airy/Fresnel optical path interference.",
+  "how": "Run in WebGL2 or WebGPU on a circular 512x512 simulation grid. Evaluate a weighted sum of Bessel-function eigenmodes J_m(k_{m,n} r) cos(m theta) with slowly swept drive frequency and damping so modes crossfade smoothly. Feed the negative squared-amplitude gradient as a forcing term into a standard Stam stable-fluids solver (semi-Lagrangian or MacCormack velocity advection, Jacobi/multigrid pressure projection, curl-based vorticity confinement) and advect a 16-bit float thickness texture clamped between 80 nm and 1400 nm with gentle vertical drainage. In the display shader, displace a finely subdivided membrane mesh slightly by the instantaneous modal height, compute normals from height plus film slope, and shade with spectral thin-film iridescence (water/soap IOR ~1.33 over air) lit by a high-contrast studio environment map.",
+  "risks": [
+    "Over-aggressive modal forcing causes semi-Lagrangian advection to smear thickness into uniform grey unless vorticity confinement or higher-order advection is used.",
+    "Thickness values above ~1500 nm desaturate into white under broadband light, losing vivid rainbow bands unless clamped or drained.",
+    "Discontinuities when jumping between discrete Chladni mode indices create unnatural snaps without continuous frequency morphing.",
+    "Aliasing appears in high-order interference fringes at grazing angles unless film thickness gradients are prefiltered or supersampled."
+  ],
+  "budget": "Cheap: analytic Bessel forcing, 2D fluid step on 512x512, and a closed-form thin-film BRDF per pixel (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "chladni",
+      "soap film",
+      "iridescence"
+    ],
+    [
+      "thin film interference",
+      "fluid simulation",
+      "cymatics"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "mrdoob/codevember-2026",
+      "url": "https://github.com/mrdoob/codevember-2026",
+      "authors": [
+        "mrdoob"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Verified open-source interactive study coupling modal Bessel Chladni vibration with 2D fluid advection and thin-film soap iridescence; listed here as an open Arena cross awaiting a standalone WebGL2 proof."
+    }
+  ]
+}

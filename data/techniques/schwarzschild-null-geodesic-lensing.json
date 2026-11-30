@@ -1,0 +1,97 @@
+{
+  "id": "schwarzschild-null-geodesic-lensing",
+  "title": "Schwarzschild Null-Geodesic Gravitational Lensing and Relativistic Accretion Disk",
+  "aliases": [
+    "black hole ray tracing",
+    "relativistic accretion disk rendering",
+    "Binet geodesic lensing",
+    "Schwarzschild photon ray marching"
+  ],
+  "domain": "volumes",
+  "subdomain": "relativistic ray tracing",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "hdr-image",
+    "depth",
+    "texture"
+  ],
+  "outputs": [
+    "hdr-image",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Integrate curved null-geodesic photon paths around a Schwarzschild mass per pixel, combining thin-lens background deflection with relativistic Doppler-beamed, gravitationally redshifted emission from a Keplerian accretion disk.",
+  "how_it_works": "Around a compact mass, light no longer follows straight rays. Each pixel near the hole steps a camera ray backward in Cartesian coordinates using the Binet null-geodesic acceleration $x'' = -\\tfrac{3}{2} h^2 x / r^5$ (in units of the Schwarzschild radius $r_s$, with conserved angular momentum $h = |x \\times v|$). Rays with impact parameter below the critical threshold $b_c = \\tfrac{3\\sqrt{3}}{2} r_s$ plunge into the event-horizon shadow, while rays grazing $b_c$ orbit partially around the hole to form a razor-sharp photon ring.\n\nWhenever a curved ray crosses the equatorial plane between the innermost stable circular orbit and the outer radius, the shader evaluates a thin, differentially rotating turbulent accretion disk. Emission follows a blackbody temperature profile ($T \\propto r^{-3/4}$) shifted in both frequency and brightness ($I \\propto g^4$) by the combined Keplerian Doppler factor and gravitational redshift, brightening and blue-shifting the approaching limb while dimming the receding side. Because rays bend over and beneath the shadow, the far side of the disk arches both above and below the black core.\n\nFor embedded 3D scenes rather than skyboxes alone, a depth-gated weak-field thin-lens pass deflects background pixels behind the lens plane while keeping foreground geometry sharp and clamping lookups away from the hole's own silhouette.",
+  "when_to_use": "Choose it when rendering physically recognizable black holes, Einstein rings, or relativistic singularities in real-time VFX, space simulations, or cinematic visualization.\n\nPrefer [volume-ray-marching](volume-ray-marching) when rays travel in straight lines through ordinary nebulae, clouds, or gas without spacetime curvature. Prefer [sphere-tracing](sphere-tracing) for refractive or warped analytic SDF anomalies where general-relativistic disk crossings and photon rings are unnecessary. Prefer [lens-flare](lens-flare) for purely optical camera bloom and diffraction effects without scene deflection.",
+  "cost": {
+    "class": "medium",
+    "notes": "Runs as a single fullscreen or bounding-region fragment pass whose cost scales with geodesic integration step count (typically 48–96 steps) and screen coverage of the black hole."
+  },
+  "failure_modes": [
+    "Coarse integration steps near the photon sphere cause jagged or stepped aliasing along the critical photon ring and secondary disk images",
+    "Screen-space background deflection cannot reveal occluded geometry behind foreground objects and tears at depth discontinuities unless eased smoothly behind the lens plane",
+    "Extreme Doppler beaming ($g^4$) produces huge HDR spikes on the approaching side that clip harshly without wide-gamut tonemapping",
+    "Schwarzschild symmetry omits Kerr spin frame-dragging asymmetry and D-shaped shadows unless extended with full Kerr metric integration"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1088/0264-9381/32/6/065001",
+      "role": "primary"
+    },
+    {
+      "key": "gh:humpalumps/ultra-elements",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "schwarzschild-disk-default",
+      "title": "Real-time Schwarzschild disk starting parameters",
+      "runtime": "json-params",
+      "params": {
+        "geodesic_steps": 72,
+        "isco_radius_rs": 3,
+        "outer_disk_radius_rs": 13,
+        "critical_impact_rs": 2.598,
+        "inner_temp_kelvin": 6500,
+        "kepler_speed_scale": 1
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "volume-ray-marching",
+    "sphere-tracing",
+    "lens-flare",
+    "dual-filter-bloom"
+  ],
+  "extends": [
+    "volume-ray-marching"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "dual-filter-bloom",
+      "why": "HDR radiance from the Doppler-beamed inner accretion disk and photon ring drives physically convincing optical glare."
+    },
+    {
+      "id": "agx-tonemapping",
+      "why": "High-contrast blackbody emission compresses cleanly into display gamut without abrupt hue shifts on the hot approaching limb."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/volumes/schwarzschild-null-geodesic-lensing.json"
+  }
+}

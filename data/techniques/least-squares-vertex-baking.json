@@ -1,0 +1,79 @@
+{
+  "id": "least-squares-vertex-baking",
+  "title": "Least-Squares Vertex Light Baking",
+  "aliases": [
+    "LSVB",
+    "least squares vertex baking",
+    "cotangent-Laplacian vertex baking",
+    "UV-free vertex light baking"
+  ],
+  "domain": "gi",
+  "subdomain": "precomputed GI & baking",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2011,
+  "inputs": [
+    "mesh",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Solves a sparse linear least-squares system over mesh vertices to fit area-sampled indirect lighting across every triangle, eliminating lightmap UV unwrapping and seams while regularizing undersampled regions with a cotangent Laplacian.",
+  "how_it_works": "Naive per-vertex light baking evaluates irradiance only at mesh vertices, which misses narrow shadows or bright patches falling inside triangles and creates severe aliasing on irregular tessellations. **Least-Squares Vertex Baking** treats the vertex colors `x` as the degrees of freedom of a piecewise-linear finite-element function defined across the mesh by barycentric interpolation.\n\nDuring the bake, radiance or irradiance is Monte Carlo gathered at many sample points distributed over triangle interiors (combining area-weighted and per-vertex-weighted sampling so small geometric features are not starved). Each sample contributes a row to an overdetermined system `A x ≈ b`, where the three nonzero entries in the row are the sample's barycentric weights. Forming the normal equations `A^T A x = A^T b` produces a symmetric positive-definite sparse matrix whose sparsity matches the mesh edge graph.\n\nTo suppress Monte Carlo noise and stabilize sparsely sampled or sliver triangles, a small **cotangent-Laplacian** smoothness energy `λ L` is added to the normal matrix before solving via conjugate gradients or Cholesky factorization. Coplanar vertices sharing position and normal are welded, while sharp creases stay split, and oversized triangles are subdivided prior to baking so linear interpolation can capture spatial light variation.",
+  "when_to_use": "Choose it for static architectural or stylized meshes when you want clean baked bounce lighting with zero UV unwrapping, zero atlas padding or seam bleeding, and minimal runtime shader cost.\n\nPrefer [lightmap-baking](lightmap-baking) when large low-poly walls or floors need high-frequency shadow detail without subdividing the mesh. Prefer [irradiance-volumes](irradiance-volumes) or [ddgi](ddgi) when dynamic characters or moving lights must receive indirect illumination. Prefer [precomputed-radiance-transfer](precomputed-radiance-transfer) when lighting direction changes dynamically on static geometry.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime evaluation is a single interpolated vertex attribute with no texture fetch; offline or progressive GPU baking solves a sparse linear system over the mesh vertex count."
+  },
+  "failure_modes": [
+    "Coarse triangles cannot represent high-frequency light or shadow gradients unless the mesh is pre-subdivided along long edges",
+    "Excessive cotangent-Laplacian regularization blurs crisp contact shadows and bleeds light across thin walls if sharp creases are accidentally welded",
+    "Non-manifold or obtuse sliver triangles can yield negative cotangent weights unless clamped or replaced with intrinsic/tufted Laplacians",
+    "Static only: moving light sources or occluders require re-gathering samples and re-solving the linear system"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2011.01991.x",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lightmap-baking",
+    "radiosity",
+    "precomputed-radiance-transfer",
+    "irradiance-volumes",
+    "tufted-laplacian"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "three-mesh-bvh",
+      "why": "Accelerates GPU ray-traced bounce gathering at triangle interior sample points before the vertex solve."
+    },
+    {
+      "id": "path-tracing",
+      "why": "Supplies unbiased multi-bounce irradiance samples over triangle interiors that the least-squares solver projects onto mesh vertices."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/gi/least-squares-vertex-baking.json"
+  }
+}

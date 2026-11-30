@@ -1,0 +1,86 @@
+{
+  "id": "silhouette-strip-octahedral-impostors",
+  "title": "Silhouette-Strip Depth-Parallax Octahedral Impostors",
+  "aliases": [
+    "GTA 6 octahedral impostors",
+    "silhouette-strip impostors",
+    "depth-parallax octahedral tree impostors",
+    "bit-packed silhouette strip impostors"
+  ],
+  "domain": "performance",
+  "subdomain": "impostors",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "texture",
+    "gbuffer"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Refines 64-view octahedral impostors with vertex-merged 8-strip bit-packed silhouettes to cut transparent overdraw and per-fragment camera-ray depth parallax to eliminate ghosting across the three blended views.",
+  "how_it_works": "Standard single-quad [octahedral-impostors](octahedral-impostors) waste substantial fragment shader work on empty alpha pixels around irregular silhouettes such as trees and suffer double- or triple-image ghosting when barycentric weights blend three neighboring atlas views.\n\n**Tight silhouette strips:** During the 64-view octahedral bake, each view's alpha silhouette is quantized into 8 horizontal strips whose 4-bit left and right bounds pack tightly into two `uint32` words per view. At runtime, the vertex shader unpacks the strip bounds for the three active octahedral views and merges their union directly on an 8-strip mesh, collapsing empty quad corners and eliminating trunk seams between adjacent strips.\n\n**Per-fragment depth parallax:** Instead of interpolating view vectors per vertex, every fragment casts the exact camera ray against each view's frame plane, reads baked depth dilated past the silhouette edge, and steps along the ray onto the reconstructed surface point. Because all three views reproject onto the same 3D surface position before blending, cross-view ghosting vanishes. Texture mip levels are chosen from the unshifted UVs so depth discontinuities never trigger coarse mip halos along foliage edges.",
+  "when_to_use": "Choose it for dense open-world forests and irregular foliage silhouettes in WebGL2, WebGPU, or desktop engines where plain billboard quads cause heavy alpha overdraw and classic 3-view octahedral blending produces visible ghosting.\n\nPrefer [octahedral-impostors](octahedral-impostors) when rendering convex rocks or props whose quad fill ratio is already high and minimal vertex complexity matters most. Prefer [meshlets](meshlets) or [nanite-virtualized-geometry](nanite-virtualized-geometry) for mid-range trees that still need true silhouette deformation and close-up inspection. Pair with [gpu-driven-rendering](gpu-driven-rendering) to switch thousands of distant trees into instanced 8-strip draws.",
+  "cost": {
+    "class": "cheap",
+    "notes": "8 horizontal strips (16 triangles) per instance with two uint32 bitmask reads in the vertex shader and three depth-parallaxed atlas lookups per covered fragment; substantially lower alpha overdraw than full-quad impostors."
+  },
+  "failure_modes": [
+    "Single-layer baked depth cannot represent deep multi-layered canopy self-occlusion at extreme grazing angles",
+    "Undilated depth buffers leak background depth along silhouette edges unless depth dilation is applied during atlas baking",
+    "Sampling mipmaps from depth-shifted UVs causes derivative spikes and blocky mip seams unless LOD is evaluated from unshifted UVs",
+    "Tight 4-bit strip bounds must be merged conservatively across all three active views to prevent clipping branches mid-transition"
+  ],
+  "sources": [
+    {
+      "key": "url:https://kvyverse.com/octahedral-tree-impostors",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://kvyverse.com/editor/world/6b0041d2e78fe5de949e5722",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://shaderbits.com/blog/octahedral-impostors",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "octahedral-impostors",
+    "gpu-driven-rendering",
+    "foliage-wind-animation",
+    "meshlets"
+  ],
+  "extends": [
+    "octahedral-impostors"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-driven-rendering",
+      "why": "GPU frustum and Hi-Z culling routes distant forest instances into indirect 8-strip impostor draws."
+    },
+    {
+      "id": "foliage-wind-animation",
+      "why": "Subtle vertex sway on the upper silhouette strips blends distant tree impostors seamlessly with nearby animated canopy meshes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T18:01:53.730Z",
+    "draft": "data/drafts/performance/silhouette-strip-octahedral-impostors.json"
+  }
+}

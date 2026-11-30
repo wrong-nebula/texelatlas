@@ -1,0 +1,84 @@
+{
+  "id": "hierarchical-binary-tree-3dgs-lod",
+  "title": "Hierarchical Binary-Tree 3DGS LOD & Paged Streaming",
+  "aliases": [
+    "Hierarchical 3D Gaussians",
+    "3DGS LOD hierarchy",
+    "paged Gaussian splat streaming"
+  ],
+  "domain": "capture",
+  "subdomain": "gaussian splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "gaussians",
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Organizes tens of millions of 3D Gaussians into a spatial binary tree whose internal nodes store merged parent splats, enabling view-dependent cut selection, smooth LOD blending, and out-of-core paged streaming.",
+  "how_it_works": "Flat 3D Gaussian Splatting breaks down on city-scale or multi-room captures because every splat must reside in VRAM and be projected every frame regardless of screen size. Hierarchical 3DGS partitions a massive capture into spatial chunks and builds a **binary LOD tree** over the Gaussians: leaves hold the finest captured primitives, while each internal node merges a cluster of child Gaussians into a coarser proxy Gaussian whose covariance, opacity, and spherical-harmonic appearance are re-optimized against the training views.\n\nAt runtime, a view-dependent traversal walks the tree against a projected **screen-space error threshold** (in pixels), selecting an active **cut** where every rendered splat covers roughly a target pixel budget. Nodes whose children project too small collapse to their parent; as the camera approaches, parents smoothly cross-fade into their children to suppress LOD popping.\n\nFor web and memory-constrained viewers, subtrees are serialized into fixed-size **paged chunks** fetched asynchronously on demand. An LRU residency cache maps active pages into a bounded GPU storage pool, letting browsers stream multi-gigabyte splat worlds within a fixed memory and draw budget.",
+  "when_to_use": "Choose it when rendering large outdoor environments, architectural walkthroughs, or multi-million-splat captures that exceed GPU memory or browser download budgets.\n\nPrefer [gaussian-splatting-3dgs](gaussian-splatting-3dgs) when the scene has under a few million splats and fits comfortably in VRAM without preprocessing. Prefer [mip-splatting](mip-splatting) when you only need alias-free minification of a single-resolution cloud without out-of-core streaming. Prefer [nanite-virtualized-geometry](nanite-virtualized-geometry) when your asset is authored as high-density triangle meshes rather than radiance-field splats.",
+  "cost": {
+    "class": "medium",
+    "notes": "Keeps active splat count bounded to a steady screen-space budget regardless of total world size; offline tree construction and chunk optimization are heavy."
+  },
+  "failure_modes": [
+    "Visible density shifts or color shimmer during parent-to-child transitions if coarse proxies were not jointly re-optimized",
+    "Asynchronous network or disk paging delays leave coarse stand-ins visible during rapid camera teleports",
+    "Tree traversal and page residency bookkeeping add per-frame CPU or compute-shader scheduling overhead",
+    "Hierarchy structure assumes static scene geometry and cannot easily accommodate deforming splats"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3658160",
+      "role": "primary"
+    },
+    {
+      "key": "gh:graphdeco-inria/hierarchical-3d-gaussians",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:williamliu-1997/gaussian-splat-lite",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "web-gaussian-splat-viewers",
+    "nanite-virtualized-geometry",
+    "mip-splatting",
+    "self-organizing-gaussians-compression"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "self-organizing-gaussians-compression",
+      "why": "Encodes each streamed LOD page as compact 2D codebook textures to slash network transfer and VRAM residency."
+    },
+    {
+      "id": "sort-free-stochastic-splatting-msaa",
+      "why": "Avoids expensive global re-sorts whenever streamed LOD pages enter or leave the active GPU pool."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/capture/hierarchical-binary-tree-3dgs-lod.json"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "id": "modal-bessel-chladni-plate-vibration",
+  "title": "Analytical Modal Synthesis of Vibrating Circular Plates and Membranes",
+  "aliases": [
+    "Chladni eigenmode synthesis",
+    "Bessel modal vibration",
+    "analytical modal surface and sound synthesis"
+  ],
+  "domain": "simulation",
+  "subdomain": "modal dynamics",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "mesh",
+    "particles"
+  ],
+  "outputs": [
+    "animation",
+    "heightfield",
+    "particles"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Decompose circular membrane or plate vibration into analytical Bessel-function eigenmodes driven by independent damped harmonic oscillators, enabling exact real-time surface displacement, Chladni sand-grain migration, and synchronized audio.",
+  "how_it_works": "Solving the 2D wave or biharmonic plate PDE on a fine grid at audio rates (several kilohertz) is expensive and prone to numerical dispersion. For canonical geometries like a clamped circular membrane or free circular Chladni plate, the linear vibration modes have closed-form analytical basis functions $\\Phi_{m,n}(r, \\theta) = J_m(\\alpha_{m,n} r / R)\\,\\cos(m\\theta + \\phi)$ built from Bessel functions $J_m$ and their zeros $\\alpha_{m,n}$.\n\nInstead of integrating a dense mesh, the solver advances a compact bank of $K$ (typically 20–40) decoupled modal oscillators, each tracking scalar displacement $q_k$ and velocity $\\dot{q}_k$ with its natural frequency $\\omega_k$, modal damping, and external exciter forcing. At any point $(r, \\theta)$ on the surface, instantaneous height and vertical velocity are simply linear sums $\\sum_k q_k \\Phi_k(r,\\theta)$ and $\\sum_k \\dot{q}_k \\Phi_k(r,\\theta)$.\n\nBecause each mode evolves stably at fixed high-frequency substeps (e.g., 4,800 Hz), the same modal state simultaneously drives vertex displacement, audio synthesis at a virtual contact pickup, and GPU particle contacts where bouncing sand grains migrate off energetic antinodes and settle cleanly along quiet nodal rings and spokes.",
+  "when_to_use": "Choose it when simulating resonant acoustic plates, drumheads, Chladni sand figures, bells, or rigid-body impact audio where clean eigenmodes and exact frequency response matter.\n\nPrefer [position-based-dynamics](position-based-dynamics) or [xpbd](xpbd) when simulating large nonlinear deformations, folds, or tearing cloth where linear superposition breaks down. Prefer [fixed-timestep-integration](fixed-timestep-integration) with explicit finite differences on a grid when modeling arbitrary cut-out shapes without precomputed eigenmodes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Advancing 30–40 scalar modal oscillators is negligible even at kilohertz substeps; GPU cost is dominated by evaluating the mode sum per particle or per display-field texel."
+  },
+  "failure_modes": [
+    "Linear modal superposition assumes small displacements and breaks down under large nonlinear stretching, buckling, or plastic deformation",
+    "Truncating the modal bank to a finite number of modes omits high-frequency overtones and sharp localized impact transients",
+    "Analytical Bessel basis functions apply only to idealized circular/annular geometries; irregular plates require an offline finite-element eigenproblem solve",
+    "Uniformly tensioned membranes follow the wave equation while stiff metal Chladni plates follow the biharmonic equation with different overtone spacing and boundary conditions"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1162/105474698565794",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/545261.545290",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fixed-timestep-integration",
+    "gpu-particle-systems",
+    "thin-film-iridescence",
+    "stable-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-particle-systems",
+      "why": "Evaluated modal height and velocity impulses bounce tens of thousands of sand grains toward quiet Chladni nodal patterns."
+    },
+    {
+      "id": "thin-film-iridescence",
+      "why": "Cycle-averaged modal amplitude gradients stir a 2D optical-thickness fluid layer to visualize resonances as iridescent soap fringes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/simulation/modal-bessel-chladni-plate-vibration.json"
+  }
+}
