@@ -88,7 +88,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const ogImg = og?.image ? `${ctx.SITE}${og.image}` : null;
   const ogVid = og?.video ? `${ctx.SITE}${og.video}` : null;
   const ogMeta = [
-    ogImg ? `<meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="${og.imageWidth || 1200}"><meta property="og:image:height" content="${og.imageHeight || 630}"><meta property="og:image:alt" content="${h(full)}">` : '',
+    ogImg ? `<meta property="og:image" content="${ogImg}"><meta property="og:image:secure_url" content="${ogImg}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="${og.imageWidth || 1200}"><meta property="og:image:height" content="${og.imageHeight || 630}"><meta property="og:image:alt" content="${h(full)}">` : '',
     ogVid ? `<meta property="og:video" content="${ogVid}"><meta property="og:video:secure_url" content="${ogVid}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${og.videoWidth || 720}"><meta property="og:video:height" content="${og.videoHeight || 405}">` : '',
     `<meta name="twitter:card" content="${ogImg ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${h(full)}"><meta name="twitter:description" content="${h(description)}">${ogImg ? `<meta name="twitter:image" content="${ogImg}">` : ''}`,
   ].filter(Boolean).join('\n');

@@ -137,6 +137,9 @@ for (const f of listJSON(p('data/tools'))) {
   const tl = readJSON(f);
   if (tl?.id) tools.push(tl);
 }
+const toolPipelines = (readJSON(p('data/tool-pipelines.json'), { pipelines: [] }).pipelines || []);
+const totalToolCats = new Set(tools.map((t) => t.category).filter(Boolean)).size;
+const totalPipelines = toolPipelines.length;
 
 const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const support = readJSON(p('data/_provenance/support.json'), {});
@@ -300,13 +303,28 @@ const hubSpecs = [
     slug: 'ideas',
     accent: '#ffffff',
     title: 'Open Graphics Arena',
-    subtitle: `${totalReproduced} verified WebGL2 cross-proofs · ${totalIdeas} dataflow crosses`,
+    subtitle: `${totalReproduced} / ${totalIdeas} proved & 3-GPU timed WebGL2 crosses`,
     plate: {
       kind: 'triptych',
       images: [
+        '/specimens/cross-2dgs-restir-pt.webp',
         '/specimens/fft-ocean-live.webp',
         '/specimens/real-time-glints-live.webp',
-        '/specimens/shell-fur-rendering-live.webp',
+      ],
+    },
+  },
+  {
+    route: '/benchmarks/',
+    slug: 'benchmarks',
+    accent: '#ffffff',
+    title: 'GPU Weight Atlas',
+    subtitle: `${totalSpecimens} specimens timed across Tesla T4, NVIDIA L4 & A100`,
+    plate: {
+      kind: 'triptych',
+      images: [
+        '/specimens/schwarzschild-null-geodesic-lensing-live.webp',
+        '/specimens/radiance-cascades-live.webp',
+        '/specimens/fft-ocean-live.webp',
       ],
     },
   },
@@ -315,13 +333,13 @@ const hubSpecs = [
     slug: 'tools',
     accent: '#ffffff',
     title: 'Tools & Hosted Runners',
-    subtitle: `${totalTools} verified 3D tools, DCCs & GPU inference APIs`,
+    subtitle: `${totalTools} verified 3D tools · ${totalToolCats} categories · ${totalPipelines} pipelines`,
     plate: {
       kind: 'triptych',
       images: [
-        '/specimens/ltc-area-lights-live.webp',
-        '/specimens/hosek-wilkie-sky-live.webp',
-        '/specimens/pre-integrated-skin-shading-live.webp',
+        '/specimens/radiance-cascades-live.webp',
+        '/specimens/schwarzschild-null-geodesic-lensing-live.webp',
+        '/specimens/guilty-gear-xrd-shading-live.webp',
       ],
     },
   },
@@ -352,6 +370,51 @@ const hubSpecs = [
         '/specimens/exact-euclidean-distance-transform-specimen.webp',
         '/specimens/clustered-forward-shading-specimen.webp',
         '/specimens/voronoi-island-map-generation-specimen.webp',
+      ],
+    },
+  },
+  {
+    route: '/sources/',
+    slug: 'sources',
+    accent: '#ffffff',
+    title: 'Verified Sources',
+    subtitle: `${sources.size} authority-checked papers, repositories & books`,
+    plate: {
+      kind: 'triptych',
+      images: [
+        '/specimens/voronoi-island-map-generation-specimen.webp',
+        '/specimens/froxel-volumetric-fog-live.webp',
+        '/specimens/watercolor-rendering-curtis-live.webp',
+      ],
+    },
+  },
+  {
+    route: '/about/',
+    slug: 'about',
+    accent: '#ffffff',
+    title: 'Method & Provenance',
+    subtitle: 'Authority-verified citations · headless EGL GPU benchmarks',
+    plate: {
+      kind: 'triptych',
+      images: [
+        '/specimens/sdf-soft-shadows-spheres-box.webp',
+        '/specimens/ggx-gold-polished.webp',
+        '/specimens/exact-euclidean-distance-transform-specimen.webp',
+      ],
+    },
+  },
+  {
+    route: '/index/',
+    slug: 'index',
+    accent: '#ffffff',
+    title: 'A–Z Index',
+    subtitle: `${totalTechs} techniques across 12 families · ${totalSpecimens} live specimens`,
+    plate: {
+      kind: 'triptych',
+      images: [
+        '/specimens/radiance-cascades-live.webp',
+        '/specimens/real-time-glints-live.webp',
+        '/specimens/shell-fur-rendering-live.webp',
       ],
     },
   },
@@ -450,24 +513,23 @@ function shortCrossSubtitle(parentTechs, fallbackIds, maxLen = 72) {
   return compact.length <= maxLen ? compact : compact.slice(0, maxLen).replace(/\s+[^\s]*$/, '');
 }
 
-// 3. All Reproduced Arena Crosses (native full-bleed widescreen WebGL2 shader!)
+// 3. All Reproduced Arena Crosses (hardware EGL specimen plate when proven, else WebGL2 shader)
 for (const [ideaId, entry] of [...reproducedCrossMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-  const { idea, code } = entry;
+  const { sub, idea, code } = entry;
   const slug = `idea-${ideaId}`;
   const route = `/ideas/${ideaId}/`;
   const parentTechs = (idea.techniques || []).map((id) => techniques.get(id)).filter(Boolean);
   const famId = parentTechs[0]?.domain || 'gi';
+  const pfImg = sub.preset?.id ? presetProofs[sub.preset.id]?.image : null;
   const crossSpec = {
     route,
     slug,
     accent: FAMILY_COLOR[famId] || '#ffffff',
     title: idea.title,
     subtitle: shortCrossSubtitle(parentTechs, idea.techniques),
-    plate: {
-      kind: 'shader',
-      code: panoramicCrossShader(ideaId, code),
-      time: 1.5,
-    },
+    plate: pfImg
+      ? { kind: 'image', image: pfImg }
+      : { kind: 'shader', code: panoramicCrossShader(ideaId, code), time: 1.5 },
   };
   addRoute(route, slug);
   imageJobs.push({ route, slug, file: path.join(OUT_DIR, `${slug}.jpg`), spec: crossSpec });
