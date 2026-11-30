@@ -1,0 +1,22 @@
+{
+  "id": "fm-screen-space-reflections-edge-thickness",
+  "kind": "field-mark",
+  "technique_id": "screen-space-reflections",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Single-layer depth-buffer SSR cuts off reflections abruptly near viewport borders and creates stretched false hits behind thin foreground props (pillars, railings, characters) whenever a passing ray's view-space depth falls within a generous fixed thickness epsilon (e.g., 0.25-0.6 m). Smoothly attenuate SSR confidence over the outer 10-15% of NDC coordinates and for camera-facing reflection vectors (dot(V, R) > 0.7), blend seamlessly into parallax-corrected reflection probes, and either tighten distance-scaled thickness or render a back-face depth layer.",
+  "repro_params": {
+    "resolution": "1920x1080",
+    "max_ray_steps": 64,
+    "fixed_thickness_m": 0.45,
+    "foreground_pillar_width_m": 0.2,
+    "floor_roughness": 0.08,
+    "edge_fade_ndc_start": 0.85,
+    "failure_condition": "ray marches behind 0.2 m pillar with 0.45 m constant z-thickness and registers false reflection, or clips sharply at |NDC| = 1.0",
+    "mitigation": "apply smoothstep NDC border fade on [0.85, 1.0], fade rays pointing toward camera (dot(V, R) > 0.7), scale thickness with ray step length, and fall back to cubemap probes"
+  },
+  "evidence_url": "https://jcgt.org/published/0003/04/04/"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "bench-rtx5080-schwarzschild-null-geodesic-lensing",
+  "kind": "benchmark",
+  "submitted_at": "2026-11-30",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "technique_id": "schwarzschild-null-geodesic-lensing",
+  "preset_id": "schwarzschild-null-geodesic-lensing-live",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5080/PCIe/SSE2",
+    "resolution": "1920x1080"
+  },
+  "measurement": {
+    "p50_ms": 0.2317,
+    "p95_ms": 0.2321,
+    "baseline_p50_ms": 0.0064,
+    "weight_x": 36.2,
+    "frames": 40,
+    "method": "opengl-timer-query"
+  }
+}

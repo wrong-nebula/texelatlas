@@ -1,0 +1,21 @@
+{
+  "id": "fm-blue-noise-dithering-screen-space-swimming",
+  "kind": "field-mark",
+  "technique_id": "blue-noise-dithering",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Sampling a static 2D blue-noise tile in integer screen coordinates produces a distracting screen-door swim as 3D surfaces pan underneath fixed viewport grain, and enabling bilinear or mipmapped texture filtering destroys the high-frequency blue-noise spectrum by collapsing thresholds toward 0.5. Always bind the noise texture with nearest-neighbor point sampling and wrap repeat, and either animate thresholds per frame with the golden-ratio offset fract(n + frame * 0.61803399) into TAA or project the pattern in object/spherical space when preserving crisp un-filtered stylized dither.",
+  "repro_params": {
+    "noise_texture_size": "64x64",
+    "quantization_levels": 4,
+    "texture_filter_broken": "GL_LINEAR_MIPMAP_LINEAR",
+    "texture_filter_required": "GL_NEAREST with GL_REPEAT",
+    "temporal_offset_constant": 0.61803399,
+    "failure_condition": "static screen-space uv = gl_FragCoord.xy / 64.0 during camera pan, or linear filtering blurring thresholds",
+    "mitigation": "enforce nearest-neighbor sampling and apply golden-ratio temporal offset with TAA or spherical/object-space anchoring for non-TAA stylized output"
+  },
+  "evidence_url": "https://momentsingraphics.de/BlueNoise.html"
+}

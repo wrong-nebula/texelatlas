@@ -1,0 +1,21 @@
+{
+  "id": "fm-aces-tonemapping-blue-purple-hue-skew",
+  "kind": "field-mark",
+  "technique_id": "aces-tonemapping",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Pure saturated Rec.709 blue lights and emissive particles (e.g., linear RGB (0.0, 0.06, 6.0)) shift noticeably toward violet/magenta, while bright saturated reds slide toward orange-yellow under ACES 1.x RRT/ODT and common fitted approximations (Narkowicz/Hill). The skew comes from converting Rec.709 primaries into AP1 and applying the per-channel S-curve plus red modifier without hue-preserving gamut compression; migrating to AgX or ACES 2.0 JMh gamut mapping removes the blue-to-purple twist.",
+  "repro_params": {
+    "working_color_space": "linear-srgb",
+    "test_emissive_blue_linear_rgb": [0.0, 0.06, 6.0],
+    "test_emissive_red_linear_rgb": [8.0, 0.04, 0.02],
+    "exposure_ev": 0.0,
+    "curve": "ACES 1.x RRT+ODT or Narkowicz fitted polynomial",
+    "failure_condition": "high-intensity saturated Rec.709 blue renders magenta/purple and bright red shifts yellow-orange",
+    "mitigation": "use agx-tonemapping for hue-consistent highlight rolloff, apply a blue-primary correction matrix prior to ACES 1.x, or adopt ACES 2.0"
+  },
+  "evidence_url": "https://google.github.io/filament/Filament.md.html"
+}

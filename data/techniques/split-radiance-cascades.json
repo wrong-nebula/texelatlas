@@ -1,0 +1,95 @@
+{
+  "id": "split-radiance-cascades",
+  "title": "Split Radiance Cascades",
+  "aliases": [
+    "SRC",
+    "Sparse Radiance Probes"
+  ],
+  "domain": "gi",
+  "subdomain": "probe-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "normals",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance",
+    "irradiance-probes"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Adapts Radiance Cascades to real-time 3D world-space diffuse GI by storing probes sparsely in a spatial hashmap around visible surfaces and using ray splitting to bin single-ray hits across cascade intervals.",
+  "how_it_works": "Classic Radiance Cascades delivers noise-free, penumbra-accurate global illumination in 2D and screen space, but scaling dense volumetric probe grids to full 3D world space explodes memory and ray budgets across empty air and solid interiors. Split Radiance Cascades removes the dense 3D grid by allocating world-space probes **sparsely in a GPU spatial hashmap**, keeping cascade cells only around visible geometry and occupied surfaces.\n\nInstead of launching separate short-interval rays from every probe at every cascade level, the algorithm introduces **ray splitting**: rays are traced outward from visible surface points (or sparse probes), and each ray's hit distance determines how its radiance and transmittance are split into the cascade intervals along its path. Intervals ending before the hit distance receive full transmittance, the interval spanning the hit stores the attenuated surface radiance with zero transmittance, and intervals beyond the hit are bypassed. Coarse-to-fine merging then blends only allocated sparse parent probes via normalized interpolation, producing high-detail, low-noise 3D indirect lighting usable both single-frame and with temporal accumulation.",
+  "when_to_use": "Choose it when you need real-time, fully dynamic 3D world-space diffuse GI with sharp local occlusion and soft penumbrae, without paying the memory footprint of dense 3D radiance cascade volumes.\n\nPrefer [radiance-cascades](radiance-cascades) for 2D scenes or pure screen-space GI where dense grids are already cheap. Prefer [ddgi](ddgi) when you want a simpler fixed-grid probe layout with minimal hashmap management and can tolerate probe-spacing softness. Prefer [surfel-gi](surfel-gi) or [lumen-gi](lumen-gi) when you need multi-bounce glossy reflections alongside diffuse GI.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cuts volumetric probe memory and ray count dramatically versus dense 3D Radiance Cascades via sparse hashmap allocation and ray splitting; exact cost depends on scene ray-tracing throughput and cascade depth."
+  },
+  "failure_modes": [
+    "Spatial hashmap collisions or eviction under rapid camera movement can drop probes and cause brief illumination pops",
+    "Missing sparse parent probes near thin or isolated geometry require normalized fallback weights to avoid dark seams during coarse-to-fine merging",
+    "Ray splitting from visible surfaces relies on good surface-ray coverage; grazing or shadowed cavities can undersample distant cascade bins",
+    "Single-frame ray budgets still benefit from temporal accumulation in complex multi-bounce 3D scenes"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2607.20384",
+      "role": "primary"
+    },
+    {
+      "key": "gh:entropylost/chandra",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "split-radiance-cascades-live",
+      "title": "Split Radiance Cascades — left: sparse surface-allocated probes & split intervals, right: merged sparse RC GI",
+      "runtime": "glsl-fragment",
+      "params": {
+        "BASE_SPACING": 0.016,
+        "BASE_INTERVAL": 0.028,
+        "SPARSE_BAND": 0.125,
+        "FALLOFF": 1.2
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index",
+      "code": "const float BASE_SPACING = 0.016; // P\nconst float BASE_INTERVAL = 0.028; // P\nconst float SPARSE_BAND = 0.125; // P\nconst float FALLOFF = 1.2; // P\n\nconst float TAU = 6.28318530718;\n\nfloat sdCircle(vec2 p, vec2 c, float r) { return length(p - c) - r; }\nfloat sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }\nfloat sdSeg(vec2 p, vec2 a, vec2 b) {\n  vec2 pa = p - a, ba = b - a;\n  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\n\nvec4 sampleScene(vec2 p, vec2 mover) {\n  // Architectural room baffles with central aperture and inner courtyard columns\n  float dObs = sdBox(p - vec2(-0.12, 0.24), vec2(0.022, 0.15));\n  dObs = min(dObs, sdBox(p - vec2(-0.12, -0.22), vec2(0.022, 0.16)));\n  dObs = min(dObs, sdBox(p - vec2(0.20, 0.02), vec2(0.11, 0.022)));\n  dObs = min(dObs, sdCircle(p, vec2(0.08, -0.24), 0.068));\n  dObs = min(dObs, sdCircle(p, vec2(-0.31, -0.05), 0.055));\n\n  // Three colored area emitters\n  float dE1 = sdCircle(p, mover, 0.048);\n  float dE2 = sdSeg(p, vec2(-0.43, 0.14), vec2(-0.43, 0.42)) - 0.018;\n  float dE3 = sdSeg(p, vec2(0.18, -0.43), vec2(0.42, -0.43)) - 0.018;\n\n  float d = min(dObs, min(dE1, min(dE2, dE3)));\n  vec3 em = vec3(0.0);\n  if (dE1 < 0.0025) em = vec3(5.2, 2.3, 0.68);\n  else if (dE2 < 0.0025) em = vec3(0.4, 3.2, 4.8);\n  else if (dE3 < 0.0025) em = vec3(4.0, 0.65, 3.3);\n  return vec4(em, d);\n}\n\n// Sparse hashmap occupancy oracle: allocate probes only within surface band of geometry/emitters\nbool probeAllocated(vec2 pos, float cellSize, vec2 mover) {\n  float d = abs(sampleScene(pos, mover).w);\n  return d < max(SPARSE_BAND, 0.05) + cellSize * 1.25;\n}\n\n// Ray splitting: trace outward and split hit distance into cascade interval [tStart, tEnd]\nvoid traceRaySegment(vec2 origin, vec2 dir, float tStart, float tEnd, vec2 mover, out float tHit, out vec3 hitRad) {\n  float t = max(0.0, tStart - 0.003);\n  tHit = 1e6;\n  hitRad = vec3(0.0);\n  for (int s = 0; s < 18; s++) {\n    vec4 h = sampleScene(origin + dir * t, mover);\n    if (h.w < 0.002) {\n      tHit = t;\n      hitRad = h.rgb / (1.0 + FALLOFF * t * t * 4.6);\n      return;\n    }\n    t += max(h.w, 0.0022);\n    if (t >= tEnd) return;\n  }\n}\n\nvec4 splitInterval(float tHit, vec3 hitRad, float tStart, float tEnd) {\n  if (tHit < max(0.0, tStart - 0.003)) return vec4(0.0);\n  if (tHit <= tEnd) return vec4(hitRad, 0.0);\n  return vec4(0.0, 0.0, 0.0, 1.0);\n}\n\nivec2 pBase(ivec2 idx) { return ivec2(floor((vec2(idx) - 0.5) * 0.5)); }\nvec2 pFrac(ivec2 idx) { return fract((vec2(idx) - 0.5) * 0.5); }\n\nvec3 aces(vec3 x) {\n  x = max(x, 0.0);\n  return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 u0 = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  bool rightSide = u0.x > 0.0;\n  vec2 uv = u0;\n  vec2 mover = vec2(0.28 + 0.10 * cos(iTime * 0.7), 0.24 + 0.09 * sin(iTime * 0.6));\n  if (iMouse.z > 0.5 || length(iMouse.xy) > 1.0) {\n    mover = (iMouse.xy - 0.5 * iResolution.xy) / iResolution.y;\n  }\n\n  vec4 self = sampleScene(uv, mover);\n  if (self.w < 0.0) {\n    vec3 col = length(self.rgb) > 0.01 ? self.rgb : vec3(0.055, 0.062, 0.082);\n    if (abs(u0.x) < 0.002) col = vec3(0.95, 0.92, 0.85);\n    fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n    return;\n  }\n\n  float P0 = clamp(BASE_SPACING, 0.012, 0.05);\n  float P1 = P0 * 2.0;\n  float P2 = P0 * 4.0;\n  float L0 = clamp(BASE_INTERVAL, 0.018, 0.07);\n  float t1 = L0;\n  float t2 = L0 * 5.0;\n  float t3 = max(L0 * 21.0, 0.92);\n  vec3 skyCol = vec3(0.016, 0.024, 0.044);\n\n  vec2 g0 = uv / P0 - 0.5;\n  ivec2 b0 = ivec2(floor(g0));\n  vec2 f0 = fract(g0);\n\n  ivec2 min1 = pBase(b0);\n  ivec2 max1 = pBase(b0 + ivec2(1)) + ivec2(1);\n  ivec2 sz1 = max1 - min1 + ivec2(1);\n\n  ivec2 min2 = pBase(min1);\n  ivec2 max2 = pBase(max1) + ivec2(1);\n  ivec2 sz2 = max2 - min2 + ivec2(1);\n\n  float valid0[4];\n  vec3 acc0[4];\n  for (int i = 0; i < 4; i++) {\n    vec2 pos0 = (vec2(b0 + ivec2(i & 1, i >> 1)) + 0.5) * P0;\n    vec4 s0 = sampleScene(pos0, mover);\n    valid0[i] = (s0.w >= 0.0 || length(s0.rgb) > 0.01) ? 1.0 : 0.0;\n    acc0[i] = vec3(0.0);\n  }\n\n  float valid1[9];\n  for (int y1 = 0; y1 < 3; y1++) for (int x1 = 0; x1 < 3; x1++) {\n    vec2 p1 = (vec2(min1 + ivec2(x1, y1)) + 0.5) * P1;\n    valid1[y1 * 3 + x1] = probeAllocated(p1, P1, mover) ? 1.0 : 0.0;\n  }\n  float valid2[9];\n  for (int y2 = 0; y2 < 3; y2++) for (int x2 = 0; x2 < 3; x2++) {\n    vec2 p2 = (vec2(min2 + ivec2(x2, y2)) + 0.5) * P2;\n    valid2[y2 * 3 + x2] = probeAllocated(p2, P2 * 1.6, mover) ? 1.0 : 0.0;\n  }\n\n  for (int k0 = 0; k0 < 4; k0++) {\n    float ang0 = (float(k0) + 0.5) * (TAU / 4.0);\n    vec2 dir0 = vec2(cos(ang0), sin(ang0));\n    vec4 r0[4];\n    float needC1 = 0.0;\n    for (int i = 0; i < 4; i++) {\n      if (valid0[i] < 0.5) { r0[i] = vec4(0.0); continue; }\n      vec2 pos0 = (vec2(b0 + ivec2(i & 1, i >> 1)) + 0.5) * P0;\n      float tH; vec3 hR;\n      traceRaySegment(pos0, dir0, 0.0, t1, mover, tH, hR);\n      r0[i] = splitInterval(tH, hR, 0.0, t1);\n      needC1 += r0[i].a;\n    }\n    if (needC1 < 0.01) {\n      for (int i = 0; i < 4; i++) acc0[i] += r0[i].rgb;\n      continue;\n    }\n\n    vec3 merge1to0[4];\n    for (int i = 0; i < 4; i++) merge1to0[i] = vec3(0.0);\n\n    for (int j = 0; j < 4; j++) {\n      int k1 = k0 * 4 + j;\n      float ang1 = (float(k1) + 0.5) * (TAU / 16.0);\n      vec2 dir1 = vec2(cos(ang1), sin(ang1));\n      vec4 r1[9];\n      vec3 merge2to1[9];\n      float needC2 = 0.0;\n      for (int y1 = 0; y1 < 3; y1++) {\n        if (y1 >= sz1.y) break;\n        for (int x1 = 0; x1 < 3; x1++) {\n          if (x1 >= sz1.x) break;\n          int id1 = y1 * 3 + x1;\n          merge2to1[id1] = vec3(0.0);\n          vec2 pos1 = (vec2(min1 + ivec2(x1, y1)) + 0.5) * P1;\n          if (valid1[id1] < 0.5) {\n            r1[id1] = vec4(0.0, 0.0, 0.0, 1.0);\n            needC2 += 1.0;\n            continue;\n          }\n          float tH; vec3 hR;\n          traceRaySegment(pos1, dir1, t1, t2, mover, tH, hR);\n          r1[id1] = splitInterval(tH, hR, t1, t2);\n          needC2 += r1[id1].a;\n        }\n      }\n\n      if (needC2 > 0.01) {\n        for (int m = 0; m < 4; m++) {\n          int k2 = k1 * 4 + m;\n          float ang2 = (float(k2) + 0.5) * (TAU / 64.0);\n          vec2 dir2 = vec2(cos(ang2), sin(ang2));\n          vec3 r2[9];\n          for (int y2 = 0; y2 < 3; y2++) {\n            if (y2 >= sz2.y) break;\n            for (int x2 = 0; x2 < 3; x2++) {\n              if (x2 >= sz2.x) break;\n              int id2 = y2 * 3 + x2;\n              vec2 pos2 = (vec2(min2 + ivec2(x2, y2)) + 0.5) * P2;\n              float tH; vec3 hR;\n              traceRaySegment(pos2, dir2, t2, t3, mover, tH, hR);\n              vec4 sp2 = splitInterval(tH, hR, t2, t3);\n              r2[id2] = sp2.rgb + sp2.a * skyCol;\n            }\n          }\n          for (int y1 = 0; y1 < 3; y1++) {\n            if (y1 >= sz1.y) break;\n            for (int x1 = 0; x1 < 3; x1++) {\n              if (x1 >= sz1.x) break;\n              int id1 = y1 * 3 + x1;\n              ivec2 idx1 = min1 + ivec2(x1, y1);\n              ivec2 lp2 = pBase(idx1) - min2;\n              vec2 w2 = pFrac(idx1);\n              int o2 = lp2.y * 3 + lp2.x;\n              float w00 = (1.0 - w2.x) * (1.0 - w2.y) * max(valid2[o2], 0.25);\n              float w10 = w2.x * (1.0 - w2.y) * max(valid2[o2 + 1], 0.25);\n              float w01 = (1.0 - w2.x) * w2.y * max(valid2[o2 + 3], 0.25);\n              float w11 = w2.x * w2.y * max(valid2[o2 + 4], 0.25);\n              vec3 b2 = (r2[o2] * w00 + r2[o2 + 1] * w10 + r2[o2 + 3] * w01 + r2[o2 + 4] * w11) / (w00 + w10 + w01 + w11);\n              merge2to1[id1] += 0.25 * b2;\n            }\n          }\n        }\n      }\n\n      vec3 full1[9];\n      for (int y1 = 0; y1 < 3; y1++) {\n        if (y1 >= sz1.y) break;\n        for (int x1 = 0; x1 < 3; x1++) {\n          if (x1 >= sz1.x) break;\n          int id1 = y1 * 3 + x1;\n          full1[id1] = r1[id1].rgb + r1[id1].a * merge2to1[id1];\n        }\n      }\n\n      for (int i = 0; i < 4; i++) {\n        if (valid0[i] < 0.5) continue;\n        ivec2 idx0 = b0 + ivec2(i & 1, i >> 1);\n        ivec2 lp1 = pBase(idx0) - min1;\n        vec2 w1 = pFrac(idx0);\n        int o1 = lp1.y * 3 + lp1.x;\n        float w00 = (1.0 - w1.x) * (1.0 - w1.y) * max(valid1[o1], 0.2);\n        float w10 = w1.x * (1.0 - w1.y) * max(valid1[o1 + 1], 0.2);\n        float w01 = (1.0 - w1.x) * w1.y * max(valid1[o1 + 3], 0.2);\n        float w11 = w1.x * w1.y * max(valid1[o1 + 4], 0.2);\n        vec3 b1 = (full1[o1] * w00 + full1[o1 + 1] * w10 + full1[o1 + 3] * w01 + full1[o1 + 4] * w11) / (w00 + w10 + w01 + w11);\n        merge1to0[i] += 0.25 * b1;\n      }\n    }\n\n    for (int i = 0; i < 4; i++) acc0[i] += r0[i].rgb + r0[i].a * merge1to0[i];\n  }\n\n  float w00 = (1.0 - f0.x) * (1.0 - f0.y) * valid0[0];\n  float w10 = f0.x * (1.0 - f0.y) * valid0[1];\n  float w01 = (1.0 - f0.x) * f0.y * valid0[2];\n  float w11 = f0.x * f0.y * valid0[3];\n  float wSum = w00 + w10 + w01 + w11;\n  vec3 radiance = wSum > 1e-4\n    ? 0.25 * (acc0[0] * w00 + acc0[1] * w10 + acc0[2] * w01 + acc0[3] * w11) / wSum\n    : skyCol;\n  vec3 col = radiance * vec3(0.82, 0.84, 0.88);\n\n  // Left side overlays the sparse hashmap probe cells (allocated only near surfaces); right side shows pure GI\n  if (!rightSide) {\n    vec2 c1Center = (floor(uv / P1) + 0.5) * P1;\n    vec2 c2Center = (floor(uv / P2) + 0.5) * P2;\n    bool alloc1 = probeAllocated(c1Center, P1, mover);\n    bool alloc2 = probeAllocated(c2Center, P2 * 1.6, mover);\n    vec2 cell1Edge = abs(fract(uv / P1) - 0.5);\n    float grid1 = smoothstep(0.45, 0.50, max(cell1Edge.x, cell1Edge.y));\n    if (alloc1) {\n      col += vec3(0.18, 0.58, 0.78) * grid1 * 0.24;\n      float dot1 = smoothstep(0.0036, 0.0014, length(uv - c1Center));\n      col = mix(col, vec3(0.45, 0.94, 1.0), dot1 * 0.78);\n    } else {\n      col *= 0.84;\n    }\n    if (alloc2) {\n      float ring2 = smoothstep(0.0022, 0.0005, abs(length(uv - c2Center) - 0.0065));\n      col = mix(col, vec3(1.0, 0.78, 0.28), ring2 * 0.72);\n    }\n  }\n\n  if (abs(u0.x) < 0.002) col = vec3(0.95, 0.92, 0.85);\n  fragColor = vec4(pow(clamp(aces(col), 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+    }
+  ],
+  "related": [
+    "radiance-cascades",
+    "ddgi",
+    "surfel-gi",
+    "lumen-gi",
+    "screen-space-gi"
+  ],
+  "extends": [
+    "radiance-cascades"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Temporal accumulation further stabilizes single-frame sparse probe estimates under complex multi-bounce lighting."
+    },
+    {
+      "id": "screen-space-gi",
+      "why": "Screen-space traces handle sub-probe micro-occlusion while sparse world-space cascades supply off-screen and long-range indirect light."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T19:40:54.677Z",
+    "draft": "data/drafts/gi/split-radiance-cascades.json"
+  }
+}

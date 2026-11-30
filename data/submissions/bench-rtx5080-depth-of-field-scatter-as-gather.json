@@ -1,0 +1,23 @@
+{
+  "id": "bench-rtx5080-depth-of-field-scatter-as-gather",
+  "kind": "benchmark",
+  "submitted_at": "2026-11-30",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "technique_id": "depth-of-field-scatter-as-gather",
+  "preset_id": "depth-of-field-scatter-as-gather-specimen",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5080/PCIe/SSE2",
+    "resolution": "1920x1080"
+  },
+  "measurement": {
+    "p50_ms": 0.5903,
+    "p95_ms": 0.5942,
+    "baseline_p50_ms": 0.0064,
+    "weight_x": 92.23,
+    "frames": 40,
+    "method": "opengl-timer-query"
+  }
+}

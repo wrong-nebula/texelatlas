@@ -1,0 +1,266 @@
+{
+  "engine": "godot",
+  "engine_version": "4.x stable",
+  "checked": "2026-11-30",
+  "cells": {
+    "4d-stereographic-projection-turning": {
+      "level": "none",
+      "note": "No built-in 4D polytope stereographic projection renderer or modifier; requires custom shader or mesh generation."
+    },
+    "acoustic-raytraced-echolocation-point-cloud": {
+      "level": "none",
+      "note": "No built-in acoustic ray-traced echolocation point-cloud visualizer; requires custom raycasting and shader."
+    },
+    "anamorphic-sightline-halfspace-slicing": {
+      "level": "none",
+      "note": "No built-in sightline half-space slicing or sweet-spot anamorphic clipping; requires custom geometry code."
+    },
+    "atomic-fixed-point-compute-point-rasterization": {
+      "level": "none",
+      "note": "No built-in compute-shader atomic point rasterizer; requires custom RenderingDevice compute shaders."
+    },
+    "bit-packed-3d-morphological-voxels": {
+      "level": "none",
+      "note": "No built-in bit-packed morphological voxel pipeline; requires custom RenderingDevice compute shaders and indirect draw."
+    },
+    "continuous-wavelength-spectral-dispersion": {
+      "level": "none",
+      "note": "Godot renders in linear RGB without built-in continuous-wavelength spectral dispersion."
+    },
+    "directional-voxel-sky-ao-volumes": {
+      "level": "none",
+      "note": "VoxelGI and SDFGI bake general GI probes rather than local-frame 6-axis sky-visibility volumes."
+    },
+    "dither3d": {
+      "level": "plugin",
+      "how": "Install Gardene-el/dither3d-gd plugin and apply Dither3DOpaque.gdshader material (MPL-2.0)",
+      "evidence": [
+        {
+          "url": "https://github.com/Gardene-el/dither3d-gd/blob/main/README.md",
+          "match": "Dither3DOpaque.gdshader"
+        }
+      ],
+      "note": "Godot 4 port of Rune Skovbo Johansen Dither3D with editor 3D texture generator."
+    },
+    "dreamgaussian": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "dynamic-swept-volume-slab-cutting": {
+      "level": "none",
+      "note": "CSGMesh3D/CSGCombiner3D performs mesh CSG, not kinematic 2D slab swept-volume SDF carving."
+    },
+    "eikonal-coastal-wave-refraction-shoaling": {
+      "level": "none",
+      "note": "No built-in fast-sweeping Eikonal coastal wave refraction or ray-tube shoaling solver."
+    },
+    "grass-blade-rendering": {
+      "level": "plugin",
+      "how": "Install SimpleGrassTextured addon (MultiMeshInstance3D GPU-instanced grass blades with wind and collision shader)",
+      "note": "MIT-licensed Godot 4 grass plugin using MultiMeshInstance3D and vertex-shader wind bending.",
+      "evidence": [
+        {
+          "url": "https://github.com/IcterusGames/SimpleGrassTextured/blob/main/addons/simplegrasstextured/grass.gd",
+          "match": "extends MultiMeshInstance3D"
+        }
+      ]
+    },
+    "hierarchical-binary-tree-3dgs-lod": {
+      "level": "none",
+      "note": "No built-in 3DGS renderer or hierarchical binary-tree LOD streaming; third-party 3DGS plugins render flat splats."
+    },
+    "ihmsen-unified-whitewater": {
+      "level": "none",
+      "note": "No built-in fluid or secondary spray, foam, and bubble whitewater simulation."
+    },
+    "joint-non-local-means-denoising": {
+      "level": "builtin",
+      "how": "LightmapGI.use_denoiser = true with ProjectSettings rendering/lightmapping/denoising/denoiser = JNLM",
+      "since": "4.0",
+      "note": "GPU compute JNLM denoiser built into LightmapperRD (alternative to OIDN).",
+      "evidence": [
+        {
+          "url": "https://docs.godotengine.org/en/stable/classes/class_lightmapgi.html",
+          "match": "JNLM"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/lightmapper_rd/lm_compute.glsl",
+          "match": "Joint Non-local means (JNLM)"
+        }
+      ]
+    },
+    "jump-flood-outline": {
+      "level": "plugin",
+      "how": "Install dmlary/godot-stencil-based-outline-compositor-effect (MIT) and configure stencil outline CompositorEffect",
+      "note": "Godot 4.5+ CompositorEffect implementing wide screen-space outlines via stencil buffer and JFA.",
+      "evidence": [
+        {
+          "url": "https://github.com/dmlary/godot-stencil-based-outline-compositor-effect/blob/main/README.md",
+          "match": "jump-flood algorithm"
+        }
+      ]
+    },
+    "kulla-conty-multiscatter": {
+      "level": "builtin",
+      "how": "Forward+ PBR specular BRDF applies automatic multiscatter energy compensation via prefiltered DFG LUT (get_energy_compensation)",
+      "since": "4.5",
+      "note": "Forward+ renderer only; Filament/Fdez-Aguera Kulla-Conty energy compensation.",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered_inc.glsl",
+          "match": "get_energy_compensation"
+        }
+      ]
+    },
+    "least-squares-vertex-baking": {
+      "level": "none",
+      "note": "LightmapGI bakes UV-unwrapped texture lightmaps and LightmapProbes, not least-squares per-vertex lighting."
+    },
+    "margolus-3d-block-cellular-automata": {
+      "level": "none",
+      "note": "No built-in 3D Margolus block cellular automata solver; requires custom compute shaders via RenderingDevice."
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "plugin",
+      "how": "Install MIT GDExtension gstohl/godot-mujoco (native in-engine MuJoCo MjWorld node)",
+      "note": "MIT-licensed Godot 4 GDExtension embedding MuJoCo natively; built-in 3D physics uses Jolt or GodotPhysics3D.",
+      "evidence": [
+        {
+          "url": "https://github.com/gstohl/godot-mujoco/blob/main/README.md",
+          "match": "MjWorld"
+        },
+        {
+          "url": "https://github.com/gstohl/godot-mujoco",
+          "match": "MuJoCo"
+        }
+      ]
+    },
+    "multiscale-diffusive-volumetric-fire-irradiance": {
+      "level": "none",
+      "note": "No built-in multi-scale 3D diffusive volumetric fire irradiance solver; requires custom compute shaders."
+    },
+    "ntsc-composite-vhs-crt-signal-emulation": {
+      "level": "none",
+      "note": "No built-in physically modeled NTSC/VHS composite and CRT signal emulation; requires custom post-process shaders."
+    },
+    "per-object-motion-blur": {
+      "level": "plugin",
+      "how": "Install sphynx-owner/JFA_driven_motion_blur_addon (MIT) and attach a GuertinMotionBlur CompositorEffect",
+      "note": "Uses Godot 4.3+ CompositorEffect and motion vectors for per-object velocity dilation and reconstruction.",
+      "evidence": [
+        {
+          "url": "https://github.com/sphynx-owner/JFA_driven_motion_blur_addon",
+          "match": "GuertinMotionBlur"
+        }
+      ]
+    },
+    "polyhedron-spanning-tree-unfolding": {
+      "level": "none",
+      "note": "No built-in Conway polyhedron generator or spanning-tree hinge net unfolding."
+    },
+    "ray-traced-prism-displacement-mapping": {
+      "level": "none",
+      "note": "BaseMaterial3D supports heightmap deep parallax, not ray-traced curved triangular prism displacement."
+    },
+    "recursive-oblique-portal-rendering": {
+      "level": "none",
+      "note": "Camera3D lacks an oblique near-plane projection matrix; third-party SubViewport portal plugins approximate clipping."
+    },
+    "sdf-csg-smooth-min": {
+      "level": "plugin",
+      "how": "Install Zylann/godot_voxel (VoxelGeneratorGraph SDF nodes: SdfSphere, SdfBox, SdfSmoothUnion, SdfSmoothSubtract)",
+      "note": "MIT-licensed C++ voxel module/GDExtension providing SDF CSG primitives and smooth-min blending.",
+      "evidence": [
+        {
+          "url": "https://github.com/Zylann/godot_voxel/blob/master/doc/source/api/VoxelGraphFunction.md",
+          "match": "NODE_SDF_SMOOTH_UNION"
+        }
+      ]
+    },
+    "self-organizing-gaussians-compression": {
+      "level": "none",
+      "note": "No built-in 3D Gaussian Splatting or SOG codebook image decoder."
+    },
+    "silhouette-strip-octahedral-impostors": {
+      "level": "none",
+      "note": "No built-in octahedral impostors or silhouette-strip depth-parallax impostor baker/renderer."
+    },
+    "small-angle-underwater-psf-scattering": {
+      "level": "none",
+      "note": "No built-in underwater optical PSF scattering pass; requires a custom CompositorEffect or post shader."
+    },
+    "sort-free-stochastic-splatting-msaa": {
+      "level": "none",
+      "note": "No built-in 4x MSAA stochastic Gaussian splatting; third-party 3DGS addons use depth sorting."
+    },
+    "split-radiance-cascades": {
+      "level": "none",
+      "note": "2026 sparse surface-allocated RC research paper; no built-in Godot GI mode or maintained addon."
+    },
+    "strand-based-real-time-hair": {
+      "level": "plugin",
+      "how": "Install TressFX-Godot GDExtension (TressFXHair and TressFXCollisionMesh nodes)",
+      "note": "MIT-licensed Godot 4 GDExtension port of AMD TressFX 4.1 with GPU compute strand simulation.",
+      "evidence": [
+        {
+          "url": "https://github.com/ismailivanov/TressFX-Godot/blob/main/README.md",
+          "match": "AMD TressFX 4.1"
+        }
+      ]
+    },
+    "tangent-frame-diffraction-grating": {
+      "level": "none",
+      "note": "StandardMaterial3D has no wave-optical diffraction grating BRDF; requires a custom ShaderMaterial."
+    },
+    "temporal-spatial-neural-splat-denoising": {
+      "level": "none",
+      "note": "No built-in recurrent neural denoiser for stochastic 3D Gaussian splatting."
+    },
+    "tethered-lattice-adhesive-delamination": {
+      "level": "none",
+      "note": "No built-in adhesive delamination or tethered peeling lattice solver."
+    },
+    "unified-particle-physics": {
+      "level": "none",
+      "note": "Uses separate rigid-body (Jolt/GodotPhysics3D), SoftBody3D, and visual GPUParticles3D rather than unified PBD particles."
+    },
+    "vertex-animation-textures": {
+      "level": "plugin",
+      "how": "Install Godot_Vertex_Animation_Textures_Plugin (extends MultiMeshInstance3D with baked VAT shaders)",
+      "note": "MIT Godot 4 plugin for GPU-instanced VAT crowds; companion OpenVAT-for-Godot also available.",
+      "evidence": [
+        {
+          "url": "https://github.com/antzGames/Godot_Vertex_Animation_Textures_Plugin",
+          "match": "MultiMeshInstance3D"
+        }
+      ]
+    },
+    "vertex-block-descent": {
+      "level": "none",
+      "note": "Built-in GodotPhysics3D and JoltPhysics3D do not implement Vertex Block Descent."
+    },
+    "voxel-grid-dda-traversal": {
+      "level": "plugin",
+      "how": "Install Zylann/godot_voxel module or GDExtension (VoxelTool.raycast() runs 3D DDA via util/voxel_raycast.h)",
+      "note": "MIT-licensed C++ module/GDExtension; Godot core has no built-in Amanatides-Woo voxel DDA traversal.",
+      "evidence": [
+        {
+          "url": "https://github.com/Zylann/godot_voxel/blob/master/util/voxel_raycast.h",
+          "match": "Runs the DDA algorithms in 3D"
+        },
+        {
+          "url": "https://github.com/Zylann/godot_voxel",
+          "match": "Voxel module for Godot Engine"
+        }
+      ]
+    },
+    "watercolor-bousseau-realtime": {
+      "level": "none",
+      "note": "No built-in Bousseau temporally coherent watercolor post-process; requires custom shaders or CompositorEffect."
+    },
+    "weathering-simulation": {
+      "level": "none",
+      "note": "No built-in physical surface weathering or erosion transport simulation."
+    }
+  }
+}

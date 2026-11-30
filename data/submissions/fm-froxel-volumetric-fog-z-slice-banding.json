@@ -1,0 +1,23 @@
+{
+  "id": "fm-froxel-volumetric-fog-z-slice-banding",
+  "kind": "field-mark",
+  "technique_id": "froxel-volumetric-fog",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Evaluating light injection at fixed froxel slice centers without per-frame Z-jitter causes stair-stepped volumetric shadow-shaft banding and flickering shafts whenever thin occluders (window mullions, tree branches) intersect coarse frustum slices (e.g., 160x90x64 across 0.5-100 m); conversely, cranking temporal reprojection weight above 0.95 to hide low slice counts creates heavy smear trails behind moving spotlights and swinging geometry. Jitter sample depth within each exponential slice using spatiotemporal blue noise and cap temporal history blend at 0.85-0.92 with velocity- or light-change rejection.",
+  "repro_params": {
+    "froxel_grid_resolution": "160x90x64",
+    "near_plane_m": 0.5,
+    "far_plane_m": 100.0,
+    "depth_distribution": "exponential",
+    "occluder_width_m": 0.15,
+    "temporal_blend_excessive": 0.97,
+    "temporal_blend_recommended": 0.9,
+    "failure_condition": "unjittered slice-center shadow sampling produces visible Z-slice bands on shafts; history blend >= 0.95 ghosts fast-moving spotlights",
+    "mitigation": "jitter each froxel's shadow sample depth along its slice interval with animated blue noise and cap temporal reprojection weight at 0.85-0.92"
+  },
+  "evidence_url": "https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf"
+}

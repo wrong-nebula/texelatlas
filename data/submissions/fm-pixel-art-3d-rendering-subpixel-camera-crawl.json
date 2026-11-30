@@ -1,0 +1,23 @@
+{
+  "id": "fm-pixel-art-3d-rendering-subpixel-camera-crawl",
+  "kind": "field-mark",
+  "technique_id": "pixel-art-3d-rendering",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "submitted_at": "2026-11-30",
+  "observation": "Translating an orthographic camera continuously across a low-resolution offscreen target (e.g., 320x180 or 480x270 upscaled 4x-6x with nearest-neighbor sampling) causes diagonal silhouettes and 1 px depth/normal outlines to crawl by 1 low-res texel at irregular intervals. Snapping the camera origin in camera-aligned view space to integer multiples of texel_world_size = ortho_height / render_height and forwarding the fractional remainder as a sub-texel UV offset on the full-resolution blit quad locks static geometry edges to the pixel grid; perspective cameras or arbitrary camera roll re-introduce shimmer because projected texel footprints vary with depth.",
+  "repro_params": {
+    "render_resolution": "320x180",
+    "display_resolution": "1920x1080",
+    "upscale_filter": "nearest",
+    "projection": "orthographic",
+    "ortho_height_world_units": 9.0,
+    "texel_world_size": 0.05,
+    "camera_pan_speed_units_per_sec": 1.37,
+    "failure_condition": "unsnapped world-space camera translation or perspective projection without view-space texel quantization",
+    "mitigation": "snap camera XY in view space to floor(pos_vs / 0.05) * 0.05 and apply residual (-fract(pos_vs / 0.05)) as UV shift on final upscaled quad"
+  },
+  "evidence_url": "https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html"
+}

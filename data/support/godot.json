@@ -498,35 +498,36 @@
     "worley-noise": {
       "level": "builtin",
       "how": "FastNoiseLite.noise_type = FastNoiseLite.TYPE_CELLULAR",
+      "since": "4.0",
+      "note": "Provides Worley/cellular distance functions (F1, F2, F2-F1) via FastNoiseLite.",
       "evidence": [
         {
-          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_fastnoiselite.html",
           "match": "TYPE_CELLULAR"
         }
-      ],
-      "since": "4.0"
+      ]
     },
     "fractal-brownian-motion": {
       "level": "builtin",
-      "how": "FastNoiseLite.fractal_type = FastNoiseLite.FRACTAL_FBM",
+      "how": "FastNoiseLite.fractal_type = FastNoiseLite.FRACTAL_FBM (with NoiseTexture2D or NoiseTexture3D)",
+      "since": "4.0",
       "evidence": [
         {
-          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_fastnoiselite.html",
           "match": "FRACTAL_FBM"
         }
-      ],
-      "since": "4.0"
+      ]
     },
     "domain-warping": {
       "level": "builtin",
       "how": "FastNoiseLite.domain_warp_enabled = true",
+      "since": "4.0",
       "evidence": [
         {
-          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_fastnoiselite.html",
           "match": "domain_warp_enabled"
         }
-      ],
-      "since": "4.0"
+      ]
     },
     "procedural-noise-texturing": {
       "level": "builtin",
@@ -704,28 +705,77 @@
       "level": "none"
     },
     "hillaire-sky-atmosphere": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install MIT addon voithos/godot-precomputed-atmosphere (compute LUT sky + aerial perspective CompositorEffect)",
+      "note": "Godot PhysicalSkyMaterial uses Rayleigh/Mie without Hillaire LUTs; this MIT addon implements EGSR 2020.",
+      "evidence": [
+        {
+          "url": "https://github.com/voithos/godot-precomputed-atmosphere/blob/main/README.md",
+          "match": "Scalable and Production Ready Sky and Atmosphere"
+        },
+        {
+          "url": "https://github.com/voithos/godot-precomputed-atmosphere",
+          "match": "precomputed atmospheric scattering"
+        }
+      ]
     },
     "hosek-wilkie-sky": {
       "level": "none"
     },
     "preetham-sky": {
-      "level": "none"
+      "level": "builtin",
+      "how": "WorldEnvironment > Environment > Sky > PhysicalSkyMaterial",
+      "since": "4.0",
+      "note": "PhysicalSkyMaterial implements the Preetham analytic daylight model with configurable turbidity and scattering.",
+      "evidence": [
+        {
+          "url": "https://docs.godotengine.org/en/stable/classes/class_physicalskymaterial.html",
+          "match": "Preetham analytic daylight model"
+        }
+      ]
     },
     "precomputed-atmospheric-scattering": {
       "level": "none"
     },
     "nubis-volumetric-clouds": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install Bonkahe/SunshineClouds2 (MIT) and attach its CompositorEffect volumetric cloud driver",
+      "note": "Compute-shader ray-marched volumetric clouds for Godot 4.4+ via the Compositor API.",
+      "evidence": [
+        {
+          "url": "https://github.com/Bonkahe/SunshineClouds2",
+          "match": "fully volumetric clouds"
+        }
+      ]
     },
     "fft-ocean": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install 2Retr0/GodotOceanWaves (compute-shader Tessendorf/JONSWAP FFT ocean renderer for Godot 4)",
+      "note": "MIT-licensed Godot 4 compute-shader FFT ocean implementation.",
+      "evidence": [
+        {
+          "url": "https://github.com/2Retr0/GodotOceanWaves",
+          "match": "GodotOceanWaves"
+        }
+      ]
     },
     "gerstner-waves": {
       "level": "none"
     },
     "jonswap-spectrum": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install MIT addon 2Retr0/GodotOceanWaves (compute-shader inverse FFT ocean with JONSWAP/TMA wave spectrum)",
+      "note": "MIT-licensed Godot 4 compute FFT ocean addon implementing JONSWAP/TMA spectra; no built-in ocean solver.",
+      "evidence": [
+        {
+          "url": "https://github.com/2Retr0/GodotOceanWaves/blob/main/README.md",
+          "match": "JONSWAP"
+        },
+        {
+          "url": "https://github.com/2Retr0/GodotOceanWaves",
+          "match": "GodotOceanWaves"
+        }
+      ]
     },
     "multiple-scattering-octaves": {
       "level": "none"
@@ -764,7 +814,15 @@
       "level": "none"
     },
     "motion-matching": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install GuilhermeGSousa/godot-motion-matching GDExtension and use its AnimationTree motion matching node",
+      "note": "MIT-licensed Godot 4.4+ GDExtension integrating pose-database motion matching into AnimationTree.",
+      "evidence": [
+        {
+          "url": "https://github.com/GuilhermeGSousa/godot-motion-matching/blob/master/README.md",
+          "match": "Motion Matching for Godot"
+        }
+      ]
     },
     "flip-pic-fluids": {
       "level": "none"
@@ -785,7 +843,15 @@
       "level": "none"
     },
     "marching-cubes": {
-      "level": "none"
+      "level": "plugin",
+      "how": "Install Zylann/godot_voxel (C++ module or GDExtension) and use VoxelMesherTransvoxel",
+      "note": "MIT-licensed Godot 4 voxel module implementing Transvoxel (a LOD-aware Marching Cubes variant).",
+      "evidence": [
+        {
+          "url": "https://github.com/Zylann/godot_voxel/blob/master/doc/source/smooth_terrain.md",
+          "match": "Transvoxel algorithm (a variant of marching cubes)"
+        }
+      ]
     },
     "marching-tetrahedra": {
       "level": "none"

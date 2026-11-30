@@ -1,0 +1,23 @@
+{
+  "id": "bench-rtx5080-smith-masking-shadowing",
+  "kind": "benchmark",
+  "submitted_at": "2026-11-30",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "technique_id": "smith-masking-shadowing",
+  "preset_id": "smith-masking-shadowing-specimen",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5080/PCIe/SSE2",
+    "resolution": "1920x1080"
+  },
+  "measurement": {
+    "p50_ms": 0.009,
+    "p95_ms": 0.009,
+    "baseline_p50_ms": 0.0064,
+    "weight_x": 1.41,
+    "frames": 40,
+    "method": "opengl-timer-query"
+  }
+}

@@ -60,7 +60,15 @@
    "level": "none"
   },
   "bidirectional-path-tracing": {
-   "level": "none"
+   "level": "plugin",
+   "how": "Install BlendLuxCore (LuxCoreRender/BlendLuxCore) and set Render Engine = LuxCore > Config > Engine = Bidir (CPU)",
+   "note": "Cycles is unidirectional path tracing; BlendLuxCore adds CPU bidirectional path tracing.",
+   "evidence": [
+    {
+     "url": "https://github.com/LuxCoreRender/BlendLuxCore/blob/master/properties/config.py",
+     "match": "BIDIR_DESC"
+    }
+   ]
   },
   "bilateral-normal-integration": {
    "level": "none"
@@ -140,7 +148,15 @@
    ]
   },
   "climbing-plants-simulation": {
-   "level": "none"
+   "level": "plugin",
+   "how": "Install Blender Extension: IvyGen (extensions.blender.org/add-ons/ivygen/, View3D > Sidebar > Create > Ivy Generator)",
+   "note": "Community extension on extensions.blender.org (formerly bundled in 4.1); uses Luft ivy growth rather than Hadrich 2017.",
+   "evidence": [
+    {
+     "url": "https://extensions.blender.org/add-ons/ivygen/",
+     "match": "Adds generated ivy to a mesh object"
+    }
+   ]
   },
   "cloth-simulation-filter": {
    "level": "none"
@@ -426,7 +442,15 @@
    ]
   },
   "instant-meshes": {
-   "level": "none"
+   "level": "plugin",
+   "how": "Install Blender-Instant-Mesh-Bridge-addon (Object > Instant Meshes Remesh, calling the standalone Instant Meshes binary)",
+   "note": "GPL-3.0 Blender bridge add-on invoking external wjakob/instant-meshes binary for field-aligned quad retopology.",
+   "evidence": [
+    {
+     "url": "https://github.com/cgvirus/Blender-Instant-Mesh-Bridge-addon/blob/master/README.md",
+     "match": "instant meshes remesh"
+    }
+   ]
   },
   "instant-ngp": {
    "level": "plugin",
@@ -942,7 +966,15 @@
    ]
   },
   "progressive-photon-mapping": {
-   "level": "none"
+   "level": "plugin",
+   "how": "Install BlendLuxCore add-on (LuxCoreRender > PhotonGI Cache with Caustic Periodic Update and Radius Reduction)",
+   "note": "GPL-3.0 Blender renderer add-on whose PhotonGI caustic cache periodically shrinks lookup radius (SPPM-style).",
+   "evidence": [
+    {
+     "url": "https://github.com/LuxCoreRender/BlendLuxCore/blob/master/properties/config.py",
+     "match": "caustic_updatespp_radiusreduction"
+    }
+   ]
   },
   "qem-mesh-simplification": {
    "level": "builtin",
@@ -1136,7 +1168,16 @@
    "level": "none"
   },
   "shallow-water-equations": {
-   "level": "none"
+   "level": "builtin",
+   "how": "Physics > Dynamic Paint > Canvas > Surface Type = Waves (2D height-field wave simulation with Speed, Damping, Spring, and Open Borders)",
+   "since": "2.61",
+   "note": "Dynamic Paint Waves simulates 2D height-field ripples and reflections across mesh surfaces or image sequences.",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/physics/dynamic_paint/canvas.html",
+     "match": "produces simulated wave motion"
+    }
+   ]
   },
   "shap-e": {
    "level": "none"
@@ -1151,7 +1192,16 @@
    "level": "none"
   },
   "snow-terrain-deformation": {
-   "level": "none"
+   "level": "builtin",
+   "how": "Physics > Dynamic Paint > Canvas > Surface Type = Displace (outputs brush intersection depth to mesh vertices or heightfield image sequence)",
+   "since": "2.61",
+   "note": "Dynamic Paint Displace canvas records collider depth for footprints and trails onto meshes or displacement maps.",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/physics/dynamic_paint/canvas.html",
+     "match": "outputs intersection depth from brush objects"
+    }
+   ]
   },
   "soft-step-solver": {
    "level": "none"
@@ -1245,7 +1295,15 @@
    "level": "none"
   },
   "thermal-erosion": {
-   "level": "none"
+   "level": "plugin",
+   "how": "Install A.N.T. Landscape extension (extensions.blender.org/add-ons/antlandscape) > Weight Paint > Weights > Landscape Eroder",
+   "note": "Landscape Eroder includes iterative talus-slope avalanche (thermal erosion) alongside fluvial erosion.",
+   "evidence": [
+    {
+     "url": "https://projects.blender.org/extensions/ant_landscape/raw/branch/main/source/eroder.py",
+     "match": "def avalanche"
+    }
+   ]
   },
   "thin-film-iridescence": {
    "level": "builtin",
@@ -1332,7 +1390,20 @@
    ]
   },
   "visibility-bitmask-ssao": {
-   "level": "none"
+   "level": "builtin",
+   "how": "EEVEE: Properties > Render > Raytracing > Fast GI Approximation (Horizon Scan visibility bitmask)",
+   "since": "4.2",
+   "note": "EEVEE Fast GI implements Therrien et al.'s Screen Space Indirect Lighting with Visibility Bitmask.",
+   "evidence": [
+    {
+     "url": "https://github.com/blender/blender/blob/v5.2.5/source/blender/draw/engines/eevee/shaders/eevee_fast_gi.bsl.hh",
+     "match": "Screen Space Indirect Lighting with Visibility Bitmask"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/raytracing.html",
+     "match": "Fast GI Approximation"
+    }
+   ]
   },
   "visual-hull": {
    "level": "none"
