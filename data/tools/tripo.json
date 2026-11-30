@@ -1,0 +1,40 @@
+{
+  "id": "tripo",
+  "name": "Tripo",
+  "url": "https://www.tripo3d.ai/",
+  "docs_url": "https://developers.tripo3d.ai/en",
+  "category": "3d-generation",
+  "access": [
+    "closed-app",
+    "hosted-api",
+    "open-weights",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "texture"
+  ],
+  "summary": "Generative 3D modeling platform and API from VAST AI Research supporting text-to-3D, single- and multi-view image-to-3D, PBR texturing, quad retopology, and auto-rigging alongside open-weight releases such as TripoSR. Ships an official MCP server and CLI.",
+  "techniques": [
+    "triposr",
+    "large-reconstruction-model",
+    "quadriflow",
+    "qem-mesh-simplification",
+    "rignet-neural-rigging",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "GLB",
+    "FBX",
+    "OBJ",
+    "USDZ",
+    "STL"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "hyper3d-rodin",
+  "name": "Hyper3D Rodin",
+  "url": "https://hyper3d.ai/",
+  "docs_url": "https://docs.hyper3d.ai/en",
+  "category": "3d-generation",
+  "access": [
+    "closed-app",
+    "hosted-api"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "texture"
+  ],
+  "summary": "Commercial 3D latent diffusion generator from Deemos built on the CLAY/Rodin architecture for detailed mesh synthesis and PBR texture generation from text or single/multi-view images. Accessible via a web workspace and asynchronous REST API v2.",
+  "techniques": [
+    "clay",
+    "large-reconstruction-model",
+    "view-projected-texture-painting",
+    "quadriflow",
+    "normal-map-baking",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "GLB",
+    "FBX",
+    "OBJ",
+    "USDZ",
+    "STL"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

@@ -1,0 +1,282 @@
+{
+  "engine": "godot",
+  "engine_version": "Godot 4.x stable (checked against 4.7.2-stable)",
+  "checked": "2026-12-01",
+  "cells": {
+    "hable-filmic-tonemapping": {
+      "level": "builtin",
+      "how": "Environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC (Hable Uncharted 2 filmic curve in tonemap.glsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "TONE_MAPPER_FILMIC"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/effects/tonemap.glsl",
+          "match": "tonemap_filmic"
+        }
+      ],
+      "since": "4.0"
+    },
+    "bent-normals": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.bent_normal_enabled = true; assign BaseMaterial3D.bent_normal_texture",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "bent_normal_enabled"
+        }
+      ]
+    },
+    "henyey-greenstein-phase-function": {
+      "level": "builtin",
+      "how": "Environment.volumetric_fog_anisotropy drives henyey_greenstein(cos_theta, g) in volumetric_fog_process.glsl",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/environment/volumetric_fog_process.glsl",
+          "match": "henyey_greenstein"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "volumetric fog"
+        }
+      ],
+      "since": "4.0"
+    },
+    "improved-perlin-noise": {
+      "level": "builtin",
+      "how": "FastNoiseLite.noise_type = FastNoiseLite.TYPE_PERLIN",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "TYPE_PERLIN"
+        }
+      ],
+      "since": "4.0"
+    },
+    "normal-mapping-mikktspace": {
+      "level": "builtin",
+      "how": "SurfaceTool.generate_tangents() and mesh importers compute MikkTSpace tangents (mikktspace.h)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/scene/resources/surface_tool.cpp",
+          "match": "SMikkTSpaceInterface"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/thirdparty/misc/mikktspace.h",
+          "match": "SMikkTSpaceContext"
+        }
+      ]
+    },
+    "smith-masking-shadowing": {
+      "level": "builtin",
+      "how": "BaseMaterial3D SPECULAR_SCHLICK_GGX evaluates height-correlated Smith visibility (V_GGX / V_GGX_anisotropic)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl",
+          "match": "half V_GGX("
+        }
+      ]
+    },
+    "disney-principled-brdf": {
+      "level": "builtin",
+      "how": "BaseMaterial3D supports Burley diffuse (DIFFUSE_BURLEY) with Schlick-GGX specular, metallic, roughness, clearcoat, anisotropy, and rim",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl",
+          "match": "DIFFUSE_BURLEY"
+        }
+      ]
+    },
+    "spherical-harmonics-lighting": {
+      "level": "builtin",
+      "how": "LightmapGI.directional = true bakes directional lightmaps as spherical harmonics (LightmapGIData.uses_spherical_harmonics)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/LightmapGI.xml",
+          "match": "spherical harmonics"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/LightmapGIData.xml",
+          "match": "uses_spherical_harmonics"
+        }
+      ],
+      "since": "4.0"
+    },
+    "volume-ray-marching": {
+      "level": "builtin",
+      "how": "Environment.volumetric_fog_enabled = true with FogVolume and FogMaterial (density, density_texture, albedo)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/FogVolume.xml",
+          "match": "volumetric_fog_enabled"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/FogMaterial.xml",
+          "match": "single-scattering"
+        }
+      ],
+      "since": "4.0"
+    },
+    "oklab": {
+      "level": "builtin",
+      "how": "Color.from_ok_hsl(h, s, l) and Color.ok_hsl_h / ok_hsl_s / ok_hsl_l perceptual color helpers",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Color.xml",
+          "match": "from_ok_hsl"
+        }
+      ]
+    },
+    "sequential-impulses": {
+      "level": "builtin",
+      "how": "Built-in JoltPhysics3D (Project Settings > Physics > 3D > Physics Engine = Jolt Physics) and GodotPhysics3D",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/jolt_physics/jolt_project_settings.cpp",
+          "match": "velocity_steps"
+        }
+      ]
+    },
+    "soft-step-solver": {
+      "level": "builtin",
+      "how": "Project Settings > physics/jolt_physics_3d/simulation/velocity_steps and position_steps",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/jolt_physics/jolt_project_settings.cpp",
+          "match": "position_steps"
+        }
+      ],
+      "since": "4.4"
+    },
+    "position-based-dynamics": {
+      "level": "builtin",
+      "how": "SoftBody3D under GodotPhysics3D solves deformable meshes with classic PBD edge constraints",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/jolt_physics/objects/jolt_soft_body_3d.cpp",
+          "match": "classic PBD edge constraints"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/SoftBody3D.xml",
+          "match": "SoftBody3D"
+        }
+      ]
+    },
+    "xpbd": {
+      "level": "builtin",
+      "how": "SoftBody3D with JoltPhysics3D solves soft bodies via Extended Position-Based Dynamics (Jolt SoftBodyMotionProperties)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/jolt_physics/objects/jolt_soft_body_3d.cpp",
+          "match": "Jolt uses XPBD"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/thirdparty/jolt_physics/Jolt/Physics/SoftBody/SoftBodyMotionProperties.h",
+          "match": "Extended Position Based Dynamics"
+        }
+      ],
+      "since": "4.4"
+    },
+    "ray-offsetting-self-intersection": {
+      "level": "builtin",
+      "how": "LightmapGI.bias offsets ray origins during GPU lightmap ray tracing (bake_params.bias in lm_compute.glsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/lightmapper_rd/lm_compute.glsl",
+          "match": "bake_params.bias"
+        }
+      ]
+    },
+    "sah-bvh-construction": {
+      "level": "builtin",
+      "how": "Internal dynamic BVH spatial acceleration structure (core/math/bvh_tree.h)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/core/math/bvh_tree.h",
+          "match": "BVH Tree"
+        }
+      ]
+    },
+    "christensen-burley-sss": {
+      "level": "none",
+      "note": "Built-in screen-space SSS uses Jimenez two-pass separable kernels (subsurface_scattering.glsl), not Christensen-Burley diffusion profiles."
+    },
+    "reoriented-normal-mapping": {
+      "level": "none",
+      "note": "BaseMaterial3D.detail_normal blends normals with linear mix(...) rather than Reoriented Normal Mapping."
+    },
+    "toksvig-mipmapping": {
+      "level": "none",
+      "note": "Specular antialiasing uses screen-space normal derivatives (screen_space_roughness_limiter), not Toksvig normal-map mip variance."
+    },
+    "alchemy-ambient-obscurance": {
+      "level": "none",
+      "note": "Built-in SSAO implements Intel ASSAO (ssao.glsl), not Alchemy AO."
+    },
+    "chromatic-aberration": {
+      "level": "none",
+      "note": "No built-in chromatic aberration post-process on Environment; implement via CompositorEffect or a screen shader."
+    },
+    "film-grain-synthesis": {
+      "level": "none",
+      "note": "No built-in film grain pass on Environment; implement via CompositorEffect or a screen shader."
+    },
+    "lens-flare": {
+      "level": "none",
+      "note": "No built-in screen-space lens flare pass on Environment (only glow/bloom)."
+    },
+    "per-object-motion-blur": {
+      "level": "none",
+      "note": "Motion vectors are generated for TAA/FSR2, but no built-in per-object motion blur post-process is provided."
+    },
+    "ordered-dithering-bayer": {
+      "level": "none",
+      "note": "Viewport.use_debanding applies Valve interleaved RGB screen-space dither (tonemap.glsl), not a tiled Bayer matrix."
+    },
+    "blue-noise-dithering": {
+      "level": "none",
+      "note": "Built-in debanding uses an analytic screen-space dither (screen_space_dither), not blue-noise textures."
+    },
+    "kulla-conty-multiscatter": {
+      "level": "none",
+      "note": "BaseMaterial3D evaluates single-scattering Schlick-GGX without Kulla-Conty multiple-scattering LUT compensation."
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "none",
+      "note": "Godot provides 3D froxel volumetric fog, not a 2D screen-space radial god-ray blur pass."
+    },
+    "hardware-tessellation-pn-triangles": {
+      "level": "none",
+      "note": "Godot spatial shaders do not expose hardware tessellation control/evaluation stages."
+    },
+    "gooch-shading": {
+      "level": "none",
+      "note": "BaseMaterial3D offers Lambert, Burley, Lambert Wrap, and Toon diffuse modes; Gooch shading requires a custom shader."
+    },
+    "matcap-shading": {
+      "level": "none",
+      "note": "No built-in MatCap mode on BaseMaterial3D; implement via a custom ShaderMaterial."
+    },
+    "kuwahara-filter": {
+      "level": "none",
+      "note": "No built-in Kuwahara painterly post-process filter."
+    },
+    "pixel-art-3d-rendering": {
+      "level": "none",
+      "note": "Pixel-art 3D pipelines are composed manually via SubViewport and custom shaders."
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "none",
+      "note": "Built-in 3D physics engines are JoltPhysics3D and GodotPhysics3D, not MuJoCo."
+    },
+    "three-mesh-bvh": {
+      "level": "n/a",
+      "note": "three.js-specific library; not applicable to Godot."
+    },
+    "n8ao": {
+      "level": "n/a",
+      "note": "three.js-specific post-processing library; not applicable to Godot."
+    }
+  }
+}

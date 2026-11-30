@@ -48,7 +48,22 @@
       "role": "tutorial"
     }
   ],
-  "presets": [],
+  "presets": [
+    {
+      "id": "jump-flooding-algorithm-live",
+      "title": "Jump Flooding Algorithm (JFA) — Voronoi nearest-seed partitioning, Euclidean SDF isolines and glow",
+      "runtime": "glsl-fragment",
+      "params": {
+        "ISO_FREQ": 26.0,
+        "SEED_COUNT": 12,
+        "GLOW_FALLOFF": 5.5,
+        "OUTLINE_WIDTH": 0.032
+      },
+      "basis": "original",
+      "license_note": "MIT — written for this index",
+      "code": "const float ISO_FREQ = 26.0; // P\nconst int SEED_COUNT = 12; // P\nconst float GLOW_FALLOFF = 5.5; // P\nconst float OUTLINE_WIDTH = 0.032; // P\n\nfloat sdArc(vec2 p, vec2 sc, float ra, float rb) {\n  p.x = abs(p.x);\n  return ((sc.y * p.x > sc.x * p.y) ? length(p - sc * ra) : abs(length(p) - ra)) - rb;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  int nSeeds = clamp(SEED_COUNT, 3, 24);\n\n  // Hero geometric seed contour (rotating segmented ring) + orbiting point seeds\n  float a0 = iTime * 0.45;\n  mat2 rot = mat2(cos(a0), -sin(a0), sin(a0), cos(a0));\n  vec2 rp = rot * uv;\n  float dRing = sdArc(rp, vec2(sin(2.15), cos(2.15)), 0.21, 0.016);\n  float dBest = max(dRing, 0.0);\n  float dSecond = 10.0;\n  float bestId = 0.0;\n  bool insideHero = (dRing < 0.0);\n\n  for (int i = 1; i <= 24; i++) {\n    if (i > nSeeds) break;\n    float fi = float(i);\n    float ang = fi * 2.39996 + iTime * (0.25 + 0.04 * mod(fi, 4.0));\n    float rad = 0.14 + 0.30 * fract(fi * 0.381966);\n    vec2 seed = vec2(cos(ang), sin(ang)) * rad;\n    if (i == 1 && (iMouse.z > 0.5 || length(iMouse.xy) > 1.0)) {\n      seed = (iMouse.xy - 0.5 * iResolution.xy) / iResolution.y;\n    }\n    float d = length(uv - seed);\n    if (d < dBest) {\n      dSecond = dBest;\n      dBest = d;\n      bestId = fi;\n    } else if (d < dSecond) {\n      dSecond = d;\n    }\n  }\n\n  // Per-seed palette representing converged JFA nearest-seed ID buffer\n  vec3 seedHue = (bestId < 0.5)\n    ? vec3(0.24, 0.78, 0.96)\n    : 0.48 + 0.42 * cos(6.2831853 * (bestId * 0.137 + vec3(0.0, 0.33, 0.67)));\n\n  // Smooth Euclidean distance transform isoline rings + JFA Voronoi cell borders\n  float freq = max(ISO_FREQ, 1.0);\n  float iso = 0.5 + 0.5 * cos(dBest * freq * 6.2831853 - iTime * 2.4);\n  float isoLine = smoothstep(0.86, 0.98, iso);\n  float vorEdge = smoothstep(0.009, 0.002, dSecond - dBest);\n\n  // Wide JFA distance-field outline & exponential glow around the hero contour\n  float outW = max(OUTLINE_WIDTH, 0.004);\n  float wideOutline = smoothstep(outW + 0.004, outW - 0.004, dRing) * (1.0 - smoothstep(0.004, -0.004, dRing));\n  float glow = exp(-max(dRing, 0.0) * max(GLOW_FALLOFF, 0.5));\n\n  vec3 fieldCol = seedHue * (0.18 + 0.42 * exp(-dBest * 3.8));\n  fieldCol += seedHue * isoLine * 0.24 * exp(-dBest * 1.4);\n  fieldCol = mix(fieldCol, vec3(0.92, 0.96, 1.0), vorEdge * 0.42);\n  fieldCol += vec3(0.28, 0.84, 1.0) * glow * 0.55;\n  fieldCol = mix(fieldCol, vec3(1.0, 0.78, 0.28), wideOutline * 0.92);\n\n  // Crisp glowing seed cores\n  float core = smoothstep(0.015, 0.006, dBest);\n  if (insideHero) fieldCol = vec3(0.98, 0.99, 1.0);\n  else if (bestId > 0.5) fieldCol = mix(fieldCol, vec3(1.0), core);\n\n  fragColor = vec4(clamp(fieldCol, 0.0, 1.0), 1.0);\n}"
+    }
+  ],
   "related": [
     "exact-euclidean-distance-transform",
     "sdf-csg-smooth-min"

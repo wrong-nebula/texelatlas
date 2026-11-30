@@ -1,0 +1,46 @@
+{
+  "id": "comfyui",
+  "name": "ComfyUI",
+  "url": "https://comfy.org/",
+  "docs_url": "https://docs.comfy.org/",
+  "category": "image-lookdev",
+  "access": [
+    "open-source",
+    "open-weights"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "video",
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "image",
+    "texture",
+    "video",
+    "mesh",
+    "depth"
+  ],
+  "summary": "Open-source node-graph execution engine for chaining open-weight diffusion, depth/normal ControlNet, segmentation, and 3D mesh-generation models into reproducible local or headless workflows. Supports custom Python node extensions and JSON graph API execution.",
+  "techniques": [
+    "depth-anything-v2",
+    "depth-pro",
+    "sam2",
+    "hunyuan3d-2",
+    "hunyuan3d-paint",
+    "trellis",
+    "syncmvd",
+    "paint3d"
+  ],
+  "exports": [
+    "PNG",
+    "EXR",
+    "GLB",
+    "OBJ",
+    "MP4",
+    "JSON"
+  ],
+  "mcp": false,
+  "verified_at": "2026-12-01"
+}

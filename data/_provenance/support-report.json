@@ -1,26 +1,58 @@
 {
-  "generated_at": "2026-11-29T15:51:33.653Z",
+  "generated_at": "2026-11-30T16:11:37.082Z",
   "engines": {
     "babylonjs": {
-      "verified": 74,
-      "downgraded": 0,
-      "none": 152,
+      "verified": 94,
+      "downgraded": 1,
+      "none": 177,
       "unknown_ids": [],
-      "failures": []
+      "failures": [
+        {
+          "id": "oren-nayar",
+          "level": "builtin",
+          "reason": "match \"MATERIAL_DIFFUSE_MODEL_E_OREN_NAYAR\" not found or page unreachable",
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBRDFConfiguration.ts"
+        }
+      ]
     },
     "blender": {
-      "verified": 99,
+      "verified": 106,
       "downgraded": 0,
-      "none": 210,
+      "none": 215,
       "unknown_ids": [],
       "failures": []
     },
     "godot": {
-      "verified": 69,
-      "downgraded": 0,
-      "none": 192,
+      "verified": 89,
+      "downgraded": 4,
+      "none": 218,
       "unknown_ids": [],
-      "failures": []
+      "failures": [
+        {
+          "id": "depth-of-field-scatter-as-gather",
+          "level": "builtin",
+          "reason": "match \"dof_blur_far_enabled\" not found or page unreachable",
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CameraAttributesPractical.xml"
+        },
+        {
+          "id": "worley-noise",
+          "level": "builtin",
+          "reason": "match \"TYPE_CELLULAR\" not found or page unreachable",
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml"
+        },
+        {
+          "id": "fractal-brownian-motion",
+          "level": "builtin",
+          "reason": "match \"FRACTAL_FBM\" not found or page unreachable",
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml"
+        },
+        {
+          "id": "domain-warping",
+          "level": "builtin",
+          "reason": "match \"domain_warp_enabled\" not found or page unreachable",
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml"
+        }
+      ]
     },
     "metal": {
       "verified": 15,
@@ -30,9 +62,9 @@
       "failures": []
     },
     "threejs": {
-      "verified": 109,
+      "verified": 110,
       "downgraded": 0,
-      "none": 289,
+      "none": 291,
       "unknown_ids": [],
       "failures": []
     },
@@ -44,7 +76,7 @@
       "failures": []
     },
     "unreal": {
-      "verified": 84,
+      "verified": 124,
       "downgraded": 0,
       "none": 64,
       "unknown_ids": [],

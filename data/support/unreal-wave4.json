@@ -1,0 +1,446 @@
+{
+  "engine": "unreal",
+  "engine_version": "5.7",
+  "checked": "2026-12-01",
+  "cells": {
+    "block-texture-compression": {
+      "level": "builtin",
+      "how": "Texture Editor > Compression > Compression Settings (TC_Default DXT1/DXT5, TC_BC7, TC_Normalmap, platform ASTC/ETC2)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/TextureCompressionSettings",
+          "match": "TC_BC7"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/texture-format-support-and-settings-in-unreal-engine",
+          "match": "DXT5"
+        }
+      ]
+    },
+    "mipmapping-anisotropic-filtering": {
+      "level": "builtin",
+      "how": "Texture Editor > Level of Detail > Mip Gen Settings (TMGS_*) and Filter (Anisotropic / r.MaxAnisotropy)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/texture-format-support-and-settings-in-unreal-engine",
+          "match": "Anisotropic"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/TextureMipGenSettings",
+          "match": "TMGS_"
+        }
+      ]
+    },
+    "cook-torrance-brdf": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Default Lit (Cook-Torrance microfacet specular BRDF)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine",
+          "match": "Cook"
+        }
+      ]
+    },
+    "disney-principled-brdf": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Default Lit (Disney principled Base Color, Metallic, Specular, Roughness workflow)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine",
+          "match": "Disney"
+        }
+      ]
+    },
+    "ggx-trowbridge-reitz": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Default Lit / Substrate (GGX normal distribution driven by Roughness)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine",
+          "match": "Roughness"
+        }
+      ]
+    },
+    "fresnel-schlick-approximation": {
+      "level": "builtin",
+      "how": "Material graph: Fresnel expression (ExponentIn, BaseReflectFractionIn) plus PBR grazing Fresnel",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/using-fresnel-in-your-unreal-engine-materials",
+          "match": "ExponentIn"
+        }
+      ]
+    },
+    "charlie-sheen": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Cloth (Fuzz Color / Cloth) or Substrate Slab BSDF Fuzz inputs",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/substrate-materials-in-unreal-engine",
+          "match": "Fuzz"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine",
+          "match": "Cloth"
+        }
+      ]
+    },
+    "marschner-hair-scattering": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Hair (dual-highlight strand scattering used with Groom Hair)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine",
+          "match": "Hair"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/hair-rendering-and-simulation-in-unreal-engine",
+          "match": "Strands"
+        }
+      ]
+    },
+    "normal-mapping-mikktspace": {
+      "level": "builtin",
+      "how": "Interchange / Static Mesh Import > Use MikkTSpace (use_mikk_t_space = true by default)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/InterchangeGenericCommonMeshesProperties",
+          "match": "MikkTSpace"
+        }
+      ]
+    },
+    "normal-map-baking": {
+      "level": "builtin",
+      "how": "Modeling Mode > Bake > Bake Textures (or GeometryScript_Bake normal map baking)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_Bake",
+          "match": "Normal"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/modeling-tools-in-unreal-engine",
+          "match": "Bake Texture"
+        }
+      ]
+    },
+    "curvature-map-baking": {
+      "level": "builtin",
+      "how": "Modeling Mode > Bake > Bake Mesh Attribute Maps > Curvature (or GeometryScript_Bake)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_Bake",
+          "match": "Curvature"
+        }
+      ]
+    },
+    "procedural-noise-texturing": {
+      "level": "builtin",
+      "how": "Material graph: Noise and VectorNoise expressions (Simplex, Gradient, Voronoi)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine",
+          "match": "Voronoi"
+        }
+      ]
+    },
+    "improved-perlin-noise": {
+      "level": "builtin",
+      "how": "Material graph: Noise expression > Function = Gradient / Perlin (NoiseFunction)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/NoiseFunction",
+          "match": "Perlin"
+        }
+      ]
+    },
+    "shadow-mapping": {
+      "level": "builtin",
+      "how": "Directional, Point, Spot, and Rect Lights > Cast Shadows (Virtual Shadow Maps or Cascaded/standard Shadow Maps)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shadowing-in-unreal-engine",
+          "match": "Shadow Map"
+        }
+      ]
+    },
+    "omnidirectional-shadow-maps": {
+      "level": "builtin",
+      "how": "Point Light > Cast Shadows (omnidirectional cubemap or Virtual Shadow Map point-light shadows)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/point-lights-in-unreal-engine",
+          "match": "Point Light"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shadowing-in-unreal-engine",
+          "match": "Point Light"
+        }
+      ]
+    },
+    "ltc-area-lights": {
+      "level": "builtin",
+      "how": "Place Actors > Lights > Rect Light (RectLightComponent rectangular area lights)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/rectangular-area-lights-in-unreal-engine",
+          "match": "Rect Light"
+        }
+      ]
+    },
+    "split-sum-ibl": {
+      "level": "builtin",
+      "how": "Place Actors > Lights > Sky Light and Reflection Captures (prefiltered environment cubemap specular IBL)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-lights-in-unreal-engine",
+          "match": "Sky Light"
+        }
+      ]
+    },
+    "restir-di": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > MegaLights (stochastic reservoir-resampled many-light direct illumination and shadows)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/megalights-in-unreal-engine",
+          "match": "MegaLights"
+        }
+      ],
+      "since": "5.5"
+    },
+    "clustered-forward-shading": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Forward Renderer > Forward Shading (with MSAA support)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/forward-shading-renderer-in-unreal-engine",
+          "match": "Forward Shading"
+        }
+      ]
+    },
+    "gpu-driven-rendering": {
+      "level": "builtin",
+      "how": "Nanite GPU-driven cluster culling, LOD selection, and indirect rendering pipeline",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine",
+          "match": "GPU"
+        }
+      ],
+      "since": "5.0"
+    },
+    "visibility-buffer": {
+      "level": "builtin",
+      "how": "Nanite rasterizes cluster and triangle IDs to a Visibility Buffer and shades materials in a subsequent pass",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine",
+          "match": "Visibility"
+        }
+      ],
+      "since": "5.0"
+    },
+    "meshlets": {
+      "level": "builtin",
+      "how": "Nanite encodes Static Meshes into hierarchical triangle clusters (meshlets) for per-cluster culling and LOD",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine",
+          "match": "cluster"
+        }
+      ],
+      "since": "5.0"
+    },
+    "hardware-occlusion-queries": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Culling > Occlusion Culling (GPU Hardware Occlusion Queries and HZB)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/visibility-and-occlusion-culling-in-unreal-engine",
+          "match": "Hardware Occlusion Queries"
+        }
+      ]
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "builtin",
+      "how": "Post Process Volume or Cine Camera > Lens > Depth of Field (Cinematic Diaphragm bokeh DOF)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/cinematic-depth-of-field-in-unreal-engine",
+          "match": "Cinematic Depth of Field"
+        }
+      ]
+    },
+    "dual-filter-bloom": {
+      "level": "builtin",
+      "how": "Post Process Volume > Lens > Bloom > Method = Standard (multi-pass Gaussian mip pyramid) or Convolution",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/bloom-in-unreal-engine",
+          "match": "Gaussian"
+        }
+      ]
+    },
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Working Color Space (linear HDR rendering with sRGB and OpenColorIO transforms)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/color-management-with-opencolorio-in-unreal-engine",
+          "match": "OpenColorIO"
+        }
+      ]
+    },
+    "contrast-adaptive-sharpening": {
+      "level": "builtin",
+      "how": "Temporal Super Resolution (TSR) and r.Tonemapper.Sharpen post-upscaling sharpening",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-super-resolution-in-unreal-engine",
+          "match": "Sharpen"
+        }
+      ]
+    },
+    "nubis-volumetric-clouds": {
+      "level": "builtin",
+      "how": "Place Actors > Visual Effects > Volumetric Cloud (ray-marched atmospheric cloud component)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-cloud-component-in-unreal-engine",
+          "match": "ray marching"
+        }
+      ]
+    },
+    "nanovdb": {
+      "level": "builtin",
+      "how": "Import OpenVDB (.vdb) as a Sparse Volume Texture and render via Heterogeneous Volumes",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sparse-volume-textures-in-unreal-engine",
+          "match": "OpenVDB"
+        }
+      ],
+      "since": "5.3"
+    },
+    "flip-pic-fluids": {
+      "level": "official",
+      "how": "Enable Niagara Fluids plugin > Grid 3D FLIP Liquid emitter templates",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-fluids-reference-in-unreal-engine",
+          "match": "FLIP"
+        }
+      ],
+      "since": "5.0"
+    },
+    "stable-fluids": {
+      "level": "official",
+      "how": "Enable Niagara Fluids plugin > Grid 2D / Grid 3D Gas and Smoke Eulerian fluid solvers",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-fluids-reference-in-unreal-engine",
+          "match": "Grid 3D"
+        }
+      ],
+      "since": "5.0"
+    },
+    "flow-map-water": {
+      "level": "builtin",
+      "how": "Material Functions > Misc > FlowMap material functions for animated UV water flow",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/misc-material-functions-in-unreal-engine",
+          "match": "Flow"
+        }
+      ]
+    },
+    "linear-blend-skinning": {
+      "level": "builtin",
+      "how": "Skeletal Mesh asset and SkeletalMeshComponent (GPU/CPU bone-weighted vertex skinning)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-assets-in-unreal-engine",
+          "match": "Skeletal Mesh"
+        }
+      ]
+    },
+    "fabrik-ik": {
+      "level": "builtin",
+      "how": "Animation Blueprint > FABRIK node or Control Rig > Multi FABRIK (RigUnit_MultiFABRIK)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/RigUnit_MultiFABRIK",
+          "match": "FABRIK"
+        }
+      ]
+    },
+    "quaternion-slerp-interpolation": {
+      "level": "builtin",
+      "how": "FQuat::Slerp / unreal.Quat.slerp and Sequencer / Constraint Quaternion Slerp blending",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/Quat",
+          "match": "slerp"
+        }
+      ]
+    },
+    "qem-mesh-simplification": {
+      "level": "builtin",
+      "how": "Static Mesh Editor > LOD Settings > Reduction Settings (and GeometryScript_MeshSimplification)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/creating-and-using-lods-in-unreal-engine",
+          "match": "Reduction"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_MeshSimplification",
+          "match": "simplify"
+        }
+      ]
+    },
+    "mesh-boolean-manifold": {
+      "level": "builtin",
+      "how": "Modeling Mode > Model > Boolean Tool (Union, Difference, Intersection) and GeometryScript_MeshBooleans",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/boolean-tool-in-unreal-engine",
+          "match": "Boolean"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_MeshBooleans",
+          "match": "Boolean"
+        }
+      ]
+    },
+    "loop-subdivision": {
+      "level": "builtin",
+      "how": "Modeling Mode > Model > Subdivide (Loop, Catmull-Clark, and Bilinear subdivision schemes)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/modeling-tools-in-unreal-engine",
+          "match": "Loop"
+        }
+      ]
+    },
+    "isotropic-remeshing": {
+      "level": "builtin",
+      "how": "Modeling Mode > Mesh > Remesh (and GeometryScriptRemeshOptions)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/modeling-tools-in-unreal-engine",
+          "match": "Remesh"
+        }
+      ]
+    },
+    "msdf-sdf-text-rendering": {
+      "level": "builtin",
+      "how": "SlateCore FontSdfSettings (FFontSdfSettings) for signed distance field glyph rendering",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/FontSdfSettings",
+          "match": "signed distance field"
+        }
+      ]
+    }
+  }
+}

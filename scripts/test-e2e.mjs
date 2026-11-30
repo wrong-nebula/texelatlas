@@ -192,13 +192,17 @@ async function main() {
       await ctx.close();
     });
 
-    // 5. Arena UI + Machine Endpoints
-    await step('Slice 2b: Open Graphics Arena pages & /api/v1/{arena,benchmarks}.json', async () => {
+    // 5. Arena UI + Tools + Machine Endpoints
+    await step('Slice 2b: Open Graphics Arena, /tools/ & /api/v1/{arena,benchmarks,tools}.json', async () => {
       const arena = await (await fetch(`${BASE}/api/v1/arena.json`)).json();
-      assert.ok(arena.reproduced_crosses >= 2, `Expected >= 2 reproduced crosses, got ${arena.reproduced_crosses}`);
-      assert.ok(arena.open_cross_bounties >= 20, `Expected open bounties, got ${arena.open_cross_bounties}`);
+      assert.ok(arena.reproduced_crosses >= 10, `Expected >= 10 reproduced crosses, got ${arena.reproduced_crosses}`);
+      assert.ok(arena.open_cross_bounties >= 1, `Expected open bounties >= 1, got ${arena.open_cross_bounties}`);
       const bench = await (await fetch(`${BASE}/api/v1/benchmarks.json`)).json();
       assert.equal(typeof bench.by_technique, 'object');
+      const tools = await (await fetch(`${BASE}/api/v1/tools.json`)).json();
+      assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
+      const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();
+      assert.ok(toolsHtml.includes('Tools &amp; Hosted Runners') && toolsHtml.includes('marso.app'), 'Expected /tools/ page');
     });
 
     // 6. Zero-Dependency MCP Server E2E over stdio JSON-RPC

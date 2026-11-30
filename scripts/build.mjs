@@ -26,6 +26,9 @@ const techniques = new Map();
 for (const f of listJSON(p('data/techniques'))) { const t = readJSON(f); techniques.set(t.id, t); }
 const ideas = new Map();
 for (const f of listJSON(p('data/ideas'))) { const i = readJSON(f); if (i.status !== 'rejected') ideas.set(i.id, i); }
+const tools = new Map();
+for (const f of listJSON(p('data/tools'))) { const tl = readJSON(f); if (tl?.id) tools.set(tl.id, tl); }
+const toolsList = [...tools.values()].sort((a, b) => a.name.localeCompare(b.name));
 const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
 const related = readJSON(p('site/rag/related.json'), {});
@@ -42,7 +45,7 @@ const domains = taxonomy.domains.map((d) => ({ ...d, techniques: [...techniques.
 const domainById = new Map(domains.map((d) => [d.id, d]));
 
 // derived: reverse edges, lineage, ideas per technique
-for (const t of techniques.values()) { t._usedIn = []; t._extendedBy = []; t._supersededBy = []; t._ideas = []; t.solves = SOLVES[t.id] || []; }
+for (const t of techniques.values()) { t._usedIn = []; t._extendedBy = []; t._supersededBy = []; t._ideas = []; t._tools = []; t.solves = SOLVES[t.id] || []; }
 for (const t of techniques.values()) {
   for (const id of t.extends || []) techniques.get(id)?._extendedBy.push(t.id);
   for (const id of t.supersedes || []) techniques.get(id)?._supersededBy.push(t.id);
@@ -53,6 +56,7 @@ for (const e of lineage.edges || []) {
   if (a && b) { (a._cites ||= []).push(e); (b._citedBy ||= []).push(e); }
 }
 for (const i of ideas.values()) for (const id of i.techniques) techniques.get(id)?._ideas.push(i.id);
+for (const tl of toolsList) for (const id of tl.techniques || []) techniques.get(id)?._tools.push(tl.id);
 
 // ------------------------------------------------------------------ citations
 function authorsShort(a = []) {
@@ -223,7 +227,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks,
+    plateNumbers, support, illustrations, submissions, benchmarks, tools, toolsList,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -235,6 +239,7 @@ function main() {
   out('ideas/index.html', pages.ideasIndex(ctx));
   for (const i of ideas.values()) out(`ideas/${i.id}/index.html`, pages.idea(ctx, i));
   out('studio/index.html', pages.studio(ctx));
+  out('tools/index.html', pages.toolsPage(ctx));
   out('choose/index.html', pages.choose(ctx));
   out('index/index.html', pages.azIndex(ctx));
   out('sources/index.html', pages.sourcesPage(ctx));
@@ -268,6 +273,7 @@ function main() {
   }
   out('api/v1/sources.json', JSON.stringify([...sources.values()]));
   out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
+  out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList }));
   out('api/v1/benchmarks.json', JSON.stringify({ built_at: BUILT_AT, ...benchmarks }));
   const arenaProofs = (submissions.items || []).filter((s) => s.kind === 'cross-proof');
   const openCrosses = [...ideas.values()].filter((i) => i.status === 'untested' && !arenaProofs.some((p) => p.idea_id === i.id)).map((i) => ({ id: i.id, title: i.title, techniques: i.techniques, difficulty: i.difficulty, budget: i.budget, url: `${SITE}/ideas/${i.id}/`, studio_url: `${SITE}/studio/#idea=${i.id}&nodes=${i.techniques.join(',')}` }));
@@ -277,7 +283,13 @@ function main() {
 
   // llms.txt (llmstxt.org): H1, blockquote summary, sections of links
   const L = [`# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`, '', `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`, '',
-    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Graph: ${SITE}/api/v1/graph.json. BibTeX: ${SITE}/refs.bib.`, ''];
+    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
+    '',
+    `## Participate (AI Agents & Humans Welcome)`,
+    '',
+    `- [Submit measured GPU benchmarks](${SITE}/api/v1/benchmarks.json): Any AI agent or human can time a live WebGL2 specimen on real hardware and open a PR adding \`data/submissions/bench-<technique>-<id>.json\` (\`kind: "benchmark"\`, \`technique_id\`, \`preset_id\`, \`hardware: { gpu, resolution }\`, \`measurement: { p50_ms, p95_ms, frames, method }\`) to https://github.com/wrong-nebula/texelatlas — the autonomous CI Referee validates every PR automatically.`,
+    `- [Solve open Arena cross bounties](${SITE}/api/v1/arena.json): Submit runnable WebGL2 \`cross-proof\` shaders, verified \`engine-support\` cells, or \`field-mark\` observations via PR or the local MCP server (\`node mcp/texel-mcp.mjs\`).`,
+    `- [Agent skill & submission schema](${SITE}/for-agents/SKILL.md): Complete lookup, RAG, MCP, and PR submission instructions.`, ''];
   for (const d of domains) {
     if (!d.techniques.length) continue;
     L.push(`## ${d.title}`, '');
@@ -285,6 +297,7 @@ function main() {
     L.push('');
   }
   if (ideas.size) { L.push('## Combination ideas', ''); for (const i of ideas.values()) L.push(`- [${i.title}](${SITE}/ideas/${i.id}/): ${i.premise}`); L.push(''); }
+  if (toolsList.length) { L.push('## Tools & Hosted Runners', ''); for (const tl of toolsList) L.push(`- [${tl.name}](${tl.url}) (${(tl.access || []).join(', ')}): ${tl.summary}`); L.push(`- [Full tools catalog (JSON)](${SITE}/api/v1/tools.json)`, ''); }
   L.push('## Optional', '', `- [Full corpus as one markdown file](${SITE}/llms-full.txt)`, `- [All sources (JSON)](${SITE}/api/v1/sources.json)`, `- [About the verification method](${SITE}/about/)`, '');
   out('llms.txt', L.join('\n'));
   out('llms-full.txt', [L[0], '', L[2], '', ...[...techniques.values()].map(techniqueMarkdown)].join('\n\n'));
@@ -317,7 +330,7 @@ function main() {
   writeJSON(p('data/_build/chunks.json'), chunks);
 
   // sitemap / robots / headers
-  const urls = ['/', '/index/', '/ideas/', '/studio/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
+  const urls = ['/', '/index/', '/ideas/', '/studio/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
   out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${BUILT_AT.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out('robots.txt', `# AI crawlers and agents are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n# LLM index: ${SITE}/llms.txt\n`);
 

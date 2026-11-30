@@ -7,7 +7,8 @@ Texel is a static site that indexes 3D graphics techniques. Each technique lists
 - Every web-runnable preset was rendered in headless Chromium.
 - Every "built in" engine claim links to a docs page that names the feature.
 
-- Site: https://texel.vercel.app (Vercel Hobby, team `nebula-71e4`)
+- Site: https://texelatlas.vercel.app
+- Repository: https://github.com/wrong-nebula/texelatlas
 - License: Texel's own text and data are CC BY 4.0. Linked sources keep their own licenses.
 
 ## Layout

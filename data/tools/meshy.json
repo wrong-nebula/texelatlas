@@ -1,0 +1,43 @@
+{
+  "id": "meshy",
+  "name": "Meshy",
+  "url": "https://www.meshy.ai/",
+  "docs_url": "https://docs.meshy.ai/en",
+  "category": "3d-generation",
+  "access": [
+    "closed-app",
+    "hosted-api",
+    "mcp-ready"
+  ],
+  "inputs": [
+    "text",
+    "image",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "scene"
+  ],
+  "summary": "Generative 3D asset platform providing text-to-3D, image-to-3D, PBR texturing, remeshing, and rigging across a web workspace, DCC plugins (Blender, Unity, Unreal Engine, Maya), a REST API, and an official MCP server.",
+  "techniques": [
+    "large-reconstruction-model",
+    "view-projected-texture-painting",
+    "qem-mesh-simplification",
+    "quadriflow",
+    "rignet-neural-rigging",
+    "gltf-2-0"
+  ],
+  "exports": [
+    "GLB",
+    "FBX",
+    "OBJ",
+    "USDZ",
+    "BLEND",
+    "STL",
+    "3MF",
+    "DXF"
+  ],
+  "mcp": true,
+  "verified_at": "2026-12-01"
+}

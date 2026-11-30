@@ -77,7 +77,8 @@ async function main() {
     const t = readJSON(f);
     for (const pr of t.presets || []) if (['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)) presets.push({ technique: t.id, ...pr });
   }
-  const todo = ONLY ? presets.filter((x) => x.id === ONLY) : presets;
+  const onlySet = ONLY ? new Set(ONLY.split(',').map((s) => s.trim()).filter(Boolean)) : null;
+  const todo = onlySet ? presets.filter((x) => onlySet.has(x.id)) : presets;
   fs.writeFileSync(p('data/_build/harness.html'), HARNESS);
   const server = await startServer(p(), PORT);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
