@@ -1,0 +1,23 @@
+{
+  "id": "bench-rtx5080-kuwahara-filter",
+  "kind": "benchmark",
+  "submitted_at": "2026-11-30",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "technique_id": "kuwahara-filter",
+  "preset_id": "kuwahara-procedural-r5",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5080/PCIe/SSE2",
+    "resolution": "1920x1080"
+  },
+  "measurement": {
+    "p50_ms": 0.2744,
+    "p95_ms": 0.2756,
+    "baseline_p50_ms": 0.0064,
+    "weight_x": 42.87,
+    "frames": 40,
+    "method": "opengl-timer-query"
+  }
+}

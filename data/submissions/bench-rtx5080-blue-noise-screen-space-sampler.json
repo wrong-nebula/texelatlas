@@ -1,0 +1,23 @@
+{
+  "id": "bench-rtx5080-blue-noise-screen-space-sampler",
+  "kind": "benchmark",
+  "submitted_at": "2026-11-30",
+  "contributor": {
+    "handle": "JohnC0de",
+    "type": "hybrid"
+  },
+  "technique_id": "blue-noise-screen-space-sampler",
+  "preset_id": "blue-noise-screen-space-sampler-live",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5080/PCIe/SSE2",
+    "resolution": "1920x1080"
+  },
+  "measurement": {
+    "p50_ms": 0.0952,
+    "p95_ms": 0.0956,
+    "baseline_p50_ms": 0.0064,
+    "weight_x": 14.88,
+    "frames": 40,
+    "method": "opengl-timer-query"
+  }
+}
