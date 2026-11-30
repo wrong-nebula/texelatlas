@@ -1,0 +1,72 @@
+{
+  "id": "3d-gaussian-ray-tracing",
+  "title": "3D Gaussian Ray Tracing (3DGRT)",
+  "aliases": [
+    "3DGRT",
+    "ray traced Gaussians"
+  ],
+  "domain": "capture",
+  "subdomain": "splat ray tracing",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "ldr-image",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Renders trained Gaussian particles by tracing rays through a BVH over them instead of projecting and sorting splats, which allows fisheye and rolling-shutter cameras, reflections and refraction.",
+  "how_it_works": "Each Gaussian is wrapped in a bounding proxy (a stretched icosahedron) and put in an RTX-accelerated BVH. For each camera ray, a hardware ray tracing pass collects the next k particles along the ray in chunks, each one is evaluated analytically for its maximum response along the ray, and their colour and opacity are alpha-composited front to back in sorted order. Because there is no projection to screen space, any camera model works, and rays can be spawned from hit points for secondary effects such as mirror reflections, refractions and shadows, which the paper does by inserting meshes alongside the particles. Training uses the same differentiable principle with tracing replacing rasterisation. Rasterising and tracing differ in sorting order, so the particle blending is per ray and exact.",
+  "when_to_use": "Choose it when the splat scene must be seen through non-pinhole cameras (fisheye, distorted lenses, rolling shutter), or composed with reflective or refractive meshes. Prefer `gaussian-splatting-3dgs` rasterisation for the fastest standard novel-view rendering, `3dgut` when you want camera distortion handled inside a rasteriser via unscented transforms, and `stopthepop` to fix popping from per-tile sorting.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Slower than rasterisation but interactive on RTX-class GPUs per the authors; needs hardware ray tracing and more memory for the BVH."
+  },
+  "failure_modes": [
+    "Requires hardware ray tracing and CUDA/OptiX, so there is no browser or mobile path",
+    "BVH rebuilds are needed when Gaussians move, so highly dynamic scenes lose speed",
+    "Proxy-geometry bounds that are too tight clip the tails of Gaussians; too loose causes extra hits and slowdowns",
+    "Reflections of splats show the baked-in lighting and floaters of the reconstruction, not true materials"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2407.07090",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nv-tlabs/3dgrut",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "3dgut",
+    "stopthepop",
+    "path-tracing"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "3dgut",
+      "why": "3DGUT shares the 3dgrut codebase and gives a rasterisation path for distorted cameras that complements the traced one."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/3d-gaussian-ray-tracing.json"
+  }
+}

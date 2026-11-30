@@ -1,0 +1,64 @@
+{
+  "id": "irradiance-caching",
+  "title": "Irradiance Caching",
+  "aliases": [
+    "Ward irradiance cache",
+    "irradiance gradients"
+  ],
+  "domain": "gi",
+  "subdomain": "sparse interpolation",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 1988,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "irradiance-probes"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Computes expensive diffuse indirect irradiance only at sparse surface points and interpolates between them, placing samples more densely near geometry where lighting changes quickly.",
+  "how_it_works": "Diffuse indirect light varies slowly over open surfaces and quickly near corners and occluders. Irradiance caching exploits this by computing the hemispherical integral (with hundreds of rays) only at selected points and reusing it for neighbours.\n\nWhen a shading point `x` needs indirect light, the renderer searches an **octree** of earlier cache records. A record at `p` with normal `n_p` and **validity radius** `R_p` (tied to the harmonic mean distance to surfaces seen from `p`) contributes a weight `w = 1 / (|x - p| / R_p + sqrt(1 - n . n_p))`. If the summed weights exceed a threshold, the result is the weighted average of the contributing records. Otherwise a new record is computed and inserted.\n\nBecause the validity radius is proportional to the distance of nearby geometry, cache records are dense in corners and sparse on flat walls. **Irradiance gradients** (translational and rotational) extrapolate each record's value linearly, which allows larger spacing and smoother results.",
+  "when_to_use": "Choose it for offline diffuse GI where final gathering at every pixel is too expensive, such as in a classic ray-tracing renderer or baker with photon maps.\n\nPrefer [path-tracing](path-tracing) when you want unbiased, simpler code and cost is acceptable. Prefer [lightmap-baking](lightmap-baking) when the output should live in texture space for real-time use. Prefer [surfel-gi](surfel-gi) when you want the same idea (sparse cached surface irradiance) at runtime and dynamically.",
+  "cost": {
+    "class": "offline",
+    "notes": "Reduces indirect rays per pixel by one to two orders of magnitude on smooth scenes; cost depends on the error threshold."
+  },
+  "failure_modes": [
+    "Splotchy low-frequency artifacts where record spacing is coarse and interpolation is visible",
+    "Light leaks at thin geometry because records near a wall can be applied to the other side",
+    "Not view-independent in practice: sampling order shows as temporal inconsistency in animation, so caches must be shared across frames",
+    "Diffuse only; poor for glossy indirect lighting"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/54852.378490",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photon-mapping",
+    "lightmap-baking",
+    "surfel-gi",
+    "irradiance-volumes"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "photon-mapping",
+      "why": "Final gathering at cache points uses photon-map irradiance rather than tracing every ray."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/irradiance-caching.json"
+  }
+}

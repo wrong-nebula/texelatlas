@@ -1,0 +1,72 @@
+{
+ "deferred-shading": [
+  "many dynamic lights make forward rendering too slow",
+  "pixel shader cost explodes with overdraw and lights",
+  "need normals and depth for screen-space effects for free",
+  "thousands of small point lights in a scene",
+  "lighting cost should scale with pixels not geometry"
+ ],
+ "visibility-buffer": [
+  "g-buffer bandwidth is my bottleneck",
+  "small triangles waste shading work in forward rendering",
+  "want msaa without a huge g-buffer",
+  "many materials cause too many draw calls",
+  "pixel quads shade tiny triangles inefficiently"
+ ],
+ "reverse-z-depth-buffer": [
+  "distant surfaces flicker and z-fight",
+  "depth precision is poor with large far plane",
+  "stripes where two coplanar surfaces overlap in the distance",
+  "need very small near plane without artifacts",
+  "large open world has depth buffer artifacts"
+ ],
+ "virtual-texturing": [
+  "textures too big to fit in gpu memory",
+  "unique texture detail across a huge terrain",
+  "too many texture bindings for large worlds",
+  "texture streaming causes visible pop-in",
+  "need per-pixel unique painted surface at world scale"
+ ],
+ "geometry-clipmaps-terrain": [
+  "terrain mesh needs lod around the camera",
+  "huge heightmap rendering with constant triangle count",
+  "terrain vertices pop when lod changes",
+  "open world ground detail near viewer only",
+  "avoid cpu quadtree traversal for terrain"
+ ],
+ "cdlod-terrain": [
+  "terrain lod seams and cracks between chunks",
+  "heightmap quadtree lod without popping",
+  "smooth morphing between terrain detail levels",
+  "render large terrain with few draw calls",
+  "distance based terrain tessellation without hardware tessellation"
+ ],
+ "masked-software-occlusion-culling": [
+  "too many draw calls for hidden objects",
+  "cpu side culling before submitting to the gpu",
+  "occlusion culling without gpu readback latency",
+  "buildings hide most of the scene but still render",
+  "need occlusion culling on old graphics api"
+ ],
+ "portal-pvs-culling": [
+  "indoor level renders rooms the player cannot see",
+  "precomputed visibility for corridors and rooms",
+  "walls hide most geometry but everything is drawn",
+  "need zero runtime cost occlusion culling",
+  "culling for building interiors with doors"
+ ],
+ "hardware-occlusion-queries": [
+  "draw calls wasted on objects hidden behind walls",
+  "gpu should tell me whether an object is visible",
+  "occlusion culling that uses real depth buffer",
+  "popping when culling uses last frame's visibility",
+  "skip drawing hidden meshes without authored occluders"
+ ],
+ "gltf-2-0": [
+  "need one format to move 3d assets to the web",
+  "exported model looks different in each viewer",
+  "reduce download size of a 3d model",
+  "pbr material interchange between blender and three.js",
+  "load animated skinned characters in a browser"
+ ]
+}

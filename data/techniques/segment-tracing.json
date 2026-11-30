@@ -1,0 +1,69 @@
+{
+  "id": "segment-tracing",
+  "title": "Segment Tracing",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "ray marching",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "sdf"
+  ],
+  "outputs": [
+    "depth",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Ray marching that uses local Lipschitz bounds over ray segments instead of a global bound, so it can safely trace fields that are not distance functions (warped, displaced, procedural) with long, efficient steps.",
+  "how_it_works": "Sphere tracing needs the global Lipschitz constant of the field to be 1. For general functions F, a safe step along the ray is the field value divided by a Lipschitz bound valid on the segment that will be covered. Segment tracing computes that bound locally: it estimates the bound over a segment starting at the current point (from the function's structure, e.g. through interval-friendly primitives and operators that propagate local bounds), and uses it to jump while still not missing the root. Because the bound only needs to hold in the region the step could reach, it is far tighter than a global constant, and long steps are possible far from the surface. It also gives a clean way to handle blending, displacement and domain deformations with provable correctness.",
+  "when_to_use": "Choose it when your function is built from operators that break exact distances (smooth blends with large radii, warps, noise displacement) and sphere tracing either overshoots or needs very small step factors. Prefer `sphere-tracing` or `enhanced-sphere-tracing` for exact SDF primitives and `marching-cubes` when you want a mesh rather than per-pixel evaluation.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-step overhead for the local bound, offset by fewer steps on warped fields; depends heavily on how bounds are propagated in the shader."
+  },
+  "failure_modes": [
+    "Requires the modelling language to expose local Lipschitz bounds for every operator",
+    "Implementation is more complex than a one-line step",
+    "Bound estimation can be conservative and eat the speed-up on rough noise displacements",
+    "Needs per-primitive analysis to avoid very loose bounds"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.13951",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/distfunctions",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sphere-tracing",
+    "enhanced-sphere-tracing",
+    "sdf-csg-smooth-min"
+  ],
+  "extends": [
+    "sphere-tracing"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "Provides the operators whose local bounds it propagates."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/segment-tracing.json"
+  }
+}

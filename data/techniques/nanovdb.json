@@ -1,0 +1,75 @@
+{
+  "id": "nanovdb",
+  "title": "NanoVDB",
+  "aliases": [
+    "GPU VDB"
+  ],
+  "domain": "volumes",
+  "subdomain": "sparse volumes",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "webgpu",
+    "cpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "volume-density",
+    "sdf"
+  ],
+  "outputs": [
+    "volume-density",
+    "sdf"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A compact, read-only, pointer-free serialisation of an OpenVDB grid that can be copied to a GPU buffer and sampled from CUDA, GLSL, HLSL or OpenCL with the same hierarchical access.",
+  "how_it_works": "OpenVDB's tree uses pointers and dynamic allocation, which GPUs cannot handle well. NanoVDB lays the same 4-level hierarchy (root, two internal levels, leaf) in a single linear memory blob, replacing pointers with byte offsets. The tree is read-only, so all structure is fixed at conversion time; leaf nodes hold bit masks of active voxels along with min and max values per node. The header stores a transform, a bounding box and a magic number for validation. A shader or kernel gets a root pointer, and an accessor walks offsets to a voxel; a cache of the last-visited nodes makes coherent traversals fast. The same header-only C++ code compiles for CPU, CUDA and other languages through a shared C-like API, and ray-grid intersection with a hierarchical DDA is included.",
+  "when_to_use": "Choose it to ray-march or path-trace large sparse volumes (clouds, smoke caches, level sets) on the GPU without densifying them.\n\nPrefer `openvdb` for editing and simulation where topology changes. Prefer a dense 3D texture when the volume is small. Prefer `volume-ray-marching` on a plain texture in a WebGL page, since NanoVDB support in browsers is limited and typically needs a custom port.",
+  "cost": {
+    "class": "medium",
+    "notes": "Memory is the active-voxel footprint; sampling costs a few dependent reads without a cache and fewer with an accessor."
+  },
+  "failure_modes": [
+    "Read-only: any topology change requires re-conversion on the CPU",
+    "Pointer-chasing in a deep tree gives divergent memory reads when neighbouring rays are incoherent",
+    "Buffer alignment and endian assumptions break when the blob is mapped to non-native languages",
+    "Precision loss if grids are quantised to 4, 8 or 16 bits to save memory",
+    "Browser and WebGPU support is not first-party, so porting the accessor is needed"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3450623.3464653",
+      "role": "primary"
+    },
+    {
+      "key": "gh:academysoftwarefoundation/openvdb",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "openvdb",
+    "volume-ray-marching",
+    "delta-tracking"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "volume-ray-marching",
+      "why": "Ray-grid traversal with DDA skips empty nodes while stepping through density."
+    },
+    {
+      "id": "openvdb",
+      "why": "Provides the source grids to be converted and uploaded."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/nanovdb.json"
+  }
+}

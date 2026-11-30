@@ -1,0 +1,79 @@
+{
+  "id": "khronos-pbr-neutral",
+  "title": "Khronos PBR Neutral tone mapper",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "tonemapping",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "blender"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A tone mapper from Khronos for product and e-commerce rendering that is the identity for most colours below a knee, so base colours display as authored, and only compresses highlights.",
+  "how_it_works": "The mapper works on the minimum and maximum channel. Below a start-compression threshold it applies only a small offset that handles the Fresnel-like black level, leaving colours essentially unchanged. Above the threshold, the peak channel is compressed with a smooth rational curve that asymptotes to 1, and the colour is then desaturated toward white by an amount that grows with how far the peak was compressed. The result keeps hue because compression is applied to all channels via a common scale and the desaturation blends toward the same lightness. It is a few lines of code with no matrices or LUTs, and a specification and OCIO config plus LUT are included.",
+  "when_to_use": "Choose it for product configurators, glTF viewers and any case where the sRGB albedo must match a reference photo.\n\nPrefer `aces-tonemapping` or `agx-tonemapping` for cinematic scenes with strong light sources and wide dynamic range. Prefer `reinhard-tonemapping` for a minimal curve if hue fidelity is not a concern.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few arithmetic operations per pixel."
+  },
+  "failure_modes": [
+    "Not cinematic: low contrast and no filmic shoulder look",
+    "Compresses only close to the white point, so extremely bright lights clip to white sooner",
+    "Not a full display transform, so wide-gamut output needs separate handling",
+    "Highlights desaturate toward white rather than shifting hue naturally"
+  ],
+  "sources": [
+    {
+      "key": "gh:khronosgroup/tonemapping",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "three-neutral-exposure-1",
+      "title": "three.js Neutral tone mapping, exposure 1.0",
+      "runtime": "three-tonemap",
+      "params": {
+        "toneMapping": "Neutral",
+        "exposure": 1
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "aces-tonemapping",
+    "agx-tonemapping",
+    "reinhard-tonemapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lut-color-grading",
+      "why": "The repo ships a LUT version of the same curve for use in grading pipelines."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/khronos-pbr-neutral.json"
+  }
+}

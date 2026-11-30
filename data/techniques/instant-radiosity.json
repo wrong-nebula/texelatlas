@@ -1,0 +1,65 @@
+{
+  "id": "instant-radiosity",
+  "title": "Instant Radiosity (Virtual Point Lights)",
+  "aliases": [
+    "VPL",
+    "many-lights GI"
+  ],
+  "domain": "gi",
+  "subdomain": "many-light GI",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1997,
+  "inputs": [
+    "mesh",
+    "gbuffer"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Approximates indirect light by tracing random particles from the light and placing a virtual point light at each hit, then lighting the scene with all those point lights using standard shadow-mapped direct lighting.",
+  "how_it_works": "Indirect illumination is just direct illumination from surfaces that were lit. Instant radiosity makes this literal. A quasi-random walk is traced from each light source. Each time the particle hits a diffuse surface, the renderer drops a **virtual point light** there with a flux scaled by surface reflectance and the walk's survival probability, and the walk continues by Russian roulette.\n\nThe scene is then rendered as if lit by a few hundred to thousands of ordinary point lights, each with its own shadow map or ray cast. Because the VPLs form a Monte Carlo estimator of the path integral, the sum converges to indirect lighting. The same VPL set can be reused across frames (with changes only when lights move) and across the whole image, which is why this gave early interactive GI on GPUs.\n\nThe big flaw is that a point light has an unbounded `1/r^2` near-field, so surfaces close to a VPL show bright splotches. Clamping the contribution or using bounded-kernel virtual sphere lights trades this singularity for bias.",
+  "when_to_use": "Choose it to prototype dynamic diffuse GI with ordinary shadow mapping, or as the conceptual basis for many-light rendering.\n\nPrefer [reflective-shadow-maps](reflective-shadow-maps) when only one-bounce indirect from a single light is needed and no shadow maps per VPL are affordable. Prefer [lightcuts](lightcuts) or [light-bvh-many-lights](light-bvh-many-lights) when thousands of VPLs must be gathered efficiently and cleanly. Prefer [path-tracing](path-tracing) for unbiased final images and [ddgi](ddgi) for today's real-time dynamic GI.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Shadow maps per VPL dominate; interactive on 1997-era hardware only for small VPL counts, and modern variants use imperfect shadow maps or ray tracing."
+  },
+  "failure_modes": [
+    "Bright splotches and spikes near each VPL because of the singular 1/r^2 falloff",
+    "Banding or a visible grid of overlapping VPL shadows when the VPL count is low",
+    "Low-frequency-only: glossy transfer through VPLs is poor and very bright lamps cause noise",
+    "Cost grows linearly with the VPL count times pixels unless gathered hierarchically"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/258734.258769",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "reflective-shadow-maps",
+    "lightcuts",
+    "radiosity",
+    "photon-mapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lightcuts",
+      "why": "A light cut clusters the VPL set so each pixel evaluates only a small subset."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/instant-radiosity.json"
+  }
+}

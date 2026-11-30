@@ -1,0 +1,202 @@
+[
+  {
+    "q": "specular highlights sparkle and alias on bumped surfaces far from camera",
+    "expected": ["Toksvig Mipmapping", "LEAN Mapping", "Specular Anti-Aliasing"],
+    "style": "problem"
+  },
+  {
+    "q": "dark metallic spheres look too dull at grazing angles with single-scatter GGX",
+    "expected": ["Kulla-Conty Multiple Scattering", "Multiple-Scattering Microfacet"],
+    "style": "problem"
+  },
+  {
+    "q": "semi-transparent foliage and stained glass sort in the wrong order",
+    "expected": ["Weighted Blended Order-Independent Transparency", "Order-Independent Transparency", "Depth Peeling"],
+    "style": "problem"
+  },
+  {
+    "q": "tube swept along a 3D spline suddenly twists 180 degrees at inflection points",
+    "expected": ["Rotation-Minimizing Frames", "Parallel Transport Frames"],
+    "style": "problem"
+  },
+  {
+    "q": "camera cuts or fast moving objects leave ghostly trails in TAA",
+    "expected": ["Temporal Anti-Aliasing", "Neighborhood Clamping", "Motion Vectors"],
+    "style": "problem"
+  },
+  {
+    "q": "huge shadow maps waste texels near the horizon while close shadows look blocky",
+    "expected": ["Cascaded Shadow Maps", "Virtual Shadow Maps"],
+    "style": "problem"
+  },
+  {
+    "q": "bright neon edges turn muddy yellow or clip harshly when tone mapped",
+    "expected": ["AgX Tonemapping", "ACES Filmic Tone Mapping", "Khronos PBR Neutral"],
+    "style": "problem"
+  },
+  {
+    "q": "screen-space reflections abruptly cut off when objects leave the viewport",
+    "expected": ["Screen-Space Reflections", "Reflection Probes", "Planar Reflections"],
+    "style": "problem"
+  },
+  {
+    "q": "rigid body stacks jitter and explode when piled ten crates high",
+    "expected": ["Sequential Impulse Solver", "Projected Gauss-Seidel", "Extended Position Based Dynamics"],
+    "style": "problem"
+  },
+  {
+    "q": "dark blotches and over-darkened corners in raytraced or deferred interior scenes",
+    "expected": ["Ground Truth Ambient Occlusion", "Horizon-Based Ambient Occlusion", "Screen-Space Ambient Occlusion"],
+    "style": "problem"
+  },
+  {
+    "q": "anisotropic Kuwahara painterly filter",
+    "expected": ["Anisotropic Kuwahara"],
+    "style": "named"
+  },
+  {
+    "q": "linearly transformed cosines LTC area lights",
+    "expected": ["LTC Area Lights", "Linearly Transformed Cosines"],
+    "style": "named"
+  },
+  {
+    "q": "Wave Function Collapse tile constraint solver",
+    "expected": ["Wave Function Collapse"],
+    "style": "named"
+  },
+  {
+    "q": "MikkTSpace tangent basis for normal maps",
+    "expected": ["Normal Mapping MikkTSpace", "MikkTSpace"],
+    "style": "named"
+  },
+  {
+    "q": "radiance cascades 2D and 3D global illumination",
+    "expected": ["Radiance Cascades"],
+    "style": "named"
+  },
+  {
+    "q": "MPM material point method snow simulation",
+    "expected": ["MPM Snow", "Material Point Method"],
+    "style": "named"
+  },
+  {
+    "q": "KTX2 Basis Universal supercompressed GPU textures",
+    "expected": ["Basis Universal KTX2", "Basis Universal"],
+    "style": "named"
+  },
+  {
+    "q": "clustered forward+ light culling on GPU",
+    "expected": ["Clustered Forward Shading", "Forward+"],
+    "style": "named"
+  },
+  {
+    "q": "OKLab perceptual palette quantization",
+    "expected": ["OKLab Palette Quantization"],
+    "style": "named"
+  },
+  {
+    "q": "FABRIK inverse kinematics chain solver",
+    "expected": ["FABRIK", "Inverse Kinematics"],
+    "style": "named"
+  },
+  {
+    "q": "fast bloom pass for mobile web browsers without high bandwidth",
+    "expected": ["Dual-Filter Bloom", "Kawase Bloom", "Bloom"],
+    "style": "constraint"
+  },
+  {
+    "q": "compress glTF vertex buffers for fast web streaming download",
+    "expected": ["Meshoptimizer", "Draco Mesh Compression"],
+    "style": "constraint"
+  },
+  {
+    "q": "contact shadows for tiny grass blades without higher shadow map resolution",
+    "expected": ["Contact Shadows", "Screen-Space Shadows"],
+    "style": "constraint"
+  },
+  {
+    "q": "tileable organic cellular patterns on GPU without texture memory",
+    "expected": ["Worley Noise", "Voronoi Noise", "Simplex Noise"],
+    "style": "constraint"
+  },
+  {
+    "q": "alpha-tested foliage transparency without sorting or MSAA cost",
+    "expected": ["Hashed Alpha Testing", "Alpha-to-Coverage"],
+    "style": "constraint"
+  },
+  {
+    "q": "render realistic car paint clearcoat in Three.js",
+    "expected": ["Clearcoat Layer", "Physical Material"],
+    "style": "constraint"
+  },
+  {
+    "q": "procedural city buildings from grammar rules offline",
+    "expected": ["CGA Shape Grammar", "L-Systems"],
+    "style": "constraint"
+  },
+  {
+    "q": "flocking birds or fish schooling behavior in real time",
+    "expected": ["Boids", "Flocking"],
+    "style": "constraint"
+  },
+  {
+    "q": "real-time cloth and rope physics with simple distance constraints",
+    "expected": ["Verlet Integration Constraints", "Position Based Dynamics", "Extended Position Based Dynamics"],
+    "style": "constraint"
+  },
+  {
+    "q": "sharpen upscaled frame without ringing halos on low-end GPU",
+    "expected": ["Contrast Adaptive Sharpening", "FSR"],
+    "style": "constraint"
+  },
+  {
+    "q": "pen-and-ink cross-hatching that gets denser in shadows",
+    "expected": ["Tonal Art Maps", "Cross-Hatching"],
+    "style": "goal"
+  },
+  {
+    "q": "retro crisp low-res 3D pixel art without shimmering edges",
+    "expected": ["Pixel Art 3D Rendering", "Ordered Dithering Bayer"],
+    "style": "goal"
+  },
+  {
+    "q": "iridescent soap bubble or oil slick thin film shimmer",
+    "expected": ["Thin-Film Iridescence", "Iridescence"],
+    "style": "goal"
+  },
+  {
+    "q": "soft velvet and peach fuzz fabric rim sheen",
+    "expected": ["Charlie Sheen", "Velvet BRDF", "Sheen"],
+    "style": "goal"
+  },
+  {
+    "q": "sunbeams and crepuscular god rays streaming through trees",
+    "expected": ["Volumetric Light Scattering God Rays", "Froxel-Based Volumetric Fog", "Volumetric Fog"],
+    "style": "goal"
+  },
+  {
+    "q": "vines and ivy organically climbing walls and pillars",
+    "expected": ["Climbing Plants Simulation", "Space Colonization"],
+    "style": "goal"
+  },
+  {
+    "q": "realistic atmospheric daytime sky dome with horizon haze",
+    "expected": ["Preetham Sky", "Hosek-Wilkie Sky", "Bruneton Atmospheric Scattering", "Hillaire Aerial Perspective"],
+    "style": "goal"
+  },
+  {
+    "q": "comic book halftone dot shading pattern",
+    "expected": ["Halftone Screen", "Ben-Day Dots"],
+    "style": "goal"
+  },
+  {
+    "q": "projecting bullet holes grime and tire marks onto curved surfaces",
+    "expected": ["Deferred and Projected Decals", "Projected Decals"],
+    "style": "goal"
+  },
+  {
+    "q": "smooth blending between keyframed character walk and run animations",
+    "expected": ["Quaternion Slerp Interpolation", "Skeletal Animation Blending", "Motion Matching"],
+    "style": "goal"
+  }
+]

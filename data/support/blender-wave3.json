@@ -1,0 +1,92 @@
+{
+  "engine": "blender",
+  "engine_version": "5.2",
+  "checked": "2026-12-01",
+  "cells": {
+    "charlie-sheen": {
+      "level": "builtin",
+      "how": "Principled BSDF > Sheen > Distribution = Microfiber (or Ashikhmin)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+          "match": "Sheen"
+        }
+      ]
+    },
+    "fresnel-schlick-approximation": {
+      "level": "builtin",
+      "how": "Shader node: Fresnel / Layer Weight, plus Principled BSDF dielectric/metallic Fresnel",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/fresnel.html",
+          "match": "Fresnel"
+        }
+      ]
+    },
+    "improved-perlin-noise": {
+      "level": "builtin",
+      "how": "Shader / Geometry node: Noise Texture (Perlin / Multifractal / fBM)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/noise.html",
+          "match": "Noise Texture"
+        }
+      ]
+    },
+    "ltc-area-lights": {
+      "level": "builtin",
+      "how": "EEVEE Area Light analytic lighting via Linearly Transformed Cosines",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/lights/light_object.html",
+          "match": "Area"
+        }
+      ]
+    },
+    "lut-color-grading": {
+      "level": "builtin",
+      "how": "Color Management via OpenColorIO (OCIO config + Look LUTs)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/color_management.html",
+          "match": "OpenColorIO"
+        }
+      ]
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "builtin",
+      "how": "EEVEE Raytracing / Fast GI Approximation & Ambient Occlusion node",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/ao.html",
+          "match": "Ambient Occlusion"
+        }
+      ]
+    },
+    "3d-gaussian-ray-tracing": {
+      "level": "none"
+    },
+    "4d-gaussian-splatting": {
+      "level": "none"
+    },
+    "alchemy-ambient-obscurance": {
+      "level": "none"
+    },
+    "atrous-wavelet-filter": {
+      "level": "none"
+    },
+    "block-texture-compression": {
+      "level": "none"
+    },
+    "hashed-alpha-testing": {
+      "level": "builtin",
+      "how": "EEVEE Material > Surface > Render Method = Dithered (stochastic alpha)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html",
+          "match": "Dithered"
+        }
+      ]
+    }
+  }
+}

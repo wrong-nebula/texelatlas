@@ -1,0 +1,1019 @@
+{
+  "engine": "metal",
+  "engine_version": "Metal 4 / Metal 3",
+  "checked": "2026-11-29",
+  "cells": {
+    "2d-gaussian-splatting": {
+      "level": "none"
+    },
+    "3dgut": {
+      "level": "none"
+    },
+    "aces-tonemapping": {
+      "level": "none"
+    },
+    "agx-tonemapping": {
+      "level": "none"
+    },
+    "anisotropic-ggx": {
+      "level": "none"
+    },
+    "anisotropic-kuwahara": {
+      "level": "none"
+    },
+    "ascii-rendering": {
+      "level": "none"
+    },
+    "auto-exposure-histogram": {
+      "level": "none"
+    },
+    "basis-universal-ktx2": {
+      "level": "none"
+    },
+    "bent-normals": {
+      "level": "none"
+    },
+    "bidirectional-path-tracing": {
+      "level": "none"
+    },
+    "bilateral-normal-integration": {
+      "level": "none"
+    },
+    "blenderalchemy": {
+      "level": "none"
+    },
+    "blendergym": {
+      "level": "none"
+    },
+    "block-texture-compression": {
+      "level": "builtin",
+      "how": "MTLPixelFormat.bc7_rgbaUnorm (macOS) / .astc_4x4_ldr (Apple GPUs)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlpixelformat.json",
+          "match": "BC7_RGBAUnorm"
+        }
+      ],
+      "note": "ASTC on Apple silicon, BC on Mac GPUs; ETC2 also listed."
+    },
+    "blue-noise-dithering": {
+      "level": "none"
+    },
+    "boids": {
+      "level": "none"
+    },
+    "bsp-dungeon-generation": {
+      "level": "none"
+    },
+    "cascaded-shadow-maps": {
+      "level": "none"
+    },
+    "catmull-clark-subdivision": {
+      "level": "none"
+    },
+    "cga-shape-grammar": {
+      "level": "none"
+    },
+    "chaotic-attractor-density-rendering": {
+      "level": "none"
+    },
+    "charlie-sheen": {
+      "level": "none"
+    },
+    "christensen-burley-sss": {
+      "level": "none"
+    },
+    "chromatic-aberration": {
+      "level": "none"
+    },
+    "clay": {
+      "level": "none"
+    },
+    "clearcoat-layer": {
+      "level": "none"
+    },
+    "climbing-plants-simulation": {
+      "level": "none"
+    },
+    "cloth-simulation-filter": {
+      "level": "none"
+    },
+    "clustered-forward-shading": {
+      "level": "none"
+    },
+    "coacd-convex-decomposition": {
+      "level": "none"
+    },
+    "contact-shadows": {
+      "level": "none"
+    },
+    "contrast-adaptive-sharpening": {
+      "level": "none"
+    },
+    "cook-torrance-brdf": {
+      "level": "none"
+    },
+    "cube-sphere-mapping": {
+      "level": "none"
+    },
+    "ddgi": {
+      "level": "none"
+    },
+    "delta-tracking": {
+      "level": "none"
+    },
+    "depth-anything-v2": {
+      "level": "none"
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "none"
+    },
+    "depth-pro": {
+      "level": "none"
+    },
+    "disney-principled-brdf": {
+      "level": "none"
+    },
+    "dlss": {
+      "level": "n/a",
+      "note": "NVIDIA only; MetalFX temporal scaler is the Apple equivalent."
+    },
+    "domain-warping": {
+      "level": "none"
+    },
+    "draco-mesh-compression": {
+      "level": "none"
+    },
+    "dual-contouring": {
+      "level": "none"
+    },
+    "dual-filter-bloom": {
+      "level": "none"
+    },
+    "dual-quaternion-skinning": {
+      "level": "none"
+    },
+    "dust3r": {
+      "level": "none"
+    },
+    "ecosystem-plant-distribution": {
+      "level": "none"
+    },
+    "enhanced-sphere-tracing": {
+      "level": "none"
+    },
+    "error-diffusion-dithering": {
+      "level": "none"
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none"
+    },
+    "exponential-height-fog": {
+      "level": "none"
+    },
+    "exponential-variance-shadow-maps": {
+      "level": "none"
+    },
+    "fabrik-ik": {
+      "level": "none"
+    },
+    "fft-ocean": {
+      "level": "none"
+    },
+    "fidelityfx-super-resolution": {
+      "level": "none",
+      "note": "Apple equivalent: MTLFXSpatialScaler / MTLFXTemporalScaler (MetalFX)."
+    },
+    "film-emulation": {
+      "level": "none"
+    },
+    "film-grain-synthesis": {
+      "level": "none"
+    },
+    "flip-pic-fluids": {
+      "level": "none"
+    },
+    "fractal-brownian-motion": {
+      "level": "none"
+    },
+    "frostbite-pbr": {
+      "level": "none"
+    },
+    "froxel-volumetric-fog": {
+      "level": "none"
+    },
+    "fxaa": {
+      "level": "none"
+    },
+    "gaussian-splatting-3dgs": {
+      "level": "none"
+    },
+    "genie-world-models": {
+      "level": "none"
+    },
+    "geometry-images": {
+      "level": "none"
+    },
+    "gerstner-waves": {
+      "level": "none"
+    },
+    "ggx-trowbridge-reitz": {
+      "level": "none"
+    },
+    "gooch-shading": {
+      "level": "none"
+    },
+    "gpu-driven-rendering": {
+      "level": "builtin",
+      "how": "MTLIndirectCommandBuffer (GPU-encoded draws/dispatches)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlindirectcommandbuffer.json",
+          "match": "MTLIndirectCommandBuffer"
+        }
+      ]
+    },
+    "gpu-pipe-model-erosion": {
+      "level": "none"
+    },
+    "gray-scott-reaction-diffusion": {
+      "level": "none"
+    },
+    "greebling": {
+      "level": "none"
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "none"
+    },
+    "ground-truth-specular-occlusion": {
+      "level": "none"
+    },
+    "gsplat": {
+      "level": "none"
+    },
+    "guilty-gear-xrd-shading": {
+      "level": "none"
+    },
+    "hable-filmic-tonemapping": {
+      "level": "none"
+    },
+    "halftone-screen": {
+      "level": "none"
+    },
+    "hardware-hatching-tone-control": {
+      "level": "none"
+    },
+    "hbao": {
+      "level": "none"
+    },
+    "heat-method-geodesics": {
+      "level": "none"
+    },
+    "henyey-greenstein-phase-function": {
+      "level": "none"
+    },
+    "hex-tiling": {
+      "level": "none"
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "none"
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "none"
+    },
+    "histogram-preserving-blending": {
+      "level": "none"
+    },
+    "hosek-wilkie-sky": {
+      "level": "none"
+    },
+    "hunyuan3d-2-1": {
+      "level": "none"
+    },
+    "hunyuan3d-2": {
+      "level": "none"
+    },
+    "hunyuan3d-paint": {
+      "level": "none"
+    },
+    "hydraulic-erosion-stava": {
+      "level": "none"
+    },
+    "hydrology-terrain-synthesis": {
+      "level": "none"
+    },
+    "image-quilting": {
+      "level": "none"
+    },
+    "implicit-cloth-integration": {
+      "level": "none"
+    },
+    "improved-perlin-noise": {
+      "level": "none"
+    },
+    "infinigen": {
+      "level": "none"
+    },
+    "instant-meshes": {
+      "level": "none"
+    },
+    "instant-ngp": {
+      "level": "none"
+    },
+    "instant-radiosity": {
+      "level": "none"
+    },
+    "instantmesh": {
+      "level": "none"
+    },
+    "intrinsic-delaunay-triangulation": {
+      "level": "none"
+    },
+    "inverted-hull-outline": {
+      "level": "none"
+    },
+    "irradiance-caching": {
+      "level": "none"
+    },
+    "irradiance-volumes": {
+      "level": "none"
+    },
+    "isotropic-remeshing": {
+      "level": "none"
+    },
+    "jonswap-spectrum": {
+      "level": "none"
+    },
+    "jump-flood-outline": {
+      "level": "none"
+    },
+    "jump-flooding-algorithm": {
+      "level": "none"
+    },
+    "khronos-pbr-neutral": {
+      "level": "none"
+    },
+    "kulla-conty-multiscatter": {
+      "level": "none"
+    },
+    "kuwahara-filter": {
+      "level": "none"
+    },
+    "l-systems": {
+      "level": "none"
+    },
+    "large-reconstruction-model": {
+      "level": "none"
+    },
+    "lattice-boltzmann-fluids": {
+      "level": "none"
+    },
+    "leadr-mapping": {
+      "level": "none"
+    },
+    "lens-flare": {
+      "level": "none"
+    },
+    "light-bvh-many-lights": {
+      "level": "none"
+    },
+    "light-propagation-volumes": {
+      "level": "none"
+    },
+    "light-stage-reflectance-capture": {
+      "level": "none"
+    },
+    "lightcuts": {
+      "level": "none"
+    },
+    "lightmap-baking": {
+      "level": "none"
+    },
+    "ligne-claire-moebius-shading": {
+      "level": "none"
+    },
+    "linear-blend-skinning": {
+      "level": "none"
+    },
+    "ll3m": {
+      "level": "none"
+    },
+    "loop-subdivision": {
+      "level": "none"
+    },
+    "lscm-uv-unwrapping": {
+      "level": "none"
+    },
+    "ltc-area-lights": {
+      "level": "none"
+    },
+    "lumen-gi": {
+      "level": "none"
+    },
+    "lut-color-grading": {
+      "level": "none"
+    },
+    "manifold-dual-contouring": {
+      "level": "none"
+    },
+    "map-elites": {
+      "level": "none"
+    },
+    "marble-world-model": {
+      "level": "none"
+    },
+    "marching-cubes": {
+      "level": "none"
+    },
+    "marching-tetrahedra": {
+      "level": "none"
+    },
+    "markov-junior-rewrite-rules": {
+      "level": "none"
+    },
+    "mast3r": {
+      "level": "none"
+    },
+    "materialx": {
+      "level": "none"
+    },
+    "mesh-boolean-manifold": {
+      "level": "none"
+    },
+    "mesh-neural-cellular-automata": {
+      "level": "none"
+    },
+    "mesh-shaders": {
+      "level": "builtin",
+      "how": "MTLMeshRenderPipelineDescriptor (objectFunction, meshFunction)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlmeshrenderpipelinedescriptor.json",
+          "match": "meshFunction"
+        }
+      ]
+    },
+    "meshanything": {
+      "level": "none"
+    },
+    "meshflow": {
+      "level": "none"
+    },
+    "meshgpt": {
+      "level": "none"
+    },
+    "meshlets": {
+      "level": "none"
+    },
+    "meshoptimizer": {
+      "level": "none"
+    },
+    "metropolis-light-transport": {
+      "level": "none"
+    },
+    "mip-nerf-360": {
+      "level": "none"
+    },
+    "mip-splatting": {
+      "level": "none"
+    },
+    "model-synthesis": {
+      "level": "none"
+    },
+    "moge": {
+      "level": "none"
+    },
+    "moment-shadow-maps": {
+      "level": "none"
+    },
+    "motion-matching": {
+      "level": "none"
+    },
+    "mpm-snow": {
+      "level": "none"
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "none"
+    },
+    "multi-bounce-ambient-occlusion": {
+      "level": "none"
+    },
+    "multi-view-stereo-patchmatch": {
+      "level": "none"
+    },
+    "multiple-importance-sampling": {
+      "level": "none"
+    },
+    "multiple-scattering-octaves": {
+      "level": "none"
+    },
+    "n8ao": {
+      "level": "none"
+    },
+    "nanite-virtualized-geometry": {
+      "level": "none"
+    },
+    "nanovdb": {
+      "level": "none"
+    },
+    "nerf": {
+      "level": "none"
+    },
+    "neural-cellular-automata-textures": {
+      "level": "none"
+    },
+    "neural-radiance-caching": {
+      "level": "none"
+    },
+    "neural-texture-compression": {
+      "level": "none"
+    },
+    "neuralangelo": {
+      "level": "none"
+    },
+    "neus": {
+      "level": "none"
+    },
+    "normal-distribution-filtering": {
+      "level": "none"
+    },
+    "normal-mapping-mikktspace": {
+      "level": "none"
+    },
+    "nubis-volumetric-clouds": {
+      "level": "none"
+    },
+    "obra-dinn-1bit-dithered-3d": {
+      "level": "none"
+    },
+    "octahedral-impostors": {
+      "level": "none"
+    },
+    "oklab-palette-quantization": {
+      "level": "none"
+    },
+    "oklab": {
+      "level": "none"
+    },
+    "openpbr-surface": {
+      "level": "none"
+    },
+    "openvdb": {
+      "level": "none"
+    },
+    "ordered-dithering-bayer": {
+      "level": "none"
+    },
+    "oren-nayar": {
+      "level": "none"
+    },
+    "paint3d": {
+      "level": "none"
+    },
+    "painterly-animation-meier": {
+      "level": "none"
+    },
+    "painterly-curved-brush-strokes": {
+      "level": "none"
+    },
+    "parallax-occlusion-mapping": {
+      "level": "none"
+    },
+    "path-guiding": {
+      "level": "none"
+    },
+    "path-tracing": {
+      "level": "none",
+      "note": "Hardware ray intersection is built in (MTLAccelerationStructure); the path-tracing integrator is yours to write."
+    },
+    "per-object-motion-blur": {
+      "level": "none"
+    },
+    "percentage-closer-filtering": {
+      "level": "builtin",
+      "how": "MTLSamplerDescriptor.compareFunction + MSL depth2d::sample_compare()",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlsamplerdescriptor.json",
+          "match": "compareFunction"
+        }
+      ],
+      "note": "Hardware comparison sampling; wider PCF kernels are written in MSL."
+    },
+    "percentage-closer-soft-shadows": {
+      "level": "none"
+    },
+    "perlin-noise": {
+      "level": "none"
+    },
+    "photometric-stereo": {
+      "level": "none"
+    },
+    "photon-mapping": {
+      "level": "none"
+    },
+    "physarum-transport-networks": {
+      "level": "none"
+    },
+    "pixel-art-3d-rendering": {
+      "level": "none"
+    },
+    "point-e": {
+      "level": "none"
+    },
+    "poisson-disk-sampling": {
+      "level": "none"
+    },
+    "poisson-surface-reconstruction": {
+      "level": "none"
+    },
+    "position-based-dynamics": {
+      "level": "none"
+    },
+    "position-based-fluids": {
+      "level": "none"
+    },
+    "posterization": {
+      "level": "none"
+    },
+    "precomputed-atmospheric-scattering": {
+      "level": "none"
+    },
+    "precomputed-radiance-transfer": {
+      "level": "none"
+    },
+    "preetham-sky": {
+      "level": "none"
+    },
+    "procedural-city-roads": {
+      "level": "none"
+    },
+    "procedural-cross-hatching": {
+      "level": "none"
+    },
+    "procedural-kit-modeling": {
+      "level": "none"
+    },
+    "procedural-noise-texturing": {
+      "level": "none"
+    },
+    "procgen-kit-llm-harness": {
+      "level": "none"
+    },
+    "progressive-photon-mapping": {
+      "level": "none"
+    },
+    "qem-mesh-simplification": {
+      "level": "none"
+    },
+    "quadriflow": {
+      "level": "none"
+    },
+    "radiance-cascades": {
+      "level": "none"
+    },
+    "radiosity": {
+      "level": "none"
+    },
+    "ray-traced-ambient-occlusion": {
+      "level": "builtin",
+      "how": "MTLAccelerationStructure + intersector<> in MSL",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlaccelerationstructure.json",
+          "match": "MTLAccelerationStructure"
+        }
+      ],
+      "note": "API primitive for ray/scene intersection; AO shader is yours."
+    },
+    "ray-traced-shadows": {
+      "level": "builtin",
+      "how": "MTLAccelerationStructure + intersector<> in MSL, or MTLIntersectionFunctionTable",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlaccelerationstructure.json",
+          "match": "MTLAccelerationStructure"
+        }
+      ],
+      "note": "API primitive for ray/scene intersection; shadow shader is yours."
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "none"
+    },
+    "reaction-diffusion-textures": {
+      "level": "none"
+    },
+    "real-time-glints": {
+      "level": "none"
+    },
+    "reflective-shadow-maps": {
+      "level": "none"
+    },
+    "reinhard-tonemapping": {
+      "level": "none"
+    },
+    "relaxed-cone-step-mapping": {
+      "level": "none"
+    },
+    "relief-mapping": {
+      "level": "none"
+    },
+    "restir-di": {
+      "level": "none"
+    },
+    "restir-gi": {
+      "level": "none"
+    },
+    "restir-pt": {
+      "level": "none"
+    },
+    "rotation-minimizing-frames": {
+      "level": "none"
+    },
+    "sah-bvh-construction": {
+      "level": "none"
+    },
+    "sam-3d-objects": {
+      "level": "none"
+    },
+    "sam2": {
+      "level": "none"
+    },
+    "score-distillation-sampling": {
+      "level": "none"
+    },
+    "screen-space-edge-outline": {
+      "level": "none"
+    },
+    "screen-space-gi": {
+      "level": "none"
+    },
+    "screen-space-reflections": {
+      "level": "none"
+    },
+    "screened-poisson-surface-reconstruction": {
+      "level": "none"
+    },
+    "sdf-ambient-occlusion": {
+      "level": "none"
+    },
+    "sdf-csg-smooth-min": {
+      "level": "none"
+    },
+    "sdf-soft-shadows": {
+      "level": "none"
+    },
+    "segment-anything": {
+      "level": "none"
+    },
+    "segment-tracing": {
+      "level": "none"
+    },
+    "semi-sharp-creases": {
+      "level": "none"
+    },
+    "separable-sss": {
+      "level": "none"
+    },
+    "sequential-impulses": {
+      "level": "none"
+    },
+    "shadow-mapping": {
+      "level": "none"
+    },
+    "shadow-volumes": {
+      "level": "none"
+    },
+    "shallow-water-equations": {
+      "level": "none"
+    },
+    "shap-e": {
+      "level": "none"
+    },
+    "shape-matching-deformation": {
+      "level": "none"
+    },
+    "shapelib": {
+      "level": "none"
+    },
+    "sharc": {
+      "level": "none"
+    },
+    "sillage-brush-splatting": {
+      "level": "none"
+    },
+    "simplex-noise": {
+      "level": "none"
+    },
+    "smaa": {
+      "level": "none"
+    },
+    "smith-masking-shadowing": {
+      "level": "none"
+    },
+    "snow-terrain-deformation": {
+      "level": "none"
+    },
+    "soft-step-solver": {
+      "level": "none"
+    },
+    "space-colonization-trees": {
+      "level": "none"
+    },
+    "spectral-upsampling-sigmoid": {
+      "level": "none"
+    },
+    "sph-fluids": {
+      "level": "none"
+    },
+    "sphere-tracing": {
+      "level": "none"
+    },
+    "spherical-harmonics-lighting": {
+      "level": "none"
+    },
+    "split-sum-ibl": {
+      "level": "none"
+    },
+    "ssao": {
+      "level": "none"
+    },
+    "stable-fluids": {
+      "level": "none"
+    },
+    "stopthepop": {
+      "level": "none"
+    },
+    "stream-power-erosion": {
+      "level": "none"
+    },
+    "stroke-based-rendering": {
+      "level": "none"
+    },
+    "structure-from-motion-colmap": {
+      "level": "none"
+    },
+    "stylized-gaussian-splatting": {
+      "level": "none"
+    },
+    "stylized-nonlinear-monte-carlo": {
+      "level": "none"
+    },
+    "suggestive-contours": {
+      "level": "none"
+    },
+    "surface-gradient-bump-mapping": {
+      "level": "none"
+    },
+    "surface-nets": {
+      "level": "none"
+    },
+    "surfel-gi": {
+      "level": "none"
+    },
+    "svbrdf-single-photo-capture": {
+      "level": "none"
+    },
+    "syncmvd": {
+      "level": "none"
+    },
+    "taubin-smoothing": {
+      "level": "none"
+    },
+    "temporal-anti-aliasing": {
+      "level": "none"
+    },
+    "texfusion": {
+      "level": "none"
+    },
+    "text2tex": {
+      "level": "none"
+    },
+    "thermal-erosion": {
+      "level": "none"
+    },
+    "thin-film-iridescence": {
+      "level": "none"
+    },
+    "three-mesh-bvh": {
+      "level": "none"
+    },
+    "tiled-deferred-shading": {
+      "level": "none"
+    },
+    "toksvig-mipmapping": {
+      "level": "none"
+    },
+    "tonal-art-maps": {
+      "level": "none"
+    },
+    "toon-shading": {
+      "level": "none"
+    },
+    "trellis-2": {
+      "level": "none"
+    },
+    "trellis": {
+      "level": "none"
+    },
+    "triplanar-mapping": {
+      "level": "none"
+    },
+    "triposr": {
+      "level": "none"
+    },
+    "tufted-laplacian": {
+      "level": "none"
+    },
+    "unified-particle-physics": {
+      "level": "none"
+    },
+    "universal-photometric-stereo": {
+      "level": "none"
+    },
+    "variance-shadow-maps": {
+      "level": "none"
+    },
+    "verlet-integration-constraints": {
+      "level": "none"
+    },
+    "vertex-block-descent": {
+      "level": "none"
+    },
+    "vertex-connection-and-merging": {
+      "level": "none"
+    },
+    "vggt": {
+      "level": "none"
+    },
+    "view-projected-texture-painting": {
+      "level": "none"
+    },
+    "virtual-shadow-maps": {
+      "level": "none"
+    },
+    "visibility-bitmask-ssao": {
+      "level": "none"
+    },
+    "visual-hull": {
+      "level": "none"
+    },
+    "vndf-sampling": {
+      "level": "none"
+    },
+    "volume-ray-marching": {
+      "level": "none"
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "none"
+    },
+    "voronoi-island-map-generation": {
+      "level": "none"
+    },
+    "voronoi-lloyd-relaxation": {
+      "level": "none"
+    },
+    "voxel-cone-tracing": {
+      "level": "none"
+    },
+    "wang-tiles": {
+      "level": "none"
+    },
+    "water-caustics-realtime": {
+      "level": "none"
+    },
+    "watercolor-bousseau-realtime": {
+      "level": "none"
+    },
+    "watercolor-rendering-curtis": {
+      "level": "none"
+    },
+    "wave-function-collapse": {
+      "level": "none"
+    },
+    "wavelet-all-frequency-relighting": {
+      "level": "none"
+    },
+    "weathering-simulation": {
+      "level": "none"
+    },
+    "web-gaussian-splat-viewers": {
+      "level": "none"
+    },
+    "worldgen": {
+      "level": "none"
+    },
+    "worley-noise": {
+      "level": "none"
+    },
+    "xatlas": {
+      "level": "none"
+    },
+    "xpbd": {
+      "level": "none"
+    },
+    "zero-1-to-3": {
+      "level": "none"
+    }
+  }
+}

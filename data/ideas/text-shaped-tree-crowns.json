@@ -1,0 +1,77 @@
+{
+  "id": "text-shaped-tree-crowns",
+  "title": "Trees grown into a described shape",
+  "techniques": [
+    "point-e",
+    "space-colonization-trees"
+  ],
+  "pipeline": [
+    "point-e",
+    "space-colonization-trees"
+  ],
+  "edges": [
+    {
+      "from": "point-e",
+      "to": "space-colonization-trees",
+      "type": "point-cloud"
+    }
+  ],
+  "premise": "Describe a silhouette in words and grow a botanically plausible branching structure that fills it. A text-to-point-cloud model's coarse output is exactly what space colonization needs: attractors that mark a volume.",
+  "dataflow": "[[point-e]] takes a text prompt and outputs a coloured point-cloud of a few thousand points. [[space-colonization-trees]] consumes a point-cloud of attractors and grows a branch graph, curves and mesh toward them, deleting attractors as branches reach them. Point-E's sparse, lumpy surfaces are a weakness for meshing but not here, since attractors only have to mark where the crown should be. Point colours are kept and transferred to the nearest leaves to tint the foliage.",
+  "how": "Python. Sample Point-E, normalise the scale, and densify inside the cloud (jittered resampling or Poisson sampling inside its alpha hull) so the interior has attractors, or keep only the shell for topiary. Put the root below the lowest point and optionally add a trunk guide column. Run space colonization with influence and kill radii set relative to point spacing. Compute branch radii with the pipe model, sweep tubes with [[rotation-minimizing-frames]], and scatter leaves near terminal nodes, coloured from the nearest point. Export to Blender or glTF.",
+  "risks": [
+    "Point-E clouds describe surfaces, so crowns come out hollow unless densified.",
+    "Prompts for non-tree shapes give clouds with no sensible trunk position.",
+    "An influence radius mismatched to point spacing stalls growth or produces straight bundles.",
+    "The generated cloud may already misread the prompt."
+  ],
+  "budget": "Seconds to a minute per tree on one GPU (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "space colonization",
+      "point cloud",
+      "tree"
+    ],
+    [
+      "text-to-3D",
+      "tree modeling"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"space colonization\" AND all:\"point cloud\" AND all:\"tree\" → 0 results",
+      "GitHub repos: \"space colonization\" \"point cloud\" tree → 0 results",
+      "arXiv: all:\"text-to-3D\" AND all:\"tree modeling\" → 0 results",
+      "GitHub repos: text-to-3D \"tree modeling\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"space colonization\" AND all:\"point cloud\" AND all:\"tree\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22space%20colonization%22%20AND%20all%3A%22point%20cloud%22%20AND%20all%3A%22tree%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"space colonization\" \"point cloud\" tree",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"text-to-3D\" AND all:\"tree modeling\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22text-to-3D%22%20AND%20all%3A%22tree%20modeling%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: text-to-3D \"tree modeling\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

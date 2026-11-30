@@ -1,0 +1,76 @@
+{
+  "id": "marschner-hair-scattering",
+  "title": "Marschner hair scattering model",
+  "aliases": [
+    "Marschner hair BSDF",
+    "R TT TRT hair model"
+  ],
+  "domain": "materials",
+  "subdomain": "hair and fur",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "blender",
+    "houdini",
+    "unreal",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2003,
+  "inputs": [
+    "curves",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A physically motivated hair fibre model splitting scattering into surface reflection R, transmission TT and internal reflection TRT, each with its own longitudinal and azimuthal term. It explains hair's two highlights and coloured glow.",
+  "how_it_works": "Hair is modelled as a smooth dielectric cylinder with a tilted cuticle and an absorbing interior. The scattering function factorises per lobe p into a longitudinal term M_p(theta) and an azimuthal term N_p(phi). R is a mirror-like bounce off the cuticle and stays white. TT is light refracting in and out of the fibre; TRT adds one internal reflection and exits on the same side as the viewer, picking up the colour of the pigment through the absorption coefficient. Longitudinal terms are Gaussians centred at shifts of 2 alpha, -alpha and -4 alpha for the cuticle tilt alpha, with different widths per lobe, which is why the highlights are offset along the strand and differently coloured. The azimuthal terms come from tracing the refracted ray through the circular cross-section with Fresnel weights and attenuation. Modern implementations such as the pbrt formulation add energy-preserving normalisation and importance sampling, and extend the model with ellipse cross-sections or glints.",
+  "when_to_use": "Choose it as the reference for path-traced hair in film or look development and as the basis for pre-integrated real-time approximations. Prefer `disney-hair-bsdf` for artist-friendly parameters (melanin, roughness, tint) built on the same lobes. Prefer `kajiya-kay-hair-shading` where shader cost or hair cards dominate. Use `strand-based-real-time-hair` to supply the strand geometry and tangents.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-sample evaluation is moderate, but the many-fibre geometry and multiple scattering between strands make it an offline or approximated real-time model."
+  },
+  "failure_modes": [
+    "Single-fibre scattering misses inter-fibre multiple scattering, so light hair looks too dark without a dual-scattering or path-traced fix",
+    "Azimuthal term evaluated by root solving can have numerical problems near grazing incidence",
+    "Unnormalised lobes break energy conservation when roughness changes",
+    "Incorrect tangent orientation along the curve flips the highlight order of R and TRT",
+    "Noisy highlights at low sample counts since the lobes are very narrow"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/882262.882345",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/4ed/Reflection_Models/Scattering_from_Hair",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "kajiya-kay-hair-shading",
+    "disney-hair-bsdf",
+    "strand-based-real-time-hair",
+    "path-tracing"
+  ],
+  "extends": [
+    "kajiya-kay-hair-shading"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "The fibre BSDF is sampled at each strand hit while the path tracer handles inter-strand multiple scattering."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/marschner-hair-scattering.json"
+  }
+}

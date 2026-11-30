@@ -1,0 +1,64 @@
+{
+  "id": "isotropic-remeshing",
+  "title": "Isotropic Remeshing",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "remeshing",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "blender"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Iteratively splits long edges, collapses short ones, flips edges toward valence six and relaxes vertices tangentially, driving a triangle mesh to near-equilateral triangles of a target edge length.",
+  "how_it_works": "Pick a target edge length L. Then loop: (1) split every edge longer than 4/3 L at its midpoint; (2) collapse every edge shorter than 4/5 L, unless that makes a longer edge; (3) flip edges when doing so reduces total deviation of vertex valence from six (four on the boundary); (4) move each vertex a step toward the centroid of its neighbours, projected onto the tangent plane; (5) reproject vertices back onto the original surface so the shape does not drift. A few iterations suffice. Feature edges and boundaries are pinned or only moved along their curve. Adaptive variants make L depend on curvature.",
+  "when_to_use": "Choose it before simulation, smoothing, sculpting or parametrization when you need triangles of even size and shape, for example to fix marching-cubes slivers. Prefer `qem-mesh-simplification` when only fewer triangles matter, `instant-meshes` or `quadriflow` when you want a quad mesh with aligned edge flow.",
+  "cost": {
+    "class": "offline",
+    "notes": "Several passes over the mesh with a spatial structure for reprojection; seconds for hundreds of thousands of triangles on CPU."
+  },
+  "failure_modes": [
+    "Sharp features blur or get eaten unless feature edges are detected and constrained",
+    "Tangential relaxation can drift thin structures without proper reprojection",
+    "Does not respect existing UVs; seams must be pinned",
+    "A uniform target length wastes triangles on flat areas and under-resolves fine details"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1057432.1057457",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pmp-library/pmp-library",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "qem-mesh-simplification",
+    "instant-meshes",
+    "quadriflow"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "three-mesh-bvh",
+      "why": "A BVH accelerates the closest-point reprojection back onto the source surface."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/isotropic-remeshing.json"
+  }
+}

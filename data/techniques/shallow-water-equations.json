@@ -1,0 +1,81 @@
+{
+  "id": "shallow-water-equations",
+  "title": "Shallow Water Equations (Height-field Water)",
+  "aliases": [
+    "SWE",
+    "height-field water",
+    "virtual pipes"
+  ],
+  "domain": "volumes",
+  "subdomain": "water simulation",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 1990,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "heightfield",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Simulate water as a 2D height field plus a velocity field, so waves, ripples and shoreline flow update on a grid with one cheap pass per step.",
+  "how_it_works": "The 3D flow is vertically averaged, which leaves a water height h and horizontal velocity per grid cell. Momentum is changed by the gradient of the water surface plus terrain height (gravity pushes water downhill) and mass moves as the divergence of the flux. A simple form stores a height and a vertical velocity per cell and sets acceleration proportional to the average of the four neighbour heights minus the cell height, then damps; a better form uses per-edge flux (virtual pipes) to stay mass-conserving over a terrain. Each step is explicit and needs a time step below the wave speed over cell size (CFL). Interaction is easy: add a bump to h for a drop or a moving object. The height field becomes a displaced grid with normals from central differences, and the same grid can store foam and flow for shading.",
+  "when_to_use": "Choose it for interactive ripples, splashes, pools and river or flood flow where the surface is single-valued and interaction by objects is required, at a cost that fits a mobile or WebGL budget.\n\nPrefer `fft-ocean` for an open-sea surface, and `gerstner-waves` for analytic swells. Prefer a particle or grid-based 3D fluid solver when you need breaking waves, overturning or splashes that leave the surface. Use `water-caustics-realtime` to light the floor under it.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One or two grid passes per step; resolution and number of substeps are the cost control."
+  },
+  "failure_modes": [
+    "Instability or explosion when the time step violates the CFL condition",
+    "Energy and mass drift with the simple 4-neighbour wave equation, giving ever-growing or dying ripples",
+    "Cannot represent overturning waves, splashes or vertical surfaces because the surface is a single-valued height",
+    "Reflection from the grid boundary unless an absorbing sponge layer is added",
+    "Shoreline wet/dry cells produce negative depths and flickering without careful handling"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/97879.97884",
+      "role": "primary"
+    },
+    {
+      "key": "gh:evanw/webgl-water",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fft-ocean",
+    "gerstner-waves",
+    "water-caustics-realtime"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "water-caustics-realtime",
+      "why": "Provides the surface normals that the caustic pass refracts."
+    },
+    {
+      "id": "fft-ocean",
+      "why": "Interactive ripples from the SWE grid are added as local displacement over the FFT ocean."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/shallow-water-equations.json"
+  }
+}

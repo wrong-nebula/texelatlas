@@ -1,0 +1,25 @@
+{
+  "engine": "threejs",
+  "engine_version": "r187",
+  "checked": "2026-12-01",
+  "cells": {
+    "physical-light-units-and-exposure": {
+      "level": "builtin",
+      "how": "PointLight/SpotLight intensity in candela (cd), .power in lumens (lm), WebGLRenderer.toneMappingExposure",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/lights/PointLight.js",
+          "match": "lumens"
+        }
+      ]
+    },
+    "gpu-particle-systems": {
+      "level": "none",
+      "note": "Core has no built-in GPU particle system; custom systems use GPUComputationRenderer or WebGPU TSL compute."
+    },
+    "visibility-bitmask-ssao": {
+      "level": "none",
+      "note": "Official passes provide classic SSAO and GTAO, not visibility-bitmask SSAO."
+    }
+  }
+}

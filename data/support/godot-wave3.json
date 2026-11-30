@@ -1,0 +1,106 @@
+{
+  "engine": "godot",
+  "engine_version": "Godot 4.x stable (checked against 4.7.2-stable)",
+  "checked": "2026-12-01",
+  "cells": {
+    "basis-universal-ktx2": {
+      "level": "builtin",
+      "how": "Import dock > Compress > Mode = Basis Universal (stores KTX2/UASTC/ETC1S)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CompressedTexture2D.xml",
+          "match": "Basis Universal"
+        }
+      ]
+    },
+    "khronos-pbr-neutral": {
+      "level": "none",
+      "note": "Environment.tonemap_mode provides Linear, Reinhard, Filmic, ACES, and AgX; Khronos PBR Neutral is not built in."
+    },
+    "contrast-adaptive-sharpening": {
+      "level": "builtin",
+      "how": "Viewport.scaling_3d_mode = SCALING_3D_MODE_FSR (FSR 1.0 RCAS sharpening via fsr_sharpness)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Viewport.xml",
+          "match": "fsr_sharpness"
+        }
+      ]
+    },
+    "cook-torrance-brdf": {
+      "level": "builtin",
+      "how": "StandardMaterial3D default specular BRDF (SPECULAR_SCHLICK_GGX)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "SPECULAR_SCHLICK_GGX"
+        }
+      ]
+    },
+    "ggx-trowbridge-reitz": {
+      "level": "builtin",
+      "how": "StandardMaterial3D default specular mode SPECULAR_SCHLICK_GGX",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "SPECULAR_SCHLICK_GGX"
+        }
+      ]
+    },
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "Forward+ and Mobile renderers shade in linear HDR; sRGB textures decode automatically",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "sRGB"
+        }
+      ]
+    },
+    "dual-filter-bloom": {
+      "level": "builtin",
+      "how": "WorldEnvironment > Environment.glow_enabled (multi-level mip pyramid bloom)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "glow_enabled"
+        }
+      ]
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "builtin",
+      "how": "CameraAttributesPractical.dof_blur_far_enabled / dof_blur_near_enabled",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CameraAttributesPractical.xml",
+          "match": "dof_blur_far_enabled"
+        }
+      ]
+    },
+    "auto-exposure-histogram": {
+      "level": "builtin",
+      "how": "CameraAttributes.auto_exposure_enabled (exposure adaptation from scene luminance)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CameraAttributes.xml",
+          "match": "auto_exposure_enabled"
+        }
+      ]
+    },
+    "ascii-rendering": {
+      "level": "none"
+    },
+    "halftone-screen": {
+      "level": "none"
+    },
+    "anisotropic-kuwahara": {
+      "level": "none"
+    },
+    "mpm-snow": {
+      "level": "none"
+    },
+    "boids": {
+      "level": "none"
+    }
+  }
+}

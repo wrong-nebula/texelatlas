@@ -1,0 +1,165 @@
+{
+  "id": "footprint-filtered-neural-materials",
+  "title": "Neural materials that filter like EWA",
+  "techniques": [
+    "neural-texture-compression",
+    "leadr-mapping",
+    "anisotropic-ggx"
+  ],
+  "pipeline": [
+    "neural-texture-compression",
+    "leadr-mapping",
+    "anisotropic-ggx"
+  ],
+  "edges": [
+    {
+      "from": "neural-texture-compression",
+      "to": "leadr-mapping",
+      "type": "texture"
+    },
+    {
+      "from": "leadr-mapping",
+      "to": "anisotropic-ggx",
+      "type": "material-params"
+    }
+  ],
+  "premise": "Neural-compressed materials that stay correct at grazing angles. The decoder emits linear slope moments, a few decodes along the pixel footprint's long axis are averaged, and the leftover footprint becomes anisotropic roughness instead of shimmer or blur.",
+  "dataflow": "[[neural-texture-compression]] normally decodes albedo, normal and roughness per texel, and its decode-then-filter design sidesteps hardware anisotropic filtering. Here it also decodes a texture of LEADR slope moments (mean slope and second moments), which are linear and safe to average. [[leadr-mapping]] takes those moments as its texture input: K decodes along the major axis of the screen-space footprint ellipse are averaged, the footprint's own covariance is added, and the result is a filtered slope distribution. Its material-params output (two roughnesses and an angle) feeds [[anisotropic-ggx]], which shades the stretched highlight that grooved or brushed detail should produce when minified.",
+  "how": "Offline, extend an NTC trainer (PyTorch) so the material stack includes five LEADR moment channels computed from the height or normal map, with quantisation-aware training as usual. At runtime (D3D12 or Vulkan with cooperative-matrix inference), compute UV derivatives, form the footprint ellipse, choose the latent level from the minor axis, and place two to four decoder taps along the major axis, like hardware anisotropic probes. Average decoded albedo and moments, convert moments to a slope covariance, add base roughness, and rotate into the tangent frame for anisotropic GGX. Compare against a supersampled reference on brushed metal and woven fabric. A stochastic single-tap variant with temporal accumulation is the cheaper fallback.",
+  "risks": [
+    "Each extra decoder tap multiplies the most expensive part of the shader.",
+    "Quantisation error in moment channels can produce negative variance; clamp before building the lobe.",
+    "LEADR's Gaussian slope model does not match GGX tails, so highlight brightness shifts slightly.",
+    "Limited to GPUs with fast small-MLP inference."
+  ],
+  "budget": "Medium: two to four decoder evaluations per material sample on matrix hardware (qualitative)",
+  "difficulty": "research",
+  "search_terms": [
+    [
+      "neural texture compression",
+      "anisotropic filtering"
+    ],
+    [
+      "neural texture compression",
+      "texture filtering"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"neural texture compression\" AND all:\"anisotropic filtering\" → 2 results",
+      "GitHub repos: \"neural texture compression\" \"anisotropic filtering\" → 0 results",
+      "arXiv: all:\"neural texture compression\" AND all:\"texture filtering\" → 2 results",
+      "GitHub repos: \"neural texture compression\" \"texture filtering\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"neural texture compression\" AND all:\"anisotropic filtering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22neural%20texture%20compression%22%20AND%20all%3A%22anisotropic%20filtering%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2611.12650",
+            "title": "Explicit LOD-Conditioned Anisotropic Filtering for Neural Texture Compression",
+            "authors": [
+              "Shin Fujieda",
+              "Takahiro Harada"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2611.12650"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2506.06040",
+            "title": "Hardware Accelerated Neural Block Texture Compression with Cooperative Vectors",
+            "authors": [
+              "Belcour Laurent",
+              "Benyoub Anis"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2506.06040"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"neural texture compression\" \"anisotropic filtering\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"neural texture compression\" AND all:\"texture filtering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22neural%20texture%20compression%22%20AND%20all%3A%22texture%20filtering%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2504.05562",
+            "title": "Improved Stochastic Texture Filtering Through Sample Reuse",
+            "authors": [
+              "Bartlomiej Wronski",
+              "Matt Pharr",
+              "Tomas Akenine-Möller"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2504.05562"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2506.06040",
+            "title": "Hardware Accelerated Neural Block Texture Compression with Cooperative Vectors",
+            "authors": [
+              "Belcour Laurent",
+              "Benyoub Anis"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2506.06040"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"neural texture compression\" \"texture filtering\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Explicit LOD-Conditioned Anisotropic Filtering for Neural Texture Compression",
+      "url": "https://arxiv.org/abs/2611.12650",
+      "authors": [
+        "Shin Fujieda",
+        "Takahiro Harada"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Partial: conditions a neural texture decoder on footprint scale, aspect and orientation and takes taps along the major axis, the same footprint-aware filtering goal; it does not decode slope moments or turn the residual footprint into anisotropic roughness."
+    },
+    {
+      "title": "Hardware Accelerated Neural Block Texture Compression with Cooperative Vectors",
+      "url": "https://arxiv.org/abs/2506.06040",
+      "authors": [
+        "Belcour Laurent",
+        "Benyoub Anis"
+      ],
+      "year": 2025,
+      "found_via": "arXiv API",
+      "relation": "Partial: keeps neural texture sets in block-compressed formats so hardware anisotropic filtering applies, a different route to filtered neural materials."
+    },
+    {
+      "title": "Improved Stochastic Texture Filtering Through Sample Reuse",
+      "url": "https://arxiv.org/abs/2504.05562",
+      "authors": [
+        "Bartlomiej Wronski",
+        "Matt Pharr",
+        "Tomas Akenine-Möller"
+      ],
+      "year": 2025,
+      "found_via": "arXiv API",
+      "relation": "Uses filtering with neural texture compression for another goal: improves stochastic texture filtering under magnification rather than anisotropic minification."
+    }
+  ]
+}

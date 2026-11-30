@@ -1,0 +1,86 @@
+{
+  "id": "alchemy-ambient-obscurance",
+  "title": "Alchemy screen-space ambient obscurance",
+  "aliases": [
+    "Alchemy AO",
+    "AlchemyAO",
+    "SAO precursor"
+  ],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2011,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A cheap one-pass screen-space AO estimator that sums, over a few random samples, how much each nearby point rises above the tangent plane, giving a closed-form obscurance with controlled falloff.",
+  "how_it_works": "For a shaded point with position P and normal n, the pass picks about a dozen sample points in a screen-space disk, reconstructs their view-space positions from depth, and forms vectors v from P to each. Each sample contributes the term max(0, v·n - bias·depth) divided by (v·v + epsilon), which is large when the occluder lies above the surface and close, and decays with squared distance to avoid halos from far geometry. The sum is normalised by the sample count and mapped to visibility with a power and an intensity scale, e.g. (1 - 2σ/s·sum)^k. Samples are placed on a spiral with per-pixel rotation, followed by an edge-aware bilateral blur. The squared-distance denominator and the simple per-sample formula avoid the explicit horizon search of later methods. A derivative, scalable ambient obscurance, adds a depth MIP chain for large radii.",
+  "when_to_use": "Choose it for a low-cost, easy-to-port AO on mobile and WebGL where compute-style horizon methods are too heavy. Prefer `ground-truth-ambient-occlusion` or `hbao` for more accurate horizon-based occlusion at slightly higher cost, `n8ao` for a ready three.js implementation, `ray-traced-ambient-occlusion` or `sdf-ambient-occlusion` when you can afford exactness, and `multi-bounce-ambient-occlusion` as a cheap albedo-dependent brightening on top.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One full-resolution pass with about a dozen depth taps plus a separable blur; cost grows with radius because of cache misses unless a depth MIP chain is used."
+  },
+  "failure_modes": [
+    "Halos and dark rings around foreground silhouettes when the radius exceeds object thickness",
+    "Noise and banding patterns when samples per pixel are few and the blur is too small or too large",
+    "View-dependent darkening at screen borders and missing occluders that are off-screen or behind surfaces",
+    "Over-darkened concave corners compared with a ground-truth reference, requiring intensity tuning",
+    "Flat or tiny-scale geometry shimmer under camera motion unless the noise is temporally resolved"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2018323.2018327",
+      "role": "primary"
+    },
+    {
+      "key": "gh:n8python/n8ao",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ssao",
+    "hbao",
+    "ground-truth-ambient-occlusion",
+    "n8ao",
+    "multi-bounce-ambient-occlusion",
+    "visibility-bitmask-ssao",
+    "sdf-ambient-occlusion",
+    "ray-traced-ambient-occlusion"
+  ],
+  "extends": [
+    "ssao"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multi-bounce-ambient-occlusion",
+      "why": "The obscurance value is brightened per albedo by the multi-bounce fit to avoid overly dark light-coloured surfaces."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Per-pixel rotated samples are noisy; TAA integrates them over frames in place of a wide blur."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/alchemy-ambient-obscurance.json"
+  }
+}

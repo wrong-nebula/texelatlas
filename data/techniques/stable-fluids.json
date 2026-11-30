@@ -1,0 +1,67 @@
+{
+  "id": "stable-fluids",
+  "title": "Stable Fluids",
+  "aliases": [],
+  "domain": "simulation",
+  "subdomain": "grid fluids",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1999,
+  "inputs": [
+    "voxels"
+  ],
+  "outputs": [
+    "volume-density",
+    "particles"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Unconditionally stable grid solver for incompressible smoke and gas: advect semi-Lagrangian, diffuse, project to divergence-free.",
+  "how_it_works": "Each step applies external forces, then advects the velocity field by tracing each cell backwards through the flow and sampling the old field with interpolation (semi-Lagrangian), which is stable for any step size. Viscosity is an implicit diffusion solve. A projection step solves a Poisson equation for pressure and subtracts its gradient so that divergence is zero. Smoke density or temperature are advected as passive scalars through the same velocity field. On GPUs each stage is a fragment pass with ping-pong textures, and the Jacobi pressure solve typically takes 20-40 iterations. Vorticity confinement is commonly added to recover small swirls lost to numerical diffusion.",
+  "when_to_use": "Choose it when you want cheap, robust, art-directable 2D or 3D smoke, fire and ink on a regular grid. Prefer `flip-pic-fluids` when you need liquid with a free surface, `lattice-boltzmann-fluids` for easily parallel grid flow with simple boundaries, and `sph-fluids` for meshless splashing fluids.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cheap in 2D, medium in 3D (pressure Jacobi iterations dominate)."
+  },
+  "failure_modes": [
+    "Semi-Lagrangian advection smears detail (numerical diffusion) and kills small vortices",
+    "Fixed grid: no free surface, large domains cost cubically",
+    "Jacobi pressure solve with few iterations leaves residual divergence and visible compressibility",
+    "Boundary conditions on moving obstacles need care or smoke leaks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/311535.311548",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.dgp.toronto.edu/public_user/stam/reality/Research/pdf/GDC03.pdf",
+      "role": "tutorial"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-38-fast-fluid-dynamics-simulation-gpu",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "flip-pic-fluids",
+    "lattice-boltzmann-fluids",
+    "sph-fluids",
+    "position-based-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/stable-fluids.json"
+  }
+}

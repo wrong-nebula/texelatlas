@@ -1,0 +1,65 @@
+{
+  "id": "ll3m",
+  "title": "LL3M (Large Language 3D Modelers)",
+  "aliases": [
+    "LL3M"
+  ],
+  "domain": "genai",
+  "subdomain": "LLM agents writing Blender code",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "blender",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt"
+  ],
+  "outputs": [
+    "mesh",
+    "material-params",
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A multi-agent LLM system that turns a text prompt into editable Blender Python scripts, with agents that plan, retrieve documentation, write, debug and refine the code against rendered feedback.",
+  "how_it_works": "Instead of generating geometry directly, LL3M treats modelling as code authoring. A planner decomposes the prompt into sub-tasks, a retrieval agent pulls relevant Blender API documentation, a coding agent writes a script that uses bmesh, modifiers and shader nodes, and a critic agent inspects renders (and execution errors) to request fixes. The loop repeats until the result passes. The product is a human-readable script with named parameters rather than an opaque mesh, so later edits (\"make the legs longer\", \"change the material\") are code tweaks that can be applied by the agents or by an artist. The released code notes that the LLM backend used in the paper has been retired and the hosted server discontinued.",
+  "when_to_use": "Choose it when you want editable, parametric assets inside Blender and artist-readable output, and when sets of modifiers and shader nodes beat dense scan-like meshes. Prefer `procgen-kit-llm-harness` when you need hard geometric verification gates (manifold, swept controls, collision) around LLM-written kits, `blendergym` to benchmark such systems, and `trellis` or `hunyuan3d-2` when you want organic or photographic detail that code cannot easily describe.",
+  "cost": {
+    "class": "offline",
+    "notes": "Several LLM calls and Blender renders per prompt; depends on model and API pricing."
+  },
+  "failure_modes": [
+    "Code runs but produces a visually wrong shape; critic agents miss spatial errors",
+    "Hallucinated or version-mismatched Blender API calls",
+    "Poor at organic forms and fine surface detail compared with learned 3D generators",
+    "Non-deterministic: the same prompt gives different scripts",
+    "Original hosted pipeline is no longer available"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2508.08228",
+      "role": "primary"
+    },
+    {
+      "key": "gh:threedle/ll3m",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "blendergym",
+    "blenderalchemy",
+    "procgen-kit-llm-harness",
+    "shapelib"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/ll3m.json"
+  }
+}

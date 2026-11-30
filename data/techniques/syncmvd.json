@@ -1,0 +1,64 @@
+{
+  "id": "syncmvd",
+  "title": "SyncMVD",
+  "aliases": [
+    "Synchronized Multi-View Diffusion"
+  ],
+  "domain": "genai",
+  "subdomain": "synchronised multi-view texturing",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "mesh",
+    "text-prompt"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Textures a mesh by denoising all views simultaneously and averaging the per-pixel predictions that map to the same UV texel at every step, so the views stay consistent without sequential inpainting.",
+  "how_it_works": "Several depth-conditioned diffusion samples (one per camera) run in lock-step. At each denoising step, each view's predicted clean image is projected into a shared UV texture, where overlapping texels are averaged, and the merged texture is rendered back into each view as the target for the next step. This synchronisation removes the order dependence of progressive texturing. The authors use an unmodified ControlNet-style depth model and report completion in tens of seconds, followed by a final pass that fills texels no view covered.",
+  "when_to_use": "Choose it as a practical, MIT-licensed prompt-driven texturer for meshes with UVs. Prefer `texfusion` when you want latent-space merging research results, `text2tex` for iterative inpainting, `paint3d` for shading-free output, and `hunyuan3d-paint` for image-referenced PBR-ready results.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Tens of seconds per mesh on a single GPU per authors; qualitative."
+  },
+  "failure_modes": [
+    "Averaging blurs fine detail and text",
+    "Sharp features can duplicate across views in areas with little overlap",
+    "Baked shading from the 2D model",
+    "Quality depends on UV layout and chosen camera set"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.12891",
+      "role": "primary"
+    },
+    {
+      "key": "gh:liu-yuxin/syncmvd",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "texfusion",
+    "text2tex",
+    "paint3d",
+    "hunyuan3d-paint"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/syncmvd.json"
+  }
+}

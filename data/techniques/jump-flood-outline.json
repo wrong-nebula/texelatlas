@@ -1,0 +1,73 @@
+{
+  "id": "jump-flood-outline",
+  "title": "Jump-flood wide outlines",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "outlines",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "ldr-image",
+    "depth"
+  ],
+  "outputs": [
+    "ldr-image",
+    "texture"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Builds a per-pixel nearest-seed field with the jump flooding algorithm, so outlines of any pixel width cost a fixed log-many passes instead of an ever-growing blur kernel.",
+  "how_it_works": "Render the objects to outline into a mask, seeding each covered pixel with its own coordinate. Then run log2(N) full-screen passes with step sizes N/2, N/4, … 1; in each pass a pixel looks at the 9 neighbours at that offset and keeps whichever stored seed is closest to it. The result approximates a Voronoi diagram, giving every pixel the coordinate of its nearest mask pixel. A final pass draws the outline where the distance to that seed is below the desired width, which makes lines resolution-independent in thickness and perfectly round, including inner glow or gradient falloff. Ben Golus's write-up adapts this for Unity with anti-aliased sub-pixel distance.",
+  "when_to_use": "Choose it for very wide, uniform outlines, selection highlights and glows around arbitrary shapes. Prefer `inverted-hull-outline` for cheap thin character outlines on a few meshes, and `screen-space-edge-outline` for creases and interior lines, which flood fill cannot produce.",
+  "cost": {
+    "class": "medium",
+    "notes": "About log2(width) cheap full-screen passes plus mask render; outline width barely changes cost."
+  },
+  "failure_modes": [
+    "Approximate: occasional wrong nearest seeds produce small seams or speckles that need an extra 1+JFA pass",
+    "Needs extra ping-pong buffers with 16-bit or float precision for large screens",
+    "Outline ignores occlusion by default; lines can draw through walls unless depth-aware",
+    "Overlapping mask objects share seeds, so adjacent objects cannot have different line colours without an ID channel"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1111411.1111431",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://bgolus.medium.com/the-quest-for-very-wide-outlines-ba82ed442cd9",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:charlesgrs/jumpfloodoutline",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "screen-space-edge-outline",
+    "inverted-hull-outline"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "toon-shading",
+      "why": "Toon-shaded characters get a thick uniform selection or hero outline from the flooded distance field."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/jump-flood-outline.json"
+  }
+}

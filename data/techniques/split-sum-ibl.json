@@ -1,0 +1,88 @@
+{
+  "id": "split-sum-ibl",
+  "title": "Split-Sum Image-Based Lighting",
+  "aliases": [
+    "split sum approximation",
+    "prefiltered environment map",
+    "PBR IBL"
+  ],
+  "domain": "gi",
+  "subdomain": "environment lighting",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "hdr-image",
+    "material-params",
+    "gbuffer"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Approximates the specular environment lighting integral as a product of two precomputed terms: a roughness-prefiltered environment cubemap and a 2D lookup table of BRDF scale and bias. Costs two texture reads per pixel.",
+  "how_it_works": "Evaluating the full specular integral `integral L(l) f(l, v) cos(theta) dl` per pixel is too slow. The split-sum approximation separates it into two independent sums: the average incoming radiance weighted by the normal distribution, and the average BRDF response with a constant white environment.\n\n**Prefiltered environment map**: an HDR cubemap is convolved offline with a GGX lobe for each roughness level and stored in the mip chain (mip index maps to roughness). The assumption `n = v = r` makes the lookup depend only on the reflection direction and roughness. Importance sampling with a few hundred samples per texel, optionally weighted by `n . l`, builds each mip.\n\n**BRDF integration LUT**: a 2D texture indexed by `n . v` and roughness stores a scale and bias applied to `F0`. It is computed once for the BRDF and is independent of the environment.\n\nAt runtime: `specular = prefilteredColor(r, roughness) * (F0 * A + B)`. Diffuse IBL uses a separate irradiance map or [spherical-harmonics-lighting](spherical-harmonics-lighting).",
+  "when_to_use": "Choose it as the default environment reflection and ambient specular in real-time PBR: skylights, studio HDRIs, reflection probes.\n\nPrefer [spherical-harmonics-lighting](spherical-harmonics-lighting) for the diffuse half. Prefer [ltc-area-lights](ltc-area-lights) for local area emitters with proper highlights. Prefer [path-tracing](path-tracing) or screen-space reflections where correct occlusion of the reflection is required, since split-sum environment lookups are unoccluded.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Two texture samples and a few multiplies per pixel; offline prefiltering costs a few hundred milliseconds per environment."
+  },
+  "failure_modes": [
+    "Specular occlusion missing: reflections of the sky appear inside crevices and under objects unless multiplied by an AO or specular-occlusion term",
+    "Assuming n = v = r flattens grazing-angle reflections and misses the stretched highlight of real GGX",
+    "Seams or aliasing at cubemap mip boundaries when prefiltered filtering is low-quality",
+    "Parallax error for local probes unless box-projected or corrected"
+  ],
+  "sources": [
+    {
+      "key": "url:https://blog.selfshadow.com/publications/s2013-shading-course",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://learnopengl.com/PBR/IBL/Specular-IBL",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "split-sum-sphere-grid",
+      "title": "Split-sum spheres: roughness vs metalness",
+      "runtime": "glsl-fragment",
+      "params": {
+        "cols": 5,
+        "rows": 3
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Grid of spheres: roughness left to right, metalness bottom to top.\n// Specular uses Karis's analytic EnvBRDFApprox in place of the split-sum LUT; the \"prefiltered\" env is faked\n// by blending the sharp environment toward its blurred average as roughness grows.\nconst float COLS = 5.0;\nconst float ROWS = 3.0;\nvec3 env(vec3 d){\n  vec3 sky = mix(vec3(0.75,0.85,1.0), vec3(0.2,0.4,0.9), clamp(d.y,0.0,1.0));\n  vec3 gnd = vec3(0.25,0.2,0.16);\n  vec3 c = d.y > 0.0 ? sky : gnd;\n  c += vec3(12.0,10.0,7.0) * pow(max(dot(d, normalize(vec3(0.5,0.6,0.6))),0.0), 80.0);\n  return c;\n}\nvec3 envBlur(vec3 d, float r){ return mix(env(d), vec3(0.45,0.5,0.55), r*r*0.8) ; }\nvec3 envBRDFApprox(vec3 spec, float rough, float NoV){\n  const vec4 c0 = vec4(-1.0,-0.0275,-0.572,0.022);\n  const vec4 c1 = vec4(1.0,0.0425,1.04,-0.04);\n  vec4 r = rough*c0 + c1;\n  float a004 = min(r.x*r.x, exp2(-9.28*NoV))*r.x + r.y;\n  vec2 AB = vec2(-1.04,1.04)*a004 + r.zw;\n  return spec*AB.x + AB.y;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 uv = fragCoord / iResolution.xy;\n  vec3 bg = mix(vec3(0.1), vec3(0.2), uv.y);\n  vec2 g = vec2(uv.x*COLS, uv.y*ROWS);\n  vec2 id = floor(g);\n  vec2 p = (fract(g) - 0.5) * 2.0 * 1.12;\n  p.x *= iResolution.x/iResolution.y * ROWS/COLS;\n  if (dot(p,p) > 1.0) { fragColor = vec4(bg,1.0); return; }\n  vec3 n = vec3(p, sqrt(1.0 - dot(p,p)));\n  vec3 v = vec3(0,0,1);\n  float rough = clamp((id.x + 0.5)/COLS, 0.05, 1.0);\n  float metal = id.y/(ROWS-1.0);\n  vec3 base = vec3(0.95,0.64,0.54);\n  vec3 f0 = mix(vec3(0.04), base, metal);\n  vec3 diff = (1.0-metal)*base * env(n)*0.0 ;\n  // irradiance approximated by a very blurred environment\n  diff = (1.0-metal)*base*envBlur(n, 1.0);\n  vec3 r = reflect(-v, n);\n  float NoV = max(dot(n,v), 0.0);\n  vec3 spec = envBlur(r, rough) * envBRDFApprox(f0, rough, NoV);\n  vec3 col = diff + spec;\n  col = col/(1.0+col);\n  fragColor = vec4(pow(col, vec3(1.0/2.2)), 1.0);\n}",
+      "basis": "original",
+      "license_note": "written for this index; uses the analytic EnvBRDFApprox from Karis's mobile PBR notes in place of the precomputed LUT"
+    }
+  ],
+  "related": [
+    "spherical-harmonics-lighting",
+    "ltc-area-lights",
+    "irradiance-volumes"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "spherical-harmonics-lighting",
+      "why": "SH irradiance covers the diffuse term and the prefiltered cubemap covers the specular term of the same environment."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/split-sum-ibl.json"
+  }
+}

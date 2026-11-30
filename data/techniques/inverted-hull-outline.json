@@ -1,0 +1,83 @@
+{
+  "id": "inverted-hull-outline",
+  "title": "Inverted-hull outlines",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "outlines",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1999,
+  "inputs": [
+    "mesh",
+    "normals"
+  ],
+  "outputs": [
+    "mesh",
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Draws a second copy of the mesh pushed outward along its normals with front faces culled, so only a thin back-facing shell peeks out as a contour line.",
+  "how_it_works": "The mesh is rendered twice. The second pass extrudes each vertex along its normal by a small width in the vertex shader, flips culling to discard front faces, and fills the result with a flat line colour. Because the shell is behind the original surface, depth testing leaves only a rim visible around the silhouette. Width can be scaled with distance to the camera or in clip space to keep a constant pixel thickness. Meshes with split normals at hard edges open gaps in the shell, so the extrusion direction is usually read from smoothed normals baked into a vertex colour or a second UV set. The idea builds on image-precision silhouette rendering, where back faces are drawn offset to expose contours.",
+  "when_to_use": "Choose it for characters and props in real-time games where you want controllable per-vertex line width and no post-process. Prefer `screen-space-edge-outline` for outlining interior creases and for scenes you cannot re-render, and `jump-flood-outline` when you need wide, uniform-width lines around arbitrary selection masks. Prefer `suggestive-contours` for view-dependent interior lines on smooth surfaces.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Costs a second geometry pass, roughly doubling vertex work for outlined meshes; fill cost is small."
+  },
+  "failure_modes": [
+    "Hard-edged meshes (cubes) split into disconnected shells unless smoothed normals are baked",
+    "Thickness varies with scale and perspective unless corrected in clip space",
+    "Only silhouettes: interior creases and overlapping parts get no line",
+    "Thin geometry such as hair planes produces double lines or poke-through"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/300523.300539",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Cel_shading",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "inverted-hull-outline-specimen",
+      "title": "Left: toon shading. Right: inverted-hull outline (shell pushed out along normals, only its back faces show)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "W": 0.035
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float W=0.035; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;vec3 q;float sh=isect(P+n*2e-3,LD,q)>1e8?1.:0.;\n    float b=floor(clamp(dot(n,LD)*sh,0.,.999)*3.)/2.;\n    col=mix(col,alb(P)*(.35+.65*b),1.);col=mix(col,sky(rd),smoothstep(6.,25.,t));\n  }\n  if(R){\n    float th=1e9;\n    for(int i=0;i<3;i++){vec3 oc=RO-SP[i].xyz;float bq=dot(oc,rd),r=SP[i].w+W,c=dot(oc,oc)-r*r,h=bq*bq-c;\n      if(h>0.){float tf=-bq+sqrt(h);if(tf>0.)th=min(th,tf);}}\n    if(th<t)col=vec3(.04,.03,.05);\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "screen-space-edge-outline",
+    "jump-flood-outline",
+    "toon-shading"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "toon-shading",
+      "why": "Hull supplies the contour; ramp shading fills the inside."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/inverted-hull-outline.json"
+  }
+}

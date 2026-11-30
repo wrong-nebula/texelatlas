@@ -1,0 +1,95 @@
+{
+  "id": "instant-ngp",
+  "title": "Instant NGP (Multiresolution Hash Encoding)",
+  "aliases": [
+    "Instant-NGP",
+    "hash grid encoding"
+  ],
+  "domain": "capture",
+  "subdomain": "neural scene representation",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "radiance-field",
+    "sdf"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Replaces large coordinate MLPs with a small network fed by a multiresolution hash table of trainable features, training NeRFs and SDFs in seconds to minutes on one GPU.",
+  "how_it_works": "The input position is looked up in several grids of increasing resolution. Each level hashes its integer corner coordinates into a fixed-size table of trainable feature vectors, interpolates trilinearly between corners, and the per-level features are concatenated. Hash collisions are tolerated: the small downstream MLP and gradient averaging resolve them in favour of the cells that matter. Because most of the capacity sits in the table, the MLP can be tiny and is fused into one CUDA kernel, so training is bandwidth-bound rather than FLOP-bound. An occupancy grid skips empty space during ray marching. The same encoding works for NeRF, signed distance functions, images and neural volumes.",
+  "when_to_use": "Choose it when you want a NeRF or neural SDF trained in minutes and previewed interactively on an NVIDIA GPU. Prefer `gaussian-splatting-3dgs` for higher render speed and quality on large scenes, `mip-nerf-360` when anti-aliasing and unbounded quality matter more than training time, and `neuralangelo` for high-fidelity surfaces built on the same hash encoding.",
+  "cost": {
+    "class": "offline",
+    "notes": "Paper-reported training in seconds to a few minutes on a single high-end NVIDIA GPU; requires CUDA/tiny-cuda-nn."
+  },
+  "failure_modes": [
+    "Hash collisions add high-frequency noise and speckle when the table is too small for the scene",
+    "Floaters and background fog in sparsely observed regions, as in vanilla NeRF",
+    "Not anti-aliased across scales, so zoomed-out views alias",
+    "Tied to NVIDIA GPUs and a non-commercial research licence in the reference code"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3528223.3530127",
+      "role": "primary"
+    },
+    {
+      "key": "arxiv:2201.05989",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvlabs/instant-ngp",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://nvlabs.github.io/instant-ngp",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "instant-ngp-hash-encoding-nerf",
+      "title": "Hash encoding configuration used for NeRF",
+      "runtime": "json-params",
+      "params": {
+        "n_levels": 16,
+        "n_features_per_level": 2,
+        "log2_hashmap_size": 19,
+        "base_resolution": 16,
+        "mlp_hidden_layers": 1,
+        "mlp_neurons": 64
+      },
+      "basis": "0",
+      "license_note": "Values follow the configuration reported in the paper; the reference repo NVlabs/instant-ngp is under NVIDIA's non-commercial source code licence."
+    }
+  ],
+  "related": [
+    "nerf",
+    "mip-nerf-360",
+    "neuralangelo",
+    "gaussian-splatting-3dgs"
+  ],
+  "extends": [
+    "nerf"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "neuralangelo",
+      "why": "Neuralangelo uses the multiresolution hash grid as its SDF feature backbone."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/instant-ngp.json"
+  }
+}

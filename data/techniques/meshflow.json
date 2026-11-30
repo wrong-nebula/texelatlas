@@ -1,0 +1,59 @@
+{
+  "id": "meshflow",
+  "title": "MeshFlow",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "flow-matching artistic mesh generation",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "mesh",
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Replaces token-by-token mesh decoding with a VAE that puts vertices and connectivity into a continuous latent, then generates the whole mesh in parallel with a rectified-flow transformer.",
+  "how_it_works": "A MeshVAE, trained with a contrastive loss, encodes continuous vertex positions and discrete adjacency into a continuous latent that is much more compact than a token sequence. A flow-matching diffusion transformer generates this latent from input geometry and an optional reference image, and the VAE decoder outputs all vertices and their adjacency at once. Skipping autoregression removes the quadratic cost with mesh size and avoids coordinate quantisation. The result targets the same artist-like output as the autoregressive models but with a single parallel sampling pass.",
+  "when_to_use": "Choose it when you need artist-like meshes quickly for larger face counts than token models handle, with geometry as input. Prefer `meshanything` when you want a longer-established checkpoint, `meshgpt` for the original token formulation, and dense generators (`hunyuan3d-2`, `trellis`) when topology does not matter.",
+  "cost": {
+    "class": "heavy",
+    "notes": "The repo and paper describe about a second per mesh; verify on your hardware."
+  },
+  "failure_modes": [
+    "Very new (2026); fewer independent reproductions exist",
+    "Continuous adjacency decoding can leave stray or missing edges on thin parts",
+    "Needs input geometry; it is a re-meshing / completion model, not text-to-3D",
+    "Weights licence not stated clearly (SPDX NOASSERTION)"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2606.04621",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/meshflow",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshanything",
+    "meshgpt"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/meshflow.json"
+  }
+}

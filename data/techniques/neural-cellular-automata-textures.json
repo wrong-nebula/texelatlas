@@ -1,0 +1,60 @@
+{
+  "id": "neural-cellular-automata-textures",
+  "title": "Neural Cellular Automata for Textures",
+  "aliases": [
+    "Self-organising textures",
+    "NCA textures"
+  ],
+  "domain": "genai",
+  "subdomain": "learned local-rule texture synthesis",
+  "stage": "generation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "python"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "A pixel-grid automaton whose update rule is a tiny CNN, trained so the grid self-organises into a target texture; it runs in real time on a GPU shader and heals when damaged.",
+  "how_it_works": "Each pixel is a cell with a small state vector. The update step is: apply fixed filters (identity, Sobel gradients, Laplacian) to build a perception vector, pass it through a small MLP to produce an increment, and add it to the cell state with a random fire rate so updates stay asynchronous. The rule is trained by unrolling many steps and minimising a style loss (Gram matrices of pretrained-network features) against an exemplar, so the pattern is not copied but has the same statistics. Since the rule is local and tiny, it can be turned into a fragment shader, runs on any resolution, and the pattern regrows after you erase part of it.",
+  "when_to_use": "Choose it for animated, procedural-looking tiling textures with a small weights budget and interactive behaviour. Prefer `mesh-neural-cellular-automata` to run on mesh vertices, and a classic noise or `syncmvd`-style generation when you need a single prompt-specific texture rather than a reusable rule.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Rule is a few thousand weights; qualitative GPU cost is low per step."
+  },
+  "failure_modes": [
+    "Struggles with long-range structure and semantic layouts",
+    "Training per texture and sensitivity to hyperparameters",
+    "Patterns can drift or diverge when stepped far beyond the trained horizon",
+    "Style loss gives statistically similar rather than pixel-exact results"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2105.07299",
+      "role": "primary"
+    },
+    {
+      "key": "gh:google-research/self-organising-systems",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "mesh-neural-cellular-automata"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/neural-cellular-automata-textures.json"
+  }
+}

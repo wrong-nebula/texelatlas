@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "stages": {
+    "geometry": "Shape representation, meshing, modeling, LOD of the shape itself",
+    "material": "Surface appearance models, BRDFs, texturing and texture synthesis",
+    "lighting": "Light transport, global illumination, light sources",
+    "visibility": "Shadows, occlusion, ambient occlusion, culling of light",
+    "volume": "Participating media, atmosphere, clouds, fog, water surfaces",
+    "post": "Image-space processing after shading: tonemapping, AA, DOF, stylized filters",
+    "simulation": "Physics, animation, growth and motion",
+    "procedural": "Algorithmic content generation of layouts, terrain, plants, structures",
+    "capture": "Reconstruction from images or scans: photogrammetry, NeRF, splats, depth",
+    "generation": "Learned generative 3D: text/image-to-3D, generative textures, world models",
+    "performance": "Rendering acceleration: impostors, meshlets, compression, caching"
+  },
+  "domains": [
+    { "id": "gi", "title": "Light transport & global illumination", "target": 30, "stages": ["lighting"] },
+    { "id": "visibility", "title": "Visibility, shadows & ambient occlusion", "target": 22, "stages": ["visibility"] },
+    { "id": "materials", "title": "Materials, BRDFs & texturing", "target": 30, "stages": ["material"] },
+    { "id": "npr", "title": "Stylized & non-photorealistic rendering", "target": 30, "stages": ["post", "material", "lighting"] },
+    { "id": "geometry", "title": "Geometry, meshing & signed distance fields", "target": 30, "stages": ["geometry"] },
+    { "id": "procgen", "title": "Procedural generation", "target": 30, "stages": ["procedural"] },
+    { "id": "volumes", "title": "Atmosphere, water & volumes", "target": 20, "stages": ["volume"] },
+    { "id": "simulation", "title": "Simulation & animation", "target": 22, "stages": ["simulation"] },
+    { "id": "capture", "title": "Capture, reconstruction & splatting", "target": 25, "stages": ["capture"] },
+    { "id": "genai", "title": "Generative & learned 3D", "target": 25, "stages": ["generation"] },
+    { "id": "post", "title": "Post-processing, color & imaging", "target": 22, "stages": ["post"] },
+    { "id": "performance", "title": "Performance, LOD & compression", "target": 14, "stages": ["performance", "geometry"] }
+  ],
+  "io_types": [
+    "mesh", "sdf", "voxels", "point-cloud", "gaussians", "radiance-field", "heightfield", "curves", "particles", "skeleton",
+    "uv-atlas", "texture", "material-params", "gbuffer", "depth", "normals", "radiance", "irradiance-probes", "visibility-mask",
+    "hdr-image", "ldr-image", "photos", "camera-poses", "text-prompt", "layout", "graph", "volume-density", "animation"
+  ],
+  "synonyms": [
+    ["gi", "global illumination", "indirect lighting", "indirect light", "bounce light"],
+    ["ao", "ambient occlusion"],
+    ["sdf", "signed distance field", "signed distance function", "distance field"],
+    ["npr", "non-photorealistic", "stylized", "stylised"],
+    ["toon", "cel", "cel shading", "cel-shading", "anime shading", "cartoon", "cartoon shading"],
+    ["3dgs", "gaussian splatting", "gaussian splats", "splats", "splatting"],
+    ["nerf", "neural radiance field", "neural radiance fields"],
+    ["pbr", "physically based", "physically-based rendering"],
+    ["brdf", "bsdf", "reflectance model"],
+    ["lod", "level of detail"],
+    ["taa", "temporal anti-aliasing", "temporal antialiasing"],
+    ["dof", "depth of field", "bokeh"],
+    ["webgpu", "wgsl", "tsl"],
+    ["procgen", "procedural generation", "procedural"],
+    ["wfc", "wave function collapse"],
+    ["pbd", "position based dynamics", "position-based dynamics"],
+    ["ibl", "image based lighting", "image-based lighting", "environment lighting"],
+    ["ssr", "screen space reflections", "screen-space reflections"],
+    ["pt", "path tracing", "path tracer", "pathtracing"],
+    ["tonemap", "tonemapping", "tone mapping", "tone mapper"],
+    ["impostor", "imposter", "billboard"],
+    ["terrain", "heightmap", "heightfield"],
+    ["banding", "color banding", "dithering", "dither", "blue-noise dithering"],
+    ["decimation", "mesh simplification", "polygon reduction", "shrink mesh", "reduce triangles", "quadric error"],
+    ["vram", "texture memory", "block compression", "texture compression", "bc7", "bc5", "astc"],
+    ["volumetric clouds", "cloud rendering", "ray-marched clouds", "sky clouds"]
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "simplex-noise",
+  "title": "Simplex Noise",
+  "aliases": [
+    "OpenSimplex (patent-free relative)"
+  ],
+  "domain": "procgen",
+  "subdomain": "noise functions",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 2001,
+  "inputs": [],
+  "outputs": [
+    "texture",
+    "heightfield",
+    "volume-density"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Gradient noise evaluated on a simplicial grid (triangles in 2D, tetrahedra in 3D) rather than a cubic one, so the number of contributing corners grows linearly with dimension and directional artifacts shrink.",
+  "how_it_works": "The input is skewed so the unit hypercubes become sets of simplices; the cell containing the point is found by sorting the fractional coordinates. Only n+1 corners contribute instead of 2^n. Each corner gets a hashed gradient, and its contribution is the dot product times a radially symmetric falloff kernel of the form (r^2 - d^2)^4 clipped at zero beyond the corner's influence radius. Contributions are summed and scaled to roughly unit range, then unskewed coordinates are used for distance. The summation kernel instead of interpolation gives a visually more isotropic field with no axis-aligned bias. The original idea is Perlin's 2001 course material; Gustavson's write-up and GLSL implementations made it practical on GPUs.",
+  "when_to_use": "Choose it for 3D/4D animated noise (time as fourth dimension), for volumetric density, or when grid alignment in `improved-perlin-noise` is visible. Prefer `improved-perlin-noise` in 2D when you need simplicity or analytic derivatives are already derived for it, and note that classic 3D simplex was patented in the US until 2022, so older engines ship OpenSimplex variants.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Fewer corners than cubic Perlin in 3D and above; in 2D the two are comparable."
+  },
+  "failure_modes": [
+    "Patent history (US 6867776, expired January 2022) led many libraries to ship look-alike variants with different output, so seeds are not portable across implementations",
+    "Visible diagonal bias in some 2D implementations that skew incorrectly",
+    "Sharp falloff kernel makes derivatives noisier than quintic Perlin when used for normals",
+    "Output range differs per dimension and per library, so scale constants copied between codebases are wrong"
+  ],
+  "sources": [
+    {
+      "key": "url:https://weber.itn.liu.se/~stegu/simplexnoise/simplexnoise.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1080/2151237x.2012.649621",
+      "role": "primary"
+    },
+    {
+      "key": "gh:stegu/webgl-noise",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:jwagner/simplex-noise.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "simplex-noise-specimen",
+      "title": "2D simplex noise over its skewed triangular lattice",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 5
+      },
+      "code": "// 2D simplex noise: skewed triangular lattice (white lines) with three radially-attenuated gradient contributions per triangle.\nconst float SCALE = 5.0;\nvec2 grad(vec2 i) {\n    float a = 6.2831853 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    return vec2(cos(a), sin(a));\n}\nfloat simplex(vec2 v) {\n    const float F = 0.3660254, G = 0.2113249;\n    vec2 i = floor(v + (v.x + v.y) * F);\n    vec2 x0 = v - i + (i.x + i.y) * G;\n    vec2 o = x0.x > x0.y ? vec2(1, 0) : vec2(0, 1);\n    vec2 x1 = x0 - o + G, x2 = x0 - 1.0 + 2.0 * G;\n    float n = 0.0;\n    float t0 = max(0.5 - dot(x0, x0), 0.0); n += t0 * t0 * t0 * t0 * dot(grad(i), x0);\n    float t1 = max(0.5 - dot(x1, x1), 0.0); n += t1 * t1 * t1 * t1 * dot(grad(i + o), x1);\n    float t2 = max(0.5 - dot(x2, x2), 0.0); n += t2 * t2 * t2 * t2 * dot(grad(i + 1.0), x2);\n    return 70.0 * n;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv * SCALE;\n    float n = simplex(p) * 0.5 + 0.5;\n    float n2 = simplex(p * 2.0 + 7.0) * 0.5 + 0.5;\n    float h = 0.7 * n + 0.3 * n2;\n    vec3 col = 0.5 + 0.5 * cos(6.2831 * (h * 1.1 + vec3(0.0, 0.1, 0.2)));\n    col *= 0.7 + 0.3 * smoothstep(0.0, 0.5, abs(fract(h * 10.0) - 0.5));\n    vec2 s = p + (p.x + p.y) * 0.3660254;\n    vec2 f = fract(s);\n    float edge = min(min(f.x, 1.0 - f.x), min(min(f.y, 1.0 - f.y), abs(f.x + f.y - 1.0) * 0.7071));\n    col = mix(col, vec3(1.0), smoothstep(0.02, 0.008, edge) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "improved-perlin-noise",
+    "perlin-noise",
+    "fractal-brownian-motion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/simplex-noise.json"
+  }
+}

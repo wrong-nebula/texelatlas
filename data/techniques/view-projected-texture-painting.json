@@ -1,0 +1,67 @@
+{
+  "id": "view-projected-texture-painting",
+  "title": "View-projected AI texture painting",
+  "aliases": [
+    "trompe",
+    "blockout texturing"
+  ],
+  "domain": "genai",
+  "subdomain": "camera-planned image-model painting and projection",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "python"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "mesh",
+    "text-prompt"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Textures a whole level from grey geometry by planning cameras where a player can stand, having an image model paint each view, projecting the paintings back onto the mesh and baking one texture atlas.",
+  "how_it_works": "A camera planner picks views covering the surfaces a player can see. For each view an image model paints the depth-conditioned grey render under a flat, overcast lighting prompt so the result approximates albedo. Each painting is projected onto the mesh with visibility tests and blended into a shared UV atlas, and the final atlas is baked so the engine lights it with real shadows. Trompe runs planning, projection and baking in the browser on the GPU and calls hosted image models; the potemkin3D extension adds view-aware atlas density, geometry checks and surface relief for close-up walkthroughs.",
+  "when_to_use": "Choose it to dress an existing blockout level or large scene mesh quickly in a realistic style, viewed from a few metres or more. Prefer `syncmvd`, `text2tex` or `paint3d` for single-object texturing, `hunyuan3d-paint` for image-referenced single assets, and hand-authored tiling materials when the style must be stylised or close-up detail matters.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-view image-model calls dominate; the trompe README quotes cost per view and minutes per level, qualitative here."
+  },
+  "failure_modes": [
+    "One shared atlas for the level blurs texture at first-person ground distance",
+    "Seams and colour shifts where different painted views meet",
+    "Image model adds grime and uneven colour; stylised looks are hard to achieve",
+    "Named objects in the prompt get painted onto walls",
+    "Depends on hosted image-model APIs"
+  ],
+  "sources": [
+    {
+      "key": "gh:patch-gg/trompe",
+      "role": "primary"
+    },
+    {
+      "key": "gh:wrong-nebula/potemkin3d",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "text2tex",
+    "syncmvd",
+    "paint3d",
+    "hunyuan3d-paint"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/view-projected-texture-painting.json"
+  }
+}

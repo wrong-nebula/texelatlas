@@ -1,0 +1,77 @@
+{
+  "id": "simulated-weather-for-clouds",
+  "title": "Storms that form and drift",
+  "techniques": [
+    "stable-fluids",
+    "nubis-volumetric-clouds"
+  ],
+  "pipeline": [
+    "stable-fluids",
+    "nubis-volumetric-clouds"
+  ],
+  "edges": [
+    {
+      "from": "stable-fluids",
+      "to": "nubis-volumetric-clouds",
+      "type": "composite"
+    }
+  ],
+  "premise": "Cloudscapes where storm cells form, merge, shear and dissipate with a wind field, because coverage and cloud type are advected by a small 2D fluid simulation rather than scrolled as a static weather map.",
+  "dataflow": "[[stable-fluids]] runs on a 2D grid over the weather domain and outputs volume-density channels, here coverage, cloud type and moisture, advected by an incompressible velocity field. [[nubis-volumetric-clouds]] expects a weather texture, so the hop is composite: the simulation's density grid is written into that texture each step. The simulation velocity is passed along as well, to offset the detail-noise lookup and to give temporal reprojection better motion, and the clouds then output radiance and volume-density as usual.",
+  "how": "Unreal, with the volumetric cloud material reading a render target, or a WebGPU cloud renderer. Run stable fluids at a few hundred cells per side over the visible weather area, with sources painted by hand or driven by humidity and temperature maps. Advect coverage and type with a less diffusive scheme such as MacCormack or BFECC so edges survive. Write the result into the weather texture. Integrate an offset field from the simulation velocity and apply it to the 3D noise lookup, with shear that grows with height. Recentre the domain as the camera travels.",
+  "risks": [
+    "Numerical diffusion smears cloud edges and kills small cells.",
+    "Evolving clouds make temporal reprojection ghost more.",
+    "Recentering the domain causes popping without blending.",
+    "Realism is limited: there is no thermodynamics or condensation."
+  ],
+  "budget": "Medium: the 2D simulation is small next to the cloud ray march (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "volumetric clouds",
+      "fluid simulation"
+    ],
+    [
+      "cloud rendering",
+      "weather map",
+      "simulation"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"volumetric clouds\" AND all:\"fluid simulation\" → 0 results",
+      "GitHub repos: \"volumetric clouds\" \"fluid simulation\" → 0 results",
+      "arXiv: all:\"cloud rendering\" AND all:\"weather map\" AND all:\"simulation\" → 0 results",
+      "GitHub repos: \"cloud rendering\" \"weather map\" simulation → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"volumetric clouds\" AND all:\"fluid simulation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22volumetric%20clouds%22%20AND%20all%3A%22fluid%20simulation%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"volumetric clouds\" \"fluid simulation\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"cloud rendering\" AND all:\"weather map\" AND all:\"simulation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22cloud%20rendering%22%20AND%20all%3A%22weather%20map%22%20AND%20all%3A%22simulation%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"cloud rendering\" \"weather map\" simulation",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

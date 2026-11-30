@@ -1,0 +1,75 @@
+{
+  "id": "portal-pvs-culling",
+  "title": "Portal and PVS visibility culling",
+  "aliases": [
+    "portal culling",
+    "potentially visible set",
+    "PVS"
+  ],
+  "domain": "performance",
+  "subdomain": "occlusion culling",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1991,
+  "inputs": [
+    "mesh",
+    "graph"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Partition an indoor level into cells joined by portals and either clip the view frustum through portals at runtime or look up a precomputed set of cells visible from the current one.",
+  "how_it_works": "The level is divided into convex cells (rooms) connected by portals, the openings between them. Two flavors exist.\n\nPortal rendering walks from the camera's cell: for each portal in view, the frustum is narrowed to the portal's screen-space polygon and recursion continues into the neighbor cell, drawing only what falls inside the narrowed frustum. Mirrors and distant windows can reuse the same traversal.\n\nA potentially visible set (PVS) moves that work offline: for each cell, a conservative computation (portal sight-line tests or sampling) produces a bitset of cells that could be seen from anywhere inside it. At runtime, find the camera's cell, read its bitset, draw those cells' contents, then apply normal frustum culling.\n\nDynamic objects are tagged by the cells they overlap and are drawn if any of those cells is visible.",
+  "when_to_use": "Choose it for indoor, corridor or building-interior scenes with clear cell structure and static architecture: runtime cost is nearly zero with a PVS, and it never has GPU latency. Prefer `masked-software-occlusion-culling` or `hierarchical-z-occlusion-culling` for open or dynamic scenes where occluders cannot be authored as cells. Combine with `gpu-driven-rendering` to cull per-cell batches.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime is a bitset lookup (PVS) or a small recursive clip (portals); the PVS bake can be long for complex levels."
+  },
+  "failure_modes": [
+    "Conservative PVS over-includes cells, so large open rooms see little gain",
+    "Misplaced or missing portals cause objects to vanish when they should be visible",
+    "Doors and moving walls need runtime portal open/close handling or the PVS goes stale",
+    "Bake time and memory for PVS bitsets grow quickly with cell count",
+    "Poor fit to outdoor scenes where there are no natural cells"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/122718.122725",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/199404.199422",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "masked-software-occlusion-culling",
+    "hierarchical-z-occlusion-culling",
+    "hardware-occlusion-queries",
+    "gpu-driven-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lightmap-baking",
+      "why": "The same cell partition used for the visibility bake can organize lightmap charts per room."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/portal-pvs-culling.json"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "id": "weber-penn-tree-generation",
+  "title": "Weber and Penn parametric tree generation",
+  "aliases": [
+    "Weber-Penn",
+    "Sapling tree generator"
+  ],
+  "domain": "procgen",
+  "subdomain": "parametric botany",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "blender",
+    "python",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1995,
+  "inputs": [],
+  "outputs": [
+    "curves",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Grows a tree from a few dozen species parameters that control trunk taper, branch splitting, curvature, and recursion over several levels, then skins the stems and adds leaves.",
+  "how_it_works": "A tree is described by up to four recursion levels: trunk, branches, sub-branches, twigs. Each level has parameters for length, radius ratio, number of children, their spacing along the parent, downward and rotational angles, curvature, and random variation. The generator walks the stem as a sequence of segments, bending each by the level's curve parameters, and places children at positions along the parent derived from the child count and spacing, with each child's angle relative to the parent and a spiral phase. Clones at the segment level can split stems into forks. Trunk flare and radius taper follow a profile function. Leaves attach at the last level. Output is a skeleton of curves with radii that you skin into a mesh and instance leaves onto; species presets are simply parameter sets, which is why it is so easy to ship with a UI.",
+  "when_to_use": "Choose it when you want controllable, species-like trees from a small parameter set, or a classic baseline with a known preset library. Prefer `l-systems` for grammar-driven plants where topology rules matter more than botany sliders, `space-colonization-trees` when branches should fill a given crown envelope or react to obstacles, and `climbing-plants-simulation` for plants that interact with surfaces.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Tree generation is milliseconds to seconds on CPU depending on branch count; rendering cost is the resulting mesh and alpha-tested leaves."
+  },
+  "failure_modes": [
+    "Parameters interact non-intuitively, so tuning a new species by hand takes many iterations",
+    "Branches ignore each other and light, so crowns interpenetrate and look uniformly dense unlike real, light-seeking trees",
+    "Branch-to-trunk joins show seams or pinching unless the skinning blends radii at junctions",
+    "Random variation makes results non-reproducible unless the seed is stored with the parameters"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/218380.218427",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "l-systems",
+    "space-colonization-trees",
+    "climbing-plants-simulation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "space-colonization-trees",
+      "why": "A Weber–Penn trunk and main branches can seed the crown, and space colonization then fills twig-level detail inside it."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/weber-penn-tree-generation.json"
+  }
+}

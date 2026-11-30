@@ -1,0 +1,78 @@
+{
+  "id": "dreamgaussian",
+  "title": "DreamGaussian",
+  "aliases": [
+    "DreamGaussian text/image-to-3D"
+  ],
+  "domain": "genai",
+  "subdomain": "score-distillation 3D generation",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "text-prompt"
+  ],
+  "outputs": [
+    "gaussians",
+    "mesh",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Generates a 3D asset from one image or a prompt by optimising Gaussian splats with score distillation, then extracting a textured mesh, finishing in about a couple of minutes instead of the hour-scale of NeRF-based pipelines.",
+  "how_it_works": "Stage one initialises a few thousand random 3D Gaussians and optimises them with score distillation sampling (see `score-distillation-sampling`): renders from random cameras are scored by a pretrained multi-view or image-conditioned diffusion model (Zero-1-to-3 style for image input), while the input view is also supervised directly. Gaussian splatting converges quickly and its densification schedule is adapted to the stochastic SDS loss, which makes this stage far faster than implicit fields. Stage two converts the splats to a mesh by querying a local density grid with block-wise marching cubes (see `marching-cubes`), computes UVs, back-projects colour from splats into a texture, and refines the texture with an image-to-image diffusion loss on rendered views, using multiview-consistent denoising. Output is a standard textured mesh ready for game engines.",
+  "when_to_use": "Choose it for quick single-image or prompt prototyping where a coarse textured mesh in a minute or two beats waiting for a heavy pipeline. Prefer feed-forward image-to-3D such as `triposr`, `instantmesh` or `trellis` when you need seconds and more reliable geometry, `hunyuan3d-2` for higher-fidelity production assets, and `gaussian-splatting-3dgs` reconstruction when you have real multi-view photos.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Minutes per asset on a single modern GPU; optimisation-based, so not interactive per frame."
+  },
+  "failure_modes": [
+    "Janus (multi-face) problem and flat or hollow backs because SDS has no strong 3D prior",
+    "Over-saturated, blurry textures typical of score distillation guidance",
+    "Floaters and noisy geometry in the splat stage that survive into the extracted mesh",
+    "Texture seams and smearing after UV back-projection on thin parts",
+    "Single-view ambiguity: occluded sides are hallucinated and may not match intent"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2309.16653",
+      "role": "primary"
+    },
+    {
+      "key": "gh:dreamgaussian/dreamgaussian",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "score-distillation-sampling",
+    "gaussian-splatting-3dgs",
+    "zero-1-to-3",
+    "triposr",
+    "instantmesh",
+    "trellis",
+    "large-reconstruction-model",
+    "marching-cubes"
+  ],
+  "extends": [
+    "score-distillation-sampling",
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "marching-cubes",
+      "why": "A density grid sampled from the splats is meshed by marching cubes to get the exportable surface."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/dreamgaussian.json"
+  }
+}

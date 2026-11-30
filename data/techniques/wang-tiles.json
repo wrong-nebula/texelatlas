@@ -1,0 +1,75 @@
+{
+  "id": "wang-tiles",
+  "title": "Wang Tiles (Aperiodic Tile Synthesis)",
+  "aliases": [
+    "stochastic tiling with Wang tiles"
+  ],
+  "domain": "procgen",
+  "subdomain": "tiling and texture",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2003,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture",
+    "layout"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A small set of square tiles with coloured edges is assembled so adjacent edge colours match, producing non-repeating textures or distributions from a compact atlas that can be looked up per pixel.",
+  "how_it_works": "Each tile carries a colour on each edge, and a tile set with all edge-colour combinations (for two colours per axis, 16 tiles; a reduced 8-tile set suffices for a scanline order) can tile the plane so every neighbouring pair of edges agrees. Tiles are generated from source patches so content crossing a shared edge colour is identical: for textures, patches are quilted together; for point sets, a stored Poisson disk set per tile makes a precomputed blue-noise distribution. At runtime a pseudo-random choice (or a hash of cell coordinates) picks, for each cell, a tile consistent with its left and top neighbours. This gives non-periodic coverage with a small atlas and constant-time per-pixel evaluation.",
+  "when_to_use": "Choose it for large non-repeating ground textures, blue-noise scattering on the fly (e.g. foliage on a huge terrain) and sampling patterns. Prefer `poisson-disk-sampling` for one-time point generation, `wave-function-collapse` for richer adjacency rules and level layouts, and `worley-noise` for a procedural cell pattern with no stored tiles.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One hash and an atlas lookup per cell; the cost is in precomputing tile content."
+  },
+  "failure_modes": [
+    "Seams visible if edge colours are matched but the interior features differ in structure",
+    "Few tile colours show repetition: the same motif recurs along rows or columns",
+    "Tile-based blue noise has visible tile boundaries in the power spectrum",
+    "Tile content must be authored per texture; oriented or anisotropic textures need extra care"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/882262.882265",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "wang-tiles-specimen",
+      "title": "Two-colour Wang tiles with automatically matching edges forming paths",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TILES": 6
+      },
+      "code": "// Wang tiles with 2 edge colours: each tile's edge colours come from a hash of the shared edge, so matching is automatic.\nconst float TILES = 6.0;\nfloat eh(vec2 e, float k) { return step(0.5, fract(sin(dot(e, vec2(12.9898, 78.233)) + k * 31.7) * 43758.5453)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy * TILES;\n    vec2 id = floor(uv), f = fract(uv) - 0.5;\n    float N = eh(id + vec2(0, 1), 1.0), S = eh(id, 1.0), E = eh(id + vec2(1, 0), 2.0), W = eh(id, 2.0);\n    // quadrant triangles tinted by the edge colour on that side\n    float side;\n    if (abs(f.x) > abs(f.y)) side = f.x > 0.0 ? E : W; else side = f.y > 0.0 ? N : S;\n    vec3 c0 = vec3(0.16, 0.2, 0.35), c1 = vec3(0.95, 0.6, 0.25);\n    vec3 col = mix(c0, c1, side) * (0.7 + 0.3 * (1.0 - 2.0 * max(abs(f.x), abs(f.y))));\n    // coloured edges continue as paths through the tile centre, so matching edges form continuous lines\n    float d = 1e9;\n    if (N > 0.5) d = min(d, abs(f.x) + step(f.y, 0.0) * 9.0);\n    if (S > 0.5) d = min(d, abs(f.x) + step(0.0, f.y) * 9.0);\n    if (E > 0.5) d = min(d, abs(f.y) + step(f.x, 0.0) * 9.0);\n    if (W > 0.5) d = min(d, abs(f.y) + step(0.0, f.x) * 9.0);\n    col = mix(col, vec3(0.97, 0.93, 0.8), smoothstep(0.07, 0.055, d));\n    vec2 g = abs(f);\n    col = mix(col, vec3(0.03), smoothstep(0.012, 0.0, 0.5 - max(g.x, g.y)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "poisson-disk-sampling",
+    "wave-function-collapse",
+    "voronoi-lloyd-relaxation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/wang-tiles.json"
+  }
+}

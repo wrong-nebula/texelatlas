@@ -1,0 +1,59 @@
+{
+  "id": "painterly-curved-brush-strokes",
+  "title": "Painterly rendering with curved brush strokes",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "painterly rendering",
+  "stage": "post",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Paints an image by laying down curved strokes in layers, from large brushes to small, with strokes placed where the canvas differs from a blurred reference and following image gradients.",
+  "how_it_works": "Start from a source photograph. For each brush radius (largest to smallest), blur the reference by that radius and compare it to the current canvas. In grid cells where the difference is large, place a stroke starting at the worst-error point and trace a curve perpendicular to the gradient of the blurred reference, stopping when colour deviates, when the stroke reaches maximum length or when it hits low curvature. Strokes are drawn as thick splines with the colour sampled at their seed. Painting from coarse to fine means broad areas get big brush strokes and only high-detail regions get small ones. Parameters (threshold, curvature filter, jitter) define styles such as impressionist or pointillist.",
+  "when_to_use": "Choose it when you want an individual stroke-by-stroke painted look from a rendered still with a clear stroke structure. Prefer `anisotropic-kuwahara` for an automatic real-time filter, and `painterly-animation-meier` when frame coherence for animation matters.",
+  "cost": {
+    "class": "offline",
+    "notes": "Many layered passes on CPU; seconds per image in the original implementation."
+  },
+  "failure_modes": [
+    "No temporal coherence: strokes re-seed each frame, so animation flickers",
+    "Stroke placement depends on the arbitrary grid and error threshold",
+    "Gradient directions are noisy on textured regions",
+    "Long strokes can wander across edges when the gradient is weak"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280951",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/mcg.2003.1210867",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "stroke-based-rendering",
+    "painterly-animation-meier",
+    "anisotropic-kuwahara"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/painterly-curved-brush-strokes.json"
+  }
+}

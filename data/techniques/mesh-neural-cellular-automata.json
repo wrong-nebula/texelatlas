@@ -1,0 +1,67 @@
+{
+  "id": "mesh-neural-cellular-automata",
+  "title": "Mesh Neural Cellular Automata (MeshNCA)",
+  "aliases": [
+    "MeshNCA"
+  ],
+  "domain": "genai",
+  "subdomain": "local-rule texture synthesis on meshes",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python",
+    "webgl2"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "mesh",
+    "ldr-image",
+    "text-prompt"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Runs a tiny learned update rule on the vertices of a mesh, so a texture grows from local neighbour communication and can be evaluated in real time on any triangulation.",
+  "how_it_works": "Every vertex carries a hidden state vector. At each step it perceives neighbours through learned differential-style filters adapted to mesh connectivity (gradient and Laplacian proxies) and applies a small MLP to update its state, with stochastic update masks. The rule is trained once per target appearance (an exemplar image or text prompt via image-model losses) by unrolling steps and comparing multi-view renders against the style target. Because the rule is local and mesh-agnostic, the same trained automaton produces a texture on unseen meshes and keeps working under deformation or vertex insertion, with cheap per-step cost.",
+  "when_to_use": "Choose it for dynamic, self-organising textures on meshes of any topology (including animated or edited meshes) where the pattern is a repetitive style, not a unique image. Prefer `neural-cellular-automata-textures` for the 2D predecessor, and `syncmvd`, `text2tex` or `paint3d` when you need one-off prompt-specific textures.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Per-step compute is small; training per style takes minutes to hours."
+  },
+  "failure_modes": [
+    "Only suited to stationary, texture-like patterns; no semantic layouts or large-scale structure",
+    "Resolution is tied to vertex density, so coarse meshes give coarse textures",
+    "Training can be unstable and one rule only covers one style",
+    "Artifacts on very irregular triangulations with extreme valence"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.02820",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3658127",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ivrl/meshnca",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "neural-cellular-automata-textures",
+    "syncmvd"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/mesh-neural-cellular-automata.json"
+  }
+}

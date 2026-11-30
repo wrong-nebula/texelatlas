@@ -1,0 +1,26 @@
+{
+  "name": "technique-index-rag",
+  "version": 1,
+  "built_at": "2026-11-30T14:43:25.975Z",
+  "model": "Xenova/bge-small-en-v1.5",
+  "model_card": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+  "dims": 384,
+  "dtype": "int8",
+  "scale": 127,
+  "pooling": "cls",
+  "normalize": true,
+  "query_prefix": "Represent this sentence for searching relevant passages: ",
+  "count": 2004,
+  "chunks": "chunks.jsonl",
+  "vectors": "vectors.i8.bin",
+  "layout": "row-major [count × dims] int8; score = dot(query_unit_vector, row) / 127",
+  "fields": {
+    "id": "chunk id",
+    "technique": "technique id (or idea for crosses)",
+    "heading": "section",
+    "text": "passage",
+    "url": "page URL",
+    "md": "markdown mirror",
+    "citations": "source keys (see /api/v1/sources.json)"
+  }
+}

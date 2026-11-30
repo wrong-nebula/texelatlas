@@ -1,0 +1,1426 @@
+{
+ "engine": "blender",
+ "engine_version": "5.2 LTS",
+ "checked": "2026-11-29",
+ "cells": {
+  "2d-gaussian-splatting": {
+   "level": "none"
+  },
+  "3dgut": {
+   "level": "none"
+  },
+  "aces-tonemapping": {
+   "level": "builtin",
+   "how": "Properties > Render > Color Management > View Transform = ACES 1.3 (or ACES 2.0)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html",
+     "match": "ACES 1.3"
+    }
+   ],
+   "note": "ACES view transforms via OpenColorIO, not the Narkowicz curve fit."
+  },
+  "agx-tonemapping": {
+   "level": "builtin",
+   "how": "Properties > Render > Color Management > View Transform = AgX",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html",
+     "match": "AgX"
+    }
+   ]
+  },
+  "anisotropic-ggx": {
+   "level": "builtin",
+   "how": "Principled BSDF > Specular > Anisotropic (and Anisotropic Rotation)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/glossy.html",
+     "match": "Anisotropy"
+    }
+   ]
+  },
+  "anisotropic-kuwahara": {
+   "level": "builtin",
+   "how": "Compositor > Add > Creative > Kuwahara > Variation = Anisotropic",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/creative/kuwahara.html",
+     "match": "anisotropic variant"
+    }
+   ]
+  },
+  "ascii-rendering": {
+   "level": "none"
+  },
+  "auto-exposure-histogram": {
+   "level": "none"
+  },
+  "basis-universal-ktx2": {
+   "level": "none"
+  },
+  "bidirectional-path-tracing": {
+   "level": "none"
+  },
+  "bilateral-normal-integration": {
+   "level": "none"
+  },
+  "blue-noise-dithering": {
+   "level": "none"
+  },
+  "boids": {
+   "level": "builtin",
+   "how": "Particle Properties > Physics > Boids",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/physics/particles/emitter/physics/boids.html",
+     "match": "Boids"
+    }
+   ]
+  },
+  "bsp-dungeon-generation": {
+   "level": "none"
+  },
+  "cascaded-shadow-maps": {
+   "level": "none"
+  },
+  "catmull-clark-subdivision": {
+   "level": "builtin",
+   "how": "Add Modifier > Generate > Subdivision Surface > Catmull-Clark",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html",
+     "match": "Catmull-Clark"
+    }
+   ],
+   "note": "OpenSubdiv backend."
+  },
+  "cga-shape-grammar": {
+   "level": "none"
+  },
+  "chaotic-attractor-density-rendering": {
+   "level": "none"
+  },
+  "christensen-burley-sss": {
+   "level": "builtin",
+   "how": "Principled BSDF or Subsurface Scattering node > Method = Christensen-Burley",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Christensen-Burley"
+    }
+   ]
+  },
+  "chromatic-aberration": {
+   "level": "builtin",
+   "how": "Compositor > Add > Camera Lens Effects > Chromatic Aberration (and Vignette)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/camera_lens_effects/chromatic_aberration.html",
+     "match": "Chromatic Aberration Node"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/camera_lens_effects/vignette.html",
+     "match": "Vignette Node"
+    }
+   ],
+   "note": "Compositor nodes, applied after rendering."
+  },
+  "clay": {
+   "level": "none"
+  },
+  "clearcoat-layer": {
+   "level": "builtin",
+   "how": "Principled BSDF > Coat (Weight, Roughness, IOR, Tint)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Coat"
+    }
+   ]
+  },
+  "climbing-plants-simulation": {
+   "level": "none"
+  },
+  "cloth-simulation-filter": {
+   "level": "none"
+  },
+  "coacd-convex-decomposition": {
+   "level": "none"
+  },
+  "contrast-adaptive-sharpening": {
+   "level": "none"
+  },
+  "cook-torrance-brdf": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Shader > Glossy BSDF (Distribution = GGX / Multiscatter GGX) or Principled BSDF",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/glossy.html",
+     "match": "microfacet distribution"
+    }
+   ],
+   "note": "GGX microfacet specular model."
+  },
+  "cube-sphere-mapping": {
+   "level": "none"
+  },
+  "ddgi": {
+   "level": "none"
+  },
+  "delta-tracking": {
+   "level": "builtin",
+   "how": "Properties > Render > Volumes > Biased (leave disabled, the default) in Cycles",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/volumes.html",
+     "match": "null scattering"
+    }
+   ],
+   "note": "The default (non-Biased) mode is based on null scattering, the generalisation of delta tracking."
+  },
+  "depth-anything-v2": {
+   "level": "none"
+  },
+  "depth-pro": {
+   "level": "none"
+  },
+  "disney-principled-brdf": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Shader > Principled BSDF",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Principled BSDF"
+    }
+   ],
+   "note": "Based on OpenPBR Surface, with Disney-compatible parameters."
+  },
+  "dlss": {
+   "level": "none"
+  },
+  "domain-warping": {
+   "level": "builtin",
+   "how": "Noise Texture > Distortion input",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/noise.html",
+     "match": "Distortion"
+    }
+   ],
+   "note": "Distortion offsets the lookup coordinates by noise."
+  },
+  "draco-mesh-compression": {
+   "level": "official",
+   "how": "Properties on export: File > Export > glTF 2.0 > Data > Compression (Draco)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html",
+     "match": "Draco"
+    }
+   ],
+   "note": "Bundled glTF 2.0 add-on."
+  },
+  "dual-quaternion-skinning": {
+   "level": "builtin",
+   "how": "Armature modifier > Preserve Volume",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/armature.html",
+     "match": "Preserve Volume"
+    }
+   ],
+   "note": "Preserve Volume uses quaternion blending."
+  },
+  "dust3r": {
+   "level": "none"
+  },
+  "ecosystem-plant-distribution": {
+   "level": "none"
+  },
+  "enhanced-sphere-tracing": {
+   "level": "none"
+  },
+  "error-diffusion-dithering": {
+   "level": "none"
+  },
+  "exponential-height-fog": {
+   "level": "none"
+  },
+  "exponential-variance-shadow-maps": {
+   "level": "none"
+  },
+  "fabrik-ik": {
+   "level": "none"
+  },
+  "fft-ocean": {
+   "level": "builtin",
+   "how": "Add Modifier > Physics > Ocean",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/physics/ocean.html",
+     "match": "Houdini Ocean Toolkit"
+    }
+   ],
+   "note": "Port of the Houdini Ocean Toolkit (spectral FFT ocean)."
+  },
+  "fidelityfx-super-resolution": {
+   "level": "none"
+  },
+  "film-grain-synthesis": {
+   "level": "builtin",
+   "how": "Compositor > Add > Camera Lens Effects > Film Grain",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/camera_lens_effects/film_grain.html",
+     "match": "Film Grain Node"
+    }
+   ]
+  },
+  "flip-pic-fluids": {
+   "level": "builtin",
+   "how": "Physics Properties > Fluid > Type = Domain, Domain Type = Liquid > Liquid > Simulation Method = FLIP or APIC",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/physics/fluid/type/domain/settings.html",
+     "match": "FLIP"
+    }
+   ],
+   "note": "FLIP and APIC; the solver is Mantaflow."
+  },
+  "fractal-brownian-motion": {
+   "level": "builtin",
+   "how": "Noise Texture > Type = fBM, Multifractal, Hybrid Multifractal, Ridged Multifractal or Hetero Terrain",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/noise.html",
+     "match": "Hybrid Multifractal"
+    }
+   ]
+  },
+  "frostbite-pbr": {
+   "level": "none"
+  },
+  "fxaa": {
+   "level": "none"
+  },
+  "gaussian-splatting-3dgs": {
+   "level": "plugin",
+   "how": "Blender add-on: 3DGS Render by KIRI Engine",
+   "evidence": [
+    {
+     "url": "https://github.com/Kiri-Innovation/3dgs-render-blender-addon",
+     "match": "3DGS"
+    }
+   ],
+   "note": "Imports and renders trained splats; training is external."
+  },
+  "genie-world-models": {
+   "level": "none"
+  },
+  "geometry-images": {
+   "level": "none"
+  },
+  "gerstner-waves": {
+   "level": "none"
+  },
+  "ggx-trowbridge-reitz": {
+   "level": "builtin",
+   "how": "Principled BSDF > Distribution = GGX or Multiscatter GGX",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Multiscatter GGX"
+    }
+   ]
+  },
+  "gooch-shading": {
+   "level": "none"
+  },
+  "gpu-driven-rendering": {
+   "level": "none"
+  },
+  "gpu-pipe-model-erosion": {
+   "level": "none"
+  },
+  "gray-scott-reaction-diffusion": {
+   "level": "none"
+  },
+  "greebling": {
+   "level": "none"
+  },
+  "ground-truth-specular-occlusion": {
+   "level": "none"
+  },
+  "gsplat": {
+   "level": "none"
+  },
+  "guilty-gear-xrd-shading": {
+   "level": "none"
+  },
+  "hable-filmic-tonemapping": {
+   "level": "none"
+  },
+  "halftone-screen": {
+   "level": "none"
+  },
+  "hardware-hatching-tone-control": {
+   "level": "none"
+  },
+  "heat-method-geodesics": {
+   "level": "none"
+  },
+  "henyey-greenstein-phase-function": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Shader > Volume Scatter > Phase = Henyey-Greenstein",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/volume_scatter.html",
+     "match": "Henyey"
+    }
+   ]
+  },
+  "hex-tiling": {
+   "level": "none"
+  },
+  "histogram-preserving-blending": {
+   "level": "none"
+  },
+  "hosek-wilkie-sky": {
+   "level": "builtin",
+   "how": "Sky Texture node > Sky Type = Hosek/Wilkie",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/sky.html",
+     "match": "Hosek"
+    }
+   ],
+   "note": "Marked legacy and slated for removal."
+  },
+  "hunyuan3d-2": {
+   "level": "none"
+  },
+  "hunyuan3d-2-1": {
+   "level": "none"
+  },
+  "hunyuan3d-paint": {
+   "level": "none"
+  },
+  "hydraulic-erosion-stava": {
+   "level": "none"
+  },
+  "hydrology-terrain-synthesis": {
+   "level": "none"
+  },
+  "image-quilting": {
+   "level": "none"
+  },
+  "infinigen": {
+   "level": "plugin",
+   "how": "Install from github.com/princeton-vl/infinigen (runs on bpy / Blender)",
+   "evidence": [
+    {
+     "url": "https://github.com/princeton-vl/infinigen",
+     "match": "Infinigen"
+    }
+   ]
+  },
+  "instant-meshes": {
+   "level": "none"
+  },
+  "instant-ngp": {
+   "level": "plugin",
+   "how": "Blender add-on: BlenderNeRF (exports Instant NGP datasets)",
+   "evidence": [
+    {
+     "url": "https://github.com/maximeraafat/BlenderNeRF",
+     "match": "Instant NGP"
+    }
+   ],
+   "note": "Dataset export only; training is external."
+  },
+  "instant-radiosity": {
+   "level": "none"
+  },
+  "instantmesh": {
+   "level": "none"
+  },
+  "intrinsic-delaunay-triangulation": {
+   "level": "none"
+  },
+  "irradiance-volumes": {
+   "level": "builtin",
+   "how": "Add > Light Probe > Volume, then Bake Light Caches (EEVEE)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_probes/volume.html",
+     "match": "Irradiance Volume"
+    }
+   ]
+  },
+  "jonswap-spectrum": {
+   "level": "builtin",
+   "how": "Ocean modifier > Spectrum = Established Ocean (Sharp Peaks) or Shallow Water",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/physics/ocean.html",
+     "match": "JONSWAP"
+    }
+   ]
+  },
+  "jump-flood-outline": {
+   "level": "none"
+  },
+  "khronos-pbr-neutral": {
+   "level": "builtin",
+   "how": "Properties > Render > Color Management > View Transform = Khronos PBR Neutral",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html",
+     "match": "Khronos PBR Neutral"
+    }
+   ]
+  },
+  "kulla-conty-multiscatter": {
+   "level": "builtin",
+   "how": "Principled BSDF > Distribution = Multiscatter GGX",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Multiscatter GGX"
+    }
+   ],
+   "note": "Energy-compensating multiple scattering for GGX."
+  },
+  "kuwahara-filter": {
+   "level": "builtin",
+   "how": "Compositor > Add > Creative > Kuwahara",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/creative/kuwahara.html",
+     "match": "Kuwahara"
+    }
+   ]
+  },
+  "l-systems": {
+   "level": "none"
+  },
+  "large-reconstruction-model": {
+   "level": "none"
+  },
+  "lattice-boltzmann-fluids": {
+   "level": "none"
+  },
+  "leadr-mapping": {
+   "level": "none"
+  },
+  "lens-flare": {
+   "level": "builtin",
+   "how": "Compositor > Add > Filter > Glare, Glare Type = Ghosts (or Streaks)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/filter/glare.html",
+     "match": "Ghosts"
+    }
+   ],
+   "note": "Image-space glare in the compositor."
+  },
+  "light-bvh-many-lights": {
+   "level": "builtin",
+   "how": "Properties > Render > Sampling > Lights > Light Tree",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+     "match": "Light Tree"
+    }
+   ]
+  },
+  "light-propagation-volumes": {
+   "level": "none"
+  },
+  "light-stage-reflectance-capture": {
+   "level": "none"
+  },
+  "lightmap-baking": {
+   "level": "builtin",
+   "how": "Properties > Render > Bake (Cycles), Bake button",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html",
+     "match": "Render Baking"
+    }
+   ]
+  },
+  "ligne-claire-moebius-shading": {
+   "level": "none"
+  },
+  "linear-blend-skinning": {
+   "level": "builtin",
+   "how": "Add Modifier > Deform > Armature (Preserve Volume off)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/armature.html",
+     "match": "Armature"
+    }
+   ]
+  },
+  "loop-subdivision": {
+   "level": "none"
+  },
+  "lscm-uv-unwrapping": {
+   "level": "builtin",
+   "how": "UV Editing > UV > Unwrap > Conformal (Angle Based is the alternative)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/uv.html",
+     "match": "Conformal"
+    }
+   ]
+  },
+  "lumen-gi": {
+   "level": "none"
+  },
+  "manifold-dual-contouring": {
+   "level": "none"
+  },
+  "map-elites": {
+   "level": "none"
+  },
+  "marble-world-model": {
+   "level": "none"
+  },
+  "marching-cubes": {
+   "level": "builtin",
+   "how": "Geometry Nodes > Volume > Grid to Mesh (or Volume to Mesh)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/volume/operations/grid_to_mesh.html",
+     "match": "Marching Cubes"
+    }
+   ],
+   "note": "Isosurface extraction; the manual calls it similar to Marching Cubes."
+  },
+  "marching-tetrahedra": {
+   "level": "none"
+  },
+  "markov-junior-rewrite-rules": {
+   "level": "none"
+  },
+  "mast3r": {
+   "level": "none"
+  },
+  "mesh-boolean-manifold": {
+   "level": "builtin",
+   "how": "Add Modifier > Generate > Boolean > Solver = Manifold",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html",
+     "match": "Manifold Solver"
+    }
+   ]
+  },
+  "mesh-neural-cellular-automata": {
+   "level": "none"
+  },
+  "mesh-shaders": {
+   "level": "none"
+  },
+  "meshanything": {
+   "level": "none"
+  },
+  "meshflow": {
+   "level": "none"
+  },
+  "meshgpt": {
+   "level": "none"
+  },
+  "meshlets": {
+   "level": "none"
+  },
+  "meshoptimizer": {
+   "level": "official",
+   "how": "File > Export > glTF 2.0 > Data > Compression (Meshopt)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html",
+     "match": "EXT_meshopt_compression"
+    }
+   ],
+   "note": "Bundled glTF 2.0 add-on writes EXT/KHR_meshopt_compression."
+  },
+  "metropolis-light-transport": {
+   "level": "none"
+  },
+  "mip-nerf-360": {
+   "level": "none"
+  },
+  "mip-splatting": {
+   "level": "none"
+  },
+  "model-synthesis": {
+   "level": "none"
+  },
+  "moge": {
+   "level": "none"
+  },
+  "moment-shadow-maps": {
+   "level": "none"
+  },
+  "motion-matching": {
+   "level": "none"
+  },
+  "mpm-snow": {
+   "level": "none"
+  },
+  "mujoco-articulated-dynamics": {
+   "level": "none"
+  },
+  "multi-view-stereo-patchmatch": {
+   "level": "plugin",
+   "how": "Blender add-on: Photogrammetry Importer (imports COLMAP dense / MVS output)",
+   "evidence": [
+    {
+     "url": "https://github.com/SBCV/Blender-Addon-Photogrammetry-Importer",
+     "match": "COLMAP"
+    }
+   ],
+   "note": "Imports results; the MVS itself runs in COLMAP."
+  },
+  "multiple-importance-sampling": {
+   "level": "builtin",
+   "how": "Light Properties > Settings > Multiple Importance (Cycles); World > Settings > Multiple Importance",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/light_settings.html",
+     "match": "Multiple Importance"
+    }
+   ]
+  },
+  "n8ao": {
+   "level": "n/a",
+   "note": "three.js library; not applicable to Blender."
+  },
+  "nanite-virtualized-geometry": {
+   "level": "none"
+  },
+  "nerf": {
+   "level": "plugin",
+   "how": "Blender add-on: BlenderNeRF (dataset/camera export for NeRF training)",
+   "evidence": [
+    {
+     "url": "https://github.com/maximeraafat/BlenderNeRF",
+     "match": "NeRF"
+    }
+   ],
+   "note": "Creates synthetic NeRF datasets; training is external."
+  },
+  "neural-cellular-automata-textures": {
+   "level": "none"
+  },
+  "neural-radiance-caching": {
+   "level": "none"
+  },
+  "neural-texture-compression": {
+   "level": "none"
+  },
+  "neuralangelo": {
+   "level": "none"
+  },
+  "neus": {
+   "level": "none"
+  },
+  "normal-mapping-mikktspace": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Vector > Normal Map, Space = Tangent Space",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/displacement/normal_map.html",
+     "match": "Tangent"
+    }
+   ],
+   "note": "Tangent space follows MikkTSpace."
+  },
+  "nubis-volumetric-clouds": {
+   "level": "none"
+  },
+  "obra-dinn-1bit-dithered-3d": {
+   "level": "none"
+  },
+  "octahedral-impostors": {
+   "level": "none"
+  },
+  "oklab-palette-quantization": {
+   "level": "none"
+  },
+  "openpbr-surface": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Shader > Principled BSDF",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "OpenPBR Surface"
+    }
+   ],
+   "note": "Principled BSDF follows OpenPBR Surface; there is no separate OpenPBR node."
+  },
+  "openvdb": {
+   "level": "builtin",
+   "how": "Add > Volume > Import OpenVDB",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/volumes/introduction.html",
+     "match": "OpenVDB"
+    }
+   ]
+  },
+  "ordered-dithering-bayer": {
+   "level": "none"
+  },
+  "oren-nayar": {
+   "level": "builtin",
+   "how": "Diffuse BSDF > Roughness > 0",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/diffuse.html",
+     "match": "Oren-Nayar"
+    }
+   ],
+   "note": "Cycles only."
+  },
+  "paint3d": {
+   "level": "none"
+  },
+  "painterly-animation-meier": {
+   "level": "none"
+  },
+  "painterly-curved-brush-strokes": {
+   "level": "none"
+  },
+  "parallax-occlusion-mapping": {
+   "level": "none"
+  },
+  "path-guiding": {
+   "level": "builtin",
+   "how": "Properties > Render > Sampling > Path Guiding",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+     "match": "Path Guiding"
+    }
+   ],
+   "note": "CPU only."
+  },
+  "path-tracing": {
+   "level": "builtin",
+   "how": "Properties > Render > Render Engine = Cycles",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+     "match": "Path Guiding"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/light_paths.html",
+     "match": "Light Paths"
+    }
+   ],
+   "note": "Cycles is a unidirectional path tracer."
+  },
+  "per-object-motion-blur": {
+   "level": "builtin",
+   "how": "Properties > Render > Motion Blur (Cycles and EEVEE)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/motion_blur.html",
+     "match": "Motion Blur"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/motion_blur.html",
+     "match": "Motion Blur"
+    }
+   ]
+  },
+  "percentage-closer-filtering": {
+   "level": "builtin",
+   "how": "Light Properties > Shadow > Filter (EEVEE)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_settings.html",
+     "match": "PCF"
+    }
+   ]
+  },
+  "percentage-closer-soft-shadows": {
+   "level": "none"
+  },
+  "perlin-noise": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Texture > Noise Texture",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/noise.html",
+     "match": "Perlin noise"
+    }
+   ]
+  },
+  "photometric-stereo": {
+   "level": "none"
+  },
+  "photon-mapping": {
+   "level": "none"
+  },
+  "physarum-transport-networks": {
+   "level": "none"
+  },
+  "point-e": {
+   "level": "none"
+  },
+  "poisson-disk-sampling": {
+   "level": "builtin",
+   "how": "Geometry Nodes > Distribute Points on Faces > Poisson Disk",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/point/distribute_points_on_faces.html",
+     "match": "Poisson Disk"
+    }
+   ]
+  },
+  "poisson-surface-reconstruction": {
+   "level": "none"
+  },
+  "position-based-dynamics": {
+   "level": "builtin",
+   "how": "Geometry Nodes > Simulation > XPBD Solver",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/simulation/xpbd_solver.html",
+     "match": "position-based dynamics"
+    }
+   ],
+   "note": "The solver implements the XPBD variant of PBD."
+  },
+  "position-based-fluids": {
+   "level": "none"
+  },
+  "posterization": {
+   "level": "builtin",
+   "how": "Compositor > Add > Creative > Posterize",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/creative/posterize.html",
+     "match": "Posterize"
+    }
+   ]
+  },
+  "precomputed-radiance-transfer": {
+   "level": "none"
+  },
+  "preetham-sky": {
+   "level": "builtin",
+   "how": "Sky Texture node > Sky Type = Preetham",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/sky.html",
+     "match": "Preetham"
+    }
+   ],
+   "note": "Marked legacy and slated for removal."
+  },
+  "procedural-city-roads": {
+   "level": "none"
+  },
+  "procedural-cross-hatching": {
+   "level": "none"
+  },
+  "procedural-noise-texturing": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Texture > Noise Texture",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/noise.html",
+     "match": "Noise Texture Node"
+    }
+   ]
+  },
+  "progressive-photon-mapping": {
+   "level": "none"
+  },
+  "qem-mesh-simplification": {
+   "level": "builtin",
+   "how": "Add Modifier > Generate > Decimate > Collapse",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/decimate.html",
+     "match": "Collapse"
+    }
+   ],
+   "note": "Collapse mode; the manual does not name quadric error metrics."
+  },
+  "quadriflow": {
+   "level": "builtin",
+   "how": "Object > Quad Remesh (Object Mode, 3D Viewport)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/meshes/retopology.html",
+     "match": "QuadriFlow"
+    }
+   ]
+  },
+  "radiance-cascades": {
+   "level": "none"
+  },
+  "radiosity": {
+   "level": "none"
+  },
+  "ray-traced-ambient-occlusion": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Input > Ambient Occlusion",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/ao.html",
+     "match": "Ambient Occlusion"
+    }
+   ]
+  },
+  "ray-traced-shadows": {
+   "level": "builtin",
+   "how": "Cycles: light shadows are traced by default; Light Properties > Settings > Cast Shadow",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/light_settings.html",
+     "match": "Cast Shadow"
+    }
+   ],
+   "note": "Software (and OptiX/HIP/Metal hardware) ray tracing in Cycles."
+  },
+  "rayleigh-mie-single-scattering": {
+   "level": "builtin",
+   "how": "Sky Texture node > Sky Type = Single Scattering",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/sky.html",
+     "match": "Single Scattering"
+    }
+   ],
+   "note": "Single Scattering is legacy; Multiple Scattering is the default."
+  },
+  "reaction-diffusion-textures": {
+   "level": "none"
+  },
+  "real-time-glints": {
+   "level": "none"
+  },
+  "reflective-shadow-maps": {
+   "level": "none"
+  },
+  "reinhard-tonemapping": {
+   "level": "builtin",
+   "how": "Compositor > Add > Color > Adjust > Tone Map, Type = Rh Simple",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/color/adjust/tone_map.html",
+     "match": "Rh Simple"
+    }
+   ],
+   "note": "Rh Simple is a simplified Reinhard operator; R/D Photoreceptor is Reinhard-Devlin."
+  },
+  "relaxed-cone-step-mapping": {
+   "level": "none"
+  },
+  "relief-mapping": {
+   "level": "none"
+  },
+  "restir-di": {
+   "level": "none"
+  },
+  "restir-gi": {
+   "level": "none"
+  },
+  "restir-pt": {
+   "level": "none"
+  },
+  "sam-3d-objects": {
+   "level": "none"
+  },
+  "sam2": {
+   "level": "none"
+  },
+  "score-distillation-sampling": {
+   "level": "none"
+  },
+  "screen-space-edge-outline": {
+   "level": "builtin",
+   "how": "Compositor > Add > Filter > Filter > Sobel (on depth / normal passes)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/filter/filter.html",
+     "match": "Sobel"
+    }
+   ],
+   "note": "Sobel is a general filter; you wire the Z and Normal passes yourself."
+  },
+  "screen-space-gi": {
+   "level": "builtin",
+   "how": "Properties > Render > Raytracing (enable) > Method = Screen-Trace; Fast GI Approximation",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/raytracing.html",
+     "match": "Fast GI Approximation"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/raytracing.html",
+     "match": "Screen-Trace"
+    }
+   ]
+  },
+  "screen-space-reflections": {
+   "level": "builtin",
+   "how": "Properties > Render > Raytracing (enable) > Method = Screen-Trace",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/raytracing.html",
+     "match": "Screen-Trace"
+    }
+   ],
+   "note": "EEVEE ray tracing, with light-probe fallback when the ray leaves the screen."
+  },
+  "screened-poisson-surface-reconstruction": {
+   "level": "none"
+  },
+  "sdf-ambient-occlusion": {
+   "level": "none"
+  },
+  "sdf-csg-smooth-min": {
+   "level": "builtin",
+   "how": "Math node > Smooth Minimum; Geometry Nodes > SDF Grid Boolean",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/utilities/math/math.html",
+     "match": "Smooth Minimum"
+    },
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/volume/operations/sdf_grid_boolean.html",
+     "match": "SDF"
+    }
+   ]
+  },
+  "sdf-soft-shadows": {
+   "level": "none"
+  },
+  "segment-anything": {
+   "level": "none"
+  },
+  "segment-tracing": {
+   "level": "none"
+  },
+  "semi-sharp-creases": {
+   "level": "builtin",
+   "how": "Edit Mode > Edge > Edge Crease (Shift-E); Subdivision Surface modifier honours it",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html",
+     "match": "Edge Creases"
+    }
+   ]
+  },
+  "shadow-mapping": {
+   "level": "builtin",
+   "how": "Light Properties > Shadow (EEVEE)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_settings.html",
+     "match": "Virtual Shadow Mapping"
+    }
+   ]
+  },
+  "shadow-volumes": {
+   "level": "none"
+  },
+  "shallow-water-equations": {
+   "level": "none"
+  },
+  "shap-e": {
+   "level": "none"
+  },
+  "shape-matching-deformation": {
+   "level": "none"
+  },
+  "sharc": {
+   "level": "none"
+  },
+  "sillage-brush-splatting": {
+   "level": "none"
+  },
+  "snow-terrain-deformation": {
+   "level": "none"
+  },
+  "soft-step-solver": {
+   "level": "none"
+  },
+  "space-colonization-trees": {
+   "level": "none"
+  },
+  "sph-fluids": {
+   "level": "builtin",
+   "how": "Particle Properties > Physics > Fluid",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/physics/particles/emitter/physics/fluid.html",
+     "match": "SPH"
+    }
+   ]
+  },
+  "sphere-tracing": {
+   "level": "none"
+  },
+  "ssao": {
+   "level": "builtin",
+   "how": "Properties > Render > Raytracing (enable) > Fast GI Approximation > Method = Ambient Occlusion",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/raytracing.html",
+     "match": "Ambient Occlusion"
+    }
+   ],
+   "note": "EEVEE screen-space ray-based AO, used as fast GI fallback."
+  },
+  "stopthepop": {
+   "level": "none"
+  },
+  "stream-power-erosion": {
+   "level": "none"
+  },
+  "structure-from-motion-colmap": {
+   "level": "plugin",
+   "how": "Blender add-on: Photogrammetry Importer (imports COLMAP reconstructions)",
+   "evidence": [
+    {
+     "url": "https://github.com/SBCV/Blender-Addon-Photogrammetry-Importer",
+     "match": "COLMAP"
+    }
+   ],
+   "note": "Imports results; the SfM itself runs in COLMAP."
+  },
+  "stylized-gaussian-splatting": {
+   "level": "none"
+  },
+  "stylized-nonlinear-monte-carlo": {
+   "level": "none"
+  },
+  "suggestive-contours": {
+   "level": "builtin",
+   "how": "View Layer Properties > Freestyle Line Set > Edge Types > Suggestive Contour",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/freestyle/view_layer/freestyle.html",
+     "match": "Suggestive Contour"
+    }
+   ]
+  },
+  "surfel-gi": {
+   "level": "none"
+  },
+  "svbrdf-single-photo-capture": {
+   "level": "none"
+  },
+  "syncmvd": {
+   "level": "none"
+  },
+  "taubin-smoothing": {
+   "level": "none"
+  },
+  "temporal-anti-aliasing": {
+   "level": "builtin",
+   "how": "Properties > Render > Sampling (EEVEE); Samples accumulate temporally",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/sampling.html",
+     "match": "Temporal Anti-Aliasing"
+    }
+   ]
+  },
+  "texfusion": {
+   "level": "none"
+  },
+  "text2tex": {
+   "level": "none"
+  },
+  "thermal-erosion": {
+   "level": "none"
+  },
+  "thin-film-iridescence": {
+   "level": "builtin",
+   "how": "Principled BSDF > Thin Film (Thickness, IOR)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html",
+     "match": "Thin Film"
+    }
+   ],
+   "note": "Cycles only."
+  },
+  "three-mesh-bvh": {
+   "level": "n/a",
+   "note": "three.js library; not applicable to Blender."
+  },
+  "toksvig-mipmapping": {
+   "level": "none"
+  },
+  "tonal-art-maps": {
+   "level": "none"
+  },
+  "toon-shading": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Shader > Toon BSDF (or Shader to RGB + Color Ramp in EEVEE)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/toon.html",
+     "match": "Toon"
+    }
+   ]
+  },
+  "trellis": {
+   "level": "none"
+  },
+  "trellis-2": {
+   "level": "none"
+  },
+  "triplanar-mapping": {
+   "level": "builtin",
+   "how": "Image Texture node > Projection = Box (with Blend)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html",
+     "match": "Box"
+    }
+   ]
+  },
+  "triposr": {
+   "level": "none"
+  },
+  "tufted-laplacian": {
+   "level": "none"
+  },
+  "unified-particle-physics": {
+   "level": "none"
+  },
+  "universal-photometric-stereo": {
+   "level": "none"
+  },
+  "variance-shadow-maps": {
+   "level": "none"
+  },
+  "verlet-integration-constraints": {
+   "level": "none"
+  },
+  "vertex-block-descent": {
+   "level": "none"
+  },
+  "vertex-connection-and-merging": {
+   "level": "none"
+  },
+  "vggt": {
+   "level": "none"
+  },
+  "virtual-shadow-maps": {
+   "level": "builtin",
+   "how": "Light Properties > Shadow (EEVEE uses Virtual Shadow Mapping)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_settings.html",
+     "match": "Virtual Shadow Mapping"
+    }
+   ]
+  },
+  "visibility-bitmask-ssao": {
+   "level": "none"
+  },
+  "visual-hull": {
+   "level": "none"
+  },
+  "volume-ray-marching": {
+   "level": "builtin",
+   "how": "Properties > Render > Volumes > Biased (enable), then Step Rate / Max Steps (Cycles)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/volumes.html",
+     "match": "ray marching"
+    }
+   ]
+  },
+  "volumetric-light-scattering-god-rays": {
+   "level": "builtin",
+   "how": "Compositor > Add > Filter > Glare, Glare Type = Sun Beams",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/compositing/types/filter/glare.html",
+     "match": "Sun Beams"
+    }
+   ],
+   "note": "Screen-space crepuscular rays in the compositor."
+  },
+  "voronoi-island-map-generation": {
+   "level": "none"
+  },
+  "voronoi-lloyd-relaxation": {
+   "level": "none"
+  },
+  "voxel-cone-tracing": {
+   "level": "none"
+  },
+  "wang-tiles": {
+   "level": "none"
+  },
+  "water-caustics-realtime": {
+   "level": "none"
+  },
+  "watercolor-bousseau-realtime": {
+   "level": "none"
+  },
+  "watercolor-rendering-curtis": {
+   "level": "none"
+  },
+  "wave-function-collapse": {
+   "level": "none"
+  },
+  "wavelet-all-frequency-relighting": {
+   "level": "none"
+  },
+  "weathering-simulation": {
+   "level": "none"
+  },
+  "web-gaussian-splat-viewers": {
+   "level": "n/a",
+   "note": "three.js web viewers; not applicable to Blender."
+  },
+  "worldgen": {
+   "level": "none"
+  },
+  "worley-noise": {
+   "level": "builtin",
+   "how": "Shader Editor > Add > Texture > Voronoi Texture (F1, F2, Smooth F1)",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/voronoi.html",
+     "match": "Worley Noise"
+    }
+   ]
+  },
+  "xatlas": {
+   "level": "none"
+  },
+  "xpbd": {
+   "level": "builtin",
+   "how": "Geometry Nodes > Simulation > XPBD Solver",
+   "evidence": [
+    {
+     "url": "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/simulation/xpbd_solver.html",
+     "match": "XPBD"
+    }
+   ],
+   "note": "For hair, cloth and particles."
+  },
+  "zero-1-to-3": {
+   "level": "none"
+  }
+ }
+}

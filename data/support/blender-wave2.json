@@ -1,0 +1,309 @@
+{
+  "engine": "blender",
+  "engine_version": "5.2",
+  "checked": "2026-11-30",
+  "cells": {
+    "blend-shapes-morph-targets": {
+      "level": "builtin",
+      "how": "Object Data > Shape Keys panel",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/animation/shape_keys/introduction.html",
+          "match": "Shape Keys"
+        }
+      ],
+      "note": "Corrective shape keys with drivers give pose-space deformation."
+    },
+    "disney-hair-bsdf": {
+      "level": "builtin",
+      "how": "Shader node: Principled Hair BSDF > Model = Chiang",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/hair_principled.html",
+          "match": "Chiang Model"
+        }
+      ],
+      "note": "Cycles only."
+    },
+    "marschner-hair-scattering": {
+      "level": "builtin",
+      "how": "Shader node: Principled Hair BSDF (Chiang model)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/hair_principled.html",
+          "match": "Chiang model"
+        }
+      ],
+      "note": "Chiang model extends Marschner; no separate pure-Marschner option."
+    },
+    "particle-systems": {
+      "level": "builtin",
+      "how": "Properties > Particles tab (Particle System modifier)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/physics/particles/introduction.html",
+          "match": "Particle System Panel"
+        }
+      ],
+      "note": "CPU particle system."
+    },
+    "open-image-denoise": {
+      "level": "builtin",
+      "how": "Render Properties > Sampling > Render > Denoise > Denoiser = OpenImageDenoise",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+          "match": "OpenImageDenoise"
+        }
+      ],
+      "note": "Cycles; OptiX also available."
+    },
+    "matcap-shading": {
+      "level": "builtin",
+      "how": "Viewport Shading (Workbench) > Lighting = MatCap",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/workbench/lighting.html",
+          "match": "MatCap"
+        }
+      ]
+    },
+    "normal-map-baking": {
+      "level": "builtin",
+      "how": "Render Properties > Bake (Cycles) > Bake Type = Normal, with Selected to Active",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html",
+          "match": "Normal : Bakes normals"
+        }
+      ]
+    },
+    "curvature-map-baking": {
+      "level": "builtin",
+      "how": "Shader node: Geometry > Pointiness, baked via an Emission bake",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/geometry.html",
+          "match": "Pointiness"
+        }
+      ],
+      "note": "Per-vertex curvature approximation; Cycles only."
+    },
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "Render Properties > Color Management (scene-linear working space)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/color_management/color_spaces.html",
+          "match": "Linear Workflow"
+        }
+      ]
+    },
+    "gltf-2-0": {
+      "level": "official",
+      "how": "File > Import/Export > glTF 2.0 (.glb/.gltf)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html",
+          "match": "Khronos"
+        }
+      ],
+      "note": "Official Blender-maintained add-on."
+    },
+    "weber-penn-tree-generation": {
+      "level": "official",
+      "how": "Install Sapling Tree Gen from extensions.blender.org",
+      "evidence": [
+        {
+          "url": "https://extensions.blender.org/add-ons/sapling-tree-gen/",
+          "match": "Sapling Tree Gen"
+        }
+      ],
+      "note": "Extension; no longer bundled with Blender."
+    },
+    "environment-mapping-cubemaps": {
+      "level": "builtin",
+      "how": "World > Surface > Environment Texture node",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/environment.html",
+          "match": "Equirectangular"
+        }
+      ],
+      "note": "Equirectangular and mirror-ball projections; no native cubemap type."
+    },
+    "reflection-probes-parallax-corrected-cubemaps": {
+      "level": "builtin",
+      "how": "Add > Light Probe > Sphere; Object Data > Custom Parallax",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_probes/sphere.html",
+          "match": "Custom Parallax"
+        }
+      ],
+      "note": "EEVEE only."
+    },
+    "planar-reflections-oblique-clipping": {
+      "level": "builtin",
+      "how": "Add > Light Probe > Plane",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/light_probes/plane.html",
+          "match": "planar"
+        }
+      ],
+      "note": "EEVEE only; oblique clipping is not documented."
+    },
+    "mipmapping-anisotropic-filtering": {
+      "level": "builtin",
+      "how": "Preferences > Viewport > Textures > Anisotropic Filtering",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/editors/preferences/viewport.html",
+          "match": "Anisotropic Filtering"
+        }
+      ],
+      "note": "Viewport only."
+    },
+    "owen-scrambled-sobol-sampling": {
+      "level": "builtin",
+      "how": "Render Properties > Sampling > Advanced > Pattern = Classic",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+          "match": "Owen-scrambled Sobol"
+        }
+      ],
+      "note": "Cycles."
+    },
+    "blue-noise-screen-space-sampler": {
+      "level": "builtin",
+      "how": "Render Properties > Sampling > Advanced > Pattern = Blue-Noise",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/cycles/render_settings/sampling.html",
+          "match": "Blue-Noise"
+        }
+      ],
+      "note": "Cycles blue-noise sampling pattern."
+    },
+    "next-event-estimation": {
+      "level": "builtin",
+      "how": "Cycles samples lights directly by default; Light > Multiple Importance Sample",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/cycles/light_settings.html",
+          "match": "Multiple Importance Sample"
+        }
+      ],
+      "note": "Always on in Cycles; MIS is a toggle."
+    },
+    "strand-based-real-time-hair": {
+      "level": "builtin",
+      "how": "Render Properties > Curves > Shape = Strand or Strip (EEVEE)",
+      "evidence": [
+        {
+          "url": "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/curves.html",
+          "match": "Render curves as a thin strand"
+        }
+      ],
+      "note": "Hair curve rendering; not TressFX-style GPU simulation."
+    },
+    "physical-light-units-and-exposure": {
+      "level": "none",
+      "note": "Lights use Watts (radiometric); exposure is a color-management slider."
+    },
+    "fixed-timestep-integration": {
+      "level": "n/a",
+      "note": "No game loop; rigid body uses substeps per frame."
+    },
+    "portal-pvs-culling": {
+      "level": "n/a",
+      "note": "DCC tool; no runtime visibility culling."
+    },
+    "hardware-occlusion-queries": {
+      "level": "n/a",
+      "note": "DCC tool; no runtime occlusion culling."
+    },
+    "gpu-particle-systems": {
+      "level": "none",
+      "note": "Particles are CPU; Geometry Nodes are an alternative."
+    },
+    "nvidia-nrd-relax-reblur": {
+      "level": "none",
+      "note": "OptiX and OIDN denoisers instead."
+    },
+    "svgf": {
+      "level": "none",
+      "note": "Not offered."
+    },
+    "blinn-phong-reflection": {
+      "level": "none",
+      "note": "Glossy/Principled BSDFs only."
+    },
+    "deferred-and-projected-decals": {
+      "level": "none",
+      "note": "No decal projection; use UV Project modifier or object texture coordinates."
+    },
+    "progressive-meshes": {
+      "level": "none",
+      "note": "Decimate collapses edges but has no progressive streaming."
+    },
+    "pre-integrated-skin-shading": {
+      "level": "none",
+      "note": "Subsurface uses random-walk or Christensen-Burley."
+    },
+    "shell-fur-rendering": {
+      "level": "none",
+      "note": "Fur uses hair curves, not shells."
+    },
+    "intel-xess": {
+      "level": "none",
+      "note": "Not a realtime game renderer; no upscaler."
+    },
+    "dreamgaussian": {
+      "level": "none",
+      "note": "Research method; no Blender feature."
+    },
+    "deepsdf-neural-sdf": {
+      "level": "none",
+      "note": "Research method; no Blender feature."
+    },
+    "gamengen": {
+      "level": "none",
+      "note": "Research model; no Blender feature."
+    },
+    "lightglue-feature-matching": {
+      "level": "none",
+      "note": "Not in Blender."
+    },
+    "nerfstudio": {
+      "level": "none",
+      "note": "External framework; not in Blender."
+    },
+    "polygen": {
+      "level": "none",
+      "note": "Research model; no Blender feature."
+    },
+    "rignet-neural-rigging": {
+      "level": "none",
+      "note": "Rigify is rule-based; no neural rigging."
+    },
+    "icp-registration": {
+      "level": "none",
+      "note": "Not in Blender."
+    },
+    "greedy-voxel-meshing": {
+      "level": "none",
+      "note": "No voxel mesher built in."
+    },
+    "deep-shadow-maps": {
+      "level": "none",
+      "note": "Not offered."
+    },
+    "sample-distribution-shadow-maps": {
+      "level": "none",
+      "note": "EEVEE uses virtual shadow maps."
+    }
+  }
+}

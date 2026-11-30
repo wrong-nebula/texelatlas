@@ -1,0 +1,71 @@
+{
+  "id": "restir-pt",
+  "title": "ReSTIR PT and Generalized Resampled Importance Sampling",
+  "aliases": [
+    "GRIS",
+    "ReSTIR path tracing"
+  ],
+  "domain": "gi",
+  "subdomain": "Resampling-based sampling",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "gbuffer",
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Extends reservoir resampling to whole light paths with shift mappings between pixels, so reuse works for multi-bounce, glossy and caustic transport. GRIS is the theory; ReSTIR PT is the path-tracing algorithm.",
+  "how_it_works": "Earlier ReSTIR variants reuse samples that are single points. **Generalized resampled importance sampling** (GRIS) puts the reuse on a firm footing for samples that live in arbitrary domains, including full paths. When a sample from a neighbour is reused at the current pixel, a **shift mapping** turns the neighbour's path into a path for the current pixel, and the change in density is accounted for by a Jacobian and by resampling MIS weights that stay unbiased even when the mapping is not invertible everywhere.\n\nFor path tracing the useful shift mappings are *random replay* (reuse the random numbers), *reconnection* (connect the current pixel's first vertex to a later vertex of the neighbour's path) and a **hybrid** that reconnects after the first rough vertex and replays through near-specular ones. This lets reuse keep specular chains intact while still sharing diffuse bounces.\n\nThe pipeline traces one path per pixel, resamples it into a reservoir, then does temporal and spatial reuse with the hybrid shift, adding extra rays to confirm visibility of reused paths, followed by a denoiser.",
+  "when_to_use": "Choose it as the highest-quality real-time (or interactive) path-traced GI: multi-bounce diffuse, glossy reflections and caustic-like paths all benefit, and it is also useful as a convergence accelerator offline.\n\nPrefer [restir-gi](restir-gi) when one-bounce diffuse indirect is enough and you want a smaller, simpler implementation. Prefer [restir-di](restir-di) when only direct light is the issue. Prefer [neural-radiance-caching](neural-radiance-caching) when you need predictable cost and can tolerate cache bias. Prefer [path-guiding](path-guiding) when you want an unbiased improvement without any inter-pixel reuse.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Research implementations run at tens of milliseconds per frame on high-end 2022 GPUs at 1080p; the cost depends heavily on path length and reuse radius."
+  },
+  "failure_modes": [
+    "Correlated artifacts: reuse smears one bright path into splotches that persist for many frames",
+    "Shift-mapping failures at occlusion and surface discontinuities show as dark or bright halos",
+    "Memory for storing path state per pixel for both current and previous frames is large",
+    "Complex unbiased MIS weights are easy to get subtly wrong, resulting in energy shifts that are hard to debug"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3528223.3530158",
+      "role": "primary"
+    },
+    {
+      "key": "gh:dqlin/restir_pt",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "restir-gi",
+    "restir-di",
+    "path-tracing",
+    "path-guiding"
+  ],
+  "extends": [
+    "restir-gi"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-guiding",
+      "why": "Better initial candidate paths from a learned guiding distribution raise the quality of every reservoir."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/restir-pt.json"
+  }
+}

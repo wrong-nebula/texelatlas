@@ -1,0 +1,21 @@
+built 1573 files (25.23 MB): 401 techniques, 701 sources, 40 ideas → https://texelatlas.vercel.app
+embedded 2004 chunks · RAG pack 2.50 MB · related graph for 401 techniques
+built 1573 files (25.93 MB): 401 techniques, 701 sources, 40 ideas → https://texelatlas.vercel.app
+=== DEV
+
+dev set · 25 queries · recall@5
+  bm25    0.88  (22/25)
+  vector  0.80  (20/25)
+  hybrid  1.00  (25/25)
+  queries whose expected technique is not in the corpus: 0
+  hybrid by style: problem 8/8 · named 7/7 · constraint 5/5 · goal 5/5
+=== TEST2 (sealed, first and only run)
+eval/queries.test2.json: OK
+sealed test set hash verified: e83aa2dd9a911ca7
+
+test2 set · 40 queries · recall@5
+  bm25    0.68  (27/40)
+  vector  0.70  (28/40)
+  hybrid  0.82  (33/40)
+  queries whose expected technique is not in the corpus: 1
+  hybrid by style: problem 9/10 · named 9/10 · constraint 8/10 · goal 7/10

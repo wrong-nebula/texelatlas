@@ -1,0 +1,73 @@
+{
+  "id": "basis-universal-ktx2",
+  "title": "Basis Universal / KTX2 supercompression",
+  "aliases": [
+    "Basis Universal",
+    "KTX2",
+    "UASTC"
+  ],
+  "domain": "performance",
+  "subdomain": "texture compression",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A supercompressed texture format stored in KTX2 that transcodes at load time into whichever GPU format the device supports, such as BC7, ASTC or ETC2.",
+  "how_it_works": "The encoder writes an intermediate format, either ETC1S for small files or UASTC for high quality, then compresses it further with Zstandard in a KTX2 container. At load, a small WebAssembly or native transcoder converts blocks directly into the target GPU block format with little work per block, and the result uploads without decoding to RGBA.\n\nOne asset therefore ships to browsers and devices with different texture support, giving small download sizes and small video memory use at once.",
+  "when_to_use": "Choose it for web and cross-platform delivery where the target format is unknown, for example glTF with KHR_texture_basisu. Prefer `block-texture-compression` pre-encoded per platform when you control the device set and want the best quality. Prefer PNG or JPEG for size-insensitive small textures.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime cost is transcoding at load; GPU cost equals that of the chosen block format."
+  },
+  "failure_modes": [
+    "ETC1S shows blocky colour and loses fine detail, especially on normals",
+    "Transcoding adds load-time latency without a worker",
+    "Quality at a given size is below a dedicated encoder per format",
+    "Alpha and HDR need extra care"
+  ],
+  "sources": [
+    {
+      "key": "gh:binomialllc/basis_universal",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:khronosgroup/ktx-software",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "block-texture-compression",
+    "draco-mesh-compression"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "draco-mesh-compression",
+      "why": "Both shrink glTF delivery size: one compresses geometry, the other textures."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/basis-universal-ktx2.json"
+  }
+}

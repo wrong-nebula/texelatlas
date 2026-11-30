@@ -1,0 +1,55 @@
+{
+  "id": "image-quilting",
+  "title": "Image quilting",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "texture synthesis",
+  "stage": "material",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Synthesises a larger texture from a small exemplar by stitching overlapping patches along minimum-error seams. Preserves structure such as bricks and strokes that pixel-based synthesis blurs.",
+  "how_it_works": "Efros and Freeman tile the output in raster order with square blocks taken from the exemplar. For each new block, candidates are scored by how well their overlap region matches the already-placed neighbours (sum of squared differences), and one is picked at random from those within a tolerance of the best, which adds variety. The overlap is not blended; instead a minimum-cost path through the overlap error surface, found by dynamic programming, chooses the cut that hides the seam along pixels already similar. A variant adds a correspondence map for texture transfer: blocks must also match a target image's luminance, so a photograph is re-rendered in the texture's style. Block size controls the scale of structure that survives; larger blocks reduce visible repetition less.",
+  "when_to_use": "Choose it for offline generation of large, structured, seamless textures (brick, stone walls, foliage) from a single scan, or for texture transfer stylisation. Prefer `histogram-preserving-blending` or `hex-tiling` for real-time, runtime anti-tiling of stochastic textures. Prefer procedural noise (`procedural-noise-texturing`) when no exemplar exists.",
+  "cost": {
+    "class": "offline",
+    "notes": "Seconds to minutes per output image on a CPU; not intended for per-frame use."
+  },
+  "failure_modes": [
+    "Verbatim copying of recognisable chunks reveals the exemplar as visible repetition",
+    "Fails on globally structured or semantic textures (faces, text, long straight lines crossing blocks)",
+    "Block size trade-off: too small loses structure, too large repeats",
+    "Seam cuts can leave staircase artefacts on smooth gradients"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/383259.383296",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "histogram-preserving-blending",
+    "hex-tiling",
+    "procedural-noise-texturing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/image-quilting.json"
+  }
+}

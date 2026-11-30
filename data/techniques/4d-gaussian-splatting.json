@@ -1,0 +1,77 @@
+{
+  "id": "4d-gaussian-splatting",
+  "title": "4D Gaussian Splatting",
+  "aliases": [
+    "4DGS",
+    "dynamic gaussian splatting"
+  ],
+  "domain": "capture",
+  "subdomain": "dynamic scene splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "gaussians",
+    "animation"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Extends 3D Gaussian splatting to moving scenes by adding time: either a canonical set of Gaussians deformed per timestamp or primitives that are Gaussian in x, y, z and t.",
+  "how_it_works": "There are two main families. Deformation-field methods keep one canonical set of 3D Gaussians and learn a compact network, often a multi-resolution HexPlane over (x, y, z, t) plus a tiny decoder, that predicts per-Gaussian offsets in position, rotation and scale at a query time; the deformed Gaussians then go through the usual splat rasteriser. Native 4D methods instead optimise Gaussians in four dimensions and slice them at time t to get a 3D Gaussian, with spherindrical harmonics for view and time-dependent colour. Training uses multi-view video or monocular video with known poses and the same photometric loss as static splatting, plus regularisers on motion smoothness. Rendering at inference is the standard splat sort and blend, so frame rates stay real time.",
+  "when_to_use": "Choose it to capture and replay people or scenes in motion from synchronised multi-view video with free viewpoint. Prefer `gaussian-splatting-3dgs` for static scenes, `nerf`-based dynamic methods when memory per frame matters less than a fixed model, and `web-gaussian-splat-viewers` for playback in a browser once frames are exported; per-frame static splats are simplest but heavy for long clips.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Rendering stays in the real-time range on a desktop GPU per the papers' claims, but training takes tens of minutes per short clip and storage grows with duration."
+  },
+  "failure_modes": [
+    "Fast, large motion or topology changes get smeared or leave floaters because the deformation is smooth in time",
+    "Monocular video is under-constrained, so motion and geometry are ambiguous without additional depth or flow cues",
+    "Memory and file size grow with sequence length, hurting streaming or web delivery",
+    "Time-slicing artifacts appear when sampled time falls between training frames with sparse temporal coverage"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2310.08528",
+      "role": "primary"
+    },
+    {
+      "key": "gh:hustvl/4dgaussians",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:logosintelligencelab/4d-gaussian-splatting",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "web-gaussian-splat-viewers",
+    "gsplat",
+    "mip-splatting"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "Per-frame or first-frame COLMAP poses initialise the cameras and the canonical Gaussian set."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/4d-gaussian-splatting.json"
+  }
+}

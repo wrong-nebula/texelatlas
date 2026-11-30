@@ -1,0 +1,93 @@
+{
+  "id": "vlm-edited-portable-materials",
+  "title": "Words to portable node materials",
+  "techniques": [
+    "blenderalchemy",
+    "materialx"
+  ],
+  "pipeline": [
+    "blenderalchemy",
+    "materialx"
+  ],
+  "edges": [
+    {
+      "from": "blenderalchemy",
+      "to": "materialx",
+      "type": "material-params"
+    }
+  ],
+  "premise": "Describe a look in words, let a vision-language search edit a procedural node graph, and ship the winner as a MaterialX document that renders the same in DCCs, USD viewers, engines and the browser, instead of staying locked in Blender.",
+  "dataflow": "[[blenderalchemy]] takes a text prompt, reference images and a starting node graph, and outputs an edited graph and material-params after a generate-and-evaluate search. [[materialx]] consumes material-params and textures and outputs a portable material description with shader generators for GLSL, MSL, OSL and MDL. The cross works only if the search stays inside the subset of nodes MaterialX can express, ideally the [[openpbr-surface]] node plus standard pattern nodes, so every candidate the evaluator scores is exportable.",
+  "how": "Fork BlenderAlchemy's edit generator so its action space is limited to nodes with MaterialX equivalents (noise, ramps, math, image textures, OpenPBR or Principled BSDF). After each edit, export through Blender's MaterialX path or a small graph translator, and render the candidate with the MaterialX viewer or a three.js MaterialX loader, so the vision model scores the renderer you will actually ship on. Keep the top candidates as .mtlx files with the prompt and score in metadata. Validate by rendering the same file in two other renderers and comparing.",
+  "risks": [
+    "Some Blender nodes have no MaterialX counterpart and drop silently on export.",
+    "Renderers interpret the same graph slightly differently.",
+    "The vision evaluator approves plausible but off-target looks.",
+    "Search cost grows quickly with graph size."
+  ],
+  "budget": "Offline, minutes per material (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "MaterialX",
+      "language model"
+    ],
+    [
+      "procedural material",
+      "vision language model",
+      "node graph"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"MaterialX\" AND all:\"language model\" → 0 results",
+      "GitHub repos: MaterialX \"language model\" → 0 results",
+      "arXiv: all:\"procedural material\" AND all:\"vision language model\" AND all:\"node graph\" → 1 result",
+      "GitHub repos: \"procedural material\" \"vision language model\" \"node graph\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"MaterialX\" AND all:\"language model\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22MaterialX%22%20AND%20all%3A%22language%20model%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: MaterialX \"language model\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"procedural material\" AND all:\"vision language model\" AND all:\"node graph\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22procedural%20material%22%20AND%20all%3A%22vision%20language%20model%22%20AND%20all%3A%22node%20graph%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2501.18623",
+            "title": "VLMaterial: Procedural Material Generation with Large Vision-Language Models",
+            "authors": [
+              "Beichen Li",
+              "Rundi Wu",
+              "Armando Solar-Lezama",
+              "Changxi Zheng",
+              "Liang Shi",
+              "Bernd Bickel"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2501.18623"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"procedural material\" \"vision language model\" \"node graph\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

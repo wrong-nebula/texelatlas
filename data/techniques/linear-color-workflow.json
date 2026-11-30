@@ -1,0 +1,108 @@
+{
+  "id": "linear-color-workflow",
+  "title": "Linear-space rendering and gamma correction",
+  "aliases": [
+    "linear workflow",
+    "gamma-correct rendering",
+    "sRGB framebuffer",
+    "linear light"
+  ],
+  "domain": "post",
+  "subdomain": "colour management",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "blender",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "texture",
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Do lighting, blending and filtering on values proportional to physical light, decoding sRGB inputs on read and encoding the result for display only at the end.",
+  "how_it_works": "Display values (sRGB, roughly a 2.2 power curve) are perceptually spaced, not proportional to emitted light, so adding or averaging them gives wrong brightness. A linear workflow keeps every arithmetic stage in linear radiometric units: colour textures tagged sRGB are decoded when sampled (hardware does this for sRGB texture formats, including correct filtering), data textures such as normals, roughness and masks stay untouched, lighting accumulates in a floating-point linear buffer, and a final step applies tone mapping (see `agx-tonemapping`, `khronos-pbr-neutral`) and the sRGB opto-electronic transfer on output, either through an sRGB framebuffer or a manual shader function. Constant colours picked by artists in a UI are also decoded first. The same discipline applies to blending, mipmapping, MSAA resolve and bloom, which are only correct on linear data; the sRGB piecewise curve (a linear toe plus 2.4 exponent) is used rather than a plain 2.2 power when exact round trips matter.",
+  "when_to_use": "Use it in every renderer, always; it is a prerequisite for physically plausible lighting, correct falloff, accurate alpha blending and `ggx-trowbridge-reitz`-style PBR to look right. Add `lut-color-grading` and a tonemapper after it rather than instead of it. Choose a wider working gamut and `hdr-display-output-pq` only when targeting HDR panels; `oklab` is the space for perceptual operations such as gradients, not for light transport.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Free with sRGB texture and framebuffer formats on modern GPUs; manual encode/decode is a few ALU instructions per pixel."
+  },
+  "failure_modes": [
+    "Washed-out, over-bright mid-tones when lighting is computed on sRGB-encoded textures",
+    "Dark fringes or halos around alpha-blended edges and particles blended in gamma space",
+    "Banding in dark regions when linear data is stored in an 8-bit non-sRGB target",
+    "Double gamma: encoding twice (renderer plus sRGB framebuffer or compositor) crushes shadows",
+    "Normal maps and roughness textures wrongly decoded as sRGB, producing lighting errors",
+    "Gradients between saturated colours dip in brightness or look muddy when blended in encoded space"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-24-importance-being-linear",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "srgb-vs-linear-blend-comparison",
+      "title": "sRGB-space vs linear-light gradient and checker comparison",
+      "runtime": "glsl-fragment",
+      "params": {
+        "colorA": [
+          1,
+          0.1,
+          0.1
+        ],
+        "colorB": [
+          0.1,
+          0.9,
+          0.2
+        ]
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Top: red-green blend done in sRGB-encoded vs linear light.\n// Bottom: a 50% black/white checker (true 0.5 linear light) next to flat 0.5 encoded and 0.5 linear-encoded patches.\nconst vec3 A = vec3(1.0, 0.1, 0.1);   // sRGB-encoded colour A\nconst vec3 B = vec3(0.1, 0.9, 0.2);   // sRGB-encoded colour B\n\nvec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }\nvec3 toSRGB(vec3 c)   { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = fragCoord / iResolution.xy;\n  vec3 col;\n  if (uv.y > 0.5) {\n    float t = uv.x;\n    vec3 naive = mix(A, B, t);                                  // blended directly on encoded values\n    vec3 lin = toSRGB(mix(toLinear(A), toLinear(B), t));        // blended in linear light, then encoded\n    col = (uv.y > 0.75) ? naive : lin;\n  } else {\n    float cell = floor(fragCoord.x / 2.0) + floor(fragCoord.y / 2.0);\n    float checker = mod(cell, 2.0);                             // physical 50% mix of 0 and 1\n    float x = uv.x * 3.0;\n    if (x < 1.0) col = vec3(checker);\n    else if (x < 2.0) col = vec3(0.5);                          // encoded 0.5 = only ~21% linear light: too dark\n    else col = vec3(toSRGB(vec3(0.5)).x);                       // encoded 0.735 matches the checker's average\n  }\n  if (abs(uv.y - 0.5) < 0.004 || abs(uv.y - 0.75) < 0.002) col = vec3(0.0);\n  fragColor = vec4(col, 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index; transfer function is the standard piecewise sRGB curve"
+    }
+  ],
+  "related": [
+    "aces-tonemapping",
+    "agx-tonemapping",
+    "khronos-pbr-neutral",
+    "reinhard-tonemapping",
+    "hable-filmic-tonemapping",
+    "lut-color-grading",
+    "oklab",
+    "hdr-display-output-pq"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "agx-tonemapping",
+      "why": "Linear scene radiance from a linear workflow is what the tonemapper compresses into display range before sRGB encoding."
+    },
+    {
+      "id": "dual-filter-bloom",
+      "why": "Bloom downsample and blur chains are only energy-correct when run on linear HDR values."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/linear-color-workflow.json"
+  }
+}

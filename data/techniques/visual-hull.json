@@ -1,0 +1,65 @@
+{
+  "id": "visual-hull",
+  "title": "Visual Hull (Shape from Silhouette)",
+  "aliases": [
+    "shape-from-silhouette",
+    "space carving (silhouette)"
+  ],
+  "domain": "capture",
+  "subdomain": "silhouette reconstruction",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 1994,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "voxels",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Reconstructs a conservative 3D shape as the intersection of the viewing cones back-projected from silhouettes in several calibrated views.",
+  "how_it_works": "Segment the object in each calibrated image to get a binary silhouette. Every silhouette defines a cone from the camera centre through the object's outline, and the object must lie inside all of them. Voxel carving tests each voxel by projecting it into every view and discarding it if it falls outside any silhouette; polyhedral methods intersect the cones exactly. The result is the visual hull, the largest shape consistent with all silhouettes. It always contains the true object and cannot represent concavities invisible in silhouettes. More views tighten the hull. It runs in real time for multi-camera rigs, which is why it was used for live performance capture, and often serves as initialisation for photo-consistency refinement.",
+  "when_to_use": "Choose it for fast, robust coarse shape from calibrated multi-camera rigs or turntable captures with clean masks, e.g. initialising a mesh or bounding a neural field. Prefer `multi-view-stereo-patchmatch` or `neus` when concavities and surface detail matter. Use `segment-anything` or `sam2` to produce the masks it needs.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Voxel projection tests are embarrassingly parallel and cheap on GPU; dominated by segmentation quality, not compute."
+  },
+  "failure_modes": [
+    "Concavities (bowls, eye sockets) are filled in because silhouettes cannot see them",
+    "Few views leave phantom volumes (ghost blobs) outside the true shape",
+    "A single bad mask carves a hole through the whole model since intersection is unforgiving",
+    "Calibration error shaves thin parts such as limbs and fingers"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/34.273735",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "multi-view-stereo-patchmatch",
+    "neus",
+    "segment-anything"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "segment-anything",
+      "why": "SAM supplies per-view silhouettes that the hull intersects."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/visual-hull.json"
+  }
+}

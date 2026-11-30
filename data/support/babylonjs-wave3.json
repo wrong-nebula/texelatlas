@@ -1,0 +1,79 @@
+{
+  "engine": "babylonjs",
+  "engine_version": "9.38.0",
+  "checked": "2026-12-01",
+  "cells": {
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "PBRMaterial shades in linear space with automatic sRGB-to-linear texture conversion",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBaseMaterial.ts",
+          "match": "PBRBaseMaterial"
+        }
+      ]
+    },
+    "meshoptimizer": {
+      "level": "official",
+      "how": "glTF EXT_meshopt_compression loader extension (MeshoptCompression)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/Compression/meshoptCompression.ts",
+          "match": "MeshoptCompression"
+        }
+      ]
+    },
+    "dual-filter-bloom": {
+      "level": "builtin",
+      "how": "DefaultRenderingPipeline.bloomEnabled (BloomEffect)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/bloomEffect.ts",
+          "match": "BloomEffect"
+        }
+      ]
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "builtin",
+      "how": "DefaultRenderingPipeline.depthOfFieldEnabled (DepthOfFieldEffect)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/depthOfFieldEffect.ts",
+          "match": "DepthOfFieldEffect"
+        }
+      ]
+    },
+    "preetham-sky": {
+      "level": "official",
+      "how": "@babylonjs/materials SkyMaterial (Preetham atmospheric scattering)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/materials/src/sky/skyMaterial.ts",
+          "match": "SkyMaterial"
+        }
+      ]
+    },
+    "block-texture-compression": {
+      "level": "builtin",
+      "how": "KTX2 / DDS compressed texture loaders (BCn/ASTC/ETC2 via KhronosTextureContainer2)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Misc/khronosTextureContainer2.ts",
+          "match": "KhronosTextureContainer2"
+        }
+      ]
+    },
+    "2d-gaussian-splatting": {
+      "level": "none"
+    },
+    "3dgut": {
+      "level": "none"
+    },
+    "mpm-snow": {
+      "level": "none"
+    },
+    "pixel-art-3d-rendering": {
+      "level": "none"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "physarum-transport-networks",
+  "title": "Physarum agent transport networks",
+  "aliases": [],
+  "domain": "simulation",
+  "subdomain": "pattern formation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2010,
+  "inputs": [
+    "particles",
+    "texture"
+  ],
+  "outputs": [
+    "texture",
+    "graph"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Multi-agent slime-mold model: agents deposit and follow a trail map, producing self-organising vein-like networks that join points of interest.",
+  "how_it_works": "Thousands of agents carry a position and heading. Each step an agent samples the trail map at three sensors (left, ahead, right) at a sensor distance, turns toward the strongest, moves forward a fixed step, and deposits chemoattractant at its position. The trail map is then diffused (blur) and decayed. This feedback concentrates flow into thin lines that merge and prune into transport-network graphs, and food sources or heightmaps bias agents toward targets. On the GPU the agents run in a compute pass and the trail map is a ping-pong texture. Parameters (sensor angle and distance, turn speed, decay, diffusion) change the look from filaments to webs to blobs.",
+  "when_to_use": "Choose it for organic network, vein, root and city-like path structures, or generative art with an agent-driven look. Prefer `gray-scott-reaction-diffusion` for spot/stripe/maze patterns, `boids` for flocks that do not need a persistent trail, and graph algorithms (MST, Steiner) when you need an exact optimal network.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap-to-medium: agent count x 3 samples, plus blur of the trail map."
+  },
+  "failure_modes": [
+    "Result is sensitive to parameters: collapses into dots or saturates into blobs",
+    "Agents clump in corners and borders unless boundary rules are added",
+    "Trail-map resolution limits how thin the lines can get",
+    "Not a real graph: extracting a clean network needs thinning and cleanup"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1162/artl.2010.16.2.16202",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://cargocollective.com/sagejenson/physarum",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "boids",
+    "gray-scott-reaction-diffusion",
+    "chaotic-attractor-density-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/physarum-transport-networks.json"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "nerf",
+  "title": "Neural Radiance Fields (NeRF)",
+  "aliases": [
+    "NeRF"
+  ],
+  "domain": "capture",
+  "subdomain": "neural scene representation",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "radiance-field"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Represents a scene as an MLP mapping position and view direction to density and colour, trained by differentiable volume rendering to reproduce posed input photos.",
+  "how_it_works": "An MLP takes a 3D point (after sinusoidal positional encoding) and viewing direction and outputs volume density and view-dependent RGB. To render a pixel, rays are cast through the camera, points are sampled along each ray (coarse then importance-sampled fine), and colours are alpha-composited using the densities. The loss is simply the photometric error against the training image, and gradients flow through the compositing into the network. Density depends only on position and colour on position plus direction, which encourages consistent geometry with specular effects. Training needs camera poses, typically from `structure-from-motion-colmap`. The original takes hours per scene and seconds per frame, which later work cut by orders of magnitude.",
+  "when_to_use": "Choose it as a conceptual baseline or when you need an implicit volumetric representation to experiment with. Prefer `instant-ngp` for the same model trained in seconds, `gaussian-splatting-3dgs` for real-time rendering, and `neus` or `neuralangelo` when you need a clean surface rather than a density field.",
+  "cost": {
+    "class": "offline",
+    "notes": "Original formulation: hours of training and several seconds per rendered frame on a single GPU, per the paper's reported setup."
+  },
+  "failure_modes": [
+    "Floaters and fog in empty space when views are sparse or poses are noisy",
+    "Blurry or aliased renders at differing zoom levels because rays are treated as infinitely thin",
+    "Extracted geometry from density is bumpy and not watertight",
+    "Unbounded scenes and distant backgrounds need special parameterisation or they collapse"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2003.08934",
+      "role": "primary"
+    },
+    {
+      "key": "gh:bmild/nerf",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:nerfstudio-project/nerfstudio",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://docs.nerf.studio/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "instant-ngp",
+    "mip-nerf-360",
+    "gaussian-splatting-3dgs",
+    "neus"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "COLMAP poses are the camera input that NeRF training assumes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/nerf.json"
+  }
+}

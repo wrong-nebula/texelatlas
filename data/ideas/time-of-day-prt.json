@@ -1,0 +1,76 @@
+{
+  "id": "time-of-day-prt",
+  "title": "Day-cycle relighting for a dot product",
+  "techniques": [
+    "hosek-wilkie-sky",
+    "precomputed-radiance-transfer"
+  ],
+  "pipeline": [
+    "hosek-wilkie-sky",
+    "precomputed-radiance-transfer"
+  ],
+  "edges": [
+    {
+      "from": "hosek-wilkie-sky",
+      "to": "precomputed-radiance-transfer",
+      "type": "hdr-image"
+    }
+  ],
+  "premise": "Static buildings and props relit through a full day with soft self-shadowing and interreflection, without rebakes. An analytic sky gives a fresh environment whenever the sun moves; it is projected to spherical harmonics and dotted with baked transfer.",
+  "dataflow": "[[hosek-wilkie-sky]] outputs an hdr-image of sky radiance for the current sun elevation and turbidity. [[precomputed-radiance-transfer]] consumes that hdr-image: it is projected to low-order spherical harmonics (see [[spherical-harmonics-lighting]]) and dotted with per-vertex or per-texel transfer vectors baked offline, which already contain self-shadowing and bounce light. The sun disc is far too sharp for low-order coefficients, so it is removed from the sky before projection and handled as a separate direct light with shadow maps.",
+  "how": "Bake order-3 or order-4 transfer vectors per vertex in a Blender or Python script by casting rays from each vertex. In three.js on WebGL2, evaluate the Hosek-Wilkie model on the CPU whenever the sun moves, render it into a small cube map without the sun, and project to SH. Upload the coefficients as uniforms and compute the dot product in the vertex shader. Add a directional light for the sun with cascaded shadows and a colour taken from the same model. Window the coefficients to reduce ringing near the horizon.",
+  "risks": [
+    "Low-order SH cannot represent sharp shadows, so the sun must stay a separate light.",
+    "Only rigid, static geometry is supported.",
+    "Ringing appears for strongly directional skies near sunset.",
+    "The sky model is not valid below the horizon, so night needs another source."
+  ],
+  "budget": "Cheap: a small sky evaluation and SH projection per sun change, then a dot product per vertex (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "precomputed radiance transfer",
+      "sky model"
+    ],
+    [
+      "precomputed radiance transfer",
+      "time of day"
+    ]
+  ],
+  "status": "untested",
+  "score": 5,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"precomputed radiance transfer\" AND all:\"sky model\" → 0 results",
+      "GitHub repos: \"precomputed radiance transfer\" \"sky model\" → 0 results",
+      "arXiv: all:\"precomputed radiance transfer\" AND all:\"time of day\" → 0 results",
+      "GitHub repos: \"precomputed radiance transfer\" \"time of day\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"precomputed radiance transfer\" AND all:\"sky model\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22precomputed%20radiance%20transfer%22%20AND%20all%3A%22sky%20model%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"precomputed radiance transfer\" \"sky model\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"precomputed radiance transfer\" AND all:\"time of day\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22precomputed%20radiance%20transfer%22%20AND%20all%3A%22time%20of%20day%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"precomputed radiance transfer\" \"time of day\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

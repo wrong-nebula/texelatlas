@@ -1,0 +1,85 @@
+{
+  "id": "sun-glitter-ocean",
+  "title": "Sun glitter from horizon to bow",
+  "techniques": [
+    "fft-ocean",
+    "leadr-mapping",
+    "real-time-glints"
+  ],
+  "pipeline": [
+    "fft-ocean",
+    "leadr-mapping",
+    "real-time-glints"
+  ],
+  "edges": [
+    {
+      "from": "fft-ocean",
+      "to": "leadr-mapping",
+      "type": "texture"
+    },
+    {
+      "from": "leadr-mapping",
+      "to": "real-time-glints",
+      "type": "material-params"
+    }
+  ],
+  "premise": "An ocean that sparkles at every distance. Waves too small to see fold into a correctly stretched specular lobe, and the same filtered slope distribution drives discrete glints, so distant water glitters instead of turning into a flat smear.",
+  "dataflow": "[[fft-ocean]] outputs heightfield, normals and slope textures per cascade every frame. [[leadr-mapping]] takes those textures, builds mip chains of slope moments (mean and covariance), and outputs material-params per pixel: the filtered, wind-stretched slope distribution of everything below pixel size. [[real-time-glints]] consumes those material-params as the normal distribution behind its binomial facet counts, so the number of sparkles per footprint and their spread follow the actual sea state, then adds glint radiance on top of the filtered lobe.",
+  "how": "Unity HDRP or Unreal with a custom water shader. Each frame, after the inverse FFTs, compute slope moments per cascade and build their mips in a compute pass. In the water shader, sum moments across cascades, add the footprint covariance, and use the result both for an anisotropic specular lobe and as the glint model's distribution. Make the glint hash vary in time on the scale of the wave period, so sparkles flicker like water instead of staying pinned to the surface. Fade glint density with distance through the facet-count parameter.",
+  "risks": [
+    "Moment mips must be rebuilt every frame for animated waves, adding bandwidth.",
+    "Glints pinned to UV space look like glitter paint unless the hash varies in time.",
+    "Gaussian slope moments miss foam and breaking crests, which need their own term.",
+    "Glint cost is significant on lower-end GPUs."
+  ],
+  "budget": "Medium: moment mip generation plus a glint evaluation per water pixel (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "ocean",
+      "glints",
+      "rendering"
+    ],
+    [
+      "ocean rendering",
+      "BRDF",
+      "filtering"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"ocean\" AND all:\"glints\" AND all:\"rendering\" → 0 results",
+      "GitHub repos: ocean glints rendering → 0 results",
+      "arXiv: all:\"ocean rendering\" AND all:\"BRDF\" AND all:\"filtering\" → 0 results",
+      "GitHub repos: \"ocean rendering\" BRDF filtering → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"ocean\" AND all:\"glints\" AND all:\"rendering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22ocean%22%20AND%20all%3A%22glints%22%20AND%20all%3A%22rendering%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: ocean glints rendering",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"ocean rendering\" AND all:\"BRDF\" AND all:\"filtering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22ocean%20rendering%22%20AND%20all%3A%22BRDF%22%20AND%20all%3A%22filtering%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"ocean rendering\" BRDF filtering",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

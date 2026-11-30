@@ -1,0 +1,72 @@
+{
+  "id": "smaa",
+  "title": "SMAA",
+  "aliases": [
+    "Subpixel Morphological Anti-Aliasing"
+  ],
+  "domain": "post",
+  "subdomain": "anti-aliasing",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Morphological anti-aliasing in three passes: detect edges, compute per-pixel blending weights from pattern area lookups, then blend neighbours. Sharper than FXAA and with optional temporal and MSAA extensions.",
+  "how_it_works": "SMAA first detects edges from luma, colour or depth deltas, using local contrast adaptation to suppress false positives near strong edges. The second pass is the core: for every edge pixel it searches along the edge in both directions to find its endpoints, reads the crossing edges at each end to classify the line shape (L, Z, U), and looks the coverage up in a precomputed area texture. A separate search texture accelerates the walk. The output is a four-channel weight buffer. The third pass blends each pixel with its neighbours according to those weights, using bilinear taps to apply two blends in one fetch. Variants add diagonal pattern detection, corner rounding and a 2x temporal mode.",
+  "when_to_use": "Choose it when you want clean geometric edges at modest cost and no motion vectors.\n\nPrefer `fxaa` when you must stay in a single pass. Prefer `temporal-anti-aliasing` when shading and subpixel aliasing matter more than edge shape. SMAA T2x gives a taste of temporal supersampling if you have jitter and velocity.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Three passes plus two small lookup textures; still around a millisecond or less at 1080p (qualitative)."
+  },
+  "failure_modes": [
+    "Cannot reconstruct subpixel features thinner than a pixel",
+    "Shading aliasing and specular crawl are untouched",
+    "Edge detection thresholds need tuning per content; noisy scenes produce spurious blur",
+    "Needs a render target format that preserves the weight buffer, and three passes cost bandwidth on mobile"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2012.03014.x",
+      "role": "primary"
+    },
+    {
+      "key": "gh:iryoku/smaa",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:pmndrs/postprocessing",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fxaa",
+    "temporal-anti-aliasing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "SMAA handles geometric edges while TAA handles shading; the T2x mode shares jitter."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/smaa.json"
+  }
+}

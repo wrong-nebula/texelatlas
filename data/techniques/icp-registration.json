@@ -1,0 +1,85 @@
+{
+  "id": "icp-registration",
+  "title": "Iterative Closest Point (ICP) registration",
+  "aliases": [
+    "ICP",
+    "iterative closest point"
+  ],
+  "domain": "capture",
+  "subdomain": "scan alignment",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 1992,
+  "inputs": [
+    "point-cloud"
+  ],
+  "outputs": [
+    "camera-poses",
+    "point-cloud"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Aligns two overlapping 3D scans by alternating nearest-neighbour matching and a closed-form rigid transform fit until the residual stops improving.",
+  "how_it_works": "Start with an initial guess of the rigid transform between a source and a target cloud. Each iteration: transform the source, find for every point its closest point on the target, optionally reject bad pairs by distance, normal angle or rank, then solve the best rotation and translation that minimises the squared distance between pairs, using an SVD of the cross-covariance or a quaternion eigenproblem. Apply it and repeat until the update is below a tolerance. The point-to-plane variant minimises distance along target normals and converges much faster on smooth surfaces. Generalised ICP weighs by local covariances, and colour or feature terms can be added. Nearest-neighbour queries run on a k-d tree or a voxel hash, which is the real cost. It converges only to a local minimum, so a coarse global alignment is needed first.",
+  "when_to_use": "Choose it to refine the alignment of range scans, depth frames or point clouds that already roughly overlap, and in SLAM or scan-stitching pipelines. Prefer `structure-from-motion-colmap` when you only have photos and need poses, `dust3r` for learned feature-free pose and geometry from image pairs, and global registration (feature matching with RANSAC) to initialise ICP when the starting pose is far off.",
+  "cost": {
+    "class": "offline",
+    "notes": "Each iteration is dominated by nearest-neighbour search; real-time is feasible with GPU or small clouds, typically dozens of iterations."
+  },
+  "failure_modes": [
+    "Converges to a wrong local minimum if the initial pose is far off",
+    "Flat or symmetric geometry such as corridors and planes leaves sliding degrees of freedom unconstrained",
+    "Outliers and non-overlapping regions bias the fit unless pairs are rejected or the overlap is trimmed",
+    "Different sampling density or noise between scans causes systematic bias in point-to-point matching"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/34.121791",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1016/0262-8856(92)90066-c",
+      "role": "secondary"
+    },
+    {
+      "key": "doi:10.1109/im.2001.924423",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:isl-org/open3d",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:pointcloudlibrary/pcl",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "structure-from-motion-colmap",
+    "dust3r",
+    "poisson-surface-reconstruction"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "poisson-surface-reconstruction",
+      "why": "After ICP aligns scans into one cloud with normals, Poisson reconstruction fuses it into a watertight mesh."
+    },
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "SfM gives a global, feature-based pose that ICP then refines against depth or lidar scans."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/icp-registration.json"
+  }
+}

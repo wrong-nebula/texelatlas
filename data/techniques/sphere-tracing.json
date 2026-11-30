@@ -1,0 +1,85 @@
+{
+  "id": "sphere-tracing",
+  "title": "Sphere Tracing",
+  "aliases": [
+    "ray marching",
+    "raymarching"
+  ],
+  "domain": "geometry",
+  "subdomain": "ray marching",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "sdf"
+  ],
+  "outputs": [
+    "depth",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Renders an implicit surface by marching a ray forward by the distance-field value at each point, which is by definition a safe step that cannot cross the surface. Converges quickly in open space.",
+  "how_it_works": "Given a ray origin and direction, evaluate the signed distance d at the current point. Because d is a lower bound on the distance to the nearest surface, a sphere of radius d around the point contains no surface, so advancing by d is safe. Repeat until d falls below an epsilon proportional to the distance travelled (hit) or the ray exceeds a maximum range or step count (miss). Normals are the field gradient at the hit; soft shadows and ambient occlusion fall out of the same field cheaply by tracking the closest approach along secondary rays. The method requires the function to be 1-Lipschitz; functions that overestimate distance (twist, scale, domain warp) cause overstepping, usually mitigated by a step scale factor.",
+  "when_to_use": "Choose it for shader-based rendering of procedural or analytic SDF scenes (demoscene, Shadertoy-style, editors). Prefer `enhanced-sphere-tracing` when you hit grazing-angle slowness or need fewer iterations, `segment-tracing` for non-Euclidean or warped fields with local Lipschitz bounds, and rasterising a mesh from `marching-cubes` when the scene is static and complex.",
+  "cost": {
+    "class": "medium",
+    "notes": "Dozens of field evaluations per pixel; cost scales with scene complexity and with grazing rays that take many small steps."
+  },
+  "failure_modes": [
+    "Many tiny steps along rays grazing a surface produce slow pixels and banding in step counts",
+    "Overstepping with non-Lipschitz fields shows as holes and thin sliver gaps near silhouettes",
+    "Fixed epsilon creates visible self-intersection or staircase at far distance; scale epsilon by distance",
+    "Thin objects can be missed if a step jumps across them due to bounding approximations",
+    "Step limit exhaustion produces noisy bright or dark outlines"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/s003710050084",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/distfunctions",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "sphere-tracing-specimen",
+      "title": "Sphere tracing an SDF scene: shaded half and step-count heat half",
+      "runtime": "glsl-fragment",
+      "params": {
+        "MAX_STEPS": 64,
+        "EPS": 0.001
+      },
+      "code": "// Sphere tracing of an SDF scene: left half shaded, right half shows the step count per pixel.\nconst int MAX_STEPS = 64;\nconst float EPS = 0.001;\nfloat map(vec3 p) {\n    float s = length(p - vec3(-0.9, 0.0, 0.0)) - 0.8;\n    vec2 q = vec2(length(p.xz - vec2(1.0, 0.2)) - 0.8, p.y);\n    float t = length(q) - 0.25;\n    float b = length(max(abs(p - vec3(0.0, -0.9, 0.0)) - vec3(4.0, 0.05, 4.0), 0.0)) - 0.02;\n    return min(min(s, t), b);\n}\nvec3 calcN(vec3 p) {\n    vec2 e = vec2(0.001, 0.0);\n    return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx)));\n}\nvec3 heat(float x) { return clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x) * vec3(1.0, 1.0, 1.0), 0.0, 1.0); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 1.0, -4.0), rd = normalize(vec3(uv.x, uv.y - 0.12, 1.4));\n    float t = 0.0; int n = 0; bool hit = false;\n    for (int i = 0; i < MAX_STEPS; i++) {\n        n = i;\n        float d = map(ro + rd * t);\n        if (d < EPS) { hit = true; break; }\n        t += d;\n        if (t > 20.0) break;\n    }\n    vec3 col = mix(vec3(0.12, 0.14, 0.2), vec3(0.03, 0.04, 0.07), uv.y + 0.5);\n    if (hit) {\n        vec3 p = ro + rd * t, nor = calcN(p);\n        vec3 l = normalize(vec3(-0.5, 0.8, -0.4));\n        float dif = max(dot(nor, l), 0.0);\n        float chk = mod(floor(p.x * 2.0) + floor(p.z * 2.0), 2.0);\n        vec3 alb = p.y < -0.85 ? vec3(0.3 + 0.3 * chk) : vec3(0.85, 0.6, 0.4);\n        col = alb * (0.15 + 0.9 * dif);\n    }\n    if (uv.x > 0.0) col = mix(col * 0.25, heat(float(n) / float(MAX_STEPS)), 0.9);\n    col = mix(col, vec3(1.0), smoothstep(0.003, 0.0, abs(uv.x)));\n    fragColor = vec4(pow(col, vec3(0.45)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "enhanced-sphere-tracing",
+    "segment-tracing",
+    "sdf-csg-smooth-min"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "The CSG/smooth-min distance function is what sphere tracing steps through."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/sphere-tracing.json"
+  }
+}

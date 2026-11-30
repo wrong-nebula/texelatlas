@@ -1,0 +1,69 @@
+{
+  "id": "light-bvh-many-lights",
+  "title": "Light BVH and Adaptive Tree Splitting",
+  "aliases": [
+    "light tree",
+    "many-light importance sampling"
+  ],
+  "domain": "gi",
+  "subdomain": "many-light sampling",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Organizes emitters into a bounding-volume hierarchy with per-node energy and orientation bounds, then samples a light by descending the tree with probabilities proportional to estimated contribution at the shading point.",
+  "how_it_works": "Choosing a light uniformly is hopeless with tens of thousands of emitters, and power-based choice ignores distance. A **light BVH** is built over the emitters. Each node stores total power, a spatial bound and an orientation cone bound for one-sided emitters.\n\nTo sample a light for a shading point `x`, you walk from the root. At each node you compute an **importance** for each child using conservative bounds: power times the geometric term from the minimum distance to the bound and the cone angle factors relative to the surface normal. You choose a child with probability proportional to its importance and continue down to a leaf, accumulating the pdf along the way. The pdf for MIS is computed from the same walk.\n\n**Adaptive tree splitting** (Conty and Kulla) takes several samples per shading point and, when a node has similar importance in all children and the samples-per-node budget allows, splits the samples among both children instead of picking one. Near the tree top this stratifies samples and noticeably lowers variance.",
+  "when_to_use": "Choose it for offline or interactive path tracers with many emissive triangles, light-emitting meshes, or large sets of point lights, as the sampling backbone with next-event estimation.\n\nPrefer [lightcuts](lightcuts) when you want error-bounded deterministic clustering instead of stochastic sampling. Prefer [restir-di](restir-di) for real-time budgets with dynamic lights. Prefer plain power sampling with [multiple-importance-sampling](multiple-importance-sampling) when you have a few lights.",
+  "cost": {
+    "class": "offline",
+    "notes": "Tree traversal costs a few dozen node evaluations per light sample; build cost is small and rebuilds are fast for animation."
+  },
+  "failure_modes": [
+    "Bounds are conservative, so importance for nearby shading points inside a cluster is poor and noise remains",
+    "Needs special handling for lights on both sides of the surface plane or very large emitters",
+    "Importance ignores visibility, so heavily occluded lights are over-sampled",
+    "Orientation cones are weak for omnidirectional and spherical lights"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3233305",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mmp/pbrt-v4",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lightcuts",
+    "restir-di",
+    "multiple-importance-sampling",
+    "instant-radiosity"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-di",
+      "why": "The tree supplies better initial candidates that reservoirs then resample and reuse."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/light-bvh-many-lights.json"
+  }
+}

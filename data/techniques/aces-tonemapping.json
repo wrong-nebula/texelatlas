@@ -1,0 +1,92 @@
+{
+  "id": "aces-tonemapping",
+  "title": "ACES filmic tonemapping",
+  "aliases": [
+    "ACES"
+  ],
+  "domain": "post",
+  "subdomain": "tonemapping",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "blender",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Tone curve and gamut handling derived from the Academy Color Encoding System reference rendering transform; real-time shaders use fitted approximations, giving high contrast and saturated highlights.",
+  "how_it_works": "The ACES output pipeline converts scene colour to the ACEScg working space, applies a Reference Rendering Transform (a filmic S-curve with a glow and red modifier) and then an Output Device Transform for the display. The full transform is expensive and uses 3x3 matrices and spline segments, so games use fits. Narkowicz's one-line rational curve is applied per channel on a scaled input, and Hill's fit adds the input and output matrices so hue behaviour is closer to the original. The per-channel curve is what gives ACES its look: bright saturated colours shift toward white and hues skew.",
+  "when_to_use": "Choose it when you want a punchy, contrasty cinematic look and compatibility with film or VFX pipelines that use ACES.\n\nPrefer `agx-tonemapping` or `khronos-pbr-neutral` when hue stability and accurate product colours matter, or `reinhard-tonemapping` for a simple, predictable curve. Choose `hable-filmic-tonemapping` for a tuneable shoulder.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few arithmetic operations per pixel, and optionally two 3x3 matrix multiplies."
+  },
+  "failure_modes": [
+    "Hue skews: saturated blues turn purple and bright oranges slide toward yellow",
+    "Highlights desaturate abruptly to white (path to white), which can crush emissive colours",
+    "Fitted curves drift from the true RRT and ODT, especially at extreme values",
+    "Product colours do not match their reference, so brand or albedo shifts"
+  ],
+  "sources": [
+    {
+      "key": "gh:aces-aswf/aces-core",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "three-acesfilmic-exposure-1",
+      "title": "three.js ACESFilmic tone mapping, exposure 1.0",
+      "runtime": "three-tonemap",
+      "params": {
+        "toneMapping": "ACESFilmic",
+        "exposure": 1
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "agx-tonemapping",
+    "khronos-pbr-neutral",
+    "reinhard-tonemapping",
+    "hable-filmic-tonemapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "auto-exposure-histogram",
+      "why": "Exposure from the histogram feeds the curve."
+    },
+    {
+      "id": "lut-color-grading",
+      "why": "Tonemapped output is often graded with a 3D LUT."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/aces-tonemapping.json"
+  }
+}

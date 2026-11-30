@@ -1,0 +1,66 @@
+{
+  "id": "surfel-gi",
+  "title": "Surfel-Based Global Illumination (GIBS)",
+  "aliases": [
+    "GIBS",
+    "surfel cache"
+  ],
+  "domain": "gi",
+  "subdomain": "hybrid tracing GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "mesh"
+  ],
+  "outputs": [
+    "radiance",
+    "irradiance-probes"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Covers visible geometry with small oriented discs (surfels) that cache irradiance, updated by hardware ray tracing and reused across frames; pixels shade by gathering nearby surfels. No bake, no UVs.",
+  "how_it_works": "Surfels are position, normal and radius records spawned on demand from the G-buffer. Each frame the pipeline tests screen tiles for coverage by existing surfels; where coverage is insufficient, new surfels are spawned (and ones that fall out of use are recycled), so the cache follows the camera. A spatial hash or grid lets any point quickly find the surfels around it.\n\nEach surfel owns a small budget of rays per frame. It traces them with hardware ray tracing, shading hits using the surfel cache itself as a source of multi-bounce light, and blends the new samples into the stored irradiance (stored as a low-order basis or a small octahedral map). Allocating more rays to surfels that are new or whose result changed concentrates work where it matters.\n\nAt shading time, a pixel finds nearby surfels whose disks contain its position, weights them by distance and normal, and sums their irradiance. The result is combined with other contributors in a lighting buffer.",
+  "when_to_use": "Choose it for fully dynamic diffuse GI in an engine where baking or UV unwrapping is not acceptable, you can afford hardware ray tracing, and the camera sees a bounded amount of geometry.\n\nPrefer [ddgi](ddgi) when you want a regular grid with simple lookups and a fixed memory footprint. Prefer [lumen-gi](lumen-gi) for SDF-based software tracing and large scenes. Prefer [restir-gi](restir-gi) when you need per-pixel indirect accuracy. Prefer [lightmap-baking](lightmap-baking) when the scene is static and you need the lowest runtime cost.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with the surfel count times rays per surfel plus spatial hash lookups in shading; the cache is capped for a fixed memory budget."
+  },
+  "failure_modes": [
+    "Surfel popping and temporal instability when surfels spawn or retire as the camera moves",
+    "Light leaking at thin walls or corners where a surfel disk spans two surfaces",
+    "Coverage gaps and noise in fast-moving or newly revealed areas until the cache converges",
+    "Large dynamic moving objects can invalidate surfels and produce trailing lighting"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2021/index.html",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ddgi",
+    "lumen-gi",
+    "sharc",
+    "irradiance-caching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-gi",
+      "why": "Surfel irradiance gives a stable low-frequency fallback while resampling adds detail."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/surfel-gi.json"
+  }
+}

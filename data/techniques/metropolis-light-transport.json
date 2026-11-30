@@ -1,0 +1,72 @@
+{
+  "id": "metropolis-light-transport",
+  "title": "Metropolis Light Transport",
+  "aliases": [
+    "MLT",
+    "PSSMLT"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 1997,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Samples light paths with a Markov chain that mutates the current path, spending effort proportional to path contribution. Strong on difficult, narrow-light-path scenes and weak on simple ones.",
+  "how_it_works": "Instead of generating independent random paths, MLT keeps a current **valid path** from the light to the eye and proposes a small mutation of it. The proposal is accepted with a probability based on the ratio of path contributions, which is the Metropolis-Hastings rule. The resulting chain visits paths with density proportional to their image contribution, so once the chain finds a hard-to-discover bright path (light through a keyhole, a caustic) it stays nearby and explores variations.\n\nThe original formulation mutates paths directly with bidirectional mutations, lens and caustic perturbations and so on, each needing its own transition density. A later and far simpler variant, **primary-sample-space MLT**, mutates the vector of random numbers feeding an ordinary path tracer or BDPT, so any existing integrator becomes a Markov chain sampler.\n\nOutput is the histogram of visited pixels, normalized with a separate estimate of total image brightness; mutation strategies and a small amount of independent sampling start the chain.",
+  "when_to_use": "Choose it for scenes where valid light paths occupy a tiny part of path space: lit only through a slightly open door, a lamp inside nested glass, a pool caustic.\n\nPrefer [bidirectional-path-tracing](bidirectional-path-tracing) or [vertex-connection-and-merging](vertex-connection-and-merging) when you want predictable convergence and easy parallelism. Prefer [path-tracing](path-tracing) for ordinary scenes: MLT's correlated samples give blotchy, non-uniform noise across the image and complicate animation. Prefer [path-guiding](path-guiding) when you want an adaptive sampler without Markov-chain correlation.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-sample cost is similar to the underlying integrator; the benefit is variance in hard scenes. Normalization and start-up estimation add overhead."
+  },
+  "failure_modes": [
+    "Correlated samples give splotchy, non-uniform noise and temporal flicker in animation",
+    "The chain can get stuck in an isolated mode and miss other bright path families",
+    "Per-pixel convergence is uneven, so easy regions can end up noisier than with plain path tracing",
+    "Hard to parallelize across a GPU without independent chains and a careful normalization pass"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/258734.258775",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/3ed-2018/Light_Transport_III_Bidirectional_Methods/Metropolis_Light_Transport",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mmp/pbrt-v3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "path-tracing",
+    "bidirectional-path-tracing",
+    "path-guiding"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "bidirectional-path-tracing",
+      "why": "Mutating the random numbers of a BDPT sampler lets the chain reuse its connection strategies."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/metropolis-light-transport.json"
+  }
+}

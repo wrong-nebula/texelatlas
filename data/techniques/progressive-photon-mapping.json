@@ -1,0 +1,75 @@
+{
+  "id": "progressive-photon-mapping",
+  "title": "Progressive Photon Mapping",
+  "aliases": [
+    "PPM",
+    "SPPM"
+  ],
+  "domain": "gi",
+  "subdomain": "Density-estimation light transport",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Photon mapping reformulated so the gather radius shrinks over iterations. The result converges to the exact answer with bounded memory and handles extreme specular light transport.",
+  "how_it_works": "Classic photon mapping needs infinite memory to converge. Progressive photon mapping inverts the order. First, rays from the camera find **visible points** (diffuse hits seen after any specular chain) and store them with a small initial radius. Then, in repeated passes, a fresh batch of photons is traced and discarded; each photon that lands within a visible point's radius adds its flux to that point's running total.\n\nAfter every pass the radius of each visible point shrinks and its accumulated flux is rescaled by a fixed ratio governed by a parameter `alpha`, chosen so that variance falls while bias also falls. In the limit both vanish, so the estimate is consistent: unlimited photons effectively contribute, but only one batch exists in memory.\n\n**Stochastic PPM** extends this so that each pass also redraws the camera ray, which lets distributed effects like depth of field, motion blur and glossy surfaces work. Lookup uses a grid or hash over visible points rather than a tree of photons.",
+  "when_to_use": "Choose it for caustics and scenes with long specular chains (lamp inside glass, light through a pool surface) when you want an image that keeps refining without running out of memory.\n\nPrefer [vertex-connection-and-merging](vertex-connection-and-merging) when the scene also has plenty of non-specular paths where connections beat merging. Prefer [path-tracing](path-tracing) or [bidirectional-path-tracing](bidirectional-path-tracing) when you must stay unbiased. Prefer [photon-mapping](photon-mapping) when a one-shot photon map is acceptable and you only need a quick preview.",
+  "cost": {
+    "class": "offline",
+    "notes": "One light-tracing pass per iteration plus a grid lookup per photon hit; memory is proportional to the number of visible points (pixels), not photons."
+  },
+  "failure_modes": [
+    "Early iterations show large blur and low-frequency bias that fades slowly as the radius shrinks",
+    "The radius reduction rate trades noise against bias; a bad `alpha` leaves visible blur or persistent noise",
+    "Visible points are fixed per iteration, so view changes restart the render",
+    "Hash/grid lookup performance degrades when radii vary widely across the image"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1409060.1409083",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/3ed-2018/Light_Transport_III_Bidirectional_Methods/Stochastic_Progressive_Photon_Mapping",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mmp/pbrt-v3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photon-mapping",
+    "vertex-connection-and-merging",
+    "path-tracing"
+  ],
+  "extends": [
+    "photon-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "vertex-connection-and-merging",
+      "why": "VCM reuses this radius-reduction schedule for its merging half."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/progressive-photon-mapping.json"
+  }
+}

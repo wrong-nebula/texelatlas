@@ -1,0 +1,59 @@
+{
+  "id": "stroke-based-rendering",
+  "title": "Stroke-based rendering",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "painterly rendering",
+  "stage": "post",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1990,
+  "inputs": [
+    "ldr-image",
+    "mesh",
+    "curves"
+  ],
+  "outputs": [
+    "ldr-image",
+    "curves"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Umbrella family that builds an image by placing discrete marks such as brush strokes, stipples or hatches, selected by a rule, an optimisation, or a learned model.",
+  "how_it_works": "Every method in the family defines a stroke model (position, orientation, size, colour, texture), a source of guidance (an image, a 3D scene, a depth map) and a placement strategy. Greedy approaches pick strokes where the canvas differs most from a target; optimisation approaches minimise a loss between the rendered strokes and the source, sometimes with differentiable rasterisation; particle approaches attach strokes to 3D surfaces. Orientation fields, from gradients, a structure tensor or user input, give coherent direction. Ordering and layering (big to small, dark to light) control the final appearance. The survey organises the field by these decisions.",
+  "when_to_use": "Choose it as the conceptual map when picking between painterly options. Use `painterly-curved-brush-strokes` for a classic greedy implementation, `painterly-animation-meier` for 3D coherence, `sillage-brush-splatting` for brush marks on a Gaussian splat scene, and `anisotropic-kuwahara` when a filter is enough.",
+  "cost": {
+    "class": "offline",
+    "notes": "Varies; typical algorithms are offline, with GPU variants interactive."
+  },
+  "failure_modes": [
+    "Visual quality depends on stroke placement heuristics, with no single correct answer",
+    "Temporal coherence has to be designed in, not assumed",
+    "Many strokes (tens of thousands) make rendering and sorting heavy",
+    "Optimisation-based methods can converge to blurry local minima"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/mcg.2003.1210867",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "painterly-curved-brush-strokes",
+    "painterly-animation-meier",
+    "sillage-brush-splatting"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/stroke-based-rendering.json"
+  }
+}

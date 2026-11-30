@@ -1,0 +1,570 @@
+{
+ "gooch-shading": [
+  {
+   "id": "gooch-shading-specimen",
+   "title": "Left: Lambert shading. Right: Gooch warm-to-cool ramp with specular and silhouette lines",
+   "runtime": "glsl-fragment",
+   "params": {
+    "COOLB": 0.4,
+    "WARMY": 0.4,
+    "ALPHA": 0.2,
+    "BETA": 0.6,
+    "EDGE": 0.28
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float COOLB=0.4; // P\nconst float WARMY=0.4; // P\nconst float ALPHA=0.2; // P\nconst float BETA=0.6; // P\nconst float EDGE=0.28; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t,a=alb(P);float ndl=dot(n,LD);\n    if(!R) col=a*(.12+.95*max(ndl,0.));\n    else{\n      float k=.5+.5*ndl;\n      vec3 cool=vec3(0.,0.,COOLB)+ALPHA*a,warm=vec3(WARMY,WARMY,0.)+BETA*a;\n      col=mix(cool,warm,k);\n      col=mix(col,vec3(1.),pow(max(dot(reflect(-LD,n),-rd),0.),40.)*.8);\n      if(dot(n,-rd)<EDGE&&P.y>-.69)col=vec3(0.);\n    }\n    col=mix(col,sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "inverted-hull-outline": [
+  {
+   "id": "inverted-hull-outline-specimen",
+   "title": "Left: toon shading. Right: inverted-hull outline (shell pushed out along normals, only its back faces show)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "W": 0.035
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float W=0.035; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;vec3 q;float sh=isect(P+n*2e-3,LD,q)>1e8?1.:0.;\n    float b=floor(clamp(dot(n,LD)*sh,0.,.999)*3.)/2.;\n    col=mix(col,alb(P)*(.35+.65*b),1.);col=mix(col,sky(rd),smoothstep(6.,25.,t));\n  }\n  if(R){\n    float th=1e9;\n    for(int i=0;i<3;i++){vec3 oc=RO-SP[i].xyz;float bq=dot(oc,rd),r=SP[i].w+W,c=dot(oc,oc)-r*r,h=bq*bq-c;\n      if(h>0.){float tf=-bq+sqrt(h);if(tf>0.)th=min(th,tf);}}\n    if(th<t)col=vec3(.04,.03,.05);\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "screen-space-edge-outline": [
+  {
+   "id": "screen-space-edge-outline-specimen",
+   "title": "Left: shaded frame. Right: Roberts-cross edges on depth and normal buffers drawn as lines",
+   "runtime": "glsl-fragment",
+   "params": {
+    "DZ": 0.12,
+    "DN": 0.5,
+    "PX": 1.5
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec4 gb(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);return t>1e8?vec4(0.,1.,0.,40.):vec4(n,min(t*rd.z,40.));}\nfloat edgeRC(vec2 uv,float px,float DZ,float DN){\n  vec4 a=gb(uv),b=gb(uv+vec2(px,px)),c=gb(uv+vec2(px,0.)),d=gb(uv+vec2(0.,px));\n  float mz=min(a.w,min(b.w,min(c.w,d.w)));float dz=(abs(a.w-b.w)+abs(c.w-d.w))/mz*step(mz,25.);\n  float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz);\n  return max(step(DZ,dz),step(DN,dn));}\n\nconst float DZ=0.12; // P\nconst float DN=0.5; // P\nconst float PX=1.5; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col=shadeBasic(uv);\n  if(R&&edgeRC(uv,PX/512.,DZ,DN)>.5)col=vec3(.03,.02,.05);\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ligne-claire-moebius-shading": [
+  {
+   "id": "ligne-claire-moebius-shading-specimen",
+   "title": "Left: lit frame. Right: flat fills, uniform outline and sparse hatching in shadow",
+   "runtime": "glsl-fragment",
+   "params": {
+    "HATCH": 6
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec4 gb(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);return t>1e8?vec4(0.,1.,0.,40.):vec4(n,min(t*rd.z,40.));}\nfloat edgeRC(vec2 uv,float px,float DZ,float DN){\n  vec4 a=gb(uv),b=gb(uv+vec2(px,px)),c=gb(uv+vec2(px,0.)),d=gb(uv+vec2(0.,px));\n  float mz=min(a.w,min(b.w,min(c.w,d.w)));float dz=(abs(a.w-b.w)+abs(c.w-d.w))/mz*step(mz,25.);\n  float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz);\n  return max(step(DZ,dz),step(DN,dn));}\n\nconst float HATCH=6.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col;\n  if(!R) col=shadeBasic(uv);\n  else{\n    col=vec3(.86,.93,.98);\n    if(t<1e8){\n      vec3 P=RO+rd*t,q;float sh=isect(P+n*2e-3,LD,q)>1e8?1.:0.;float ndl=dot(n,LD)*sh;\n      col=alb(P)*.95;\n      float dark=1.-smoothstep(.0,.35,ndl);\n      float ln=fract((fragCoord.x-fragCoord.y)/HATCH);\n      float w=mix(0.,.45,dark);\n      if(ln<w)col=vec3(.12,.1,.18);\n      else if(ndl<.15)col*=.78;\n    }\n    if(edgeRC(uv,1.5/512.,.12,.5)>.5)col=vec3(.1,.08,.14);\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ray-traced-shadows": [
+  {
+   "id": "ray-traced-shadows-specimen",
+   "title": "Left: one hard shadow ray to a point light. Right: 48 shadow rays over a disc light give a physical penumbra",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NS": 48,
+    "LR": 0.16
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst int NS=48; // P\nconst float LR=0.16; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t+n*2e-3,q;float vis=0.;\n    if(!R) vis=isect(P,LD,q)>1e8?1.:0.;\n    else{\n      vec3 U=normalize(cross(vec3(0.,1.,0.),LD)),V=cross(LD,U);float ph=hash(floor(fragCoord))*6.2831853;\n      for(int i=0;i<NS;i++){float u=(float(i)+.5)/float(NS),a=float(i)*2.39996+ph;\n        vec3 d=normalize(LD+(U*cos(a)+V*sin(a))*sqrt(u)*LR);vis+=isect(P,d,q)>1e8?1.:0.;}\n      vis/=float(NS);\n    }\n    col=mix(alb(P)*(vec3(.55,.62,.75)*(.5+.5*n.y)*.5+vec3(1.,.95,.85)*max(dot(n,LD),0.)*vis*1.15),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "contact-shadows": [
+  {
+   "id": "contact-shadows-specimen",
+   "title": "Left: coarse shadow map (gap at contact). Right: plus a short depth-buffer ray march toward the light",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RES": 32,
+    "BIAS": 1.1,
+    "NC": 24,
+    "CL": 1.3,
+    "THICK": 0.5
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=32.0; // P\nconst float BIAS=1.1; // P\nconst int NC=24; // P\nconst float CL=1.3; // P\nconst float THICK=0.5; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;\n    float vis=vis1(P,n,toL(P),vec2(0.),RES,BIAS);\n    if(R){\n      vec3 o=P+n*.01;\n      for(int i=1;i<=NC;i++){vec3 v=o+LD*(float(i)/float(NC)*CL)-RO;float zs=zbuf(proj(v));\n        if(zs<v.z-.01&&v.z-zs<THICK){vis=0.;break;}}\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "shadow-mapping": [
+  {
+   "id": "shadow-mapping-specimen",
+   "title": "Left: shadow-map depth test with no bias (acne). Right: slope-scaled bias; both on a 64x64 map",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RES": 64,
+    "BIAS": 0.03,
+    "SLOPE": 1
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=64.0; // P\nconst float BIAS=0.03; // P\nconst float SLOPE=1.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;\n    float cn=max(dot(n,LD),.05),bz=R?BIAS+SLOPE*2.*EXT/RES*min(sqrt(1.-cn*cn)/cn,6.):0.;\n    float vis=recv(P)-bz>smTex(toL(P),RES)?0.:1.;\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "percentage-closer-filtering": [
+  {
+   "id": "percentage-closer-filtering-specimen",
+   "title": "Left: one depth comparison per pixel (jagged). Right: 5x5 PCF averages comparisons into soft edges",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RES": 48,
+    "BIAS": 0.02,
+    "K": 2
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=48.0; // P\nconst float BIAS=0.02; // P\nconst int K=2; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;float zr=recv(P)-BIAS;vec2 st=toL(P);float vis=0.;\n    if(!R) vis=vis1(P,n,st,vec2(0.),RES,BIAS);\n    else{\n      float tx=2.*EXT/RES;vec2 base=floor(st/tx-.5),f=st/tx-.5-base;\n      for(int j=-K;j<=K+1;j++)for(int i=-K;i<=K+1;i++){\n        float wx=(i==-K)?1.-f.x:((i==K+1)?f.x:1.),wy=(j==-K)?1.-f.y:((j==K+1)?f.y:1.);\n        vis+=wx*wy*vis1(P,n,st,(base+vec2(float(i),float(j))+.5)*tx-st,RES,BIAS);}\n      vis/=float((2*K+1)*(2*K+1));\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "percentage-closer-soft-shadows": [
+  {
+   "id": "percentage-closer-soft-shadows-specimen",
+   "title": "Left: fixed-radius PCF. Right: PCSS blocker search sets the filter radius (sharp at contact, wide far away)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RES": 128,
+    "BIAS": 0.03,
+    "LS": 0.2,
+    "FIXR": 0.12
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=128.0; // P\nconst float BIAS=0.03; // P\nconst float LS=0.2; // P\nconst float FIXR=0.12; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;float zr=recv(P)-BIAS;vec2 st=toL(P);float w=FIXR,vis=1.;\n    if(R){\n      float bs=0.,bn=0.;\n      for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){float d=smTex(st+vec2(float(i),float(j))*.2,RES);if(d<zr-BIAS){bs+=d;bn+=1.;}}\n      w=bn>.5?min((zr-bs/bn)*LS,.6):0.;\n    }\n    if(w>0.){\n      vis=0.;\n      for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)vis+=vis1(P,n,st,vec2(float(i),float(j))/3.*w,RES,BIAS);\n      vis/=49.;\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "variance-shadow-maps": [
+  {
+   "id": "variance-shadow-maps-specimen",
+   "title": "Left: hard depth comparison on a 64x64 map. Right: variance shadow map, pre-filtered moments and a Chebyshev bound",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RES": 64,
+    "BIAS": 0.1,
+    "K": 2,
+    "MINVAR": 0.0004
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=64.0; // P\nconst float BIAS=0.1; // P\nconst int K=2; // P\nconst float MINVAR=0.0004; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;float zr=recv(P);vec2 st=toL(P);float vis;\n    if(!R) vis=zr-BIAS>smTex(st,RES)?0.:1.;\n    else{\n      float tx=2.*EXT/RES;vec2 m=vec2(0.);\n      for(int j=-K;j<=K;j++)for(int i=-K;i<=K;i++){float d=(smTex(st+vec2(float(i),float(j))*tx,RES)-7.)/6.;m+=vec2(d,d*d);}\n      m/=float((2*K+1)*(2*K+1));\n      float tt=(zr-BIAS*.5-7.)/6.,v=max(m.y-m.x*m.x,MINVAR);\n      vis=tt<=m.x?1.:v/(v+(tt-m.x)*(tt-m.x));\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "exponential-variance-shadow-maps": [
+  {
+   "id": "exponential-variance-shadow-maps-specimen",
+   "title": "Visibility behind two overlapping occluders (depth profile on top). White exact, orange VSM (light bleeds in the middle), cyan EVSM",
+   "runtime": "glsl-fragment",
+   "params": {
+    "W": 0.09,
+    "EC": 20,
+    "TR": 1
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float W=0.09; // P\nconst float EC=20.0; // P\nconst float TR=1.0; // P\nfloat mapD(float x){float d=1.;if(x>.12&&x<.45)d=min(d,.08);if(x>.4&&x<.78)d=min(d,.6);return d;}\nfloat cheb(float mu,float m2,float t,float mv){float v=max(m2-mu*mu,mv);return t<=mu?1.:v/(v+(t-mu)*(t-mu));}\nfloat exact(float x){return mapD(x)<TR-.01?0.:1.;}\nfloat vsm(float x){float a=0.,b=0.;for(int i=0;i<41;i++){float d=mapD(x+(float(i)/40.-.5)*2.*W);a+=d;b+=d*d;}a/=41.;b/=41.;return cheb(a,b,TR-.01,1e-4);}\nfloat evsm(float x){float p1=0.,p2=0.,q1=0.,q2=0.;\n  for(int i=0;i<41;i++){float d=mapD(x+(float(i)/40.-.5)*2.*W);float e=exp(EC*(d-1.)),f=exp(-EC*d);p1+=e;p2+=e*e;q1+=f;q2+=f*f;}\n  p1/=41.;p2/=41.;q1/=41.;q2/=41.;float t=TR-.01;\n  return min(cheb(p1,p2,exp(EC*(t-1.)),1e-5),cheb(-q1,q2,-exp(-EC*t),1e-5));}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u=fragCoord/iResolution.xy;float x=u.x;vec3 col=vec3(.07,.08,.11);\n  if(u.y>.55){float d=mapD(x),yy=(u.y-.55)/.45;\n    if(yy>1.-d*1.0+0.0&&d<.99)col=vec3(.25,.3,.4);\n    if(d>.99&&yy>.97)col=vec3(.2,.2,.25);}\n  float ph=.07+.36*(u.y)/.55*0.;\n  float yb=u.y/.5;\n  if(u.y<.5){\n    float lo=.06,sc=.38;\n    float y0=lo+sc*exact(x),y1=lo+sc*vsm(x),y2=lo+sc*evsm(x);\n    float yy=u.y;\n    col=mix(col,vec3(.9,.9,.9),smoothstep(.006,.002,abs(yy-y0)));\n    col=mix(col,vec3(1.,.55,.2),smoothstep(.007,.003,abs(yy-y1)));\n    col=mix(col,vec3(.3,.85,1.),smoothstep(.007,.003,abs(yy-y2)));\n    if(abs(yy-lo)<.001||abs(yy-lo-sc)<.001)col=mix(col,vec3(.35),.6);\n  }\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ssao": [
+  {
+   "id": "ssao-specimen",
+   "title": "Left: flat ambient. Right: SSAO from 24 hemisphere depth-buffer samples with a range check",
+   "runtime": "glsl-fragment",
+   "params": {
+    "INT": 1.3,
+    "NS": 24,
+    "RAD": 0.55,
+    "BIAS": 0.05
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.3; // P\nconst int NS=24; // P\nconst float RAD=0.55; // P\nconst float BIAS=0.05; // P\nfloat ssao(vec3 P,vec3 N,vec2 uv){\n  float occ=0.;float zp=P.z-RO.z;\n  for(int i=0;i<NS;i++){float fi=float(i);\n    vec2 a=rnd2(uv,fi),b=rnd2(uv,fi+40.);\n    vec3 s=normalize(vec3(a-.5,b.x-.5));s*=sign(dot(s,N));\n    vec3 q=P+s*RAD*(.2+.8*b.y);vec3 v=q-RO;if(v.z<.1)continue;\n    float zs=zbuf(proj(v));\n    occ+=(zs<v.z-BIAS?1.:0.)*smoothstep(0.,1.,RAD/abs(zp-zs));}\n  return 1.-occ/float(NS);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-ssao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "hbao": [
+  {
+   "id": "hbao-specimen",
+   "title": "Left: flat ambient. Right: HBAO, 6 screen directions x 6 steps, highest horizon above the tangent plane",
+   "runtime": "glsl-fragment",
+   "params": {
+    "INT": 1.6,
+    "ND": 6,
+    "NSTEP": 6,
+    "RADS": 0.7
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.6; // P\nconst int ND=6; // P\nconst int NSTEP=6; // P\nconst float RADS=0.7; // P\nfloat hbao(vec3 P,vec3 N,vec2 uv){\n  float zp=P.z-RO.z,sum=0.;\n  for(int d=0;d<ND;d++){\n    float a=(float(d)+rnd2(uv,1.).x)*6.2831853/float(ND);vec2 dir=vec2(cos(a),sin(a));float best=0.;\n    for(int s=1;s<=NSTEP;s++){\n      vec2 u2=uv+dir*float(s)/float(NSTEP)*RADS*1.7/zp;float zs=zbuf(u2);if(zs>1e8)continue;\n      vec3 D=unproj(u2,zs)-P;float l=length(D);\n      best=max(best,dot(N,D)/l*max(1.-l*l/(RADS*RADS),0.));}\n    sum+=best;}\n  return 1.-sum/float(ND);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-hbao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ground-truth-ambient-occlusion": [
+  {
+   "id": "ground-truth-ambient-occlusion-specimen",
+   "title": "Left: flat ambient. Right: GTAO, closed-form cosine-weighted visibility between two horizons per slice",
+   "runtime": "glsl-fragment",
+   "params": {
+    "INT": 1.6,
+    "NS": 4,
+    "NSTEP": 8,
+    "RADS": 0.7
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.6; // P\nconst int NS=4; // P\nconst int NSTEP=8; // P\nconst float RADS=0.7; // P\nfloat gtao(vec3 P,vec3 N,vec2 uv){\n  vec3 V=normalize(RO-P);float zp=P.z-RO.z,vis=0.;\n  for(int d=0;d<NS;d++){\n    float a=(float(d)+rnd2(uv,2.).x)*3.14159265/float(NS);vec3 dir3=vec3(cos(a),sin(a),0.);\n    vec3 axis=normalize(cross(dir3,V)),ortho=dir3-dot(dir3,V)*V;\n    vec3 pn=N-axis*dot(N,axis);float pl=length(pn);\n    float n=sign(dot(ortho,pn))*acos(clamp(dot(pn/pl,V),-1.,1.));\n    float c1=-1.,c2=-1.;\n    for(int s=1;s<=NSTEP;s++){\n      float rr=float(s)/float(NSTEP)*RADS*1.7/zp;\n      for(int k=0;k<2;k++){\n        vec2 u2=uv+(k==0?1.:-1.)*dir3.xy*rr;float zs=zbuf(u2);if(zs>1e8)continue;\n        vec3 D=unproj(u2,zs)-P;float l=length(D);\n        float c=mix(-1.,dot(D/l,V),max(1.-l*l/(RADS*RADS),0.));\n        if(k==0)c1=max(c1,c);else c2=max(c2,c);}}\n    float h1=n+max(-acos(c2)-n,-1.5707963),h2=n+min(acos(c1)-n,1.5707963);\n    vis+=pl*.25*(-cos(2.*h1-n)+cos(n)+2.*h1*sin(n)-cos(2.*h2-n)+cos(n)+2.*h2*sin(n));}\n  return clamp(vis/float(NS),0.,1.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-gtao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "sdf-ambient-occlusion": [
+  {
+   "id": "sdf-ambient-occlusion-specimen",
+   "title": "Left: flat ambient. Right: SDF AO, five distance-field taps along the normal",
+   "runtime": "glsl-fragment",
+   "params": {
+    "INT": 1,
+    "STEP": 0.14,
+    "K": 0.9
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.0; // P\nconst float STEP=0.14; // P\nconst float K=0.9; // P\nfloat sao(vec3 P,vec3 N){float occ=0.,sca=1.;\n  for(int i=0;i<5;i++){float h=.02+STEP*float(i);occ+=(h-sdf(P+N*h))*sca;sca*=.75;}\n  return clamp(1.-K*occ,0.,1.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-sao(P,n)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ray-traced-ambient-occlusion": [
+  {
+   "id": "ray-traced-ambient-occlusion-specimen",
+   "title": "Left: flat ambient. Right: 48 short hemisphere rays per pixel against the scene, unfiltered",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NR": 48,
+    "MAXD": 0.8
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\nconst int NR=48; // P\nconst float MAXD=0.8; // P\nvoid aoBent(vec3 P,vec3 N,vec2 uv,out float ao,out vec3 bent){\n  vec3 T=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))),B=cross(N,T);\n  float ph=rnd2(uv,5.).x*6.2831853,vis=0.;vec3 sum=vec3(0.);\n  for(int i=0;i<NR;i++){float u=(float(i)+.5)/float(NR),r=sqrt(u),a=float(i)*2.39996+ph;\n    vec3 d=T*(r*cos(a))+B*(r*sin(a))+N*sqrt(1.-u),q;float tt=isect(P+N*.002,d,q);\n    if(tt>MAXD){sum+=d;vis+=1.;}}\n  ao=vis/float(NR);bent=normalize(sum+N*.001);}\n\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=1.;vec3 b;if(R){aoBent(P,n,uv,ao,b);ao=clamp(1.-1.2*(1.-ao),0.,1.);}col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "bent-normals": [
+  {
+   "id": "bent-normals-specimen",
+   "title": "Left: AO times sky lookup along the normal. Right: same AO, sky looked up along the bent normal",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NR": 48,
+    "MAXD": 0.8
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\nconst int NR=48; // P\nconst float MAXD=0.8; // P\nvoid aoBent(vec3 P,vec3 N,vec2 uv,out float ao,out vec3 bent){\n  vec3 T=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))),B=cross(N,T);\n  float ph=rnd2(uv,5.).x*6.2831853,vis=0.;vec3 sum=vec3(0.);\n  for(int i=0;i<NR;i++){float u=(float(i)+.5)/float(NR),r=sqrt(u),a=float(i)*2.39996+ph;\n    vec3 d=T*(r*cos(a))+B*(r*sin(a))+N*sqrt(1.-u),q;float tt=isect(P+N*.002,d,q);\n    if(tt>MAXD){sum+=d;vis+=1.;}}\n  ao=vis/float(NR);bent=normalize(sum+N*.001);}\n\nvec3 env(vec3 d){return vec3(.18,.2,.26)+vec3(1.,.85,.6)*1.6*pow(max(dot(d,normalize(vec3(.8,.5,-.3))),0.),3.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao;vec3 b;aoBent(P,n,uv,ao,b);\n    col=mix(alb(P)*env(R?b:n)*ao*1.3,sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "multi-bounce-ambient-occlusion": [
+  {
+   "id": "multi-bounce-ambient-occlusion-specimen",
+   "title": "Left: single-bounce AO. Right: albedo-dependent multi-bounce polynomial brightens the creases",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NR": 48,
+    "MAXD": 0.8
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\nconst int NR=48; // P\nconst float MAXD=0.8; // P\nvoid aoBent(vec3 P,vec3 N,vec2 uv,out float ao,out vec3 bent){\n  vec3 T=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))),B=cross(N,T);\n  float ph=rnd2(uv,5.).x*6.2831853,vis=0.;vec3 sum=vec3(0.);\n  for(int i=0;i<NR;i++){float u=(float(i)+.5)/float(NR),r=sqrt(u),a=float(i)*2.39996+ph;\n    vec3 d=T*(r*cos(a))+B*(r*sin(a))+N*sqrt(1.-u),q;float tt=isect(P+N*.002,d,q);\n    if(tt>MAXD){sum+=d;vis+=1.;}}\n  ao=vis/float(NR);bent=normalize(sum+N*.001);}\n\nvec3 mbao(float ao,vec3 a){vec3 A=2.0404*a-.3324,B=-4.7951*a+.6417,C=2.7552*a+.6903;\n  return max(vec3(ao),((ao*A+B)*ao+C)*ao);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao;vec3 b;aoBent(P,n,uv,ao,b);\n    vec3 a=min(alb(P)*1.1,vec3(.97));vec3 v=R?mbao(ao,a):vec3(ao);\n    col=mix(a*v*(.55+.45*n.y)*.8,sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "screen-space-reflections": [
+  {
+   "id": "screen-space-reflections-specimen",
+   "title": "Left: floor reflects only the sky. Right: screen-space ray march against the depth buffer finds the spheres",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NSTEP": 56,
+    "THICK": 0.35,
+    "FRES": 0.5
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst int NSTEP=56; // P\nconst float THICK=0.35; // P\nconst float FRES=0.5; // P\nvec3 refl(vec3 P,vec3 Rv,bool ssr){\n  if(ssr){float s=.08;vec3 q=P;\n    for(int i=0;i<NSTEP;i++){q+=Rv*s;s*=1.05;vec3 v=q-RO;if(v.z<.2)break;\n      vec2 uq=proj(v);if(abs(uq.x)>.5||abs(uq.y)>.5)break;\n      float zs=zbuf(uq);if(zs<v.z&&v.z-zs<THICK)return shadeBasic(uq);}}\n  return sky(Rv);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;col=lit(P,n);\n    if(n.y>.99&&abs(P.y+.7)<.003)col=mix(col,refl(P+n*.003,reflect(rd,n),R),FRES);\n    col=mix(col,sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "pixel-art-3d-rendering": [
+  {
+   "id": "pixel-art-3d-rendering-specimen",
+   "title": "Left: smooth render. Right: 6px cells sampled at cell centres, 5-level palette, depth outline",
+   "runtime": "glsl-fragment",
+   "params": {
+    "PX": 8,
+    "LV": 6
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float PX=8.0; // P\nconst float LV=6.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col;\n  if(!R) col=shadeBasic(uv);\n  else{\n    vec2 cell=floor(fragCoord/PX),c=(cell+.5)*PX,cu=(c-.5*iResolution.xy)/iResolution.y-vec2(.25,0.);\n    col=gam(shadeBasic(cu));col=floor(col*LV+.5)/LV;\n    float z0=zbuf(cu),z1=zbuf(cu+vec2(PX,0.)/512.),z2=zbuf(cu+vec2(0.,PX)/512.);\n    if(min(z0,z1)<25.&&(abs(z0-z1)>.25*min(z0,z1)||abs(z0-z2)>.25*min(z0,z2)))col=vec3(.1,.07,.15);\n    col=pow(col,vec3(2.2));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "obra-dinn-1bit-dithered-3d": [
+  {
+   "id": "obra-dinn-1bit-dithered-3d-specimen",
+   "title": "Left: lit greyscale frame. Right: 1-bit output from an 8x8 ordered (Bayer) dither threshold",
+   "runtime": "glsl-fragment",
+   "params": {
+    "GAMMAK": 1
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float GAMMAK=1.0; // P\nfloat bayer8(vec2 p){ivec2 i=ivec2(mod(floor(p),8.));int v=0;\n  for(int l=0;l<3;l++){int bx=(i.x>>l)&1,by=(i.y>>l)&1;int d=2*bx+3*by-4*bx*by;v+=d*(l==0?16:(l==1?4:1));}\n  return (float(v)+.5)/64.;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 c=shadeBasic(uv);vec3 col=vec3(lum(c));\n  if(R){float v=pow(lum(c),GAMMAK/2.2*1.0);col=v>bayer8(fragCoord)?vec3(.93,.92,.85):vec3(.05,.06,.08);col=pow(col,vec3(2.2));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "anisotropic-kuwahara": [
+  {
+   "id": "anisotropic-kuwahara-specimen",
+   "title": "Left: noisy source. Right: anisotropic Kuwahara, 8 elliptical sectors oriented by the structure tensor",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RAD": 10,
+    "QEXP": 4,
+    "ALPHA": 1
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float RAD=10.0; // P\nconst float QEXP=4.0; // P\nconst float ALPHA=1.0; // P\nvec3 src(vec2 p){return img(p)+(hash(floor(p*512.))-.5)*.16;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col;\n  if(!R) col=src(q);\n  else{\n    float px=1./512.,E=0.,F=0.,G=0.;\n    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=q+vec2(float(i),float(j))*4.*px;\n      float gx=lum(img(o+vec2(2.*px,0.)))-lum(img(o-vec2(2.*px,0.))),gy=lum(img(o+vec2(0.,2.*px)))-lum(img(o-vec2(0.,2.*px)));\n      E+=gx*gx;F+=gx*gy;G+=gy*gy;}\n    float th=.5*atan(2.*F,E-G),r=sqrt((E-G)*(E-G)+4.*F*F),A=r/(E+G+1e-6);\n    vec2 g=vec2(cos(th),sin(th)),f=vec2(-g.y,g.x);\n    float a=RAD*(ALPHA+A)/ALPHA,b=RAD*ALPHA/(ALPHA+A);\n    vec3 m[8],s[8];float w[8];\n    for(int k=0;k<8;k++){m[k]=vec3(0.);s[k]=vec3(0.);w[k]=0.;}\n    for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){\n      vec2 u=vec2(float(i),float(j))/4.;float l2=dot(u,u);if(l2>1.)continue;\n      vec3 c=src(q+(u.x*a*f+u.y*b*g)*px);float wt=exp(-2.5*l2);\n      int k=int(clamp(floor((atan(u.y,u.x)/6.2831853+.5)*8.),0.,7.));\n      m[k]+=c*wt;s[k]+=c*c*wt;w[k]+=wt;}\n    vec3 acc=vec3(0.);float ws=0.;\n    for(int k=0;k<8;k++){if(w[k]<1e-4)continue;vec3 mu=m[k]/w[k];vec3 v=max(s[k]/w[k]-mu*mu,0.);\n      float wk=1./(1.+pow(20.*sqrt(v.x+v.y+v.z),QEXP));acc+=mu*wk;ws+=wk;}\n    col=acc/ws;\n  }\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "ascii-rendering": [
+  {
+   "id": "ascii-rendering-specimen",
+   "title": "Left: source image. Right: 8px character cells, glyph density chosen from cell brightness",
+   "runtime": "glsl-fragment",
+   "params": {
+    "CELL": 8
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float CELL=8.0; // P\nfloat glyph(vec2 g,int lv){\n  if(lv==1)return step(length(g-vec2(0.,-.55)),.22);\n  if(lv==2)return max(step(length(g-vec2(0.,-.55)),.22),step(length(g-vec2(0.,.15)),.22));\n  if(lv==3)return step(abs(g.y),.16)*step(abs(g.x),.6);\n  if(lv==4)return max(step(abs(g.y),.14)*step(abs(g.x),.7),step(abs(g.x),.14)*step(abs(g.y),.7));\n  if(lv==5)return max(step(abs(abs(g.x)-.4),.14)*step(abs(g.y),.85),step(abs(abs(g.y)-.35),.14)*step(abs(g.x),.85));\n  if(lv>=6)return step(abs(g.x),.8)*step(abs(g.y),.85)*(1.-.6*step(length(g),.35));\n  return 0.;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col;\n  if(!R) col=img(q);\n  else{\n    vec2 cc=(floor(fragCoord/CELL)+.5)*CELL,cu=(cc-.5*iResolution.xy)/iResolution.y;\n    float L=lum(img(vec2(cu.x-.25,cu.y)));\n    int lv=int(clamp(floor(L*7.),0.,6.));\n    vec2 g=(fract(fragCoord/CELL)-.5)*2.;\n    col=vec3(.04,.06,.05)+vec3(.45,1.,.6)*glyph(g,lv)*(.55+.45*L);\n  }\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "blue-noise-dithering": [
+  {
+   "id": "blue-noise-dithering-specimen",
+   "title": "A 1-bit vertical ramp thresholded by white noise (left) and by high-pass (blue-like) noise (right)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "GAINB": 7
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GAINB=7.0; // P\nfloat wn(vec2 c){return hash(c+17.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec2 p=floor(fragCoord);float v=clamp(uv.y+.5,0.,1.),thr;\n  if(!R) thr=wn(p);\n  else{float nb=0.;\n    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)if(i!=0||j!=0)nb+=wn(p+vec2(float(i),float(j)));\n    float n=wn(p)-nb/8.;thr=1./(1.+exp(-n*GAINB));}\n  vec3 col=vec3(v>thr?.95:.05);\n  if(abs(uv.x)<.0015)col=vec3(.5,.5,1.);\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "contrast-adaptive-sharpening": [
+  {
+   "id": "contrast-adaptive-sharpening-specimen",
+   "title": "Left: softened image. Right: CAS, a 5-tap cross whose strength is scaled by local min/max contrast",
+   "runtime": "glsl-fragment",
+   "params": {
+    "SHARP": 1
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float SHARP=1.0; // P\nvec3 soft(vec2 p){float e=2.2/512.;return .25*(img(p+vec2(e,e))+img(p+vec2(-e,e))+img(p+vec2(e,-e))+img(p+vec2(-e,-e)));}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=soft(q);\n  if(R){float e=1./512.;\n    vec3 b=soft(q+vec2(0.,e)),d=soft(q-vec2(e,0.)),f=soft(q+vec2(e,0.)),h=soft(q-vec2(0.,e)),c=col;\n    vec3 mn=min(min(min(d,c),min(f,b)),h),mx=max(max(max(d,c),max(f,b)),h);\n    vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,1e-3),0.,1.));\n    vec3 w=-amp/mix(8.,5.,SHARP);\n    col=(w*(b+d+f+h)+c)/(1.+4.*w);}\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "posterization": [
+  {
+   "id": "posterization-specimen",
+   "title": "Left: continuous colour. Right: each channel quantised to 4 levels, leaving flat bands",
+   "runtime": "glsl-fragment",
+   "params": {
+    "LEVELS": 4
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float LEVELS=4.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=img(q);\n  if(R)col=floor(col*LEVELS)/(LEVELS-1.);\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "halftone-screen": [
+  {
+   "id": "halftone-screen-specimen",
+   "title": "Left: greyscale. Right: 45-degree dot screen, dot radius set by cell brightness",
+   "runtime": "glsl-fragment",
+   "params": {
+    "CELLP": 9
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float CELLP=9.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=vec3(lum(img(q)));\n  if(R){\n    float c=.70710678;mat2 M=mat2(c,-c,c,c); // rotate 45 deg\n    vec2 gp=M*fragCoord/CELLP,id=floor(gp)+.5;\n    vec2 cs=transpose(M)*(id*CELLP),cu=(cs-.5*iResolution.xy)/iResolution.y;\n    float L=lum(img(vec2(cu.x-.25,cu.y)));\n    float rad=sqrt(clamp(1.-L,0.,1.))*.72,d=length(fract(gp)-.5);\n    col=mix(vec3(.96,.94,.88),vec3(.08,.1,.2),smoothstep(rad+.04,rad-.04,d));\n  }\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "oklab": [
+  {
+   "id": "oklab-specimen",
+   "title": "Four ramps with their OKLab lightness below: sRGB lerp, OKLab lerp, HSV hue sweep, OKLCH hue sweep",
+   "runtime": "glsl-fragment",
+   "params": {},
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nvec3 toLin(vec3 c){return pow(c,vec3(2.2));}\nvec3 toOk(vec3 c){c=toLin(c);\n  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;\n  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;\n  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;\n  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);\n  return vec3(.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s);}\nvec3 fromOk(vec3 c){\n  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.291485548*c.z;\n  l=l*l*l;m=m*m*m;s=s*s*s;\n  vec3 r=vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s);\n  return pow(clamp(r,0.,1.),vec3(1./2.2));}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=fragCoord/iResolution.xy;float x=uv.x;\n  int band=int(floor((1.-uv.y)*4.));float f=fract((1.-uv.y)*4.);\n  vec3 a=vec3(0.,0.,1.),b=vec3(1.,1.,0.),col;\n  if(band==0) col=mix(a,b,x);\n  else if(band==1) col=fromOk(mix(toOk(a),toOk(b),x));\n  else if(band==2){vec3 k=clamp(abs(mod(x*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);col=k;}\n  else {float h=x*6.2831853;col=fromOk(vec3(.75,.12*cos(h),.12*sin(h)));}\n  if(f>.78){float L=toOk(col).x;col=vec3(L);}\n  if(f<.012||f>.985)col=vec3(.08);\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "oklab-palette-quantization": [
+  {
+   "id": "oklab-palette-quantization-specimen",
+   "title": "Left: nearest palette colour by RGB distance. Right: nearest by OKLab distance (same 10-colour palette)",
+   "runtime": "glsl-fragment",
+   "params": {},
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nvec3 toOk(vec3 c){c=pow(c,vec3(2.2));\n  float l=pow(.4122214708*c.r+.5363325363*c.g+.0514459929*c.b,1./3.),m=pow(.2119034982*c.r+.6806995451*c.g+.1073969566*c.b,1./3.),s=pow(.0883024619*c.r+.2817188376*c.g+.6299787005*c.b,1./3.);\n  return vec3(.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s);}\nconst vec3 PAL[10]=vec3[10](vec3(.07,.08,.18),vec3(.35,.2,.5),vec3(.15,.45,.5),vec3(.3,.65,.3),vec3(.95,.85,.3),vec3(.95,.55,.2),vec3(.8,.2,.2),vec3(.9,.55,.7),vec3(.55,.6,.7),vec3(.95,.95,.9));\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 c=img(q),col=c,co=toOk(c);float best=1e9;\n  for(int i=0;i<10;i++){float d=R?dot(toOk(PAL[i])-co,toOk(PAL[i])-co):dot(PAL[i]-c,PAL[i]-c);if(d<best){best=d;col=PAL[i];}}\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "reinhard-tonemapping": [
+  {
+   "id": "reinhard-tonemapping-specimen",
+   "title": "Three HDR exposure ramps (grey, orange, cyan). Left: clamp. Right: extended Reinhard on luminance",
+   "runtime": "glsl-fragment",
+   "params": {
+    "LW": 16
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float LW=16.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  float e=exp2(mix(-4.,5.,clamp((q.x+.25)/.5,0.,1.)));\n  int row=int(clamp(floor((uv.y+.5)*3.),0.,2.));\n  vec3 base=row==0?vec3(.1,.7,1.):(row==1?vec3(1.,.45,.12):vec3(1.));\n  vec3 c=base*e*.3;\n  vec3 col;\n  if(!R) col=gam(c);\n  else{float L=lum(c),Ld=L*(1.+L/(LW*LW))/(1.+L);col=gam(c*Ld/max(L,1e-5));}\n  if(fract((uv.y+.5)*3.)<.01)col=vec3(.1);\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "lut-color-grading": [
+  {
+   "id": "lut-color-grading-specimen",
+   "title": "Left: original. Right: the same grade baked into a 16x16x16 lattice and applied by trilinear lookup",
+   "runtime": "glsl-fragment",
+   "params": {
+    "N": 16
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float N=16.0; // P\nvec3 grade(vec3 c){c=mix(c,c*c*(3.-2.*c),.75);float l=lum(c);\n  return clamp(mix(c*vec3(.8,1.02,1.15),c*vec3(1.2,1.0,.75),smoothstep(.2,.8,l)),0.,1.);}\nvec3 lut(vec3 c){vec3 f=clamp(c,0.,1.)*N,i=min(floor(f),vec3(N-1.)),w=f-i;\n  vec3 a=i/N,d=vec3(1./N);\n  vec3 x00=mix(grade(a),grade(a+vec3(d.x,0.,0.)),w.x),x10=mix(grade(a+vec3(0.,d.y,0.)),grade(a+vec3(d.x,d.y,0.)),w.x);\n  vec3 x01=mix(grade(a+vec3(0.,0.,d.z)),grade(a+vec3(d.x,0.,d.z)),w.x),x11=mix(grade(a+vec3(0.,d.y,d.z)),grade(a+d),w.x);\n  return mix(mix(x00,x10,w.y),mix(x01,x11,w.y),w.z);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=img(q);\n  if(R)col=lut(col);\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "film-grain-synthesis": [
+  {
+   "id": "film-grain-synthesis-specimen",
+   "title": "A smooth grey ramp. Left: uniform additive noise. Right: correlated grain scaled by an intensity function",
+   "runtime": "glsl-fragment",
+   "params": {
+    "GRAINSZ": 1.6,
+    "AMT": 0.55
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GRAINSZ=1.6; // P\nconst float AMT=0.55; // P\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);\n  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  float L=clamp((q.x+.25)/.5,0.,1.);if(uv.y<0.)L=.5;\n  float g=(vn(fragCoord/GRAINSZ+3.)+.5*vn(fragCoord/(GRAINSZ*.5)+9.)-.75)*1.6;\n  float n=hash(fragCoord)-.5;\n  float v=R?L+g*AMT*sqrt(max(L*(1.-L),0.))*.5:L+n*.18;\n  vec3 col=vec3(clamp(v,0.,1.));\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "fxaa": [
+  {
+   "id": "fxaa-specimen",
+   "title": "Left: aliased frame. Right: FXAA, luma-gradient direction and two blurred taps along the edge",
+   "runtime": "glsl-fragment",
+   "params": {
+    "DREDMUL": 0.125,
+    "DREDMIN": 0.0078
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 scnA(vec2 px){vec2 p=(px-256.)/512.;\n  vec3 c=vec3(.93,.92,.88);\n  float s=fract((p.x*.866+p.y*.5)*11.);c=mix(c,vec3(.1,.12,.2),step(s,.18)*step(abs(p.y+p.x*.3),.38));\n  float d=length(p-vec2(.0,.0));c=mix(c,vec3(.85,.25,.2),step(abs(d-.2),.02));\n  c=mix(c,vec3(.1,.5,.4),step(length(p-vec2(-.25,.28)),.1));\n  c=mix(c,vec3(.1),step(abs(p.x-.2),.004)*step(abs(p.y-.1),.3));\n  return c;}\n\nconst float DREDMUL=0.125; // P\nconst float DREDMIN=0.0078; // P\nvec3 T(vec2 f){return scnA(floor(f)+.5);}\nvec3 Tb(vec2 f){vec2 g=f-.5,i=floor(g),w=g-i;\n  return mix(mix(T(i+.5),T(i+vec2(1.5,.5)),w.x),mix(T(i+vec2(.5,1.5)),T(i+1.5),w.x),w.y);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=T(fragCoord);\n  if(R){\n    vec2 f=floor(fragCoord)+.5;\n    vec3 nw=T(f+vec2(-1.,-1.)),ne=T(f+vec2(1.,-1.)),sw=T(f+vec2(-1.,1.)),se=T(f+vec2(1.,1.)),m=T(f);\n    float a=lum(nw),b=lum(ne),c=lum(sw),d=lum(se),e=lum(m);\n    float lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));\n    vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));\n    float red=max((a+b+c+d)*.25*DREDMUL,DREDMIN);\n    dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.);\n    vec3 r1=.5*(Tb(f+dir*(1./3.-.5))+Tb(f+dir*(2./3.-.5)));\n    vec3 r2=r1*.5+.25*(Tb(f-dir*.5)+Tb(f+dir*.5));\n    float lb=lum(r2);col=(lb<lo||lb>hi)?r1:r2;\n  }\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "temporal-anti-aliasing": [
+  {
+   "id": "temporal-anti-aliasing-specimen",
+   "title": "Left: one aliased sample per pixel. Right: 8 Halton-jittered frames blended with an exponential history (static scene)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "ALPHA": 0.25
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 scnA(vec2 px){vec2 p=(px-256.)/512.;\n  vec3 c=vec3(.93,.92,.88);\n  float s=fract((p.x*.866+p.y*.5)*11.);c=mix(c,vec3(.1,.12,.2),step(s,.18)*step(abs(p.y+p.x*.3),.38));\n  float d=length(p-vec2(.0,.0));c=mix(c,vec3(.85,.25,.2),step(abs(d-.2),.02));\n  c=mix(c,vec3(.1,.5,.4),step(length(p-vec2(-.25,.28)),.1));\n  c=mix(c,vec3(.1),step(abs(p.x-.2),.004)*step(abs(p.y-.1),.3));\n  return c;}\n\nconst float ALPHA=0.25; // P\nconst vec2 J[8]=vec2[8](vec2(0.,-.1667),vec2(-.25,.1667),vec2(.25,-.3889),vec2(-.375,-.0556),vec2(.125,.2778),vec2(-.125,-.2778),vec2(.375,.0556),vec2(-.4375,.3889));\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=scnA(fragCoord);\n  if(R){vec3 acc=vec3(0.);float ws=0.,w=ALPHA;\n    for(int k=0;k<8;k++){acc+=w*scnA(fragCoord+J[k]*2.);ws+=w;w*=1.-ALPHA;}\n    col=acc/ws;}\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "depth-of-field-scatter-as-gather": [
+  {
+   "id": "depth-of-field-scatter-as-gather-specimen",
+   "title": "Left: pinhole. Right: gather DoF, each tap weighted by whether its own circle of confusion reaches the pixel",
+   "runtime": "glsl-fragment",
+   "params": {
+    "RM": 0.05,
+    "FOCUS": 0.5,
+    "NT": 96
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float RM=0.05; // P\nconst float FOCUS=0.5; // P\nconst int NT=96; // P\nvec4 scn(vec2 p){\n  vec3 c=mix(vec3(.04,.05,.1),vec3(.14,.09,.2),p.y+.5);float z=1.;\n  vec2 g=p*13.,id=floor(g);float h=hash(id);\n  vec2 cp=(id+.5+(vec2(hash(id+3.),hash(id+7.))-.5)*.5)/13.;\n  if(h>.45)c+=vec3(1.,.75+.2*hash(id+1.),.45+.5*hash(id+2.))*6.*smoothstep(.002,-.002,length(p-cp)-.011);\n  float r=length(p-vec2(0.,-.02));\n  if(abs(r-.14)<.026){c=vec3(.9,.85,.7)*(.35+.65*step(.5,fract(atan(p.y,p.x)*3.8197)));z=.5;}\n  if(length(p-vec2(.18,-.3))<.07){c=vec3(.2,.7,.4)*(.6+.4*sin(p.x*120.));z=.12;}\n  return vec4(c,z);}\nfloat coc(float z){return clamp(abs(z-FOCUS)*2.,0.,1.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col;\n  if(!R) col=scn(q).rgb;\n  else{vec4 c0=scn(q);vec3 acc=c0.rgb*.001;float ws=.001;\n    for(int i=0;i<NT;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/float(NT))*RM;\n      vec4 s=scn(q+vec2(cos(a),sin(a))*r);float w=clamp((coc(s.w)*RM-r)/.004+.5,0.,1.);if(s.w>c0.w+.01)w*=smoothstep(0.,.35,coc(c0.w));acc+=s.rgb*w;ws+=w;}\n    col=acc/ws;}\n  col=col/(1.+col*.6);\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "per-object-motion-blur": [
+  {
+   "id": "per-object-motion-blur-specimen",
+   "title": "Left: sharp frame. Right: gather along the dominant velocity (dilated around the moving disc)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "NT": 32
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst vec2 VEL=vec2(0.17,0.045); // P\nconst int NT=32; // P\nvec3 frame(vec2 p){\n  vec3 c=mix(vec3(.85,.88,.8),vec3(.55,.65,.75),clamp(p.y+.5,0.,1.));\n  c*=.75+.25*step(.5,fract(p.x*14.));\n  vec2 o=p-vec2(-.04,-.02);float d=length(o)-.09;\n  vec3 oc=mix(vec3(.9,.3,.2),vec3(1.,.85,.3),step(.5,fract((o.x+o.y)*40.)));\n  return mix(c,oc*(.65+.5*clamp(.5-o.y*4.,0.,1.)),smoothstep(.002,-.002,d));}\nbool isObj(vec2 p){return length(p-vec2(-.04,-.02))<.09;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col=frame(q);\n  if(R){bool near=false;\n    for(int i=-4;i<=4;i++)if(isObj(q+VEL*float(i)/8.))near=true;\n    if(near){vec3 acc=vec3(0.);\n      for(int i=0;i<NT;i++){float t=(float(i)+.5)/float(NT)-.5;acc+=frame(q+VEL*t);}\n      col=acc/float(NT);}}\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "lens-flare": [
+  {
+   "id": "lens-flare-specimen",
+   "title": "Left: bright lights only. Right: screen-space ghosts (image re-sampled through the centre at several scales) with chromatic offset",
+   "runtime": "glsl-fragment",
+   "params": {
+    "GAIN": 0.8,
+    "CA": 0.03
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GAIN=0.8; // P\nconst float CA=0.03; // P\nconst vec4 M=vec4(-2.2,-1.2,-0.75,0.65); // P\nvec3 B(vec2 p){\n  vec2 a=p-vec2(.3,.18),b=p+vec2(.28,.2);\n  return vec3(.012,.014,.022)+vec3(1.,.85,.6)*.004/(dot(a,a)+.0006)+vec3(.6,.8,1.)*.002/(dot(b,b)+.0006);}\nvec3 bp(vec2 p){return max(B(p)-1.,vec3(0.));}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;\n  vec3 col=B(uv);\n  if(R){vec3 fl=vec3(0.);\n    for(int i=0;i<4;i++){float m=M[i];\n      float w=pow(1.-clamp(length(uv)*1.5,0.,1.),1.5);\n      vec3 g=vec3(bp(uv*m*(1.+CA)).r,bp(uv*m).g,bp(uv*m*(1.-CA)).b);\n      fl+=g*w*mix(vec3(1.,.8,.6),vec3(.6,.8,1.),float(i)/3.);}\n    col+=fl*GAIN;}\n  col=col/(1.+col);\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "auto-exposure-histogram": [
+  {
+   "id": "auto-exposure-histogram-specimen",
+   "title": "Dim room with a bright window. Left: fixed exposure. Right: exposure from a luminance histogram with 10% tails discarded",
+   "runtime": "glsl-fragment",
+   "params": {
+    "GN": 16,
+    "NB": 24,
+    "LO": 0.1,
+    "HI": 0.9
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst int GN=16; // P\nconst int NB=24; // P\nconst float LO=0.1; // P\nconst float HI=0.9; // P\nvec3 hdr(vec2 p){\n  vec3 c=vec3(.02,.025,.03)*(1.+(p.y+.5)*.8);\n  if(p.y<-.3)c=vec3(.05,.035,.025)*(.6+.8*step(.5,fract((p.x+p.y)*12.)));\n  if(length(p-vec2(-.1,-.1))<.09)c=vec3(.5,.2,.1)*.12;\n  if(abs(p.x-.08)<.1&&p.y>.1&&p.y<.4)c=vec3(1.,.95,.85)*18.;\n  return c;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  float cnt[24];for(int b=0;b<NB;b++)cnt[b]=0.;\n  for(int j=0;j<GN;j++)for(int i=0;i<GN;i++){\n    vec2 p=vec2((float(i)+.5)/float(GN)-.5,(float(j)+.5)/float(GN)-.5)*vec2(.5,1.);\n    float lg=log2(max(lum(hdr(p)),1e-4));int b=int(clamp(floor((lg+8.)/14.*float(NB)),0.,float(NB-1)));cnt[b]+=1.;}\n  float tot=float(GN*GN),acc=0.,sum=0.,ws=0.,mx=0.;float kept[24];\n  for(int b=0;b<NB;b++){float a1=acc+cnt[b];float k=max(min(a1,HI*tot)-max(acc,LO*tot),0.);\n    kept[b]=k>0.?1.:0.;sum+=k*(-8.+(float(b)+.5)/float(NB)*14.);ws+=k;acc=a1;mx=max(mx,cnt[b]);}\n  float expo=.18/exp2(sum/max(ws,1e-3));\n  vec3 c=hdr(q)*(R?expo:1.);\n  vec3 col=gam(c/(1.+c));\n  if(R&&uv.y<-.3&&uv.x>.03&&uv.x<.47){\n    int b=int(floor((uv.x-.03)/.44*float(NB)));float h=cnt[b]/mx*.17;\n    col*=.35;\n    if(uv.y+.5<h) col=kept[b]>.5?vec3(.3,.9,.5):vec3(.6,.3,.3); }\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "dual-filter-bloom": [
+  {
+   "id": "dual-filter-bloom-specimen",
+   "title": "Left: HDR frame tonemapped. Right: bloom from a 3-level dual-filter pyramid (5-tap down-sample chain, bright-pass first)",
+   "runtime": "glsl-fragment",
+   "params": {
+    "HPX": 3,
+    "BI": 1.2
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float HPX=3.0; // P\nconst float BI=1.2; // P\nvec3 src(vec2 p){\n  vec3 c=vec3(.02,.025,.04)+vec3(.08,.05,.1)*(p.y+.5);\n  c=mix(c,vec3(.15,.12,.1),smoothstep(.002,-.002,abs(length(p-vec2(0.,-.2))-.11)-.02));\n  c+=vec3(1.,.8,.5)*30.*smoothstep(.002,-.002,length(p-vec2(-.1,.2))-.025);\n  c+=vec3(.4,.7,1.)*30.*smoothstep(.002,-.002,length(p-vec2(.12,.0))-.02);\n  c+=vec3(1.,.4,.4)*30.*smoothstep(.002,-.002,max(abs(p.x+.02),abs(p.y+.3)*.1-.0)-.008)*step(abs(p.y+.3),.1);\n  return c;}\nvec3 D0(vec2 p){return max(src(p)-1.,vec3(0.));}\nvec3 D1(vec2 p,float h){return(4.*D0(p)+D0(p+h*vec2(1.,1.))+D0(p+h*vec2(-1.,1.))+D0(p+h*vec2(1.,-1.))+D0(p-h*vec2(1.,1.)))/8.;}\nvec3 D2(vec2 p,float h){float g=2.*h;return(4.*D1(p,h)+D1(p+g*vec2(1.,1.),h)+D1(p+g*vec2(-1.,1.),h)+D1(p+g*vec2(1.,-1.),h)+D1(p-g*vec2(1.,1.),h))/8.;}\nvec3 D3(vec2 p,float h){float g=4.*h;return(4.*D2(p,h)+D2(p+g*vec2(1.,1.),h)+D2(p+g*vec2(-1.,1.),h)+D2(p+g*vec2(1.,-1.),h)+D2(p-g*vec2(1.,1.),h))/8.;}\nvec3 D4(vec2 p,float h){float g=8.*h;return(4.*D3(p,h)+D3(p+g*vec2(1.,1.),h)+D3(p+g*vec2(-1.,1.),h)+D3(p+g*vec2(1.,-1.),h)+D3(p-g*vec2(1.,1.),h))/8.;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 c=src(q);\n  if(R){float h=HPX/512.;c+=BI*(D2(q,h)+D3(q,h));}\n  vec3 col=gam(c/(1.+c*.5));\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(col,1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ],
+ "tonal-art-maps": [
+  {
+   "id": "tonal-art-maps-specimen",
+   "title": "Left: lit frame. Right: nested hatch strokes, darker tone only adds strokes, second family enters in the shadows",
+   "runtime": "glsl-fragment",
+   "params": {
+    "SPC": 6,
+    "ANG": 0.7854
+   },
+   "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float SPC=6.0; // P\nconst float ANG=0.7854; // P\nfloat fam(vec2 p,float a,float d,float seed){\n  float c=cos(a),s=sin(a),u=(p.x*c+p.y*s)/SPC,t=(-p.x*s+p.y*c)/SPC;\n  float i=floor(u),w=abs(fract(u)-.5)*2.;\n  float on=step(hash(vec2(i,seed)),d);\n  float dash=step(hash(vec2(i+seed,floor(t/5.))),.55+.45*d);\n  float wid=mix(.12,.45,d);\n  return on*dash*smoothstep(wid+.12,wid-.04,w);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col=shadeBasic(uv);\n  if(R){float d=1.-pow(clamp(lum(col)*1.15,0.,1.),1./2.2);\n    float h=max(fam(fragCoord,ANG,clamp(d*2.4,0.,1.),1.),fam(fragCoord,-ANG,clamp((d-.45)*2.6,0.,1.),7.));\n    col=mix(vec3(.96,.94,.88),vec3(.1,.1,.16),h);col=pow(col,vec3(2.2));}\n  if(abs(u0.x)<.0015)col=vec3(1.);\n  fragColor=vec4(gam(col),1.);\n}",
+   "basis": "original",
+   "license_note": "written for this index"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "deepsdf-neural-sdf",
+  "title": "DeepSDF (neural signed distance functions)",
+  "aliases": [
+    "DeepSDF",
+    "auto-decoder SDF",
+    "neural SDF"
+  ],
+  "domain": "geometry",
+  "subdomain": "learned implicit shapes",
+  "stage": "geometry",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "sdf",
+    "point-cloud"
+  ],
+  "outputs": [
+    "sdf",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A network that takes a 3D point and a per-shape latent code and returns signed distance, so a whole shape category lives in one decoder and shapes are recovered by optimising their latent code.",
+  "how_it_works": "Train a single MLP f(z, x) whose output is the signed distance at point x for the shape described by code z. Training data is sampled SDF values near and far from each training shape's surface, with the output clamped near the surface to focus capacity. There is no encoder: every training shape owns a learnable latent vector, and codes and decoder weights are optimised together (an auto-decoder). At test time, with the weights fixed, you fit a new latent code by gradient descent so predicted distances match observed samples, which may be sparse or partial. Interpolating between codes morphs shapes. Extract the surface by evaluating on a grid and running `marching-cubes`, or by sphere tracing the field. Shape completion from partial scans works because the decoder encodes a prior over plausible shapes.",
+  "when_to_use": "Choose it as the reference design for learned SDF shape priors, shape completion from partial depth, and latent-space interpolation within a category. Prefer `poisson-surface-reconstruction` when you have dense oriented points and no prior is wanted, `neus` or `neuralangelo` when the supervision is multi-view photos, and `instant-ngp`-style hash grids when a single scene must be fit fast rather than a category generalised.",
+  "cost": {
+    "class": "offline",
+    "notes": "Training takes hours on a GPU for a category; inference per point is one MLP forward pass, so a dense grid is slow compared with classic meshing."
+  },
+  "failure_modes": [
+    "Fine detail and thin structures are lost because one MLP and a small code must cover the whole category",
+    "Out-of-category inputs decode to a blobby average shape",
+    "Latent-code fitting on partial data has local minima and needs good initialisation",
+    "The SDF is not guaranteed to be a true distance field, which breaks sphere-tracing step sizes and gradient-norm assumptions"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:1901.05103",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/deepsdf",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "marching-cubes",
+    "sphere-tracing",
+    "neus",
+    "neuralangelo",
+    "poisson-surface-reconstruction"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "marching-cubes",
+      "why": "Evaluating the decoder on a grid gives sampled distances that marching cubes turns into a triangle mesh."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/deepsdf-neural-sdf.json"
+  }
+}

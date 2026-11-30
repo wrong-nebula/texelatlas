@@ -1,0 +1,85 @@
+{
+  "id": "anisotropic-ggx",
+  "title": "Anisotropic GGX",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "microfacet BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "material-params",
+    "normals",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "GGX with separate roughness along tangent and bitangent, producing stretched highlights on brushed metal, hair, vinyl records and satin. Requires a tangent frame and orientation map.",
+  "how_it_works": "Replace the isotropic roughness a by two values ax and ay, one along the tangent t and one along the bitangent b. The normal distribution becomes D(h) = 1 / (pi ax ay ((h.t/ax)^2 + (h.b/ay)^2 + (h.n)^2)^2), and the Smith Lambda gains an anisotropic form based on the projected roughness along each direction. Burley's principled model exposes this with an anisotropic parameter in [0,1] that skews roughness by aspect = sqrt(1 - 0.9 anisotropic); ax = roughness^2 / aspect and ay = roughness^2 * aspect. A tangent map or per-vertex tangents rotate the frame so the stretch follows the brushing direction. Heitz 2014 gives the matching anisotropic Smith masking function.",
+  "when_to_use": "Choose it for brushed metal, CDs, hair cards, satin and anything with directional micro-grooves. Prefer a baked normal map when the groove pattern is coarse enough to resolve. For fine stretched glints in scratched surfaces see `real-time-glints`. For simple fabrics prefer `charlie-sheen`.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Slightly more math than isotropic GGX plus a tangent-frame fetch."
+  },
+  "failure_modes": [
+    "Tangent discontinuities at UV seams show up as visible breaks in the highlight direction",
+    "Interpolated tangents on low-poly meshes twist the highlight",
+    "Specular antialiasing for anisotropic lobes is rarely handled, so minified brushed textures sparkle",
+    "Environment-map IBL ignores anisotropy unless bent-normal tricks are used, so reflections look isotropic"
+  ],
+  "sources": [
+    {
+      "key": "url:https://disneyanimation.com/publications/physically-based-shading-at-disney",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://jcgt.org/published/0003/02/03",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "anisotropic-ggx-brushed-aluminium",
+      "title": "Brushed aluminium",
+      "runtime": "three-material",
+      "params": {
+        "color": "#f5f6f6",
+        "roughness": 0.35,
+        "metalness": 1,
+        "anisotropy": 0.8
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    }
+  ],
+  "related": [
+    "ggx-trowbridge-reitz",
+    "real-time-glints",
+    "disney-principled-brdf"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/anisotropic-ggx.json"
+  }
+}

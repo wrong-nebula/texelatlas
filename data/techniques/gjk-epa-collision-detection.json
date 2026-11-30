@@ -1,0 +1,94 @@
+{
+  "id": "gjk-epa-collision-detection",
+  "title": "GJK and EPA convex collision detection",
+  "aliases": [
+    "GJK",
+    "Gilbert-Johnson-Keerthi",
+    "EPA",
+    "expanding polytope algorithm"
+  ],
+  "domain": "simulation",
+  "subdomain": "collision detection",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "unity",
+    "unreal",
+    "godot",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1988,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "point-cloud"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Narrow-phase test for convex shapes: GJK finds whether two shapes overlap or their closest points through support mappings, and EPA recovers penetration depth and normal when they do.",
+  "how_it_works": "Both algorithms work on the Minkowski difference of two convex shapes, which is never built explicitly. All they need is a support function: for a direction, return the farthest point of each shape, and subtract. GJK keeps a small simplex (point, segment, triangle, tetrahedron) inside that difference. Each iteration asks for the support point toward the origin, adds it, and reduces the simplex to the feature closest to the origin. If the simplex encloses the origin the shapes overlap; if the support point cannot pass the origin, they are separate and the last closest feature gives distance and witness points. When overlap is found, EPA starts from the final simplex, inflates it into a polytope, and repeatedly expands the face closest to the origin by a new support point until the face stops moving; that face's normal and distance are the minimum translation vector, and barycentric weights give contact points. Spheres, capsules, boxes and hulls plug in with only a support function.",
+  "when_to_use": "Choose it as the generic narrow phase for arbitrary convex colliders (hulls, capsules, cones, rounded boxes) and for continuous or distance queries. Prefer a dedicated analytic test for sphere-sphere or box-box pairs, which are faster and more robust. Prefer `coacd-convex-decomposition` to turn concave meshes into convex pieces GJK can consume, `three-mesh-bvh` for triangle-mesh queries, and `sequential-impulses` or `xpbd` to resolve the contacts GJK and EPA produce.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A handful of support evaluations per pair, usually under about ten iterations when warm-started from the previous frame's simplex."
+  },
+  "failure_modes": [
+    "Degenerate simplices (coplanar or collinear points) cause infinite loops or NaNs unless guarded with tolerances",
+    "EPA returns wrong or unstable normals for shallowly penetrating or very large or thin shapes",
+    "Tolerance mismatch between GJK and EPA leaves shapes reported as touching with no usable normal",
+    "Contact manifold from one EPA point jitters; stacking needs a manifold generator or persistent contacts",
+    "Only convex shapes: concave meshes silently give the hull's contacts"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/56.2083",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1080/10867651.1999.10487502",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://caseymuratori.com/blog_0003",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:jrouwe/joltphysics",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:bulletphysics/bullet3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sequential-impulses",
+    "coacd-convex-decomposition",
+    "three-mesh-bvh",
+    "xpbd",
+    "mujoco-articulated-dynamics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sequential-impulses",
+      "why": "GJK/EPA output (normal, depth, witness points) becomes the contact constraints the impulse solver iterates over."
+    },
+    {
+      "id": "coacd-convex-decomposition",
+      "why": "Decomposition supplies the convex parts whose support functions GJK queries for concave objects."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/gjk-epa-collision-detection.json"
+  }
+}

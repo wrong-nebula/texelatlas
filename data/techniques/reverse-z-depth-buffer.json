@@ -1,0 +1,74 @@
+{
+  "id": "reverse-z-depth-buffer",
+  "title": "Reverse-Z and floating-point depth buffers",
+  "aliases": [
+    "reversed-Z",
+    "reverse Z",
+    "infinite far plane depth"
+  ],
+  "domain": "performance",
+  "subdomain": "depth precision",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Map the near plane to depth 1 and the far plane to 0 and store depth in a float format, so floating-point density cancels the hyperbolic skew of perspective depth and precision becomes almost uniform.",
+  "how_it_works": "A standard perspective projection stores depth that is 1/z-like, packing most representable values near the camera. A float format does the opposite: it has most of its precision near zero. Using the usual convention (near=0, far=1) stacks both biases at the same end and wastes the float's strength.\n\nReverse-Z flips the mapping: the projection matrix is altered so the near plane lands at 1 and far at 0 (often with the far plane at infinity, which simplifies the matrix), the depth clear value becomes 0, and the depth test becomes greater-or-equal. Now the 1/z crowding near the camera lines up with the float's dense region near 0 only at far distances, and the two nonlinearities roughly cancel.\n\nOn APIs with clip space z in [-1,1] (OpenGL) you must also change the clip control or use a [0,1] range, otherwise the gain is lost.",
+  "when_to_use": "Choose it whenever you render large view distances, a tiny near plane, or see distant z-fighting; it is a near-free change that pairs with a D32F or D24-float depth target. Prefer a logarithmic depth write only on hardware where you cannot change depth format or projection and can accept losing early-Z. It also matters for `cascaded-shadow-maps` and `virtual-shadow-maps`, where light-space depth range is large.",
+  "cost": {
+    "class": "cheap",
+    "notes": "No extra passes; a float depth format may cost more memory than D24 but runs at the same speed on modern GPUs."
+  },
+  "failure_modes": [
+    "OpenGL's [-1,1] clip range cancels the benefit unless glClipControl/ZERO_TO_ONE is used",
+    "Forgetting to flip the clear value, depth func or depth-bias sign causes everything to vanish or render inverted",
+    "Integer D24/D16 targets gain nothing; the float format is required",
+    "Shaders that reconstruct view position from depth, or Hi-Z and SSAO passes, silently break if still written for forward Z",
+    "Depth bias and slope-scale values tuned for forward Z need retuning"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/blog/visualizing-depth-precision",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.reedbeta.com/blog/depth-precision-visualized",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hierarchical-z-occlusion-culling",
+    "cascaded-shadow-maps",
+    "temporal-anti-aliasing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "The depth pyramid built from a reverse-Z buffer keeps distant occluders precise, so conservative max/min reductions stay valid."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/reverse-z-depth-buffer.json"
+  }
+}

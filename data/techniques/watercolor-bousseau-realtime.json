@@ -1,0 +1,65 @@
+{
+  "id": "watercolor-bousseau-realtime",
+  "title": "Interactive watercolor rendering with temporal coherence",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "watercolor",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "ldr-image",
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "A real-time pipeline that turns rendered 3D animation into watercolour imagery (abstraction, edge darkening, pigment variation, paper) while limiting flicker and swimming.",
+  "how_it_works": "The method stacks several post-processing steps on a rendered frame: colour simplification via smoothing of the rendered image, a pigment-dispersion effect through procedural noise perturbation, edge darkening where gradient magnitude is large, and a paper texture layered via a multiply. The key concern is temporal coherence: effects like pigment noise and paper must not swim or flicker as the camera or objects move, so they are handled with scene-aware coherence rather than being re-generated each frame. Abstraction and pigment parameters are controlled per object with masks, which lets artists pick which parts remain detailed.",
+  "when_to_use": "Choose it for a watercolour look on animated 3D scenes with controllable abstraction per object. Prefer `watercolor-rendering-curtis` for physically simulated paint on 2D canvases, and `kuwahara-filter` or `anisotropic-kuwahara` for a cheap generic painterly look with no paper-texture coherence.",
+  "cost": {
+    "class": "medium",
+    "notes": "Several full-screen passes; interactive to real-time on a modern GPU."
+  },
+  "failure_modes": [
+    "Image-space smoothing blurs fine details such as faces",
+    "Coherence can fail at occlusions and fast motion",
+    "Paper texture can show a shower-door effect if it is tied only to the screen",
+    "Edge darkening halos on noisy renders"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1124728.1124751",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "watercolor-rendering-curtis",
+    "anisotropic-kuwahara",
+    "painterly-animation-meier"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "anisotropic-kuwahara",
+      "why": "Kuwahara abstraction provides the colour flattening before paper and edge-darkening layers."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/watercolor-bousseau-realtime.json"
+  }
+}

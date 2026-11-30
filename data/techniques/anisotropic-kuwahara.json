@@ -1,0 +1,89 @@
+{
+  "id": "anisotropic-kuwahara",
+  "title": "Anisotropic Kuwahara filter",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "painterly image filters",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2009,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Kuwahara filtering with elliptical, direction-aligned sectors driven by a structure tensor, producing smooth painterly strokes that follow image features instead of axis-aligned blocks.",
+  "how_it_works": "First, a structure tensor is estimated per pixel from Sobel gradients and smoothed with a Gaussian. Its eigenvectors give the local feature orientation and its eigenvalues give anisotropy. Each pixel then samples an ellipse oriented along that direction, divided into eight sectors weighted by a smooth polynomial or Gaussian rather than a hard window. For each sector it computes a weighted mean and variance, and blends the sector means with weights that favour low-variance sectors, instead of a hard winner-take-all choice. The soft weighting removes the discontinuities of the classic filter, and the oriented ellipses make edges follow brush-like curves. A multi-scale extension further preserves large-scale structure.",
+  "when_to_use": "Choose it when you want convincing oil-paint or watercolour-like abstraction from a rendered frame and can budget two or three passes. Prefer `kuwahara-filter` for the cheapest option. Prefer `painterly-curved-brush-strokes` when you need visible individual brush strokes with direction and texture rather than a smooth filter.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Structure tensor passes plus a heavy sector-sampling pass; medium to heavy depending on radius."
+  },
+  "failure_modes": [
+    "Flickers on animated scenes because the structure tensor changes frame to frame",
+    "Over-smoothing removes small details and faces unless strength is limited",
+    "Orientation is unstable in flat regions, causing swirls",
+    "Expensive at large radius without separable approximation or mip-based tricks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2009.01574.x",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2024676.2024686",
+      "role": "primary"
+    },
+    {
+      "key": "gh:garrettgunnell/post-processing",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "anisotropic-kuwahara-specimen",
+      "title": "Left: noisy source. Right: anisotropic Kuwahara, 8 elliptical sectors oriented by the structure tensor",
+      "runtime": "glsl-fragment",
+      "params": {
+        "RAD": 10,
+        "QEXP": 4,
+        "ALPHA": 1
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nvec3 img(vec2 p){\n  vec3 c=mix(vec3(.12,.18,.34),vec3(.95,.72,.45),clamp(p.y+.5,0.,1.));\n  vec2 q=p-vec2(-.03,.14); float rr=.16; float d=length(q)-rr;\n  vec3 n=normalize(vec3(q/rr,sqrt(max(1.-dot(q,q)/(rr*rr),0.))));\n  float l=clamp(dot(n,normalize(vec3(-.5,.6,.6))),0.,1.);\n  c=mix(c,vec3(.85,.26,.2)*(.18+.9*l),smoothstep(.002,-.002,d));\n  vec2 r=p-vec2(0.,-.2);\n  if(abs(r.x)<.2&&abs(r.y)<.09) c=mix(vec3(.1,.35,.3),vec3(.93,.92,.85),smoothstep(-.3,.3,sin(r.x*340.+r.y*90.)));\n  if(p.y<-.34&&p.y>-.42){ vec3 h=.5+.5*cos(6.2832*((p.x+.25)*2.+vec3(0.,.33,.67))); c=h; }\n  c=mix(c,vec3(.97,.85,.2),smoothstep(.003,-.003,abs(p.x-.17)-.025)*step(.0,p.y)*step(p.y,.4));\n  return c;\n}\n\nconst float RAD=10.0; // P\nconst float QEXP=4.0; // P\nconst float ALPHA=1.0; // P\nvec3 src(vec2 p){return img(p)+(hash(floor(p*512.))-.5)*.16;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 col;\n  if(!R) col=src(q);\n  else{\n    float px=1./512.,E=0.,F=0.,G=0.;\n    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=q+vec2(float(i),float(j))*4.*px;\n      float gx=lum(img(o+vec2(2.*px,0.)))-lum(img(o-vec2(2.*px,0.))),gy=lum(img(o+vec2(0.,2.*px)))-lum(img(o-vec2(0.,2.*px)));\n      E+=gx*gx;F+=gx*gy;G+=gy*gy;}\n    float th=.5*atan(2.*F,E-G),r=sqrt((E-G)*(E-G)+4.*F*F),A=r/(E+G+1e-6);\n    vec2 g=vec2(cos(th),sin(th)),f=vec2(-g.y,g.x);\n    float a=RAD*(ALPHA+A)/ALPHA,b=RAD*ALPHA/(ALPHA+A);\n    vec3 m[8],s[8];float w[8];\n    for(int k=0;k<8;k++){m[k]=vec3(0.);s[k]=vec3(0.);w[k]=0.;}\n    for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){\n      vec2 u=vec2(float(i),float(j))/4.;float l2=dot(u,u);if(l2>1.)continue;\n      vec3 c=src(q+(u.x*a*f+u.y*b*g)*px);float wt=exp(-2.5*l2);\n      int k=int(clamp(floor((atan(u.y,u.x)/6.2831853+.5)*8.),0.,7.));\n      m[k]+=c*wt;s[k]+=c*c*wt;w[k]+=wt;}\n    vec3 acc=vec3(0.);float ws=0.;\n    for(int k=0;k<8;k++){if(w[k]<1e-4)continue;vec3 mu=m[k]/w[k];vec3 v=max(s[k]/w[k]-mu*mu,0.);\n      float wk=1./(1.+pow(20.*sqrt(v.x+v.y+v.z),QEXP));acc+=mu*wk;ws+=wk;}\n    col=acc/ws;\n  }\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(clamp(col,0.,1.),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "kuwahara-filter",
+    "painterly-curved-brush-strokes",
+    "watercolor-rendering-curtis"
+  ],
+  "extends": [
+    "kuwahara-filter"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Painterly colour regions from the filter, lines from depth/normal edges."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/anisotropic-kuwahara.json"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "heat-method-geodesics",
+  "title": "Heat Method for Geodesic Distance",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "geodesics",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "python",
+    "blender"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Computes geodesic distance on meshes by letting heat diffuse briefly from the source, normalising its gradient, then solving a Poisson equation for the distance function. Two sparse solves, prefactorable, with no wavefront tracking.",
+  "how_it_works": "Step one: solve one backward-Euler step of heat flow from the source, producing a smooth heat distribution u. Step two: take the gradient of u at each face and normalise it, giving a unit vector field that points away from the source. The direction is accurate even for a short time; the magnitudes are not. Step three: find the scalar function whose gradient best matches that field, by solving a Poisson equation (the Laplacian equals the divergence). Subtract the minimum so the source has zero. All three steps use the same cotan Laplacian matrix, so you factor it once and re-solve for different sources in milliseconds. The method extends to point clouds and other discretizations.",
+  "when_to_use": "Choose it for repeated geodesic queries on a fixed mesh: texture mapping, remeshing guides, skinning weights, vector-field design, drawing paths. Prefer exact window propagation (e.g. MMP) when you need exactness, and `intrinsic-delaunay-triangulation` plus this method when mesh quality is poor and robustness matters.",
+  "cost": {
+    "class": "interactive",
+    "notes": "Prefactor the Laplacian once; each source costs a backsolve. Scales to millions of faces with sparse Cholesky."
+  },
+  "failure_modes": [
+    "Smoothing time step too large rounds off distance contours near sharp or thin features",
+    "Poor triangle quality (needle triangles) degrades the cotan Laplacian and the result",
+    "Not exact; errors are a few percent on regular meshes",
+    "Non-manifold or disconnected meshes need regularisation"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3131280",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nmwsharp/geometry-central",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://www.cs.cmu.edu/~kmcrane/Projects/HeatMethod",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "intrinsic-delaunay-triangulation",
+    "tufted-laplacian",
+    "lscm-uv-unwrapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "intrinsic-delaunay-triangulation",
+      "why": "Run on the intrinsic Delaunay triangulation for robustness on bad meshes."
+    },
+    {
+      "id": "tufted-laplacian",
+      "why": "The tufted Laplacian lets the method run on non-manifold or messy meshes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/heat-method-geodesics.json"
+  }
+}

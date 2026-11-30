@@ -1,0 +1,80 @@
+{
+  "id": "space-colonization-trees",
+  "title": "Space Colonization Tree Modeling",
+  "aliases": [
+    "space colonization algorithm",
+    "venation-inspired branching"
+  ],
+  "domain": "procgen",
+  "subdomain": "plants and vegetation",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "blender",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "point-cloud"
+  ],
+  "outputs": [
+    "graph",
+    "curves",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Grow a branching skeleton by scattering attractor points in a crown volume. Each branch tip grows toward the average direction of the attractors that choose it, and attractors are deleted when reached.",
+  "how_it_works": "Start with a root node and a cloud of attractor points filling the intended crown volume or shape. In each iteration, every attractor finds its nearest branch node within an influence radius. Nodes that were chosen by at least one attractor grow a new child node in the normalised mean direction toward their attractors. Attractors closer than a kill distance to any node are removed. The loop ends when no attractors remain or no node grows. Competition for space emerges naturally: nodes near each other share attractors, giving self-pruning, gaps and natural-looking crowns. Branch thickness is computed afterwards from the leaf count or pipe model (radius from child radii), and the skeleton is skinned into a mesh. Shape control comes from where attractors are placed; the same algorithm models leaf venation.",
+  "when_to_use": "Choose it for trees and bushes where the silhouette matters, shaping crowns to a volume, and for roots, veins or lightning. Prefer `l-systems` when you need developmental semantics or perfect repetition, and `climbing-plants-simulation` when growth should follow a surface.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Nearest-neighbour search per attractor per iteration; thousands of attractors run interactively with a spatial hash."
+  },
+  "failure_modes": [
+    "Influence radius too small leaves attractors unreached and branches stall; too large causes straight, bundled branches",
+    "Branches may pass through each other or the trunk because no collision test exists",
+    "Raw skeleton is jagged; meshing needs smoothing and thickness estimation",
+    "Crown shape is entirely determined by the attractor cloud, so poorly sampled volumes make gaps or clumps"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/nph/nph07/063-070",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://algorithmicbotany.org/papers/colonization.egwnp2007.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:dgreenheck/ez-tree",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "l-systems",
+    "climbing-plants-simulation",
+    "ecosystem-plant-distribution",
+    "poisson-disk-sampling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "poisson-disk-sampling",
+      "why": "Blue-noise attractor points give evenly spread attractors inside the crown volume."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/space-colonization-trees.json"
+  }
+}

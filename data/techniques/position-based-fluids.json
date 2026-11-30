@@ -1,0 +1,74 @@
+{
+  "id": "position-based-fluids",
+  "title": "Position Based Fluids",
+  "aliases": [
+    "PBF"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle fluids",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Particle fluid that enforces incompressibility by solving a density constraint per particle with PBD, giving stable, real-time liquids with tunable artificial pressure.",
+  "how_it_works": "Each particle carries a density constraint `rho_i / rho_0 - 1 = 0`, where density is a SPH kernel sum over neighbours found by a uniform grid. After predicting positions under gravity, the solver iterates: compute a Lagrange multiplier per particle (with a relaxation epsilon for stability), then displace each particle by a kernel-weighted sum of its neighbours' multipliers. A tensile-instability correction term (artificial pressure) prevents clumping at low neighbour counts, and vorticity confinement plus XSPH viscosity re-inject lost small-scale motion. Boundaries are collision constraints. Surface reconstruction for rendering is separate (screen-space fluid or marching cubes).",
+  "when_to_use": "Choose it when you need a visually plausible, controllable, unconditionally stable particle liquid on the GPU for interactive scenes. Prefer `sph-fluids` (e.g. WCSPH or DFSPH) when you need better physical accuracy, `flip-pic-fluids` when you need lower numerical dissipation and splashier large-scale motion, and `stable-fluids` for gas or smoke on a grid.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with particle count and neighbour search; a few solver iterations per frame."
+  },
+  "failure_modes": [
+    "Without the artificial-pressure term particles clump into chains at the free surface",
+    "Volume loss/compression visible in tall columns under few iterations",
+    "Over-damped, sluggish look unless vorticity confinement and viscosity are tuned",
+    "Neighbour deficiency at the surface causes density underestimation and surface jitter"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2461912.2461984",
+      "role": "primary"
+    },
+    {
+      "key": "gh:interactivecomputergraphics/splishsplash",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://matthias-research.github.io/pages/tenMinutePhysics",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sph-fluids",
+    "flip-pic-fluids",
+    "unified-particle-physics",
+    "position-based-dynamics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "xpbd",
+      "why": "Compliance/multiplier machinery can unify fluid density constraints with solid constraints in one solver"
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/position-based-fluids.json"
+  }
+}

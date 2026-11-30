@@ -1,0 +1,69 @@
+{
+  "id": "intel-xess",
+  "title": "Intel XeSS",
+  "aliases": [
+    "XeSS",
+    "Xe Super Sampling"
+  ],
+  "domain": "post",
+  "subdomain": "temporal upscaling",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "hdr-image",
+    "depth",
+    "gbuffer"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "A neural temporal upscaler: given a low-resolution jittered colour frame, depth and motion vectors, it reconstructs a higher-resolution image with an ML model that runs on Intel XMX units or generic GPUs via DP4a.",
+  "how_it_works": "Like other temporal super-resolution, the renderer draws at a lower internal resolution with a sub-pixel jitter each frame, and supplies colour, depth and motion vectors (plus an exposure value and a reset flag). XeSS reprojects previous high-resolution output with the motion vectors and feeds that history, together with the current jittered samples, to a convolutional network that decides per output pixel how much history to trust and how to combine it into a sharp, anti-aliased result. Quality presets (ultra quality to performance) set the internal-to-output scale. The same network ships in two forms: a full model on Intel Arc XMX matrix hardware and a lighter integer DP4a path for other vendors' GPUs. The SDK integrates through DX12, DX11 or Vulkan, and it exposes mip bias and jitter-sequence helpers for the host engine.",
+  "when_to_use": "Choose it when you want vendor-agnostic ML upscaling that works on Intel hardware best and on other GPUs reasonably, or to offer a third option beside `dlss` and `fidelityfx-super-resolution`. Prefer `fidelityfx-super-resolution` for an open, non-ML spatial-temporal path with broad support, `dlss` on NVIDIA RTX for best quality and ray reconstruction, and plain `temporal-anti-aliasing` when you do not render below native resolution.",
+  "cost": {
+    "class": "medium",
+    "notes": "Network inference at output resolution; the net frame time usually drops because internal rendering cost falls more than the upscale adds, but the gain depends on GPU and preset."
+  },
+  "failure_modes": [
+    "Ghosting and trails on thin moving objects, particles and transparent surfaces whose motion vectors are missing",
+    "Shimmering or flicker on fine repeating patterns and specular aliasing if jitter or mip bias is misconfigured",
+    "Disocclusion blur at the edges of moving objects, revealed regions have no history",
+    "DP4a path quality and speed lower than the XMX path, and is not identical across vendors",
+    "UI and post-effects applied before upscale (or noise added to colour) get smeared"
+  ],
+  "sources": [
+    {
+      "key": "gh:intel/xess",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "dlss",
+    "fidelityfx-super-resolution",
+    "temporal-anti-aliasing",
+    "contrast-adaptive-sharpening",
+    "neural-texture-compression"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "contrast-adaptive-sharpening",
+      "why": "A light sharpening pass after upscaling restores crispness that the reconstruction softens."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/intel-xess.json"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "variance-shadow-maps",
+  "title": "Variance Shadow Maps",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "prefiltered shadow maps",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Stores depth and depth squared per texel so the shadow map can be blurred and mipmapped, then bounds visibility with Chebyshev's inequality instead of a binary test.",
+  "how_it_works": "A VSM texture holds the first two moments of the depth distribution (E[z] and E[z^2]). Because these are linear quantities, the map can be filtered with separable blurs, mipmaps or anisotropic hardware sampling, which yields large soft kernels at constant cost. At shade time the mean and variance give an upper bound on the fraction of the filter footprint lying beyond the receiver depth via Chebyshev's one-sided inequality, and that bound is used as visibility. Fully lit regions return exactly one, so the technique is cheap, but the bound is loose when several occluders overlap in the footprint.",
+  "when_to_use": "Choose it when you need cheap, large, antialiased soft shadows from a prefilterable map and can tolerate tuning. Prefer `exponential-variance-shadow-maps` or `moment-shadow-maps` when light bleeding is visible, `percentage-closer-filtering` for robustness without a special format, and `percentage-closer-soft-shadows` for distance-dependent penumbrae.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Needs a two-channel float or half-float target and a blur pass; sampling is a single filtered fetch."
+  },
+  "failure_modes": [
+    "Light bleeding where occluders overlap at different depths",
+    "Precision loss with 16-bit moments on large depth ranges",
+    "Higher memory per cascade than a plain depth map",
+    "Needs a light-bleeding clamp that darkens real penumbrae"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1111411.1111440",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-8-summed-area-variance-shadow-maps",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "variance-shadow-maps-specimen",
+      "title": "Left: hard depth comparison on a 64x64 map. Right: variance shadow map, pre-filtered moments and a Chebyshev bound",
+      "runtime": "glsl-fragment",
+      "params": {
+        "RES": 64,
+        "BIAS": 0.1,
+        "K": 2,
+        "MINVAR": 0.0004
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=64.0; // P\nconst float BIAS=0.1; // P\nconst int K=2; // P\nconst float MINVAR=0.0004; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;float zr=recv(P);vec2 st=toL(P);float vis;\n    if(!R) vis=zr-BIAS>smTex(st,RES)?0.:1.;\n    else{\n      float tx=2.*EXT/RES;vec2 m=vec2(0.);\n      for(int j=-K;j<=K;j++)for(int i=-K;i<=K;i++){float d=(smTex(st+vec2(float(i),float(j))*tx,RES)-7.)/6.;m+=vec2(d,d*d);}\n      m/=float((2*K+1)*(2*K+1));\n      float tt=(zr-BIAS*.5-7.)/6.,v=max(m.y-m.x*m.x,MINVAR);\n      vis=tt<=m.x?1.:v/(v+(tt-m.x)*(tt-m.x));\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "exponential-variance-shadow-maps",
+    "moment-shadow-maps",
+    "percentage-closer-filtering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/variance-shadow-maps.json"
+  }
+}

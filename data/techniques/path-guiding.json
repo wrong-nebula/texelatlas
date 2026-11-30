@@ -1,0 +1,65 @@
+{
+  "id": "path-guiding",
+  "title": "Practical Path Guiding",
+  "aliases": [
+    "guided path tracing",
+    "SD-tree guiding"
+  ],
+  "domain": "gi",
+  "subdomain": "adaptive sampling",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Learns a spatially varying directional distribution of incident radiance during rendering, then uses it to sample bounce directions, cutting noise in scenes with hard indirect light.",
+  "how_it_works": "Standard BSDF sampling ignores where the light actually comes from. Path guiding builds an approximation of the incident radiance field `L(x, w)` and samples new directions from a distribution proportional to it times the BSDF cosine, ideally minimizing variance.\n\nThe practical version stores that field in a **spatial binary tree** whose leaves each hold a **directional quadtree** on an equal-area sphere mapping. Every path vertex contributes (via its estimated radiance, weighted by throughput) to the leaf containing it. Trees refine: spatial nodes split when they accumulate enough samples, directional nodes split when they hold too much energy.\n\nRendering proceeds in **iterations** of doubling sample counts. Iteration `k` samples from the distribution learned in iteration `k-1`, and its own samples train the next one, with earlier iterations' results combined by inverse variance for the final image. The learned distribution is combined with BSDF sampling by one-sample MIS, which protects against bad guides and keeps the estimator unbiased.",
+  "when_to_use": "Choose it for offline scenes where indirect light arrives through narrow openings, lamp shades or complex layered materials and standard path tracing remains noisy.\n\nPrefer [path-tracing](path-tracing) with [multiple-importance-sampling](multiple-importance-sampling) for simple scenes, since learning costs memory and time. Prefer [metropolis-light-transport](metropolis-light-transport) for the most constrained paths where adaptive proposals still fail. Prefer [neural-radiance-caching](neural-radiance-caching) for real-time budgets, since guiding still needs many samples per pixel.",
+  "cost": {
+    "class": "offline",
+    "notes": "Tree training adds modest per-sample overhead; the benefit is lower variance per sample and faster convergence on hard scenes."
+  },
+  "failure_modes": [
+    "Poor training early on: the first iterations can be worse than unguided sampling",
+    "Spatial subdivision cannot represent thin or high-frequency geometry, so guiding is blurry in complex areas",
+    "Pure diffuse scenes see little or no gain while paying the learning overhead",
+    "Fireflies from a sharply peaked learned distribution if the BSDF fallback fraction is too small"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.13227",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "path-tracing",
+    "neural-radiance-caching",
+    "metropolis-light-transport",
+    "restir-pt"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multiple-importance-sampling",
+      "why": "One-sample MIS between the learned guide and BSDF sampling keeps the combined estimator robust and unbiased."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/path-guiding.json"
+  }
+}

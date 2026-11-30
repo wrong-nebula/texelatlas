@@ -1,0 +1,63 @@
+{
+  "id": "quadriflow",
+  "title": "QuadriFlow",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "remeshing",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Quad remeshing that formulates the integer-grid lattice as a minimum-cost flow, which guarantees a manifold, watertight quad mesh with a controllable number of faces and few irregular vertices.",
+  "how_it_works": "As in field-aligned meshers, it first smooths a 4-RoSy orientation field and a position field on the input. The key step is turning the extraction of the quad lattice into a network-flow problem: the integer offsets that must be resolved to align the position field across neighbouring faces are encoded as flows on a graph. Solving a minimum-cost flow makes singularities lie where the field wants them and guarantees the integer constraints are consistent. A subsequent optimisation extracts a quad mesh whose vertices follow the field and whose faces are all quads, with a user-specified target count.",
+  "when_to_use": "Choose it when you need a pure-quad, manifold result with a fixed face budget, for example subdivision cages or sculpt retopology of a clean scan. Prefer `instant-meshes` for interactive guidance and strokes or when mixed quad/tri output is acceptable, and `isotropic-remeshing` when quads do not matter.",
+  "cost": {
+    "class": "offline",
+    "notes": "Seconds to minutes for 100k-1M faces on CPU; the flow solve is the bottleneck."
+  },
+  "failure_modes": [
+    "Input must be (nearly) manifold; non-manifold or self-intersecting inputs fail or need preprocessing",
+    "Thin sheets and fine details get lost at low face counts",
+    "Cannot take artist guidance as readily as stroke-driven tools",
+    "Memory use grows quickly with input size"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.13498",
+      "role": "primary"
+    },
+    {
+      "key": "gh:hjwdzh/quadriflow",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "instant-meshes",
+    "isotropic-remeshing",
+    "qem-mesh-simplification"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "catmull-clark-subdivision",
+      "why": "Pure-quad output is a natural subdivision cage."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/quadriflow.json"
+  }
+}

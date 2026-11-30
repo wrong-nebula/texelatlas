@@ -1,0 +1,82 @@
+{
+  "id": "precomputed-atmospheric-scattering",
+  "title": "Precomputed Atmospheric Scattering",
+  "aliases": [
+    "Bruneton sky"
+  ],
+  "domain": "volumes",
+  "subdomain": "atmosphere",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "material-params"
+  ],
+  "outputs": [
+    "radiance",
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Tabulates single and multiple Rayleigh/Mie scattering of a planetary atmosphere into 3D textures, so sky color and aerial perspective cost a few texture fetches per pixel from any altitude.",
+  "how_it_works": "The atmosphere is a spherically symmetric medium with density profiles for air molecules, aerosols and ozone. Because the geometry is symmetric, in-scattered light depends only on four things: altitude, view zenith angle, sun zenith angle and the view-sun azimuth. A precompute pass fills transmittance (2D), single-scattering (a 4D function packed into a 3D texture) and then iterates over scattering orders, feeding each order's result into the next as a source term. A separate irradiance table gives ground ambient light. At run time the sky is one 4D lookup with manual interpolation across the packed axes, and aerial perspective is the difference of two lookups at the camera and at the surface point. Mie scattering is stored separately and recombined with its phase function to save memory.",
+  "when_to_use": "Choose it when you need a physically plausible planet-scale atmosphere with real multiple scattering, a sun that can sit anywhere from noon to below the horizon, and a camera that can fly from the ground to orbit, and you can afford a precompute step on parameter changes.\n\nPrefer `hillaire-sky-atmosphere` when parameters (density, albedo, sun) must change every frame without a recompute, or when you want one unified path with volumetric fog. Prefer `preetham-sky` or `hosek-wilkie-sky` for a ground-only sky with a handful of turbidity sliders and no precompute. Prefer `rayleigh-mie-single-scattering` for a cheap ray-marched gradient.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Per-pixel cost is a handful of 3D texture fetches; the precompute is a one-off cost that is noticeable (tens to hundreds of ms on a desktop GPU) if parameters change."
+  },
+  "failure_modes": [
+    "Seams or banding in the sky near the horizon where the packed 4D table is interpolated across slice boundaries",
+    "Visible discontinuity at the terminator or when the sun is slightly below the horizon if the table parametrization is too coarse",
+    "Changing atmosphere parameters at run time forces a full table rebuild, causing hitches",
+    "Planet shadow on aerial perspective and clouds is not captured unless added separately",
+    "Assumes a smooth sphere, so terrain shadows (crepuscular rays through mountains) are missing"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2008.01245.x",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ebruneton/precomputed_atmospheric_scattering",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://ebruneton.github.io/precomputed_atmospheric_scattering",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:takram-design-engineering/three-geospatial",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hillaire-sky-atmosphere",
+    "rayleigh-mie-single-scattering",
+    "henyey-greenstein-phase-function",
+    "preetham-sky"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "nubis-volumetric-clouds",
+      "why": "Provides sky radiance and sun transmittance that tint and light the cloud layer."
+    },
+    {
+      "id": "froxel-volumetric-fog",
+      "why": "Aerial perspective table supplies the far-field haze that the froxel grid hands over to."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/precomputed-atmospheric-scattering.json"
+  }
+}

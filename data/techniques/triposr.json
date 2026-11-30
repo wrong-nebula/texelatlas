@@ -1,0 +1,59 @@
+{
+  "id": "triposr",
+  "title": "TripoSR",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "feed-forward image-to-3D",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "An open, MIT-licensed LRM-style transformer that turns one background-removed image into a triplane-based mesh in well under a second on a high-end GPU.",
+  "how_it_works": "It follows the LRM recipe: image tokens from a vision transformer feed a transformer that outputs a triplane, which is decoded into a density and colour field. The authors changed the data curation, rendering and training choices and the geometry-supervision losses relative to the original LRM. Inference removes the background, runs one forward pass and extracts a mesh with marching cubes at a chosen resolution; the repo can also bake a UV texture instead of vertex colours. Output is a single closed shape without separate parts or materials.",
+  "when_to_use": "Choose it for fast, permissively licensed single-image meshes in tools and games prototyping. Prefer `instantmesh` when you want sharper results through multi-view generation, `trellis` or `hunyuan3d-2` when texture and geometry quality matter more than latency, and `large-reconstruction-model` for the underlying method.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Authors report sub-second inference on an A100-class GPU; treat as qualitative on other hardware."
+  },
+  "failure_modes": [
+    "Back side is guessed and often too smooth",
+    "Thin structures and holes close up under marching cubes",
+    "Vertex-colour output lacks material channels such as roughness or metallic",
+    "Needs a clean, centred, background-removed object photo"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2403.02151",
+      "role": "primary"
+    },
+    {
+      "key": "gh:vast-ai-research/triposr",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "large-reconstruction-model",
+    "instantmesh",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/triposr.json"
+  }
+}

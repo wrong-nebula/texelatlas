@@ -1,0 +1,59 @@
+{
+  "id": "real-time-glints",
+  "title": "Real-time glints (distributed binomial laws)",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "microfacet BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "material-params",
+    "normals",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Renders sparkly surfaces such as glitter, metallic flakes and snow in real time by statistically evaluating how many discrete microfacets in a pixel footprint reflect toward the viewer. Deliot and Belcour use binomial laws over an anisotropic grid.",
+  "how_it_works": "Smooth GGX hides the fact that bright sparkle comes from individual facets. Instead of storing a million microfacet normals, the method divides texture space into cells over an anisotropic grid in (position, slope) space aligned with the pixel footprint. In each cell the number of facets that point inside the half-vector footprint follows a binomial distribution whose parameters come from the surface's normal distribution. A hash gives a stable pseudo-random count per cell, so sparkles stay fixed to the surface and animate with the view. Tests across overlapping cells are combined with a closed-form cost independent of footprint size, avoiding per-facet loops. The glint lobe is added to or replaces the smooth specular lobe.",
+  "when_to_use": "Choose it for car paint with metallic flakes, glitter, sand, snow, sequins and pearlescent surfaces where a smooth GGX looks lifeless. Prefer plain `ggx-trowbridge-reitz` with a normal map for gentle roughness. Prefer `anisotropic-ggx` for brushed surfaces without discrete sparkle.",
+  "cost": {
+    "class": "medium",
+    "notes": "Several hashed grid lookups plus binomial evaluations per pixel; heavier than GGX but real-time."
+  },
+  "failure_modes": [
+    "Temporal flicker when facets enter and exit the footprint under motion unless accumulated carefully",
+    "Hash correlations show as visible grid patterns at extreme minification",
+    "Facet density parameter has no direct mapping from measured flake data",
+    "Increased cost on mobile GPUs; fewer samples cause noisier sparkles"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.14866",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ggx-trowbridge-reitz",
+    "anisotropic-ggx",
+    "clearcoat-layer"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/real-time-glints.json"
+  }
+}

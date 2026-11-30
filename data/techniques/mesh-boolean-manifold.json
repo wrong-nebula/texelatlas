@@ -1,0 +1,68 @@
+{
+  "id": "mesh-boolean-manifold",
+  "title": "Manifold Mesh Booleans",
+  "aliases": [
+    "manifold-3d"
+  ],
+  "domain": "geometry",
+  "subdomain": "mesh booleans",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "python"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A mesh boolean library that guarantees manifold output and runs in parallel, using symbolic perturbation instead of tolerance fudging. Union, difference and intersection of triangle meshes in the browser or natively.",
+  "how_it_works": "Inputs must be manifold triangle meshes. The library finds all edge-triangle intersections using a spatial structure (a BVH or Morton-sorted hash), then decides inside/outside using a winding-number-like shadow test with symbolic perturbation: vertices are treated as if infinitesimally nudged so that degenerate coincidences, such as coplanar faces or vertices on faces, resolve consistently rather than via epsilons. New vertices are placed at the exact intersection of an edge with a face. Kept triangles from both meshes are stitched along the new intersection edges into a manifold result. The code runs in parallel and ships as a WebAssembly build for JavaScript.",
+  "when_to_use": "Choose it for CSG-style modelling on meshes (CAD in the browser, procedural parts, 3D-print prep) where robustness and manifold output matter and inputs are already manifold. Prefer `sdf-csg-smooth-min` when blends or smooth results are wanted, and a mesh clean-up pass or `screened-poisson-surface-reconstruction` when inputs are triangle soups with self-intersections.",
+  "cost": {
+    "class": "interactive",
+    "notes": "Roughly linear to n log n; sub-second for hundreds of thousands of triangles on a modern CPU in native builds, slower in WASM."
+  },
+  "failure_modes": [
+    "Requires manifold, closed inputs; open or self-intersecting meshes are rejected or give undefined results",
+    "Exact coincident faces resolve via perturbation, which can leave razor-thin slivers",
+    "Single-precision input can limit accuracy of tiny features",
+    "Attributes such as UVs need extra bookkeeping to survive the cut"
+  ],
+  "sources": [
+    {
+      "key": "gh:elalish/manifold",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "manifold-dual-contouring",
+    "sdf-csg-smooth-min",
+    "three-mesh-bvh"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "manifold-dual-contouring",
+      "why": "MDC output is guaranteed manifold, so it can feed booleans."
+    },
+    {
+      "id": "three-mesh-bvh",
+      "why": "three-mesh-bvh can pick and raycast the resulting meshes in the browser."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/mesh-boolean-manifold.json"
+  }
+}

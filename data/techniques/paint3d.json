@@ -1,0 +1,67 @@
+{
+  "id": "paint3d",
+  "title": "Paint3D",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "lighting-less texture generation",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "mesh",
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A coarse-to-fine texturing pipeline that produces albedo without baked lighting: depth-guided multi-view painting first, then UV-space inpainting and refinement.",
+  "how_it_works": "Stage one generates a coarse texture by painting several depth-conditioned views and projecting them to UV. Stage two works in UV space: an inpainting model (with UV position conditioning) fills the areas that were never seen, and a UVHD refinement model with a super-resolution-style step removes seams and sharpens. Importantly, the diffusion models are specialised to produce shading-free colour, so the texture can be relit in an engine. Paint3D accepts text or an image reference. Because the later stages operate on the UV atlas itself, they can fix errors that appear only after projection, such as stretched content near island borders, which purely image-space methods cannot see.",
+  "when_to_use": "Choose it when texture must be relightable and without baked shadows, starting from a mesh with UVs. Prefer `text2tex` for the simpler progressive approach, `syncmvd` for a faster synchronised-view alternative, and `hunyuan3d-2-1` to get metallic and roughness too.",
+  "cost": {
+    "class": "offline",
+    "notes": "Several diffusion stages plus UV refinement, minutes per asset."
+  },
+  "failure_modes": [
+    "Residual lighting cues still creep in for glossy or highly shaded prompts",
+    "UV-space inpainting can hallucinate content that disagrees across seams",
+    "Needs reasonable UVs; stretched islands degrade the UV refinement",
+    "Albedo only: no roughness or metallic output"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2312.13913",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/cvpr52733.2024.00407",
+      "role": "primary"
+    },
+    {
+      "key": "gh:opentexture/paint3d",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "text2tex",
+    "syncmvd",
+    "texfusion",
+    "hunyuan3d-paint"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/paint3d.json"
+  }
+}

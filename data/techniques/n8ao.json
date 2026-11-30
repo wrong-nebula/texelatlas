@@ -1,0 +1,56 @@
+{
+  "id": "n8ao",
+  "title": "N8AO",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "A three.js post-processing screen-space AO pass (SSAO/HBAO-style) with half-resolution rendering, depth-aware denoising and colour-aware options.",
+  "how_it_works": "N8AO is a drop-in three.js EffectComposer pass that reconstructs positions from depth, samples a spiral of points around each pixel in a normal-oriented hemisphere with a configurable radius, and compares them against the depth buffer to estimate occlusion. A depth-aware blur removes noise, optional half-resolution rendering with upsampling saves time, and distance-falloff and intensity controls shape the look. It can also tint occlusion by colour. As a plugin it avoids writing a custom pipeline, and its settings expose quality presets from low to ultra.",
+  "when_to_use": "Choose it when you want good screen-space AO in three.js quickly, without wiring a G-buffer yourself. Prefer `ground-truth-ambient-occlusion` via three's GTAOPass for a more physically formulated option, `sdf-ambient-occlusion` for baked static scenes, and `ssao` for the simplest built-in pass.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Roughly SSAO-level cost; half-resolution mode lowers it further."
+  },
+  "failure_modes": [
+    "Screen-space limits: no off-screen occluders",
+    "Halos or banding at large radii",
+    "Depth-aware blur can leak across edges",
+    "Transparent objects are not part of the depth buffer"
+  ],
+  "sources": [
+    {
+      "key": "gh:n8python/n8ao",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ssao",
+    "hbao",
+    "ground-truth-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/n8ao.json"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "marching-tetrahedra",
+  "title": "Marching Tetrahedra",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "isosurface extraction",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 1988,
+  "inputs": [
+    "voxels",
+    "sdf"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Splits each grid cube into tetrahedra and triangulates the iso-surface inside each one using just three cases. It removes the ambiguity of marching cubes and works on arbitrary tetrahedral meshes.",
+  "how_it_works": "Each cube is divided into five or six tetrahedra sharing a diagonal (or the grid is a body-centred / Freudenthal tetrahedralization). In a tetrahedron the four vertex signs give at most 16 combinations that collapse to three non-trivial cases: one vertex apart (one triangle), two against two (a quad, i.e. two triangles) and the empty cases. Because a tetrahedron is a simplex, the surface inside it is unambiguous and the resulting mesh is guaranteed watertight and crack-free across neighbours as long as the split directions agree on shared faces. Crossing points are interpolated linearly along edges exactly as in marching cubes. Because it operates on simplices, the same code runs on simulation tetrahedral meshes and adaptive grids.",
+  "when_to_use": "Choose it when the field lives on an unstructured tet mesh (FEM output, adaptive grids) or when you want guaranteed topology consistency without a 256-entry table. Prefer `marching-cubes` when you want fewer triangles from a regular grid (tets produce roughly twice as many), and `dual-contouring` when sharp features matter.",
+  "cost": {
+    "class": "medium",
+    "notes": "Linear in cell count with a constant factor several times that of marching cubes because each cube becomes five or six tets."
+  },
+  "failure_modes": [
+    "Noticeably more and thinner triangles than marching cubes",
+    "Visible diagonal bias: the tetrahedral split direction leaves a faint directional pattern on flat regions",
+    "Same corner-rounding as marching cubes; sharp features are lost",
+    "Linear interpolation across a coarse grid gives a faceted look unless normals come from the field"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1016/0167-8396(88)90013-1",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mikolalysenko/isosurface",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "marching-cubes",
+    "dual-contouring",
+    "surface-nets"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "marching-cubes",
+      "why": "Same field input; tets trade triangle count for topological certainty."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/marching-tetrahedra.json"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "thermal-erosion",
+  "title": "Thermal (Talus) Erosion",
+  "aliases": [
+    "thermal weathering",
+    "talus relaxation"
+  ],
+  "domain": "procgen",
+  "subdomain": "terrain erosion",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 1989,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "heightfield"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Iteratively moves material from a cell to lower neighbours wherever the slope exceeds an angle of repose, softening steep noise-generated cliffs into talus slopes and aprons.",
+  "how_it_works": "For every cell of a heightfield, compare its height with each of its 4 or 8 neighbours. If the drop to a neighbour exceeds the talus threshold (tan of the repose angle times cell spacing), a fraction of the excess is moved to that neighbour, split among all lower neighbours in proportion to their drop. Repeating the pass lets slopes relax toward the threshold angle. It is local, deterministic and embarrassingly parallel, which makes it a GPU-friendly ping-pong pass. Variants add a hardness map so rock layers resist erosion, or move material only when the slope is under a maximum so cliffs are preserved. Musgrave's 1989 paper introduced it alongside hydraulic erosion on fractal terrain.",
+  "when_to_use": "Choose it as a cheap finishing pass to knock the spikes off `fractal-brownian-motion` terrain and to build scree slopes under cliffs. Prefer `hydraulic-erosion-stava` or `gpu-pipe-model-erosion` when you need river valleys and sediment deposition, and `stream-power-erosion` for large-scale drainage-driven mountain shapes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One neighbourhood pass per iteration; dozens to hundreds of iterations are typical for convincing talus, so total cost scales with iteration count."
+  },
+  "failure_modes": [
+    "Few iterations leave the original noise visible; many iterations over-smooth the entire terrain into a blob",
+    "Grid-aligned diamond or square slope artifacts with 4-neighbour variants",
+    "Without a hardness mask all rock behaves like sand, so crisp cliff bands vanish",
+    "Mass is only conserved if transfers are symmetric; naive in-place updates leak or create height"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/74334.74337",
+      "role": "primary"
+    },
+    {
+      "key": "gh:dandrino/terrain-erosion-3-ways",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fractal-brownian-motion",
+    "hydraulic-erosion-stava",
+    "gpu-pipe-model-erosion",
+    "stream-power-erosion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-pipe-model-erosion",
+      "why": "Thermal relaxation runs after the hydraulic step to stabilise steep banks the water pass carves."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/thermal-erosion.json"
+  }
+}

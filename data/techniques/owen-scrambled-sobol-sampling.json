@@ -1,0 +1,87 @@
+{
+  "id": "owen-scrambled-sobol-sampling",
+  "title": "Owen-scrambled Sobol and low-discrepancy sampling",
+  "aliases": [
+    "Owen scrambling",
+    "scrambled Sobol sequence",
+    "QMC sampling",
+    "hash-based Owen scrambling"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo sampling",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "cpu",
+    "webgpu",
+    "blender",
+    "python"
+  ],
+  "year_introduced": 2020,
+  "inputs": [],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Generate sample points from the Sobol sequence and randomise them per pixel with a cheap hash-based Owen scramble, so each pixel gets well-stratified, decorrelated samples at any sample count with no stored tables.",
+  "how_it_works": "Low-discrepancy sequences such as Sobol fill the unit hypercube more evenly than random numbers, which cuts error in smooth integrands. Using the same sequence at every pixel produces visible structured artifacts, so each pixel needs its own randomisation that keeps the stratification.\n\nOwen scrambling does this by flipping bits of the binary digits in a nested way: whether a bit is flipped depends on all higher bits. That keeps the point set a valid net, so stratification survives. A hash-based version computes the nested flips with a few integer operations: reverse the bits, apply a hash-like mixing step that only lets higher bits influence lower ones, reverse again. No random permutation tables are needed.\n\nA renderer draws the Sobol index from the sample number and the dimension, applies a per-pixel and per-dimension seed to the scramble, and converts the 32-bit result to a float. Dimensions can be padded so that decorrelated dimensions do not alias. Because the construction is a pure function of (index, seed), it runs on GPUs and supports progressive rendering without state.",
+  "when_to_use": "Choose it as the default sampler for a path tracer, or for any renderer integrating smooth functions such as direct lighting and ambient occlusion with a few dozen samples per pixel.\n\nPrefer [blue-noise-screen-space-sampler](blue-noise-screen-space-sampler) at one to eight samples per pixel for real-time work, where distributing error as blue noise matters more than convergence rate. Prefer plain pseudo-random or PCG hashes when the integrand is discontinuous and QMC gives little benefit. Prefer [poisson-disk-sampling](poisson-disk-sampling) for placement of objects rather than integration samples. Used with [next-event-estimation](next-event-estimation) it improves light and BSDF sampling.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few integer operations per generated dimension; no memory beyond Sobol direction numbers."
+  },
+  "failure_modes": [
+    "Correlated dimensions: reusing the same scramble seed across dimensions gives visible patterns",
+    "Ordering of dimensions matters; assigning low dimensions to low-impact decisions wastes the best stratification",
+    "Convergence gain vanishes for high-dimensional paths because stratification degrades past a few dimensions",
+    "Sample counts that are not powers of two lose the net property and some stratification",
+    "Float conversion of 32-bit integers loses the lowest bits and can create bias if not done carefully",
+    "Progressive rendering must use consistent indexes across frames or scrambles restart and reintroduce noise"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0009/04/01",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/4ed/Sampling_and_Reconstruction/Sobol_Samplers",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mmp/pbrt-v4",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "blue-noise-screen-space-sampler",
+    "next-event-estimation",
+    "path-tracing",
+    "poisson-disk-sampling",
+    "blue-noise-dithering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "next-event-estimation",
+      "why": "The sampler supplies the 2D points that select a light and a point on it at every path vertex."
+    },
+    {
+      "id": "blue-noise-screen-space-sampler",
+      "why": "An Owen-scrambled Sobol point set can be re-ranked per pixel to land error in blue noise, trading convergence for screen-space quality."
+    },
+    {
+      "id": "multiple-importance-sampling",
+      "why": "Both strategies in an MIS estimator draw their points from the same scrambled sequence dimensions."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/owen-scrambled-sobol-sampling.json"
+  }
+}

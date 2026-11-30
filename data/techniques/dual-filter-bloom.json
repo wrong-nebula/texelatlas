@@ -1,0 +1,93 @@
+{
+  "id": "dual-filter-bloom",
+  "title": "Dual-filter and progressive-downsample bloom",
+  "aliases": [
+    "Call of Duty bloom",
+    "progressive downsample bloom"
+  ],
+  "domain": "post",
+  "subdomain": "glow",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Bloom built by downsampling the HDR image through a chain of mips with a wide-footprint filter, then upsampling and adding the levels back; the cost stays small even for very large glow radii.",
+  "how_it_works": "Rather than one huge blur, the image is repeatedly halved. Each downsample uses a 13-tap tent-like pattern arranged to avoid fireflies and aliasing: weighted overlapping 4-tap groups around the pixel, with a Karis average on the first level so a single hot pixel cannot dominate. The result at the lowest mip has an effective radius of many pixels at tiny cost. The chain is then walked back up: each level is upsampled with a 3x3 tent filter, optionally multiplied by a per-level weight and added to the next-larger mip. The final blend adds the combined glow, scaled by an intensity, to the HDR scene before tonemapping. Thresholding is optional and often omitted for a physically motivated, energy-conserving look.",
+  "when_to_use": "Choose it for HDR glow around emissives and specular highlights, particularly on mobile and WebGL where wide Gaussians are too slow.\n\nPrefer a thresholded Gaussian when you need a tight, art-directed halo. Prefer `lens-flare` for streaks and ghosts rather than isotropic glow; the two share the downsampled mip chain.",
+  "cost": {
+    "class": "cheap",
+    "notes": "About 2 x log2(height) small passes with shrinking cost; qualitative."
+  },
+  "failure_modes": [
+    "Without the Karis average a single bright pixel produces flickering blobs",
+    "Blocky or shimmering glow if the filter is replaced by plain bilinear downsample",
+    "Bloom in LDR after tonemapping looks washed out",
+    "Fixed mip radii give resolution-dependent glow size"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare",
+      "role": "primary",
+      "promoted_from": "talk"
+    },
+    {
+      "key": "url:https://learnopengl.com/Advanced-Lighting/Bloom",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:pmndrs/postprocessing",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "dual-filter-bloom-specimen",
+      "title": "Left: HDR frame tonemapped. Right: bloom from a 3-level dual-filter pyramid (5-tap down-sample chain, bright-pass first)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "HPX": 3,
+        "BI": 1.2
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float HPX=3.0; // P\nconst float BI=1.2; // P\nvec3 src(vec2 p){\n  vec3 c=vec3(.02,.025,.04)+vec3(.08,.05,.1)*(p.y+.5);\n  c=mix(c,vec3(.15,.12,.1),smoothstep(.002,-.002,abs(length(p-vec2(0.,-.2))-.11)-.02));\n  c+=vec3(1.,.8,.5)*30.*smoothstep(.002,-.002,length(p-vec2(-.1,.2))-.025);\n  c+=vec3(.4,.7,1.)*30.*smoothstep(.002,-.002,length(p-vec2(.12,.0))-.02);\n  c+=vec3(1.,.4,.4)*30.*smoothstep(.002,-.002,max(abs(p.x+.02),abs(p.y+.3)*.1-.0)-.008)*step(abs(p.y+.3),.1);\n  return c;}\nvec3 D0(vec2 p){return max(src(p)-1.,vec3(0.));}\nvec3 D1(vec2 p,float h){return(4.*D0(p)+D0(p+h*vec2(1.,1.))+D0(p+h*vec2(-1.,1.))+D0(p+h*vec2(1.,-1.))+D0(p-h*vec2(1.,1.)))/8.;}\nvec3 D2(vec2 p,float h){float g=2.*h;return(4.*D1(p,h)+D1(p+g*vec2(1.,1.),h)+D1(p+g*vec2(-1.,1.),h)+D1(p+g*vec2(1.,-1.),h)+D1(p-g*vec2(1.,1.),h))/8.;}\nvec3 D3(vec2 p,float h){float g=4.*h;return(4.*D2(p,h)+D2(p+g*vec2(1.,1.),h)+D2(p+g*vec2(-1.,1.),h)+D2(p+g*vec2(1.,-1.),h)+D2(p-g*vec2(1.,1.),h))/8.;}\nvec3 D4(vec2 p,float h){float g=8.*h;return(4.*D3(p,h)+D3(p+g*vec2(1.,1.),h)+D3(p+g*vec2(-1.,1.),h)+D3(p+g*vec2(1.,-1.),h)+D3(p-g*vec2(1.,1.),h))/8.;}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec3 c=src(q);\n  if(R){float h=HPX/512.;c+=BI*(D2(q,h)+D3(q,h));}\n  vec3 col=gam(c/(1.+c*.5));\n  if(abs(uv.x)<.0015)col=vec3(1.);fragColor=vec4(col,1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "lens-flare",
+    "auto-exposure-histogram"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lens-flare",
+      "why": "The bloom mip chain doubles as the source texture for ghosts and halos."
+    },
+    {
+      "id": "depth-of-field-scatter-as-gather",
+      "why": "Both rely on an HDR buffer and the same downsample infrastructure."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/dual-filter-bloom.json"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "verlet-integration-constraints",
+  "title": "Verlet integration with relaxation constraints",
+  "aliases": [
+    "Jakobsen method"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle/constraint solvers",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "skeleton"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Stores current and previous positions instead of velocity and enforces constraints by repeatedly projecting positions, giving robust ropes, cloth and ragdolls in a few dozen lines.",
+  "how_it_works": "Positional Verlet updates `x_next = x + (x - x_prev) + a*dt^2`, so velocity is implicit. Constraints (fixed distance between particles, planes, pins) are satisfied by iterating over them several times per frame and moving the particles directly to satisfy each one, split by inverse mass. Because velocity is derived from the position change, projecting a particle out of a collider also removes the velocity into it, so collisions behave plausibly with no explicit impulse. Rigid bodies and ragdolls are built from particles linked by distance constraints into stiff tetrahedra or sticks.",
+  "when_to_use": "Choose it for quick, stable, easily-tuned rope, cloth, cape or ragdoll effects in games and creative coding. Prefer `position-based-dynamics` or `xpbd` when you need volume, bending, or time-step-independent stiffness, and `sequential-impulses` when rigid bodies must stack and have accurate friction and restitution.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Very cheap: linear in particles and constraints."
+  },
+  "failure_modes": [
+    "Stiffness depends on iteration count: long chains stretch",
+    "Friction and restitution are crude; stacking stability is poor",
+    "Angular momentum is not conserved for rigid shapes built from particles",
+    "Fixed time step is assumed; variable dt changes the implicit velocity"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.cs.cmu.edu/afs/cs/academic/class/15462-s13/www/lec_slides/Jakobsen.pdf",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-dynamics",
+    "xpbd",
+    "sequential-impulses"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/verlet-integration-constraints.json"
+  }
+}

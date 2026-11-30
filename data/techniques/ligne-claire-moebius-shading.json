@@ -1,0 +1,87 @@
+{
+  "id": "ligne-claire-moebius-shading",
+  "title": "Ligne-claire / Moebius-style shading",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "comic-style shading",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1977,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Combines flat colour fills, a uniform clean outline, and sparse hatching or stippling for shadows to imitate European comic art in the Moebius and Hergé tradition.",
+  "how_it_works": "The look is a composition of simpler pieces rather than one algorithm. Fills are flat or near-flat toon bands in desaturated, slightly chalky colour. A uniform-width line comes from depth and normal edge detection (`screen-space-edge-outline`) or hull outlines, so the line weight does not vary with lighting. Shadows are drawn as sparse parallel hatching or stipple instead of solid dark fills, using a screen- or object-space hatch mask gated on a lighting threshold. A restrained, hue-shifted palette sells the style. Some versions also add a thin white inner rim and a light grain over the whole frame.",
+  "when_to_use": "Choose it for a clean, graphic comic look on a 3D scene. Prefer `toon-shading` alone for plain flat-colour cartoon rendering, `procedural-cross-hatching` for a denser engraved look, and `guilty-gear-xrd-shading` for Japanese anime-style authoring.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cost of its parts: one edge pass, one toon pass, one hatch mask; cheap overall."
+  },
+  "failure_modes": [
+    "Constant-width lines look wrong at extreme distances unless thickness is scaled",
+    "Screen-space hatching slides over moving objects",
+    "Hand-tuned palettes do not carry over between scenes",
+    "Sparse shadows can lose form where lighting is flat"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/97879.97901",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Ligne_claire",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ligne-claire-moebius-shading-specimen",
+      "title": "Left: lit frame. Right: flat fills, uniform outline and sparse hatching in shadow",
+      "runtime": "glsl-fragment",
+      "params": {
+        "HATCH": 6
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec4 gb(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);return t>1e8?vec4(0.,1.,0.,40.):vec4(n,min(t*rd.z,40.));}\nfloat edgeRC(vec2 uv,float px,float DZ,float DN){\n  vec4 a=gb(uv),b=gb(uv+vec2(px,px)),c=gb(uv+vec2(px,0.)),d=gb(uv+vec2(0.,px));\n  float mz=min(a.w,min(b.w,min(c.w,d.w)));float dz=(abs(a.w-b.w)+abs(c.w-d.w))/mz*step(mz,25.);\n  float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz);\n  return max(step(DZ,dz),step(DN,dn));}\n\nconst float HATCH=6.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col;\n  if(!R) col=shadeBasic(uv);\n  else{\n    col=vec3(.86,.93,.98);\n    if(t<1e8){\n      vec3 P=RO+rd*t,q;float sh=isect(P+n*2e-3,LD,q)>1e8?1.:0.;float ndl=dot(n,LD)*sh;\n      col=alb(P)*.95;\n      float dark=1.-smoothstep(.0,.35,ndl);\n      float ln=fract((fragCoord.x-fragCoord.y)/HATCH);\n      float w=mix(0.,.45,dark);\n      if(ln<w)col=vec3(.12,.1,.18);\n      else if(ndl<.15)col*=.78;\n    }\n    if(edgeRC(uv,1.5/512.,.12,.5)>.5)col=vec3(.1,.08,.14);\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "toon-shading",
+    "screen-space-edge-outline",
+    "procedural-cross-hatching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "procedural-cross-hatching",
+      "why": "Hatching fills the shadow regions that the flat fill leaves empty."
+    },
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Uniform outline supplies the clear line."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/ligne-claire-moebius-shading.json"
+  }
+}

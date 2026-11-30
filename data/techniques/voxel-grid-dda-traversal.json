@@ -1,0 +1,83 @@
+{
+  "id": "voxel-grid-dda-traversal",
+  "title": "Voxel grid DDA ray traversal (Amanatides–Woo)",
+  "aliases": [
+    "DDA grid traversal",
+    "3D DDA",
+    "Amanatides-Woo"
+  ],
+  "domain": "geometry",
+  "subdomain": "grid ray traversal",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "voxels"
+  ],
+  "outputs": [
+    "depth",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Walks a ray through a regular grid one cell at a time in strict order using two vectors, the distance to the next boundary on each axis and the distance between boundaries, so no cell is missed or visited twice.",
+  "how_it_works": "Convert the ray origin to its starting cell and find, for each axis, the step direction (±1) and `tMax`, the ray parameter at which it crosses the first cell boundary on that axis. Also compute `tDelta`, the ray parameter needed to cross one whole cell on each axis. Each iteration tests the current cell, then advances along the axis with the smallest `tMax`: bump that component of the cell index by its step and add its `tDelta` to `tMax`. The axis you just stepped across gives the face normal, and the smaller `tMax` before stepping gives the hit distance. Everything is integer indexing plus min comparisons, making it ideal for shaders. It also works for voxel picking, line-of-sight, light propagation and traversing hierarchical grids (octrees) if you step at the right level.",
+  "when_to_use": "Choose it for ray casting through dense or sparse voxel grids, volume marching with an occupancy test, and block picking. Prefer `sphere-tracing` when the data is a distance field and you can skip empty space in big jumps, `greedy-voxel-meshing` when you want a rasterised mesh instead, `volume-ray-marching` for density integration, and `three-mesh-bvh` when the primitives are triangles.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few ALU ops per cell; total cost scales with the number of cells traversed, so large empty spaces need a hierarchy or distance-field skipping."
+  },
+  "failure_modes": [
+    "Division by zero or NaN tMax when a ray direction component is exactly 0, unless guarded by a small epsilon or an infinity convention",
+    "Rays that start exactly on a cell boundary or at the grid edge can pick the wrong first cell",
+    "Long empty stretches cost one step per cell, so large sparse worlds stall without a two-level grid or octree",
+    "Floating-point drift over very long rays can skip a cell at corners; rebase the origin per chunk"
+  ],
+  "sources": [
+    {
+      "key": "url:http://www.cse.yorku.ca/~amana/research/grid.pdf",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "voxel-dda-terrain",
+      "title": "DDA traversal of a procedural voxel heightfield",
+      "runtime": "glsl-fragment",
+      "params": {
+        "max_steps": 96,
+        "half_extent": 9
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Amanatides-Woo voxel traversal through a procedural heightfield grid.\nconst int MAX_STEPS = 96;\nconst float HALF = 9.0;\n\nbool solid(ivec3 c) {\n  if (abs(float(c.x)) > HALF || abs(float(c.z)) > HALF || c.y < 0) return false;\n  float x = float(c.x), z = float(c.z);\n  float h = 2.0 + 1.5 * sin(x * 0.55) * cos(z * 0.45) + 0.08 * (x * x + z * z) * 0.25;\n  return float(c.y) < h;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float a = 0.3 * iTime;\n  vec3 ro = vec3(14.0 * sin(a), 9.0, 14.0 * cos(a));\n  vec3 fw = normalize(vec3(0.0, 1.5, 0.0) - ro);\n  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));\n  vec3 up = cross(rt, fw);\n  vec3 rd = normalize(fw * 1.4 + rt * p.x + up * p.y);\n  rd += vec3(1e-5);                        // avoid exact zeros in 1/rd\n\n  ivec3 cell = ivec3(floor(ro));\n  vec3 stp = sign(rd);\n  vec3 tDelta = abs(1.0 / rd);\n  vec3 tMax = (vec3(cell) + step(0.0, rd) - ro) / rd;\n  vec3 mask = vec3(0.0);\n  bool hit = false;\n  for (int i = 0; i < MAX_STEPS; i++) {\n    if (solid(cell)) { hit = true; break; }\n    mask = vec3(lessThanEqual(tMax.xyz, min(tMax.yzx, tMax.zxy)));\n    tMax += mask * tDelta;\n    cell += ivec3(mask * stp);\n  }\n  vec3 col = mix(vec3(0.55, 0.7, 0.9), vec3(0.15, 0.2, 0.35), clamp(p.y + 0.6, 0.0, 1.0));\n  if (hit) {\n    vec3 n = -mask * stp;\n    float hgt = float(cell.y) / 5.0;\n    vec3 base = mix(vec3(0.25, 0.5, 0.2), vec3(0.75, 0.7, 0.6), hgt);\n    float lit = 0.35 + 0.65 * max(dot(n, normalize(vec3(0.4, 0.9, 0.3))), 0.0);\n    float chk = mod(float(cell.x + cell.y + cell.z), 2.0);\n    col = base * lit * (0.88 + 0.12 * chk);\n  }\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "sphere-tracing",
+    "volume-ray-marching",
+    "greedy-voxel-meshing",
+    "nanovdb",
+    "openvdb"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "nanovdb",
+      "why": "A hierarchical DDA over NanoVDB's tree skips empty space while using the same cell-stepping logic."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/voxel-grid-dda-traversal.json"
+  }
+}

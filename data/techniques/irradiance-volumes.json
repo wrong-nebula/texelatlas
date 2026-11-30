@@ -1,0 +1,71 @@
+{
+  "id": "irradiance-volumes",
+  "title": "Irradiance Volumes and Light Probes",
+  "aliases": [
+    "light probes",
+    "ambient cubes",
+    "probe grids"
+  ],
+  "domain": "gi",
+  "subdomain": "probe-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "irradiance-probes",
+    "mesh"
+  ],
+  "outputs": [
+    "irradiance-probes"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Stores precomputed irradiance at points in space (often as low-order spherical harmonics) and interpolates between them to light moving objects with indirect light consistent with the baked environment.",
+  "how_it_works": "A light probe records how much light arrives at a point from each direction, compressed into a handful of coefficients, usually L1 or L2 [spherical-harmonics-lighting](spherical-harmonics-lighting) or a six-sided **ambient cube**. Probes are placed on a regular grid, on an adaptive tetrahedral mesh, or by hand near interesting lighting changes.\n\nBaking computes each probe's radiance from a skyline and scene capture (or an offline [path-tracing](path-tracing) of the neighbourhood) and projects it into the basis. At runtime an object finds the probes surrounding it, interpolates their coefficients (trilinearly in a grid, barycentrically in a tetrahedralization), and evaluates the irradiance for its normal in the shader. Because only a few numbers per probe are needed, thousands fit in a small buffer.\n\nCommon refinements: visibility-aware interpolation to prevent probes on the wrong side of a wall from contributing, **adaptive probe volumes** that subdivide where lighting varies, and runtime-updated probes ([ddgi](ddgi)) for dynamic GI.",
+  "when_to_use": "Choose it for lighting dynamic characters and props in baked scenes, and for adding indirect light to volumes (fog, particles) where lightmaps cannot go.\n\nPrefer [lightmap-baking](lightmap-baking) for large static surfaces where per-texel detail is needed. Prefer [ddgi](ddgi) when the probes must update at runtime. Prefer [precomputed-radiance-transfer](precomputed-radiance-transfer) when objects need self-shadowing under changing low-frequency light. Prefer [spherical-harmonics-lighting](spherical-harmonics-lighting) alone when a single global environment is enough.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Per-pixel cost is interpolating a few coefficient sets; memory and bake time scale with probe count."
+  },
+  "failure_modes": [
+    "Light leaking when interpolation mixes probes separated by a wall",
+    "Low-order SH gives soft, low-contrast lighting that cannot represent sharp shadows or strong directional light, and can ring (negative lobes)",
+    "Pop or discontinuity when an object switches tetrahedron or crosses a probe-volume boundary",
+    "Probe placement inside geometry produces black or wrong probes unless invalid ones are detected and filled"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/38.656788",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lightmap-baking",
+    "spherical-harmonics-lighting",
+    "ddgi",
+    "precomputed-radiance-transfer"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lightmap-baking",
+      "why": "Lightmaps cover static surfaces; the same bake feeds probes for moving objects."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/irradiance-volumes.json"
+  }
+}

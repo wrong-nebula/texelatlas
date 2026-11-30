@@ -1,0 +1,61 @@
+{
+  "id": "wavelet-all-frequency-relighting",
+  "title": "All-Frequency Shadows via Wavelet Lighting",
+  "aliases": [
+    "wavelet relighting",
+    "all-frequency PRT"
+  ],
+  "domain": "gi",
+  "subdomain": "low-frequency lighting",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2003,
+  "inputs": [
+    "mesh",
+    "hdr-image"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Stores precomputed visibility per vertex as Haar wavelets of a cubemap and keeps only the largest coefficients of both the light and the visibility, so sharp shadows from high-frequency environment maps are relit in real time.",
+  "how_it_works": "[precomputed-radiance-transfer](precomputed-radiance-transfer) with spherical harmonics blurs shadows because low bands cannot represent hard edges. This method swaps SH for **Haar wavelets** on each cubemap face, which are localized in space and so can represent a sharp shadow edge with a few coefficients.\n\nOffline, for each vertex, the visibility times cosine function over the cube map is transformed into the wavelet basis. Only the largest coefficients (a few tens to hundreds out of tens of thousands) are kept; the rest are zeroed. At runtime, the lighting environment is transformed to the same wavelet basis, and a **non-linear approximation** keeps its largest coefficients too. Because wavelets are orthonormal, the lit value of a vertex is the dot product of the two coefficient sets, which only needs the entries that are non-zero in *both*.\n\nNon-linear selection adapts to the data per vertex and per environment, which is why a handful of coefficients captures both a bright small light and its shadows. Diffuse transfer is a vector; glossy transfer uses a matrix expressed in the same basis.",
+  "when_to_use": "Choose it for rigid objects relit by high-frequency environment maps (HDR skies with a sun, studio lights) when hard shadows matter and low-order SH looks too soft.\n\nPrefer [precomputed-radiance-transfer](precomputed-radiance-transfer) with SH for compact, cheap, smooth results. Prefer [spherical-harmonics-lighting](spherical-harmonics-lighting) for ambient-only lighting. Prefer [lightmap-baking](lightmap-baking) when the lighting never changes. Prefer [restir-di](restir-di) or ray traced shadows for modern dynamic scenes.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-vertex cost depends on the number of retained coefficients; precomputation is heavy and storage is large for dense meshes."
+  },
+  "failure_modes": [
+    "Large precomputed data per vertex, and sparse coefficient lists are awkward to evaluate on GPUs",
+    "Rigid-only: moving or deforming geometry invalidates the transfer",
+    "Truncation artifacts: dropping coefficients leaves visible blockiness in the shadow edges for high compression ratios",
+    "Per-vertex sampling limits shadow quality to the mesh density unless stored in textures"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/882262.882280",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "precomputed-radiance-transfer",
+    "spherical-harmonics-lighting",
+    "lightmap-baking"
+  ],
+  "extends": [
+    "precomputed-radiance-transfer"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/wavelet-all-frequency-relighting.json"
+  }
+}

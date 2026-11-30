@@ -1,0 +1,64 @@
+{
+  "id": "model-synthesis",
+  "title": "Model Synthesis",
+  "aliases": [
+    "example-based model synthesis",
+    "Merrell model synthesis"
+  ],
+  "domain": "procgen",
+  "subdomain": "constraint-based synthesis",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "voxels",
+    "mesh"
+  ],
+  "outputs": [
+    "voxels",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Generates large 3D models from a small example by growing the output in modifiable chunks while ensuring every local neighbourhood appears in the input; the direct predecessor of WFC.",
+  "how_it_works": "The example model is analysed into local neighbourhood relations: which cell labels may be adjacent along each axis. The output volume is initialised with all labels possible, then filled by an order of assignment (e.g. one chunk or slice at a time) where each cell chooses a label compatible with already-assigned neighbours; constraint propagation removes impossible labels from unassigned cells. Merrell's insight was to modify small regions at a time so a dead end only forces re-doing that region (a limited form of local backtracking), keeping the process tractable. The 2007 paper applies it to polyhedral structures with adjacency via shared faces; the 2011 follow-up extends it to a general procedural modeling algorithm and adds user constraints like shape, connectivity and symmetries.",
+  "when_to_use": "Choose it for 3D structure generation (buildings, architecture, bridges) from an example model with explicit user constraints, or when you want a deterministic, chunked solver for very large outputs. Prefer `wave-function-collapse` for entropy-driven, mostly 2D tile and bitmap synthesis with huge community tooling, and `cga-shape-grammar` when buildings should follow an explicit grammar instead of an example.",
+  "cost": {
+    "class": "offline",
+    "notes": "Dominated by constraint propagation across the volume; scaled by chunk size and example complexity."
+  },
+  "failure_modes": [
+    "Output only reproduces local patterns of the input, so large-scale composition is incoherent without extra constraints",
+    "Poorly chosen adjacency relations over-constrain the solver and yield contradictions",
+    "Chunked solving can show seams or repeated motifs at chunk boundaries",
+    "Needs cleanly voxelised or grid-aligned examples: arbitrary meshes need a labelling step"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1230100.1230119",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/tvcg.2010.112",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "wave-function-collapse",
+    "cga-shape-grammar",
+    "markov-junior-rewrite-rules"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/model-synthesis.json"
+  }
+}

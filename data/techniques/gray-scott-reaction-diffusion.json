@@ -1,0 +1,87 @@
+{
+  "id": "gray-scott-reaction-diffusion",
+  "title": "Gray-Scott reaction-diffusion",
+  "aliases": [
+    "Turing patterns",
+    "Gray-Scott"
+  ],
+  "domain": "simulation",
+  "subdomain": "pattern formation",
+  "stage": "simulation",
+  "realtime": "interactive",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1993,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture",
+    "heightfield"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Two chemicals diffusing and reacting on a grid or surface produce spots, stripes, mazes and coral-like patterns that can drive textures, displacement or growth.",
+  "how_it_works": "Two concentration fields A and B update by `A' = A + (Da*lap(A) - A*B*B + f*(1-A))*dt` and `B' = B + (Db*lap(B) + A*B*B - (k+f)*B)*dt`. The feed rate `f` and kill rate `k` pick the regime: spots, worms, mazes, solitons. The Laplacian is a 3x3 stencil on a texture; on GPUs the update is a ping-pong fragment pass or compute pass, run many substeps per frame because the system evolves slowly. On meshes the Laplacian is a cotangent or graph Laplacian, or the pattern is simulated in a UV atlas (Turk, Witkin and Kass). The resulting B field is mapped to colour, bump, or used as a mask for growth and material.",
+  "when_to_use": "Choose it when you want organic, self-organising patterns (animal coats, coral, cracks of paint, worm textures) that animate or evolve. Prefer `physarum-transport-networks` when you want branching network paths, noise-based procedural textures when you need direct per-pixel evaluation without a simulation state, and `stable-fluids` when the pattern should advect with flow.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap on a 512^2 grid but needs several substeps per frame."
+  },
+  "failure_modes": [
+    "Parameter space is narrow; most (f,k) values give a flat or dead field",
+    "Pattern is resolution dependent: features scale with the grid and Da/Db",
+    "Explicit stencil requires small dt to stay stable",
+    "On meshes with uneven triangles, patterns stretch and have visible seams in UV space"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1126/science.261.5118.189",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/122718.122749",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/122718.122750",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.karlsims.com/rd.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "turing-pattern-look",
+      "title": "Analytic reaction-diffusion look (no simulation)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 9,
+        "WARP": 0.55,
+        "EDGE": 0.18
+      },
+      "code": "// GLSL ES 3.0 - analytic Turing-pattern look (no buffers); written for this index\nconst float SCALE = 9.0;     // pattern frequency\nconst float WARP = 0.55;     // domain-warp strength\nconst float EDGE = 0.18;     // softness of the spot/stripe edge\nconst vec3 COL_A = vec3(0.04, 0.07, 0.16);\nconst vec3 COL_B = vec3(0.95, 0.80, 0.45);\n\nfloat waves(vec2 p, float t) {\n  float s = 0.0;\n  for (int i = 0; i < 6; i++) {\n    float a = 6.2831853 * float(i) / 6.0 + 0.3 * sin(t * 0.2 + float(i));\n    s += cos(dot(p, vec2(cos(a), sin(a))) + 1.7 * float(i));\n  }\n  return s / 3.0;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec2 p = uv * SCALE;\n  float t = iTime;\n  p += WARP * vec2(sin(p.y * 0.7 + t * 0.3), cos(p.x * 0.7 - t * 0.25));\n  float v = waves(p, t);\n  v += 0.35 * waves(p * 2.1 + 3.0, t);\n  float m = smoothstep(-EDGE, EDGE, v);\n  float rim = exp(-pow(v / 0.35, 2.0));\n  vec3 col = mix(COL_A, COL_B, m);\n  col += 0.25 * rim * vec3(0.3, 0.5, 0.7);\n  fragColor = vec4(col, 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index; an analytic approximation of the look, not a simulation"
+    }
+  ],
+  "related": [
+    "physarum-transport-networks",
+    "stable-fluids",
+    "lattice-boltzmann-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/gray-scott-reaction-diffusion.json"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "svbrdf-single-photo-capture",
+  "title": "Single-photo SVBRDF capture",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "material capture",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "material-params",
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A rendering-aware CNN predicts diffuse, specular, roughness and normal maps from one flash-lit photo of a flat material sample. Gives an instant starting material from a phone picture.",
+  "how_it_works": "Deschaintre et al. train a U-Net-like network with a global feature track that propagates image-wide context to every pixel, so highlights in one region inform appearance elsewhere. Training data are procedurally mixed SVBRDF maps rendered under a near-field flash light with a microfacet model. The loss is a mix of L1 error on predicted maps and a differentiable rendering loss comparing renders of predicted and ground-truth maps under random lighting, which resolves ambiguities where multiple maps explain the same photo. At inference the output is a set of four maps (diffuse albedo, specular albedo, roughness, normals) on a Cook-Torrance-GGX style model. A multi-image follow-up (Deschaintre 2019) accepts any number of photos with different light positions and pools features order-invariantly.",
+  "when_to_use": "Choose it for quick material scanning of flat samples, or to seed PBR textures that artists refine. Prefer photometric stereo (`photometric-stereo`) or gantry-based capture when accuracy matters. Prefer `procedural-noise-texturing` for fully procedural materials. Use `normal-mapping-mikktspace` conventions for output normals.",
+  "cost": {
+    "class": "offline",
+    "notes": "Single forward pass is fast (milliseconds on GPU) but the output is for authoring, not per-frame."
+  },
+  "failure_modes": [
+    "Baked-in highlights and shadows leak into albedo when lighting is not near the training distribution",
+    "Domain gap on real photos: glossy or anisotropic materials are mispredicted",
+    "Output is limited to flat, tileable-ish samples; 3D structures confuse height and shading",
+    "Resolution fixed by network input, producing blurry fine detail without upsampling"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3197517.3201378",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1111/cgf.13765",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photometric-stereo",
+    "ggx-trowbridge-reitz",
+    "normal-mapping-mikktspace"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/svbrdf-single-photo-capture.json"
+  }
+}

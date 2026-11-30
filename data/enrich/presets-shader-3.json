@@ -1,0 +1,355 @@
+{
+  "bsp-dungeon-generation": [
+    {
+      "id": "bsp-dungeon-generation-specimen",
+      "title": "BSP dungeon plate: recursive splits, one room per leaf, L-shaped corridors between siblings",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DEPTH": 4,
+        "SEED": 3,
+        "CORRIDOR_W": 0.009
+      },
+      "code": "// BSP dungeon: recursive rectangle split, one room per leaf, corridors join sibling subtrees.\nconst int DEPTH = 4;\nconst float SEED = 3.0;\nconst float CORRIDOR_W = 0.009;\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + SEED) * 43758.5453); }\nvoid splitR(vec2 lo, vec2 hi, int i, out bool v, out float c) {\n    vec2 s = hi - lo; v = s.x > s.y;\n    float r = 0.4 + 0.2 * h(lo * 7.0 + float(i));\n    c = v ? lo.x + s.x * r : lo.y + s.y * r;\n}\nvec2 leafC(vec2 lo, vec2 hi, int i) {\n    for (int k = 0; k < DEPTH; k++) {\n        if (k < i) continue;\n        bool v; float c; splitR(lo, hi, k, v, c);\n        if (v) hi.x = c; else hi.y = c;\n    }\n    return 0.5 * (lo + hi);\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 lo = vec2(0.03), hi = vec2(0.97);\n    float cor = 1e9, split = 1e9;\n    for (int i = 0; i < DEPTH; i++) {\n        bool v; float c; splitR(lo, hi, i, v, c);\n        vec2 loA = lo, hiA = hi, loB = lo, hiB = hi;\n        if (v) { hiA.x = c; loB.x = c; } else { hiA.y = c; loB.y = c; }\n        vec2 a = leafC(loA, hiA, i + 1), b = leafC(loB, hiB, i + 1);\n        vec2 m = vec2(b.x, a.y);\n        cor = min(cor, min(segd(uv, a, m), segd(uv, m, b)));\n        split = min(split, v ? abs(uv.x - c) : abs(uv.y - c));\n        bool up = v ? uv.x > c : uv.y > c;\n        if (up) { lo = loB; hi = hiB; } else { lo = loA; hi = hiA; }\n    }\n    vec3 col = vec3(0.07, 0.08, 0.11) + 0.05 * h(floor(lo * 40.0));\n    vec2 ctr = 0.5 * (lo + hi), hs = (hi - lo) * (0.28 + 0.14 * h(lo * 3.0 + 1.0));\n    vec2 q = abs(uv - ctr) - hs;\n    float room = max(q.x, q.y);\n    vec3 rc = mix(vec3(0.75, 0.55, 0.30), vec3(0.45, 0.62, 0.70), h(lo * 5.0));\n    col = mix(col, vec3(0.35, 0.37, 0.42), smoothstep(0.004, 0.0, split - 0.002) * 0.6);\n    col = mix(col, vec3(0.55, 0.50, 0.42), smoothstep(CORRIDOR_W, CORRIDOR_W - 0.003, cor));\n    col = mix(col, rc * (0.85 + 0.15 * sin(uv.x * 200.0) * sin(uv.y * 200.0)), smoothstep(0.003, -0.003, room));\n    col = mix(col, vec3(0.1, 0.08, 0.06), smoothstep(0.004, 0.0, abs(room)) * 0.9);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "cube-sphere-mapping": [
+    {
+      "id": "cube-sphere-mapping-specimen",
+      "title": "Cube-sphere mapping: plain cube faces (left) vs tangent-warped faces (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "GRID": 6
+      },
+      "code": "// Cube-to-sphere mapping: left sphere = plain gnomonic cube faces, right = tangent-warped faces.\nconst float GRID = 6.0;\nfloat warp(float u, bool on) { return on ? tan(u * 0.7853982) : u; }\nfloat unwarp(float u, bool on) { return on ? atan(u) * 1.2732395 : u; }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    bool right = uv.x > 0.0;\n    vec2 p = uv - vec2(right ? 0.5 : -0.5, 0.0);\n    vec3 col = vec3(0.06, 0.07, 0.09) + 0.05 * uv.y;\n    float r2 = dot(p, p), R = 0.44;\n    if (r2 < R * R) {\n        float z = sqrt(R * R - r2);\n        vec3 n = normalize(vec3(p, z));\n        float a = iTime * 0.0 + 0.6;\n        mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));\n        n.xz = rot * n.xz; n.yz = mat2(cos(0.5), -sin(0.5), sin(0.5), cos(0.5)) * n.yz;\n        vec3 an = abs(n); vec2 f; vec3 base;\n        if (an.x > an.y && an.x > an.z) { f = n.yz / an.x; base = vec3(0.85, 0.35, 0.3); }\n        else if (an.y > an.z) { f = n.xz / an.y; base = vec3(0.35, 0.8, 0.4); }\n        else { f = n.xy / an.z; base = vec3(0.35, 0.5, 0.9); }\n        vec2 g = vec2(unwarp(f.x, right), unwarp(f.y, right)) * 0.5 + 0.5;\n        vec2 cell = fract(g * GRID);\n        float line = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));\n        vec2 id = floor(g * GRID);\n        float chk = mod(id.x + id.y, 2.0);\n        vec3 c = base * (0.55 + 0.35 * chk);\n        c = mix(vec3(0.05), c, smoothstep(0.0, 0.07, line));\n        vec3 sn = normalize(vec3(p, z));\n        float dif = max(dot(sn, normalize(vec3(-0.4, 0.6, 0.7))), 0.0);\n        col = c * (0.25 + 0.85 * dif);\n    }\n    col = mix(col, vec3(0.9), smoothstep(0.004, 0.0, abs(uv.x)));\n    fragColor = vec4(pow(col, vec3(0.45)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "linear-blend-skinning": [
+    {
+      "id": "linear-blend-skinning-specimen",
+      "title": "Toy side view of linear blend skinning candy-wrapper collapse under a 170 degree twist",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TWIST": 3,
+        "RADIUS": 0.11
+      },
+      "code": "// Toy side view of a twisted tube skinned with LBS (top, candy-wrapper collapse) vs a volume-preserving ideal (bottom ghost).\nconst float TWIST = 3.0;   // relative bone twist (radians) about the tube axis\nconst float RADIUS = 0.11;\nfloat lbsR(float w) { return RADIUS * sqrt((1.0 - w) * (1.0 - w) + w * w + 2.0 * w * (1.0 - w) * cos(TWIST)); }\nvec3 tube(vec2 p, float cy, float rad, vec3 base) {\n    float y = (p.y - cy) / max(rad, 1e-4);\n    vec3 c = vec3(0.04, 0.05, 0.07);\n    if (abs(y) < 1.0) {\n        float z = sqrt(1.0 - y * y);\n        float band = 0.5 + 0.5 * sin(p.x * 60.0 + TWIST * smoothstep(0.1, 0.9, p.x) * 0.0);\n        c = base * (0.25 + 0.8 * z * z) * (0.8 + 0.2 * band);\n        c += 0.25 * pow(z, 8.0);\n    }\n    return c;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 p = fragCoord / iResolution.xy;\n    float w = clamp((p.x - 0.1) / 0.8, 0.0, 1.0);\n    bool in_x = p.x > 0.1 && p.x < 0.9;\n    vec3 col = vec3(0.07, 0.08, 0.1);\n    if (in_x) {\n        col = tube(p, 0.7, lbsR(w), vec3(0.95, 0.45, 0.3));\n        col = max(col, tube(p, 0.3, RADIUS, vec3(0.4, 0.65, 0.95)) * step(abs(p.y - 0.3), RADIUS));\n        float d = abs(abs(p.y - 0.7) - RADIUS);\n        col = mix(col, vec3(0.9), smoothstep(0.004, 0.0, d) * 0.25);\n    }\n    // bones\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.006, 0.0, abs(p.y - 0.5) - 0.001) * 0.0);\n    float joint = min(abs(p.x - 0.1), abs(p.x - 0.9));\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.004, 0.0, joint) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.6)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "dual-quaternion-skinning": [
+    {
+      "id": "dual-quaternion-skinning-specimen",
+      "title": "Toy side view: dual-quaternion twist keeps volume while linear blending pinches",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TWIST": 3,
+        "RADIUS": 0.11
+      },
+      "code": "// Toy side view of a twisted tube: dual-quaternion blend (top) keeps its radius, linear matrix blend (bottom) pinches.\nconst float TWIST = 3.0;\nconst float RADIUS = 0.11;\nfloat lbsR(float w) { return RADIUS * sqrt((1.0 - w) * (1.0 - w) + w * w + 2.0 * w * (1.0 - w) * cos(TWIST)); }\nvec3 tube(vec2 p, float cy, float rad, vec3 base) {\n    float y = (p.y - cy) / max(rad, 1e-4);\n    vec3 c = vec3(0.0);\n    if (abs(y) < 1.0) {\n        float z = sqrt(1.0 - y * y);\n        c = base * (0.25 + 0.8 * z * z) + 0.25 * pow(z, 8.0);\n    }\n    return c;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 p = fragCoord / iResolution.xy;\n    float w = clamp((p.x - 0.1) / 0.8, 0.0, 1.0);\n    vec3 col = vec3(0.07, 0.08, 0.1);\n    if (p.x > 0.1 && p.x < 0.9) {\n        // dual quaternion: nlerp of the two rotation quaternions about the axis gives rotation w*TWIST, radius constant\n        col = tube(p, 0.7, RADIUS, vec3(0.4, 0.8, 0.55));\n        col += tube(p, 0.3, lbsR(w), vec3(0.95, 0.45, 0.3));\n        float g = abs(abs(p.y - 0.3) - RADIUS);\n        col = mix(col, vec3(0.9), smoothstep(0.004, 0.0, g) * 0.3 * step(0.0, sin(p.x * 120.0)));\n    }\n    float joint = min(abs(p.x - 0.1), abs(p.x - 0.9));\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.004, 0.0, joint) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.6)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "sphere-tracing": [
+    {
+      "id": "sphere-tracing-specimen",
+      "title": "Sphere tracing an SDF scene: shaded half and step-count heat half",
+      "runtime": "glsl-fragment",
+      "params": {
+        "MAX_STEPS": 64,
+        "EPS": 0.001
+      },
+      "code": "// Sphere tracing of an SDF scene: left half shaded, right half shows the step count per pixel.\nconst int MAX_STEPS = 64;\nconst float EPS = 0.001;\nfloat map(vec3 p) {\n    float s = length(p - vec3(-0.9, 0.0, 0.0)) - 0.8;\n    vec2 q = vec2(length(p.xz - vec2(1.0, 0.2)) - 0.8, p.y);\n    float t = length(q) - 0.25;\n    float b = length(max(abs(p - vec3(0.0, -0.9, 0.0)) - vec3(4.0, 0.05, 4.0), 0.0)) - 0.02;\n    return min(min(s, t), b);\n}\nvec3 calcN(vec3 p) {\n    vec2 e = vec2(0.001, 0.0);\n    return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx)));\n}\nvec3 heat(float x) { return clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x) * vec3(1.0, 1.0, 1.0), 0.0, 1.0); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 1.0, -4.0), rd = normalize(vec3(uv.x, uv.y - 0.12, 1.4));\n    float t = 0.0; int n = 0; bool hit = false;\n    for (int i = 0; i < MAX_STEPS; i++) {\n        n = i;\n        float d = map(ro + rd * t);\n        if (d < EPS) { hit = true; break; }\n        t += d;\n        if (t > 20.0) break;\n    }\n    vec3 col = mix(vec3(0.12, 0.14, 0.2), vec3(0.03, 0.04, 0.07), uv.y + 0.5);\n    if (hit) {\n        vec3 p = ro + rd * t, nor = calcN(p);\n        vec3 l = normalize(vec3(-0.5, 0.8, -0.4));\n        float dif = max(dot(nor, l), 0.0);\n        float chk = mod(floor(p.x * 2.0) + floor(p.z * 2.0), 2.0);\n        vec3 alb = p.y < -0.85 ? vec3(0.3 + 0.3 * chk) : vec3(0.85, 0.6, 0.4);\n        col = alb * (0.15 + 0.9 * dif);\n    }\n    if (uv.x > 0.0) col = mix(col * 0.25, heat(float(n) / float(MAX_STEPS)), 0.9);\n    col = mix(col, vec3(1.0), smoothstep(0.003, 0.0, abs(uv.x)));\n    fragColor = vec4(pow(col, vec3(0.45)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "enhanced-sphere-tracing": [
+    {
+      "id": "enhanced-sphere-tracing-specimen",
+      "title": "Over-relaxed sphere tracing step counts vs plain sphere tracing",
+      "runtime": "glsl-fragment",
+      "params": {
+        "MAX_STEPS": 48,
+        "OMEGA": 1.6,
+        "EPS": 0.001
+      },
+      "code": "// Over-relaxed sphere tracing (omega 1.6 with fallback): left = plain tracing steps, right = relaxed steps, same heat scale.\nconst int MAX_STEPS = 48;\nconst float OMEGA = 1.6;\nconst float EPS = 0.001;\nfloat map(vec3 p) {\n    float s = length(p - vec3(-0.9, 0.0, 0.0)) - 0.8;\n    vec2 q = vec2(length(p.xz - vec2(1.0, 0.2)) - 0.8, p.y);\n    float t = length(q) - 0.25;\n    float b = p.y + 0.9;\n    return min(min(s, t), b);\n}\nvec3 heat(float x) { return clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x), 0.0, 1.0); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 1.0, -4.0), rd = normalize(vec3(uv.x, uv.y - 0.12, 1.4));\n    float om = uv.x > 0.0 ? OMEGA : 1.0;\n    float t = 0.0, prevR = 0.0, stepLen = 0.0; int n = 0; bool hit = false;\n    for (int i = 0; i < MAX_STEPS; i++) {\n        n = i;\n        float r = map(ro + rd * t);\n        if (om > 1.0 && stepLen > prevR + r) {          // overshoot: back up to the last safe step\n            t += prevR - stepLen; stepLen = 0.0; prevR = 0.0; continue;\n        }\n        if (r < EPS * t + 0.0005) { hit = true; break; }\n        stepLen = om * r; prevR = r; t += stepLen;\n        if (t > 20.0) break;\n    }\n    vec3 col = heat(float(n) / float(MAX_STEPS));\n    if (!hit && t > 20.0) col *= 0.35;\n    col = mix(col, vec3(1.0), smoothstep(0.003, 0.0, abs(uv.x)));\n    fragColor = vec4(pow(col, vec3(0.6)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "exact-euclidean-distance-transform": [
+    {
+      "id": "exact-euclidean-distance-transform-specimen",
+      "title": "Toy: the distance field this transform outputs (computed by brute force, not the linear-time algorithm)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "N": 14,
+        "BAND": 0.06
+      },
+      "code": "// Exact Euclidean distance to the nearest feature (brute-force reference of what the linear-time EDT outputs), shown as banded field.\nconst int N = 14;\nconst float BAND = 0.06;\nvec2 site(int i) {\n    float f = float(i);\n    return vec2(fract(sin(f * 12.9898) * 43758.5), fract(sin(f * 78.233 + 1.0) * 24634.6)) * 0.84 + 0.08;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    float d2 = 1e9; int id = 0;\n    for (int i = 0; i < N; i++) {\n        vec2 q = uv - site(i);\n        float d = dot(q, q);\n        if (d < d2) { d2 = d; id = i; }\n    }\n    float d = sqrt(d2);\n    vec3 col = 0.5 + 0.5 * cos(6.2831 * (d * 2.2) + vec3(0.0, 0.8, 1.6));\n    col *= 0.35 + 0.65 * smoothstep(0.0, 0.5, abs(fract(d / BAND) - 0.5) + 0.3);\n    col = mix(col, vec3(0.0), smoothstep(0.004, 0.0, abs(fract(d / BAND + 0.5) - 0.5) * BAND - 0.001) * 0.6);\n    col = mix(col, vec3(1.0), smoothstep(0.012, 0.008, d));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "fabrik-ik": [
+    {
+      "id": "fabrik-ik-specimen",
+      "title": "FABRIK on a 5-joint chain: pose after 1 vs 6 backward/forward sweeps",
+      "runtime": "glsl-fragment",
+      "params": {
+        "J": 5,
+        "ITER": 6,
+        "SEG": 0.2
+      },
+      "code": "// FABRIK on a 5-joint chain: orange = pose after 1 iteration, white = after 6; target moves with time.\nconst int J = 5;\nconst int ITER = 6;\nconst float SEG = 0.2;\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid solve(inout vec2 p[J], vec2 base, vec2 tgt, int iters) {\n    for (int it = 0; it < ITER; it++) {\n        if (it >= iters) break;\n        p[J - 1] = tgt;\n        for (int i = J - 2; i >= 0; i--) p[i] = p[i + 1] + normalize(p[i] - p[i + 1]) * SEG;\n        p[0] = base;\n        for (int i = 1; i < J; i++) p[i] = p[i - 1] + normalize(p[i] - p[i - 1]) * SEG;\n    }\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 base = vec2(0.5, 0.12);\n    vec2 tgt = vec2(0.5 + 0.34 * cos(iTime * 1.3), 0.45 + 0.25 * sin(iTime * 1.3 + 0.5));\n    vec2 a[J], b[J];\n    for (int i = 0; i < J; i++) { a[i] = base + vec2(0.04 * float(i), SEG * float(i)); b[i] = a[i]; }\n    solve(a, base, tgt, 1);\n    solve(b, base, tgt, ITER);\n    vec3 col = mix(vec3(0.05, 0.06, 0.09), vec3(0.1, 0.12, 0.17), uv.y);\n    float reach = SEG * float(J - 1);\n    col = mix(col, vec3(0.2, 0.25, 0.35), smoothstep(0.004, 0.0, abs(length(uv - base) - reach)) * 0.6);\n    float da = 1e9, db = 1e9, jd = 1e9;\n    for (int i = 0; i < J - 1; i++) { da = min(da, segd(uv, a[i], a[i + 1])); db = min(db, segd(uv, b[i], b[i + 1])); }\n    for (int i = 0; i < J; i++) jd = min(jd, length(uv - b[i]));\n    col = mix(col, vec3(1.0, 0.55, 0.2), smoothstep(0.008, 0.005, da) * 0.8);\n    col = mix(col, vec3(0.95), smoothstep(0.012, 0.009, db));\n    col = mix(col, vec3(0.2, 0.5, 1.0), smoothstep(0.02, 0.016, jd));\n    float tg = length(uv - tgt);\n    col = mix(col, vec3(0.3, 1.0, 0.4), smoothstep(0.004, 0.0, abs(tg - 0.025)) + smoothstep(0.01, 0.007, tg));\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.022, 0.018, length(uv - base)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "improved-perlin-noise": [
+    {
+      "id": "improved-perlin-noise-specimen",
+      "title": "Lit gradient noise: cubic fade creases (left) vs improved quintic fade (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 7
+      },
+      "code": "// Gradient noise lit as a height field: left uses Perlin's old cubic fade (grid creases visible), right the improved quintic fade.\nconst float SCALE = 7.0;\nvec2 grad(vec2 i) {\n    // 8 edge-ish directions chosen by a lattice hash\n    float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    float a = floor(h * 8.0) * 0.7853982;\n    return vec2(cos(a), sin(a));\n}\nfloat noise(vec2 p, bool quintic) {\n    vec2 i = floor(p), f = fract(p);\n    vec2 u = quintic ? f * f * f * (f * (f * 6.0 - 15.0) + 10.0) : f * f * (3.0 - 2.0 * f);\n    float a = dot(grad(i), f);\n    float b = dot(grad(i + vec2(1, 0)), f - vec2(1, 0));\n    float c = dot(grad(i + vec2(0, 1)), f - vec2(0, 1));\n    float d = dot(grad(i + vec2(1, 1)), f - vec2(1, 1));\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    bool q = uv.x > 0.5;\n    vec2 p = uv * SCALE + vec2(iTime * 0.0);\n    float e = 0.01;\n    float h = noise(p, q);\n    float hx = noise(p + vec2(e, 0), q) - noise(p - vec2(e, 0), q);\n    float hy = noise(p + vec2(0, e), q) - noise(p - vec2(0, e), q);\n    vec3 n = normalize(vec3(-hx * 12.0, -hy * 12.0, 1.0));\n    float dif = max(dot(n, normalize(vec3(-0.5, 0.6, 0.7))), 0.0);\n    float spec = pow(max(dot(reflect(-normalize(vec3(-0.5, 0.6, 0.7)), n), vec3(0, 0, 1)), 0.0), 24.0);\n    vec3 col = mix(vec3(0.15, 0.2, 0.35), vec3(0.95, 0.8, 0.6), h * 1.2 + 0.5) * (0.25 + 0.8 * dif) + 0.3 * spec;\n    col = mix(col, vec3(1.0), smoothstep(0.004, 0.0, abs(uv.x - 0.5)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "perlin-noise": [
+    {
+      "id": "perlin-noise-specimen",
+      "title": "Classic Perlin gradient noise with lattice gradients shown, 3 octaves",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 5,
+        "OCTAVES": 3
+      },
+      "code": "// Classic 2D Perlin gradient noise: lattice with random unit gradients (white ticks), value mapped to terrain-like colours, 3 octaves.\nconst float SCALE = 5.0;\nconst int OCTAVES = 3;\nvec2 grad(vec2 i) {\n    float a = 6.2831853 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    return vec2(cos(a), sin(a));\n}\nfloat noise(vec2 p) {\n    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);\n    return mix(mix(dot(grad(i), f), dot(grad(i + vec2(1, 0)), f - vec2(1, 0)), u.x),\n               mix(dot(grad(i + vec2(0, 1)), f - vec2(0, 1)), dot(grad(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y);\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv * SCALE;\n    float h = 0.0, amp = 0.5, fr = 1.0;\n    for (int o = 0; o < OCTAVES; o++) { h += amp * noise(p * fr); amp *= 0.5; fr *= 2.0; }\n    h = h * 1.6 + 0.5;\n    vec3 col = h < 0.45 ? mix(vec3(0.05, 0.15, 0.4), vec3(0.2, 0.5, 0.7), h / 0.45)\n             : h < 0.75 ? mix(vec3(0.25, 0.5, 0.2), vec3(0.6, 0.55, 0.3), (h - 0.45) / 0.3)\n             : mix(vec3(0.5, 0.45, 0.4), vec3(1.0), clamp((h - 0.75) * 3.0, 0.0, 1.0));\n    col *= 0.85 + 0.15 * sin(h * 60.0);\n    // lattice and first-octave gradients\n    vec2 id = floor(p + 0.5);\n    float g = segd(p, id, id + grad(id) * 0.3);\n    vec2 f = abs(fract(p) - 0.5);\n    col = mix(col, vec3(0.0), smoothstep(0.02, 0.0, min(f.x, f.y) - 0.48) * 0.35);\n    col = mix(col, vec3(1.0), smoothstep(0.02, 0.01, g));\n    col = mix(col, vec3(1.0), smoothstep(0.06, 0.04, length(p - id)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "simplex-noise": [
+    {
+      "id": "simplex-noise-specimen",
+      "title": "2D simplex noise over its skewed triangular lattice",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 5
+      },
+      "code": "// 2D simplex noise: skewed triangular lattice (white lines) with three radially-attenuated gradient contributions per triangle.\nconst float SCALE = 5.0;\nvec2 grad(vec2 i) {\n    float a = 6.2831853 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    return vec2(cos(a), sin(a));\n}\nfloat simplex(vec2 v) {\n    const float F = 0.3660254, G = 0.2113249;\n    vec2 i = floor(v + (v.x + v.y) * F);\n    vec2 x0 = v - i + (i.x + i.y) * G;\n    vec2 o = x0.x > x0.y ? vec2(1, 0) : vec2(0, 1);\n    vec2 x1 = x0 - o + G, x2 = x0 - 1.0 + 2.0 * G;\n    float n = 0.0;\n    float t0 = max(0.5 - dot(x0, x0), 0.0); n += t0 * t0 * t0 * t0 * dot(grad(i), x0);\n    float t1 = max(0.5 - dot(x1, x1), 0.0); n += t1 * t1 * t1 * t1 * dot(grad(i + o), x1);\n    float t2 = max(0.5 - dot(x2, x2), 0.0); n += t2 * t2 * t2 * t2 * dot(grad(i + 1.0), x2);\n    return 70.0 * n;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv * SCALE;\n    float n = simplex(p) * 0.5 + 0.5;\n    float n2 = simplex(p * 2.0 + 7.0) * 0.5 + 0.5;\n    float h = 0.7 * n + 0.3 * n2;\n    vec3 col = 0.5 + 0.5 * cos(6.2831 * (h * 1.1 + vec3(0.0, 0.1, 0.2)));\n    col *= 0.7 + 0.3 * smoothstep(0.0, 0.5, abs(fract(h * 10.0) - 0.5));\n    vec2 s = p + (p.x + p.y) * 0.3660254;\n    vec2 f = fract(s);\n    float edge = min(min(f.x, 1.0 - f.x), min(min(f.y, 1.0 - f.y), abs(f.x + f.y - 1.0) * 0.7071));\n    col = mix(col, vec3(1.0), smoothstep(0.02, 0.008, edge) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "l-systems": [
+    {
+      "id": "l-systems-specimen",
+      "title": "Dragon curve drawn from an L-system rewrite (512 turtle segments)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SEGS": 512,
+        "UNIT": 0.028
+      },
+      "code": "// Dragon curve as an L-system (F->F+G, G->F-G), 512 turtle segments; turn direction of step k read off the rewrite by its bit pattern.\nconst int SEGS = 512;\nconst float UNIT = 0.028;\nconst vec2 CENTER = vec2(0.5, 0.5);\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 pos = vec2(0.0), dir = vec2(1.0, 0.0);\n    vec2 origin = CENTER - UNIT * vec2(8.0, 5.5);\n    float best = 1e9, bi = 0.0;\n    vec2 a = origin;\n    for (int k = 1; k <= SEGS; k++) {\n        vec2 b = a + dir * UNIT;\n        float d = segd(uv, a, b);\n        if (d < best) { best = d; bi = float(k) / float(SEGS); }\n        a = b;\n        int m = k;\n        while ((m & 1) == 0) m >>= 1;\n        dir = ((m & 3) == 1) ? vec2(-dir.y, dir.x) : vec2(dir.y, -dir.x);\n    }\n    vec3 bg = mix(vec3(0.04, 0.05, 0.09), vec3(0.09, 0.08, 0.14), uv.y);\n    vec3 lc = 0.5 + 0.5 * cos(6.2831 * (bi * 0.9 + vec3(0.0, 0.33, 0.67)));\n    float w = smoothstep(0.0042, 0.0016, best);\n    vec3 col = bg + lc * w + lc * 0.12 * smoothstep(0.02, 0.0, best);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "marching-cubes": [
+    {
+      "id": "marching-cubes-specimen",
+      "title": "Toy 2D marching squares: corner signs, cases and interpolated crossings",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 10
+      },
+      "code": "// Toy 2D analogue (marching squares): corner signs pick a case per cell, edge crossings are linearly interpolated.\nconst float CELLS = 10.0;\nfloat field(vec2 p) {\n    vec2 a = vec2(0.36 + 0.06 * sin(iTime), 0.5), b = vec2(0.64, 0.5 + 0.1 * cos(iTime));\n    return 0.018 / dot(p - a, p - a) + 0.014 / dot(p - b, p - b) - 1.0;\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\nvec2 xing(vec2 p0, vec2 p1, float f0, float f1) { return mix(p0, p1, f0 / (f0 - f1)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    float cs = 1.0 / CELLS;\n    vec2 c0 = floor(uv / cs) * cs;\n    vec2 P[4]; float F[4];\n    P[0] = c0; P[1] = c0 + vec2(cs, 0); P[2] = c0 + cs; P[3] = c0 + vec2(0, cs);\n    for (int i = 0; i < 4; i++) F[i] = field(P[i]);\n    float d = 1e9;\n    vec2 pts[4]; int n = 0;\n    for (int i = 0; i < 4; i++) {\n        int j = (i + 1) % 4;\n        if ((F[i] > 0.0) != (F[j] > 0.0)) { pts[n] = xing(P[i], P[j], F[i], F[j]); n++; }\n    }\n    if (n == 2) d = segd(uv, pts[0], pts[1]);\n    if (n == 4) d = min(segd(uv, pts[0], pts[1]), segd(uv, pts[2], pts[3]));\n    vec3 col = vec3(0.07, 0.08, 0.11);\n    float f = field(uv);\n    col += vec3(0.05, 0.08, 0.12) * (f > 0.0 ? 1.0 : 0.0);\n    vec2 g = abs(fract(uv / cs) - 0.5);\n    col = mix(col, vec3(0.2, 0.22, 0.3), smoothstep(0.015, 0.0, 0.5 - max(g.x, g.y)));\n    col = mix(col, vec3(1.0, 0.75, 0.25), smoothstep(0.004, 0.002, d));\n    for (int i = 0; i < 4; i++) {\n        float r = length(uv - P[i]);\n        col = mix(col, F[i] > 0.0 ? vec3(0.3, 0.9, 0.5) : vec3(0.4, 0.45, 0.55), smoothstep(0.011, 0.008, r));\n    }\n    // true contour for reference\n    col = mix(col, vec3(1.0, 0.3, 0.3), smoothstep(0.012, 0.0, abs(f)) * 0.0);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "surface-nets": [
+    {
+      "id": "surface-nets-specimen",
+      "title": "Toy 2D surface nets: mean-of-crossings cell vertices joined into a contour",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 9
+      },
+      "code": "// Toy 2D surface nets: one vertex per mixed cell at the mean of its edge crossings, joined across shared crossing edges.\nconst float CELLS = 9.0;\nfloat field(vec2 p) {\n    vec2 q = abs(p - 0.5) - vec2(0.27, 0.19 + 0.04 * sin(iTime));\n    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\n// vertex of cell (i,j); w = 0 when the cell is not mixed\nvec3 vtx(vec2 ij, float cs) {\n    vec2 c0 = ij * cs;\n    vec2 P[4]; float F[4];\n    P[0] = c0; P[1] = c0 + vec2(cs, 0); P[2] = c0 + cs; P[3] = c0 + vec2(0, cs);\n    for (int i = 0; i < 4; i++) F[i] = field(P[i]);\n    vec2 s = vec2(0); float n = 0.0;\n    for (int i = 0; i < 4; i++) {\n        int j = (i + 1) % 4;\n        if ((F[i] > 0.0) != (F[j] > 0.0)) { s += mix(P[i], P[j], F[i] / (F[i] - F[j])); n += 1.0; }\n    }\n    return n > 0.0 ? vec3(s / n, 1.0) : vec3(0.0);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    float cs = 1.0 / CELLS;\n    vec2 cell = floor(uv / cs);\n    float dl = 1e9, dv = 1e9;\n    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {\n        vec2 ij = cell + vec2(i, j);\n        vec3 v = vtx(ij, cs);\n        if (v.z == 0.0) continue;\n        dv = min(dv, length(uv - v.xy));\n        vec3 vr = vtx(ij + vec2(1, 0), cs), vu = vtx(ij + vec2(0, 1), cs);\n        vec2 e1 = (ij + vec2(1, 0)) * cs, e2 = e1 + vec2(0, cs);\n        if (vr.z > 0.0 && (field(e1) > 0.0) != (field(e2) > 0.0)) dl = min(dl, segd(uv, v.xy, vr.xy));\n        vec2 f1 = (ij + vec2(0, 1)) * cs, f2 = f1 + vec2(cs, 0);\n        if (vu.z > 0.0 && (field(f1) > 0.0) != (field(f2) > 0.0)) dl = min(dl, segd(uv, v.xy, vu.xy));\n    }\n    float f = field(uv);\n    vec3 col = vec3(0.07, 0.08, 0.11) + (f < 0.0 ? vec3(0.06, 0.1, 0.16) : vec3(0.0));\n    vec2 g = abs(fract(uv / cs) - 0.5);\n    col = mix(col, vec3(0.22, 0.24, 0.32), smoothstep(0.02, 0.0, 0.5 - max(g.x, g.y)));\n    col = mix(col, vec3(0.95, 0.75, 0.3), smoothstep(0.005, 0.003, dl));\n    col = mix(col, vec3(0.35, 0.9, 1.0), smoothstep(0.012, 0.009, dv));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "poisson-disk-sampling": [
+    {
+      "id": "poisson-disk-sampling-specimen",
+      "title": "Poisson disk samples via parallel priority dart throwing, with exclusion discs",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELL": 0.055,
+        "RADIUS": 0.085
+      },
+      "code": "// Parallel dart-throwing Poisson disk: one random candidate per grid cell, kept only if no nearby candidate has higher priority.\nconst float CELL = 0.055;\nconst float RADIUS = 0.085;     // minimum allowed distance between kept points\nfloat h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 cand(vec2 c) { return (c + 0.15 + 0.7 * vec2(h21(c), h21(c + 17.3))) * CELL; }\nbool kept(vec2 c) {\n    vec2 p = cand(c); float pr = h21(c + 5.1);\n    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {\n        if (i == 0 && j == 0) continue;\n        vec2 o = c + vec2(i, j);\n        if (length(cand(o) - p) < RADIUS && h21(o + 5.1) > pr) return false;\n    }\n    return true;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 cell = floor(uv / CELL);\n    vec3 col = vec3(0.06, 0.07, 0.1);\n    float dmin = 1e9;\n    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {\n        vec2 c = cell + vec2(i, j);\n        if (kept(c)) {\n            float d = length(uv - cand(c));\n            dmin = min(dmin, d);\n            col += vec3(0.1, 0.2, 0.3) * smoothstep(0.004, 0.0, abs(d - RADIUS * 0.5));\n        }\n    }\n    col = mix(col, vec3(1.0, 0.8, 0.4), smoothstep(0.009, 0.006, dmin));\n    col += vec3(0.04, 0.07, 0.1) * smoothstep(RADIUS * 0.5, 0.0, dmin);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "reaction-diffusion-textures": [
+    {
+      "id": "reaction-diffusion-textures-specimen",
+      "title": "Toy Turing-pattern look (plane-wave approximation, not a simulation)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "WAVES": 6,
+        "WAVELENGTH": 0.07,
+        "BLEND": 0.6
+      },
+      "code": "// Toy: Turing-style spots/stripes/labyrinth via superposed plane waves at one wavelength (the linear-regime look of reaction-diffusion), not a simulation.\nconst int WAVES = 6;\nconst float WAVELENGTH = 0.07;\nconst float BLEND = 0.6;   // 0 = spots-like, 1 = labyrinth-like threshold shift\nfloat h(float n) { return fract(sin(n * 91.345) * 43758.5453); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv + 0.03 * vec2(sin(uv.y * 9.0 + iTime * 0.2), cos(uv.x * 8.0));\n    float s = 0.0;\n    for (int i = 0; i < WAVES; i++) {\n        float a = 3.14159 * (float(i) + 0.3 * h(float(i))) / float(WAVES);\n        vec2 k = vec2(cos(a), sin(a)) * 6.2831 / WAVELENGTH;\n        s += cos(dot(k, p) + 6.2831 * h(float(i) + 3.0));\n    }\n    s /= float(WAVES) * 0.5;\n    // regime sweep: top of the image has spots (offset threshold), bottom has stripes/labyrinth\n    float thr = mix(0.9, 0.0, smoothstep(0.1, 0.9, uv.y) * BLEND + (1.0 - BLEND) * 0.0 + 0.4 * smoothstep(0.1, 0.9, uv.y));\n    float u = smoothstep(thr - 0.12, thr + 0.12, s);\n    vec3 col = mix(vec3(0.95, 0.9, 0.75), vec3(0.12, 0.1, 0.3), u);\n    col = mix(col, vec3(0.8, 0.3, 0.2), smoothstep(0.15, 0.0, abs(s - thr)) * 0.5);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "rotation-minimizing-frames": [
+    {
+      "id": "rotation-minimizing-frames-specimen",
+      "title": "Rotation-minimizing frames (left) vs Frenet normals (right) along a space curve",
+      "runtime": "glsl-fragment",
+      "params": {
+        "STEPS": 56,
+        "RIB": 0.07
+      },
+      "code": "// Frames along a space curve (orthographic view): left = double-reflection rotation-minimizing frame, right = Frenet normals.\nconst int STEPS = 56;\nconst float RIB = 0.07;\nvec3 curve(float s) { return vec3(cos(s), sin(s), 0.55 * sin(3.0 * s)); }\nvec3 tang(float s) { return normalize(vec3(-sin(s), cos(s), 1.65 * cos(3.0 * s))); }\nvec3 acc(float s) { return vec3(-cos(s), -sin(s), -4.95 * sin(3.0 * s)); }\nvec2 proj(vec3 p) { return vec2(p.x * 0.866 - p.y * 0.5, p.z * 0.9 + (p.x * 0.5 + p.y * 0.866) * 0.45); }\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    bool R = uv.x < 0.5;\n    vec2 q = (vec2(fract(uv.x * 2.0), uv.y) - 0.5) * 3.0 * vec2(1.0, 1.0) / 1.25;\n    float dc = 1e9, dr = 1e9; float hue = 0.0;\n    vec3 x0 = curve(0.0), t0 = tang(0.0);\n    vec3 r0 = normalize(cross(t0, vec3(0, 0, 1)));\n    vec2 prev = proj(x0);\n    for (int i = 1; i <= STEPS; i++) {\n        float s = 6.2831853 * float(i) / float(STEPS);\n        vec3 x1 = curve(s), t1 = tang(s);\n        vec3 v1 = x1 - x0; float c1 = dot(v1, v1);\n        vec3 rL = r0 - (2.0 / c1) * dot(v1, r0) * v1, tL = t0 - (2.0 / c1) * dot(v1, t0) * v1;\n        vec3 v2 = t1 - tL; float c2 = dot(v2, v2);\n        vec3 r1 = c2 > 1e-9 ? rL - (2.0 / c2) * dot(v2, rL) * v2 : rL;\n        vec3 a = acc(s); vec3 nf = normalize(a - dot(a, t1) * t1);\n        vec3 nn = R ? r1 : nf;\n        vec2 p1 = proj(x1);\n        dc = min(dc, segd(q, prev, p1));\n        float dd = segd(q, p1 - proj(nn * RIB), p1 + proj(nn * RIB));\n        if (dd < dr) { dr = dd; hue = float(i) / float(STEPS); }\n        prev = p1; x0 = x1; t0 = t1; r0 = r1;\n    }\n    vec3 col = vec3(0.05, 0.06, 0.09) + 0.03 * uv.y;\n    col = mix(col, vec3(0.8), smoothstep(0.012, 0.006, dc));\n    vec3 rc = 0.5 + 0.5 * cos(6.2831 * (hue + vec3(0.0, 0.33, 0.67)));\n    col = mix(col, rc, smoothstep(0.009, 0.005, dr));\n    col = mix(col, vec3(1.0), smoothstep(0.003, 0.0, abs(uv.x - 0.5)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "wang-tiles": [
+    {
+      "id": "wang-tiles-specimen",
+      "title": "Two-colour Wang tiles with automatically matching edges forming paths",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TILES": 6
+      },
+      "code": "// Wang tiles with 2 edge colours: each tile's edge colours come from a hash of the shared edge, so matching is automatic.\nconst float TILES = 6.0;\nfloat eh(vec2 e, float k) { return step(0.5, fract(sin(dot(e, vec2(12.9898, 78.233)) + k * 31.7) * 43758.5453)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy * TILES;\n    vec2 id = floor(uv), f = fract(uv) - 0.5;\n    float N = eh(id + vec2(0, 1), 1.0), S = eh(id, 1.0), E = eh(id + vec2(1, 0), 2.0), W = eh(id, 2.0);\n    // quadrant triangles tinted by the edge colour on that side\n    float side;\n    if (abs(f.x) > abs(f.y)) side = f.x > 0.0 ? E : W; else side = f.y > 0.0 ? N : S;\n    vec3 c0 = vec3(0.16, 0.2, 0.35), c1 = vec3(0.95, 0.6, 0.25);\n    vec3 col = mix(c0, c1, side) * (0.7 + 0.3 * (1.0 - 2.0 * max(abs(f.x), abs(f.y))));\n    // coloured edges continue as paths through the tile centre, so matching edges form continuous lines\n    float d = 1e9;\n    if (N > 0.5) d = min(d, abs(f.x) + step(f.y, 0.0) * 9.0);\n    if (S > 0.5) d = min(d, abs(f.x) + step(0.0, f.y) * 9.0);\n    if (E > 0.5) d = min(d, abs(f.y) + step(f.x, 0.0) * 9.0);\n    if (W > 0.5) d = min(d, abs(f.y) + step(0.0, f.x) * 9.0);\n    col = mix(col, vec3(0.97, 0.93, 0.8), smoothstep(0.07, 0.055, d));\n    vec2 g = abs(f);\n    col = mix(col, vec3(0.03), smoothstep(0.012, 0.0, 0.5 - max(g.x, g.y)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "taubin-smoothing": [
+    {
+      "id": "taubin-smoothing-specimen",
+      "title": "Toy 2D curve: Laplacian smoothing shrinks, Taubin lambda|mu keeps size",
+      "runtime": "glsl-fragment",
+      "params": {
+        "N": 40,
+        "ITERS": 60,
+        "LAMBDA": 0.6,
+        "MU": -0.64
+      },
+      "code": "// Toy 2D polyline version: grey = noisy closed curve, red = plain Laplacian smoothing (shrinks), green = Taubin lambda|mu smoothing.\nconst int N = 40;\nconst int ITERS = 60;\nconst float LAMBDA = 0.6;\nconst float MU = -0.64;\nfloat h(float n) { return fract(sin(n * 78.233) * 43758.5453); }\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid smoothStep(inout vec2 p[N], float k) {\n    vec2 q[N];\n    for (int i = 0; i < N; i++) {\n        vec2 avg = 0.5 * (p[(i + N - 1) % N] + p[(i + 1) % N]);\n        q[i] = p[i] + k * (avg - p[i]);\n    }\n    for (int i = 0; i < N; i++) p[i] = q[i];\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec2 a[N], b[N], c[N];\n    for (int i = 0; i < N; i++) {\n        float t = 6.2831853 * float(i) / float(N);\n        float r = 0.34 * (1.0 + 0.25 * sin(3.0 * t) + 0.12 * cos(5.0 * t)) + 0.035 * (h(float(i)) - 0.5);\n        a[i] = vec2(cos(t), sin(t)) * r; b[i] = a[i]; c[i] = a[i];\n    }\n    for (int it = 0; it < ITERS; it++) {\n        smoothStep(b, LAMBDA);\n        smoothStep(c, LAMBDA); smoothStep(c, MU);\n    }\n    float da = 1e9, db = 1e9, dc = 1e9;\n    for (int i = 0; i < N; i++) {\n        int j = (i + 1) % N;\n        da = min(da, segd(uv, a[i], a[j])); db = min(db, segd(uv, b[i], b[j])); dc = min(dc, segd(uv, c[i], c[j]));\n    }\n    vec3 col = vec3(0.06, 0.07, 0.1);\n    col = mix(col, vec3(0.5), smoothstep(0.004, 0.002, da));\n    col = mix(col, vec3(1.0, 0.35, 0.3), smoothstep(0.006, 0.0035, db));\n    col = mix(col, vec3(0.35, 1.0, 0.5), smoothstep(0.006, 0.0035, dc));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "tiled-deferred-shading": [
+    {
+      "id": "tiled-deferred-shading-specimen",
+      "title": "Toy 2D tile light-culling heat map for animated point lights",
+      "runtime": "glsl-fragment",
+      "params": {
+        "LIGHTS": 24,
+        "TILE": 32
+      },
+      "code": "// Toy 2D light-culling view: screen split into 32px tiles, heat colour = number of lights whose radius overlaps the tile.\nconst int LIGHTS = 24;\nconst float TILE = 32.0;\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 tileMin = floor(fragCoord / TILE) * TILE, tileMax = tileMin + TILE;\n    int cnt = 0; float lit = 0.0, ring = 1e9, cdist = 1e9;\n    for (int i = 0; i < LIGHTS; i++) {\n        float f = float(i);\n        vec2 c = (vec2(0.5) + 0.42 * vec2(sin(f * 2.3 + iTime * 0.4 + f * f * 0.05), cos(f * 1.7 + iTime * 0.3))) * iResolution.xy;\n        float r = 40.0 + 55.0 * fract(sin(f * 12.9) * 4375.0);\n        vec2 q = clamp(c, tileMin, tileMax);\n        if (distance(q, c) < r) cnt++;\n        float d = distance(fragCoord, c);\n        lit += smoothstep(r, 0.0, d) * smoothstep(r, 0.0, d);\n        ring = min(ring, abs(d - r));\n        cdist = min(cdist, d);\n    }\n    float x = float(cnt) / 6.0;\n    vec3 heat = clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x), 0.0, 1.0);\n    vec3 col = mix(vec3(0.04, 0.05, 0.08), heat * 0.55, cnt > 0 ? 1.0 : 0.0);\n    col += vec3(1.0, 0.9, 0.7) * lit * 0.12;\n    vec2 g = fract(fragCoord / TILE);\n    col = mix(col, vec3(0.0), (g.x < 0.04 || g.y < 0.04) ? 0.55 : 0.0);\n    col = mix(col, vec3(1.0), smoothstep(1.2, 0.5, ring) * 0.7);\n    col = mix(col, vec3(1.0), smoothstep(4.0, 2.5, cdist));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "clustered-forward-shading": [
+    {
+      "id": "clustered-forward-shading-specimen",
+      "title": "Toy top-down frustum clusters with per-cluster light counts",
+      "runtime": "glsl-fragment",
+      "params": {
+        "LIGHTS": 14,
+        "SLICES": 8,
+        "BINS": 8,
+        "HALF_FOV_TAN": 0.8
+      },
+      "code": "// Toy top-down view of a frustum cut into clusters (angular bins x exponential depth slices); colour = lights overlapping each cluster.\nconst int LIGHTS = 14;\nconst int SLICES = 8;\nconst int BINS = 8;\nconst float NEAR = 0.1, FAR = 10.0;\nconst float HALF_FOV_TAN = 0.8;\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 v = vec2((uv.x - 0.5) * 2.0 * 3.2, 0.0);       // view-space x\n    float z = 0.02 + uv.y * 0.0;                          // placeholder, set below\n    // map screen y to depth with exponential spacing so slice cells look equal height\n    float sl = uv.y * float(SLICES);\n    z = NEAR * pow(FAR / NEAR, sl / float(SLICES));\n    v.x = (uv.x - 0.5) * 2.0 * z * HALF_FOV_TAN;\n    float bin = floor(uv.x * float(BINS));\n    float s = floor(sl);\n    float z0 = NEAR * pow(FAR / NEAR, s / float(SLICES)), z1 = NEAR * pow(FAR / NEAR, (s + 1.0) / float(SLICES));\n    float t0 = (bin / float(BINS) - 0.5) * 2.0 * HALF_FOV_TAN, t1 = ((bin + 1.0) / float(BINS) - 0.5) * 2.0 * HALF_FOV_TAN;\n    vec2 lo = vec2(min(min(t0 * z0, t0 * z1), min(t1 * z0, t1 * z1)), z0);\n    vec2 hi = vec2(max(max(t0 * z0, t0 * z1), max(t1 * z0, t1 * z1)), z1);\n    int cnt = 0; float lit = 0.0; float dm = 1e9;\n    for (int i = 0; i < LIGHTS; i++) {\n        float f = float(i);\n        float lz = NEAR * pow(FAR / NEAR, fract(f * 0.381 + 0.1 * sin(iTime * 0.5 + f)) * 0.95 + 0.03);\n        float lx = lz * HALF_FOV_TAN * (2.0 * fract(f * 0.618 + 0.2) - 1.0) * 0.9;\n        float r = 0.35 * lz + 0.1;\n        vec2 c = vec2(lx, lz);\n        if (distance(clamp(c, lo, hi), c) < r) cnt++;\n        lit += smoothstep(r, 0.0, distance(vec2(v.x, z), c));\n        dm = min(dm, abs(distance(vec2(v.x, z), c) - r) / z);\n    }\n    float x = float(cnt) / 5.0;\n    vec3 heat = clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x), 0.0, 1.0);\n    vec3 col = mix(vec3(0.04, 0.05, 0.08), heat * 0.6, cnt > 0 ? 1.0 : 0.0);\n    col += vec3(1.0, 0.9, 0.7) * lit * 0.15;\n    vec2 g = fract(vec2(uv.x * float(BINS), sl));\n    col = mix(col, vec3(0.0), (g.x < 0.03 || g.y < 0.03) ? 0.6 : 0.0);\n    col = mix(col, vec3(1.0), smoothstep(0.012, 0.004, dm) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "octahedral-impostors": [
+    {
+      "id": "octahedral-impostors-specimen",
+      "title": "Octahedral impostor atlas of baked box views, 8x8 directions",
+      "runtime": "glsl-fragment",
+      "params": {
+        "GRID": 8
+      },
+      "code": "// Octahedral impostor atlas: each cell is a baked orthographic view of a box from the direction that cell encodes via octahedral mapping.\nconst float GRID = 8.0;\nvec3 octDecode(vec2 e) {\n    vec2 f = e * 2.0 - 1.0;\n    vec3 n = vec3(f.x, 1.0 - abs(f.x) - abs(f.y), f.y);\n    if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * sign(n.xz);\n    return normalize(n);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy * GRID;\n    vec2 cell = floor(uv), f = fract(uv) * 2.0 - 1.0;\n    vec3 dir = octDecode((cell + 0.5) / GRID);        // camera direction for this cell\n    vec3 fw = -dir;\n    vec3 up = abs(dir.y) > 0.95 ? vec3(0, 0, 1) : vec3(0, 1, 0);\n    vec3 rt = normalize(cross(fw, up)); up = cross(rt, fw);\n    vec3 ro = dir * 4.0 + (rt * f.x + up * f.y) * 1.25;\n    vec3 inv = 1.0 / fw;\n    vec3 h = vec3(0.55, 0.9, 0.55);\n    vec3 ta = (-h - ro) * inv, tb = (h - ro) * inv;\n    vec3 tn = min(ta, tb), tf = max(ta, tb);\n    float t0 = max(max(tn.x, tn.y), tn.z), t1 = min(min(tf.x, tf.y), tf.z);\n    vec3 col = vec3(0.07, 0.08, 0.11) + 0.5 * vec3(0.1, 0.15, 0.3) * (0.5 + 0.5 * dir.y) * 0.4;\n    // hit a lower smaller box on top to give the silhouette shape\n    if (t1 > max(t0, 0.0)) {\n        vec3 p = ro + fw * t0;\n        vec3 n = -sign(fw) * step(tn.yzx, tn.xyz) * step(tn.zxy, tn.xyz);\n        float dif = max(dot(n, normalize(vec3(0.5, 0.8, 0.4))), 0.0);\n        vec3 alb = abs(n.y) > 0.5 ? vec3(0.9, 0.75, 0.45) : (abs(n.x) > 0.5 ? vec3(0.4, 0.65, 0.9) : vec3(0.9, 0.45, 0.4));\n        float stripe = 0.85 + 0.15 * sin(p.y * 14.0);\n        col = alb * (0.25 + 0.8 * dif) * stripe;\n    }\n    vec2 g = abs(f);\n    col = mix(col, vec3(0.0), smoothstep(0.03, 0.0, 1.0 - max(g.x, g.y)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "cga-shape-grammar": [
+    {
+      "id": "cga-shape-grammar-specimen",
+      "title": "Facade produced by a CGA-style split/repeat rule chain",
+      "runtime": "glsl-fragment",
+      "params": {
+        "FLOORS": 5,
+        "TILE_W": 0.11,
+        "GROUND_H": 0.17,
+        "ROOF_H": 0.06
+      },
+      "code": "// Facade from a CGA-style rule chain: split(y){ground | floor~ | roof}, repeat(x){wall | window | wall}, with a door on the ground floor.\nconst int FLOORS = 5;\nconst float TILE_W = 0.11;\nconst float GROUND_H = 0.17;\nconst float ROOF_H = 0.06;\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat box(vec2 p, vec2 b) { vec2 q = abs(p) - b; return max(q.x, q.y); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec3 sky = mix(vec3(0.85, 0.65, 0.5), vec3(0.2, 0.3, 0.55), uv.y);\n    vec3 col = sky;\n    vec2 lo = vec2(0.12, 0.06), hi = vec2(0.88, 0.94);\n    if (uv.x > lo.x && uv.x < hi.x && uv.y > lo.y && uv.y < hi.y) {\n        float H = hi.y - lo.y, y = (uv.y - lo.y) / H * (1.0 - 0.0);\n        float gh = GROUND_H, rh = ROOF_H, fh = (1.0 - gh / 1.0 * 0.0);\n        float yy = uv.y - lo.y;\n        float totalH = H, floorsH = totalH - GROUND_H - ROOF_H;\n        float fl = floorsH / float(FLOORS);\n        vec3 wall = vec3(0.72, 0.62, 0.52);\n        float tx = (uv.x - lo.x) / TILE_W;\n        float nTiles = floor((hi.x - lo.x) / TILE_W);\n        float ti = floor(tx);\n        vec2 tl = vec2(fract(tx) - 0.5, 0.0);\n        col = wall * (0.9 + 0.1 * h(floor(uv * 90.0)));\n        if (yy < GROUND_H) {\n            // ground: shopfront band with a door in the middle tile\n            col = wall * 0.75;\n            vec2 q = vec2(fract(tx) - 0.5, yy / GROUND_H - 0.5);\n            bool mid = abs(ti - floor(nTiles * 0.5)) < 0.5;\n            float d = box(q, mid ? vec2(0.3, 0.42) : vec2(0.36, 0.28));\n            vec3 gl = mid ? vec3(0.25, 0.15, 0.1) : vec3(0.3, 0.45, 0.55);\n            col = mix(col, gl, smoothstep(0.03, -0.01, d));\n        } else if (yy > totalH - ROOF_H) {\n            col = vec3(0.35, 0.18, 0.15) * (0.8 + 0.2 * sin(uv.x * 220.0));\n            col = mix(col, wall * 0.5, step(totalH - ROOF_H * 0.22, yy));\n        } else {\n            float fy = (yy - GROUND_H) / fl;\n            float fi = floor(fy);\n            vec2 q = vec2(fract(tx) - 0.5, fract(fy) - 0.5);\n            float d = box(q, vec2(0.2, 0.28));\n            float lit = step(0.5, h(vec2(ti, fi)));\n            vec3 gl = mix(vec3(0.22, 0.32, 0.45), vec3(1.0, 0.8, 0.45), lit) * (0.7 + 0.5 * (0.5 - q.y));\n            col = mix(col, gl, smoothstep(0.02, -0.01, d));\n            col = mix(col, wall * 0.45, smoothstep(0.02, 0.0, abs(d - 0.04)) * step(0.0, d) * 0.5);\n            col *= 1.0 - 0.25 * smoothstep(0.03, 0.0, abs(fract(fy) - 0.0));\n        }\n        col = mix(col, vec3(0.08), smoothstep(0.004, 0.0, min(uv.x - lo.x, hi.x - uv.x)) * 0.5);\n    } else if (uv.y < lo.y) col = vec3(0.15, 0.15, 0.17);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "voronoi-island-map-generation": [
+    {
+      "id": "voronoi-island-map-generation-specimen",
+      "title": "Voronoi polygon island map with elevation-based biomes",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 12,
+        "SEA_LEVEL": 0.32
+      },
+      "code": "// Polygon island map: Voronoi cells from jittered sites get elevation (noise minus radial falloff) and biome by height.\nconst float CELLS = 12.0;\nconst float SEA_LEVEL = 0.32;\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat vnoise(vec2 p) {\n    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);\n    float a = hash2(i).x, b = hash2(i + vec2(1, 0)).x, c = hash2(i + vec2(0, 1)).x, d = hash2(i + 1.0).x;\n    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\nfloat elev(vec2 s) {\n    float n = 0.55 * vnoise(s * 4.0) + 0.3 * vnoise(s * 9.0 + 3.0) + 0.15 * vnoise(s * 19.0 + 9.0);\n    float r = length(s - 0.5) * 2.0;\n    return n * 1.1 - r * r * 0.8 + 0.18;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv * CELLS, ip = floor(p);\n    float d1 = 1e9, d2 = 1e9; vec2 best = vec2(0), second = vec2(0);\n    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {\n        vec2 c = ip + vec2(i, j);\n        vec2 s = c + 0.15 + 0.7 * hash2(c);\n        float d = distance(p, s);\n        if (d < d1) { d2 = d1; second = best; d1 = d; best = s; } else if (d < d2) { d2 = d; second = s; }\n    }\n    float e = elev(best / CELLS);\n    vec3 col;\n    if (e < SEA_LEVEL) col = mix(vec3(0.05, 0.12, 0.3), vec3(0.15, 0.35, 0.55), smoothstep(-0.3, SEA_LEVEL, e));\n    else if (e < SEA_LEVEL + 0.04) col = vec3(0.85, 0.78, 0.55);\n    else if (e < 0.55) col = mix(vec3(0.3, 0.55, 0.25), vec3(0.15, 0.4, 0.2), (e - SEA_LEVEL) / 0.25);\n    else if (e < 0.7) col = mix(vec3(0.45, 0.4, 0.33), vec3(0.6, 0.57, 0.52), (e - 0.55) / 0.15);\n    else col = vec3(0.95);\n    float edge = (d2 - d1);\n    col *= 0.78 + 0.22 * smoothstep(0.0, 0.14, edge);\n    float es = elev(second / CELLS);\n    if ((e >= SEA_LEVEL) != (es >= SEA_LEVEL)) col = mix(col, vec3(0.1, 0.08, 0.05), smoothstep(0.1, 0.0, edge) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "voronoi-lloyd-relaxation": [
+    {
+      "id": "voronoi-lloyd-relaxation-specimen",
+      "title": "Voronoi cells of random sites (left) vs one Lloyd relaxation step (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 7,
+        "SAMP": 6
+      },
+      "code": "// Voronoi of jittered sites: left = raw random sites, right = after one Lloyd step (sites moved to their cell centroids, sampled).\nconst float CELLS = 7.0;\nconst int SAMP = 6;\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nvec2 site0(vec2 c) { return c + 0.08 + 0.84 * hash2(c); }\nvec2 relaxed(vec2 c) {\n    vec2 s = site0(c), sum = vec2(0.0); float n = 0.0;\n    for (int j = 0; j < SAMP; j++) for (int i = 0; i < SAMP; i++) {\n        vec2 q = s + (vec2(float(i), float(j)) + 0.5) / float(SAMP) * 2.4 - 1.2;\n        vec2 qc = floor(q);\n        float bd = 1e9; vec2 bs = vec2(0);\n        for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {\n            vec2 sc = site0(qc + vec2(a, b));\n            float d = distance(q, sc);\n            if (d < bd) { bd = d; bs = sc; }\n        }\n        if (distance(bs, s) < 1e-4) { sum += q; n += 1.0; }\n    }\n    return n > 0.0 ? sum / n : s;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    bool R = uv.x > 0.5;\n    vec2 p = uv * CELLS, ip = floor(p);\n    float d1 = 1e9, d2 = 1e9; vec2 best = vec2(0); vec2 bc = vec2(0);\n    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {\n        vec2 c = ip + vec2(i, j);\n        vec2 s = R ? relaxed(c) : site0(c);\n        float d = distance(p, s);\n        if (d < d1) { d2 = d1; d1 = d; best = s; bc = c; } else if (d < d2) d2 = d;\n    }\n    vec3 col = 0.45 + 0.4 * cos(6.2831 * (hash2(bc).x + vec3(0.0, 0.33, 0.67)));\n    col *= 0.8 + 0.2 * smoothstep(0.0, 0.1, d2 - d1);\n    col = mix(col, vec3(0.05), smoothstep(0.05, 0.0, d2 - d1) * 0.8);\n    col = mix(col, vec3(0.05), smoothstep(0.1, 0.07, d1));\n    col = mix(col, vec3(1.0), smoothstep(0.004, 0.0, abs(uv.x - 0.5)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ]
+}

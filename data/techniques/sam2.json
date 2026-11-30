@@ -1,0 +1,62 @@
+{
+  "id": "sam2",
+  "title": "SAM 2",
+  "aliases": [
+    "Segment Anything Model 2"
+  ],
+  "domain": "capture",
+  "subdomain": "segmentation",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Extends Segment Anything to video with a streaming memory that propagates prompted masks across frames, also usable on image sets as a sequence.",
+  "how_it_works": "Like SAM, SAM 2 has an image encoder, a prompt encoder and a mask decoder, but frames are processed as a stream. A memory bank stores embeddings of recent frames and of prompted frames along with predicted masks. Each new frame's features cross-attend to this memory through memory attention before decoding, so the mask follows the object across motion and short occlusions. Users can add corrective clicks on any frame, and the model updates the track. Images are treated as a one-frame video. Training combined a data engine with a large video segmentation dataset. A hierarchical image encoder makes the model faster than the original SAM at comparable image quality.",
+  "when_to_use": "Choose it to propagate object masks across video frames or ordered multi-view captures, e.g. to mask a turntable sequence for `visual-hull` or splat training. Prefer `segment-anything` for single unrelated images, and masks from 3D-aware methods when views are sparse and unordered.",
+  "cost": {
+    "class": "medium",
+    "notes": "Real-time-ish per-frame on a modern GPU for small variants; memory use grows with the stored frame count."
+  },
+  "failure_modes": [
+    "Identity switches when similar objects cross or after long occlusions",
+    "Drift on fast motion, motion blur or thin objects",
+    "Unordered or wide-baseline multi-view sets break the temporal-memory assumption",
+    "Boundary quality is limited for hair and transparent edges"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2408.00714",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/sam2",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "segment-anything",
+    "visual-hull"
+  ],
+  "extends": [
+    "segment-anything"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/sam2.json"
+  }
+}

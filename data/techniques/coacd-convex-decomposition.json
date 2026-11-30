@@ -1,0 +1,68 @@
+{
+  "id": "coacd-convex-decomposition",
+  "title": "CoACD Approximate Convex Decomposition",
+  "aliases": [
+    "CoACD",
+    "convex decomposition"
+  ],
+  "domain": "geometry",
+  "subdomain": "collision geometry",
+  "stage": "geometry",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "blender",
+    "unity"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Splits a concave mesh into a small set of convex pieces for physics, choosing cuts by a collision-aware concavity measure and a tree search, so thin or interlocking parts stay faithful.",
+  "how_it_works": "A concavity score measures how far a piece is from its convex hull, but unlike older volumetric measures it is computed from the boundary samples and checks whether the hull would collide with the other pieces (collision-aware). The mesh is recursively cut by planes: a Monte-Carlo tree search proposes planes among candidates, evaluates the concavity of the two resulting parts and picks the sequence of cuts that minimises a global score. Cuts stop once each part's concavity is below a threshold or a part count limit is reached. After cutting, small pieces can be merged if the merged hull remains within tolerance, and a hull simplification step reduces vertex count. The result is a set of convex hulls with limited overlap suitable for rigid body engines.",
+  "when_to_use": "Choose it to generate collision proxies for dynamic rigid bodies in physics engines, for robotics grasping and for generated assets. Prefer V-HACD style voxel methods when quick, noisy hulls suffice, a single `three-mesh-bvh` triangle query for static scene queries, and hand-authored primitives when exactness matters (wheels, boxes).",
+  "cost": {
+    "class": "offline",
+    "notes": "Search over cut planes takes seconds to minutes per mesh depending on quality settings."
+  },
+  "failure_modes": [
+    "Parts count explodes on organic or noisy meshes unless a limit is set",
+    "Convex hulls are fatter than the shape; thin walls and interior cavities are lost",
+    "Non-watertight inputs produce unreliable concavity estimates",
+    "Result depends on random tree search unless seeded"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3528223.3530103",
+      "role": "primary"
+    },
+    {
+      "key": "gh:sarahweiii/coacd",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "three-mesh-bvh",
+    "mesh-boolean-manifold"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "mesh-boolean-manifold",
+      "why": "Boolean cuts split the mesh along candidate planes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/coacd-convex-decomposition.json"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "mast3r",
+  "title": "MASt3R",
+  "aliases": [
+    "Matching And Stereo 3D Reconstruction"
+  ],
+  "domain": "capture",
+  "subdomain": "feed-forward reconstruction",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "point-cloud",
+    "camera-poses",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Extends DUSt3R with a dense local-feature head and a fast reciprocal matching scheme, giving pixel-accurate correspondences that make image matching and SfM-style reconstruction more precise.",
+  "how_it_works": "MASt3R keeps DUSt3R's pointmap regression but adds a second output head producing dense local descriptors per pixel, trained with an InfoNCE matching loss so that corresponding pixels have close features. Matches are found by mutual nearest neighbours on these descriptors, accelerated with a coarse-to-fine scheme that first matches at low resolution and then refines in high-resolution crops. Metric scale is learned in the regression loss, so output pointmaps are in metric units. For many images the matches feed a sparse global alignment that minimises 3D and reprojection error, avoiding DUSt3R's dense and slower global optimisation, and enabling large collections and map-free localisation.",
+  "when_to_use": "Choose it when you need robust correspondences for wide-baseline or low-texture image pairs, or large-scale reconstruction through sparse alignment. Prefer `dust3r` for the simplest pointmap pipeline, `vggt` for single-pass multi-view output, and `structure-from-motion-colmap` for classical bundle-adjusted accuracy.",
+  "cost": {
+    "class": "medium",
+    "notes": "GPU inference per pair is quick; the matching refinement adds cost proportional to resolution."
+  },
+  "failure_modes": [
+    "Weights and code under a non-commercial licence",
+    "Matching degrades under extreme viewpoint change or heavy occlusion",
+    "Reconstruction scale can drift across large scenes without loop closure",
+    "Dynamic content produces inconsistent matches"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2406.09756",
+      "role": "primary"
+    },
+    {
+      "key": "gh:naver/mast3r",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "dust3r",
+    "vggt",
+    "structure-from-motion-colmap"
+  ],
+  "extends": [
+    "dust3r"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/mast3r.json"
+  }
+}

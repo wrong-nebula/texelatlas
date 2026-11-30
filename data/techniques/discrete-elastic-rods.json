@@ -1,0 +1,82 @@
+{
+  "id": "discrete-elastic-rods",
+  "title": "Discrete elastic rods (hair and rope simulation)",
+  "aliases": [
+    "DER",
+    "Cosserat rods",
+    "elastic rod model"
+  ],
+  "domain": "simulation",
+  "subdomain": "rods & hair",
+  "stage": "simulation",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "houdini",
+    "python"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "curves"
+  ],
+  "outputs": [
+    "curves",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Treat hair, rope or cable as a chain of edges with a material frame per edge; bending and twisting energies come from curvature and twist of the discrete curve, giving physically meaningful stiffness.",
+  "how_it_works": "A rod is a polyline of vertices with an orthonormal material frame attached to every edge. The state is vertex positions plus one twist angle per edge. Energies are written discretely: stretching from edge length, bending from the curvature binormal at each interior vertex computed in the two adjacent material frames, and twisting from the change in angle between consecutive frames after a parallel transport of the reference frame along the curve. Because the reference frame is propagated by parallel transport (the idea behind `rotation-minimizing-frames`), twist is measured as a scalar, avoiding frame singularities. Forces and Hessians follow by differentiating the energies; the system is integrated with implicit Euler or a variational scheme, and Newton iterations on a banded system keep the cost linear in segment count. Collisions, friction and contact with a body are handled with penalty or constraint terms around this core.",
+  "when_to_use": "Choose it when physical fidelity of thin elastic structures matters: hair curls, coiling ropes, cables, sutures and sweaters at offline or interactive rates, where bending and twist stiffness have to be real material parameters. Prefer `verlet-integration-constraints` or `xpbd` strands when stability, speed and artistic control matter more than physical units, and `position-based-dynamics` for large hair counts in games. Prefer `implicit-cloth-integration` for two-dimensional sheets.",
+  "cost": {
+    "class": "offline",
+    "notes": "Linear per rod with implicit integration, but production hair counts and contact handling keep it offline or interactive-only."
+  },
+  "failure_modes": [
+    "Stiff systems need implicit integration; explicit steps explode at realistic bending stiffness",
+    "Frame twisting near straight segments loses the reference frame if parallel transport is not handled with care",
+    "Self-collision between strands is expensive and often left to a separate contact model",
+    "Newton solves can fail to converge at large timesteps or under strong contact",
+    "Per-edge frames add state that game engines rarely store, complicating export"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1360612.1360662",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1778765.1778853",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.cs.columbia.edu/cg/rods",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:jpanetta/elasticrods",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "verlet-integration-constraints",
+    "xpbd",
+    "position-based-dynamics",
+    "rotation-minimizing-frames",
+    "implicit-cloth-integration"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "rotation-minimizing-frames",
+      "why": "Parallel-transported reference frames along the rod give the twist measure the elastic energy needs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/discrete-elastic-rods.json"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "lumen-gi",
+  "title": "SDF-Based Software Ray Tracing GI (Lumen-style)",
+  "aliases": [
+    "Lumen",
+    "SDF GI",
+    "Surface cache GI"
+  ],
+  "domain": "gi",
+  "subdomain": "hybrid tracing GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "unreal",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "mesh",
+    "sdf",
+    "gbuffer",
+    "depth"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Traces rays through per-mesh and global signed distance fields, and shades hits from a cached, low-resolution lit representation of surfaces, with screen-space probes gathering the result. Fully dynamic GI without hardware RT.",
+  "how_it_works": "The system splits the problem into *what do I hit* and *what light is there*. Hit finding uses **signed distance fields**: each mesh has a precomputed SDF, and a coarse global SDF (a camera-centred clipmap) is built on the fly. Rays sphere-trace the global SDF for far hits and the per-mesh SDFs near the camera; hardware ray tracing can replace them where available.\n\nShading hits is expensive, so Lumen keeps a **surface cache**: each mesh has a set of low-resolution cards (axis-aligned captures with albedo, normals and emissive) that are lit with direct lighting and prior-frame indirect light on a time-sliced schedule. A ray that hits a surface just looks up the cached radiance at the corresponding card texel.\n\nFinal gather uses **screen-space probes** placed on a coarse tile grid in the G-buffer. Each probe traces a few dozen rays with importance sampling toward the BRDF and previous radiance, the results are projected to spherical harmonics or octahedral maps, then interpolated to pixels with filtering and temporal accumulation. A world-space radiance cache covers far-field and reflections.",
+  "when_to_use": "Choose the approach (not necessarily the engine) when you need fully dynamic, large-scale GI and reflections across scalable hardware, and your content is mesh-based so SDFs can be generated.\n\nPrefer [ddgi](ddgi) when you control scene scale, want simpler code and have hardware ray tracing. Prefer [surfel-gi](surfel-gi) when you want a surface-cache design based on surfels with hardware RT. Prefer [voxel-cone-tracing](voxel-cone-tracing) for simpler engines without per-mesh SDFs. Prefer [restir-gi](restir-gi) when you want pixel-accurate indirect with a high-end GPU budget.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Designed for a few milliseconds on current-generation consoles at reduced internal resolution; cost grows with screen probe count and SDF complexity."
+  },
+  "failure_modes": [
+    "Thin walls and small details missing from coarse SDFs cause light leaks and missing occlusion",
+    "Surface cache cards give inaccurate lighting on complex or concave meshes and when UVs/cards cover surfaces poorly",
+    "Slow temporal accumulation shows lag when lights or doors move quickly",
+    "Small-scale indirect detail and glossy reflections are noisy or blurry because the screen probes are sparse"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2022/index.html",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ddgi",
+    "surfel-gi",
+    "voxel-cone-tracing",
+    "screen-space-gi"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-gi",
+      "why": "Screen-space traces supply exact near-field hits before falling back to the SDF."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/lumen-gi.json"
+  }
+}

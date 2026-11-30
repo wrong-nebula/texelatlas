@@ -1,0 +1,108 @@
+{
+  "id": "histogram-steered-dithering",
+  "title": "1-bit rendering that meters like a camera",
+  "techniques": [
+    "auto-exposure-histogram",
+    "blue-noise-dithering"
+  ],
+  "pipeline": [
+    "auto-exposure-histogram",
+    "blue-noise-dithering"
+  ],
+  "edges": [
+    {
+      "from": "auto-exposure-histogram",
+      "to": "blue-noise-dithering",
+      "type": "hdr-image"
+    }
+  ],
+  "premise": "1-bit or few-level dithered rendering that stays readable from dark caves to bright skies. The luminance histogram built for auto exposure also shapes the dither threshold curve, so dot density spreads across the scene's actual tones.",
+  "dataflow": "[[auto-exposure-histogram]] consumes the hdr-image, bins log luminance, trims outliers and outputs an exposed hdr-image. Its histogram is kept and turned into a cumulative curve. [[blue-noise-dithering]] takes the hdr-image, one of its accepted inputs, and compares each pixel's remapped value against a tiled blue-noise threshold. The remap blends the cumulative curve with a plain exposure curve, so mid-grey dot density sits on the scene median and both shadow and highlight detail still get dots.",
+  "how": "three.js on WebGPU, or Godot compute. Build the histogram as usual, then take a prefix sum into a 256-entry 1D lookup and blend it with the identity curve by a user parameter, since full equalisation is too harsh. Smooth the lookup over time at the exposure adaptation rate. In the final pass, convert luminance to log space, look up the remapped value, compare with blue noise offset by a golden-ratio step each frame, and output black or white or a small palette. Clamp minimum and maximum dot density so night still looks dark.",
+  "risks": [
+    "Equalisation amplifies noise and banding in flat regions.",
+    "The curve pumps on camera cuts unless it is reset.",
+    "Absolute brightness cues fade, so night can look like day.",
+    "Needs compute shaders; WebGL2 needs a reduced-resolution or CPU fallback."
+  ],
+  "budget": "Cheap: one histogram, a prefix sum and a lookup per pixel (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "dithering",
+      "histogram equalization"
+    ],
+    [
+      "1-bit",
+      "dithering",
+      "exposure"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"dithering\" AND all:\"histogram equalization\" → 0 results",
+      "GitHub repos: dithering \"histogram equalization\" → 3 results",
+      "arXiv: all:\"1-bit\" AND all:\"dithering\" AND all:\"exposure\" → 0 results",
+      "GitHub repos: 1-bit dithering exposure → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"dithering\" AND all:\"histogram equalization\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22dithering%22%20AND%20all%3A%22histogram%20equalization%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: dithering \"histogram equalization\"",
+        "total": 3,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "Etzelkut/floyd_steinberg_dithering",
+            "title": "Etzelkut/floyd_steinberg_dithering",
+            "description": "Home work for Image Processing, includes nearest-neighbor interpolation, histogram equalization and Floyd-Steinberg dithering.",
+            "url": "https://github.com/Etzelkut/floyd_steinberg_dithering",
+            "stars": 0,
+            "updated": "2021-03-02",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "Abdelrazek-Mohamed-Shet3/Image_processing",
+            "title": "Abdelrazek-Mohamed-Shet3/Image_processing",
+            "description": "Digital Image Processing Pipeline in Python: Grayscale, Histogram Equalization, Spatial Filtering, Noise Models, Morphology, Otsu Segmentation & Dithering",
+            "url": "https://github.com/Abdelrazek-Mohamed-Shet3/Image_processing",
+            "stars": 1,
+            "updated": "2026-11-22",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "Marodriguezfu/image-radiometry-4IM01",
+            "title": "Marodriguezfu/image-radiometry-4IM01",
+            "description": "This repository contains practical exercises on image acquisition and radiometry, developed as part of a laboratory course in image processing. It covers histogram analysis, contrast adjustment, histogram equalization, dithering, gray-level statistics, and Fourier-based spectral analysis.",
+            "url": "https://github.com/Marodriguezfu/image-radiometry-4IM01",
+            "stars": 0,
+            "updated": "2025-09-28",
+            "license": null
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"1-bit\" AND all:\"dithering\" AND all:\"exposure\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%221-bit%22%20AND%20all%3A%22dithering%22%20AND%20all%3A%22exposure%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: 1-bit dithering exposure",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

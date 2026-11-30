@@ -1,0 +1,82 @@
+{
+  "id": "deep-shadow-maps",
+  "title": "Deep shadow maps",
+  "aliases": [
+    "DSM",
+    "transmittance function shadow maps",
+    "deep shadows"
+  ],
+  "domain": "volumes",
+  "subdomain": "volumetric shadows",
+  "stage": "visibility",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "houdini",
+    "cuda"
+  ],
+  "year_introduced": 2000,
+  "inputs": [
+    "particles",
+    "volume-density",
+    "mesh"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Instead of one depth per light pixel, store a piecewise-linear transmittance curve along the light ray. It shadows hair, smoke and semi-transparent fuzzy objects with soft partial occlusion that ordinary shadow maps cannot represent.",
+  "how_it_works": "A standard shadow map stores the nearest depth, so a pixel is either lit or shadowed. A deep shadow map stores, for each light-space pixel, a function giving how much light survives at each depth along the ray.\n\nThe light renders the scene with all semi-transparent samples (hair fibres, volume slices, particles). For each pixel the samples are sorted by depth and accumulated into a transmittance function: starting at one, each opacity reduces the value. The curve is stored compactly as piecewise linear data with a bounded error, and neighbouring pixels are filtered by averaging functions rather than single depths, which gives soft shadows without noise.\n\nAt shading time the renderer transforms a point into light space, finds the function and evaluates it at the point's depth. Visibility is the evaluated transmittance. Because the function is filtered across a pixel footprint, thin hair strands produce stable partial shadow instead of aliasing.",
+  "when_to_use": "Choose it in offline renderers for hair, fur, smoke, clouds and dense particle effects where self-shadowing must be smooth and film-quality.\n\nPrefer [shadow-mapping](shadow-mapping) or [percentage-closer-filtering](percentage-closer-filtering) for opaque geometry. Prefer [variance-shadow-maps](variance-shadow-maps) or [moment-shadow-maps](moment-shadow-maps) for real-time soft shadows of opaque or alpha-tested objects. Prefer [froxel-volumetric-fog](froxel-volumetric-fog) and [volume-ray-marching](volume-ray-marching) in real time for fog and clouds, which compute transmittance directly. Prefer [ray-traced-shadows](ray-traced-shadows) or [delta-tracking](delta-tracking) when a path tracer can estimate transmittance per shading point.",
+  "cost": {
+    "class": "offline",
+    "notes": "Build time and memory scale with the number of semi-transparent samples per light pixel; lookup is a search along one stored function."
+  },
+  "failure_modes": [
+    "Memory grows with depth complexity, so dense hair or volumes need aggressive compression of the transmittance curves",
+    "Light bleeding and wrong shadows if the compression tolerance is too coarse for thin dense layers",
+    "Resolution tied to the light's pixel grid, so close-up views need higher resolution or tiling",
+    "One map per light, which makes many-light scenes expensive",
+    "Moving objects require rebuilding the map every frame",
+    "Surface and volume samples need consistent opacity conventions, otherwise self-shadow offsets show as dark bands"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/344779.344958",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1730804.1730831",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "shadow-mapping",
+    "variance-shadow-maps",
+    "moment-shadow-maps",
+    "percentage-closer-filtering",
+    "froxel-volumetric-fog",
+    "volume-ray-marching"
+  ],
+  "extends": [
+    "shadow-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "openvdb",
+      "why": "Volume density grids are sampled along light rays to generate the transmittance functions."
+    },
+    {
+      "id": "volume-ray-marching",
+      "why": "The marcher reads the deep shadow map to attenuate in-scattered light at each step."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/deep-shadow-maps.json"
+  }
+}

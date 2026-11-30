@@ -1,0 +1,66 @@
+{
+  "id": "meshanything",
+  "title": "MeshAnything",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "artist-created mesh conditioned on shape",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "point-cloud",
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Treats retopology as conditional generation: a point-cloud-conditioned autoregressive transformer turns a dense mesh into a low-face-count mesh with artist-like layout.",
+  "how_it_works": "A shape encoder embeds a point cloud sampled from the dense input (from a scan, marching cubes or a generative model). A VQ-VAE tokenises artist meshes, and a decoder-only transformer conditioned on the shape embedding predicts the tokens of a compact mesh. This gives output with far fewer faces than the source and edges roughly following structure. It was designed to plug in after text- or image-to-3D systems that produce dense, noisy triangles, so downstream tools such as rigging or game engines get something closer to hand-modelled topology.",
+  "when_to_use": "Choose it as a learned retopology post-process for generated or scanned assets of moderate complexity. Prefer `meshgpt` for unconditional generation research, `meshflow` for faster parallel sampling, and classic quad-remeshers when you need exact budgets or edge-flow guarantees.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Autoregressive decoding time scales with output face count."
+  },
+  "failure_modes": [
+    "Face-count cap (hundreds of faces) truncates detailed objects",
+    "Output may be non-watertight or have missing parts versus the dense input",
+    "Does not preserve UVs or textures, so reproject afterwards",
+    "Large or highly intricate inputs drift in decoding",
+    "Weights licence unspecified in the repo metadata (NOASSERTION)"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2406.10163",
+      "role": "primary"
+    },
+    {
+      "key": "gh:buaacyw/meshanything",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshgpt",
+    "meshflow",
+    "hunyuan3d-2"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hunyuan3d-2",
+      "why": "A dense Hunyuan3D mesh, sampled to points, becomes the condition from which MeshAnything produces a compact mesh."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/meshanything.json"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "restir-gi",
+  "title": "ReSTIR GI: Path Resampling for Real-Time Path Tracing",
+  "aliases": [
+    "ReSTIR indirect"
+  ],
+  "domain": "gi",
+  "subdomain": "Resampling-based sampling",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "gbuffer",
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Applies reservoir resampling to one-bounce indirect light: each pixel keeps a candidate secondary hit point with its outgoing radiance and reuses winners from neighbours and previous frames to cut indirect noise.",
+  "how_it_works": "A path-traced indirect sample from a pixel's primary surface point is a pair: a **secondary hit** (position and normal) and the **radiance leaving it** toward that surface. ReSTIR GI treats that pair as the sample stored in a reservoir.\n\nEach frame, every pixel traces one new candidate with BSDF sampling and puts it in a reservoir. A target function, normally the luminance of the product of radiance and BSDF cosine at the primary surface, weights candidates. **Temporal reuse** pulls the reprojected previous reservoir. **Spatial reuse** pulls a few neighbours' samples. A neighbour's sample is valid for a pixel if the secondary hit is visible from there, which is why a shift mapping from the neighbour's domain to this pixel's domain (with a Jacobian correcting the pdf change) and a visibility check are required.\n\nBecause the sample is just a hit point with its outgoing radiance, reuse does not need to re-trace the whole path, and the estimator effectively shares one-bounce samples across many pixels for several times the effective sample count.",
+  "when_to_use": "Choose it for a hardware-ray-traced renderer that needs more stable one-bounce diffuse GI than one-sample path tracing plus a denoiser can give, and which already has motion vectors, normals and depth.\n\nPrefer [restir-pt](restir-pt) when you need multi-bounce, glossy and specular transport; it generalizes this approach with shift mappings for whole paths. Prefer [ddgi](ddgi) or [lumen-gi](lumen-gi) when you need predictable, noise-free, cheaper low-frequency GI and can accept coarse spatial resolution. Prefer [neural-radiance-caching](neural-radiance-caching) or [sharc](sharc) when you want long paths terminated by a cache.",
+  "cost": {
+    "class": "medium",
+    "notes": "One extra ray for the candidate plus visibility rays for spatial reuse; the paper targets interactive rates on high-end RTX GPUs at 1080p."
+  },
+  "failure_modes": [
+    "Light leaking through thin geometry when spatial neighbours share a hit that is invisible from the target pixel",
+    "Temporal correlation produces slow-to-clear streaks after lighting changes unless history is capped",
+    "Bias at occlusion boundaries when the Jacobian or validity test is skipped for speed",
+    "Struggles with glossy and specular indirect because the stored sample assumes a diffuse-like reuse"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.14378",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zhaijialong/screen-space-restir-gi",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "restir-di",
+    "restir-pt",
+    "path-tracing",
+    "neural-radiance-caching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-di",
+      "why": "Direct-light reservoirs and indirect-path reservoirs share motion vectors and denoiser inputs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/restir-gi.json"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "blue-noise-screen-space-sampler",
+  "title": "Blue-noise error distribution sampler",
+  "aliases": [
+    "Heitz blue-noise sampler",
+    "screen-space blue noise sampling",
+    "ranking and scrambling tiles"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo sampling",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A low-discrepancy sampler whose per-pixel randomisation is optimised so the remaining Monte Carlo error across the screen looks like blue noise. At one to a few samples per pixel it is far less ugly and far easier to denoise.",
+  "how_it_works": "Sampling many pixels at low counts leaves error that depends on how sample sets are assigned. If neighbouring pixels have uncorrelated sets, the error is white noise, which has clumps and is hard to filter. The sampler picks assignments so neighbouring pixels have maximally different sets, pushing error energy into high frequencies where blur and denoising remove it easily.\n\nIt works with a small fixed tile of precomputed data. Each pixel looks up a rank for each pair of dimensions and a scrambling value from a tile indexed by pixel coordinates modulo the tile size. The rank reorders the points of a Sobol sequence per pixel and the scramble randomises them with an XOR; both are optimised offline by simulated annealing so differences between neighbours of the error image are blue.\n\nAt runtime this is a handful of texture or buffer reads and XORs per dimension. It is typically animated over time with golden-ratio offsets so the pattern changes each frame without losing the screen-space property, which also helps temporal accumulation.",
+  "when_to_use": "Choose it for real-time ray-traced or stochastic effects at one to four samples per pixel: shadows, ambient occlusion, reflections and DDGI-style noise that a denoiser or [temporal-anti-aliasing](temporal-anti-aliasing) will clean up.\n\nPrefer [owen-scrambled-sobol-sampling](owen-scrambled-sobol-sampling) for offline and high-sample-count rendering, where asymptotic convergence matters more than screen-space error. Prefer [blue-noise-dithering](blue-noise-dithering) for plain quantisation or alpha-test dithering, which uses a single blue-noise texture instead of per-dimension ranking tiles. Prefer [restir-gi](restir-gi) resampling when you want the sampler to be reused across pixels rather than just improving the noise spectrum.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few table fetches and XORs per sample dimension; tile data is small enough to sit in a single texture."
+  },
+  "failure_modes": [
+    "Tile repetition becomes visible as a pattern when the tile is small and the image is smooth",
+    "Blue-noise property degrades after reprojection or when the denoiser blurs differently across pixels",
+    "Ranking tile is optimised for a fixed number of dimensions, so exceeding it reuses correlated dimensions",
+    "Temporal offsets that are not decorrelated (a fixed shift) produce crawling dither instead of fresh noise",
+    "Gain over white noise shrinks as sample count rises and the error stops being the dominant artifact"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3306307.3328191",
+      "role": "primary"
+    },
+    {
+      "key": "gh:calinou/free-blue-noise-textures",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "owen-scrambled-sobol-sampling",
+    "blue-noise-dithering",
+    "temporal-anti-aliasing",
+    "ray-traced-shadows",
+    "ray-traced-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "ray-traced-ambient-occlusion",
+      "why": "One ray per pixel with blue-noise directions gives AO whose residual noise a small spatial filter removes."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Animated blue-noise offsets give each frame a fresh sample set that history accumulation integrates."
+    },
+    {
+      "id": "restir-di",
+      "why": "Initial candidates for resampling are drawn with the sampler so the unresampled error already has a good spectrum."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/blue-noise-screen-space-sampler.json"
+  }
+}

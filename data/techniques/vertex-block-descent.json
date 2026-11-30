@@ -1,0 +1,60 @@
+{
+  "id": "vertex-block-descent",
+  "title": "Vertex Block Descent",
+  "aliases": [
+    "VBD"
+  ],
+  "domain": "simulation",
+  "subdomain": "cloth",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "GPU-friendly implicit-integration solver that minimises variational energy by solving a small 3x3 system per vertex with graph colouring, converging quickly on stiff cloth and soft bodies.",
+  "how_it_works": "The implicit Euler step is a minimisation problem. VBD performs block coordinate descent: for each vertex it fixes its neighbours, assembles the local gradient and Hessian of the energy (inertia plus elastic and collision terms), and solves a 3x3 system for the vertex update. Vertices are grouped by graph colouring so each colour can be updated in parallel without race conditions. The Hessian is approximated to remain positive definite. Compared with PBD, it handles stiff materials and high mass ratios with unconditional stability and faster convergence per iteration, and the formulation covers general materials, frictional contact and self-collision.",
+  "when_to_use": "Choose it for GPU-based stiff cloth, soft bodies and high mass-ratio scenes where PBD stretches. Prefer `xpbd` for the simplest and cheapest real-time option, `implicit-cloth-integration` for CPU-based classical cloth, and `shape-matching-deformation` for cheap jelly-like deformation.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-vertex 3x3 solves, parallel by colour; heavier than PBD but converges in fewer iterations."
+  },
+  "failure_modes": [
+    "Convergence is not exact in a fixed iteration count: stiff scenes may still sag",
+    "Requires a graph colouring of the mesh, which must be recomputed on topology change",
+    "Collision handling still relies on discrete detection and can tunnel",
+    "Hessian approximations trade accuracy for stability"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3658179",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xpbd",
+    "position-based-dynamics",
+    "implicit-cloth-integration"
+  ],
+  "extends": [
+    "xpbd"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/vertex-block-descent.json"
+  }
+}

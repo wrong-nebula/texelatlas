@@ -1,0 +1,84 @@
+{
+  "id": "cascade-gi-pixel-art",
+  "title": "Palette-true pixel art with soft GI",
+  "techniques": [
+    "radiance-cascades",
+    "pixel-art-3d-rendering",
+    "oklab-palette-quantization"
+  ],
+  "pipeline": [
+    "radiance-cascades",
+    "pixel-art-3d-rendering",
+    "oklab-palette-quantization"
+  ],
+  "edges": [
+    {
+      "from": "radiance-cascades",
+      "to": "pixel-art-3d-rendering",
+      "type": "composite"
+    },
+    {
+      "from": "pixel-art-3d-rendering",
+      "to": "oklab-palette-quantization",
+      "type": "ldr-image"
+    }
+  ],
+  "premise": "3D pixel art lit by penumbra-correct global illumination that still lands on a fixed palette. Cascades are cheap at the tiny internal resolution, and texel-snapping the camera keeps probes and pixels aligned so light does not crawl.",
+  "dataflow": "[[radiance-cascades]] runs at the low internal resolution of [[pixel-art-3d-rendering]], marching a coarse scene SDF or the low-res depth buffer, and merges cascades into per-pixel radiance. That hop is composite: radiance is not an io-type input of the pixel-art pass, so it is added to direct light while the low-res frame is shaded. The pixel-art pass writes a point-sampled ldr-image with one-pixel outlines, and [[oklab-palette-quantization]] maps that ldr-image to the nearest palette colour in OKLab, with an ordered threshold on lightness so soft GI gradients become dithered ramps across palette entries instead of hard bands.",
+  "how": "Godot 4 or three.js on WebGPU. Render the G-buffer at a small size such as 320×180 into point-sampled targets and snap the camera to a world grid of one low-res pixel, applying the sub-pixel remainder only in the final blit. Run screen-space radiance cascades on that buffer, or a world-space 3D variant against a coarse SDF of the level. Because cascade-0 probe spacing equals the pixel size, every low-res pixel owns a probe, and GI stays stable while the camera slides. Add GI to the posterized direct light, then quantize in OKLab with a 4×4 Bayer offset on L only (see [[ordered-dithering-bayer]]). Precompute the palette in OKLab and anchor the dither pattern consistently with the snapping. Upscale by an integer factor.",
+  "risks": [
+    "Moving lights shift GI slightly and make pixels flip between neighbouring palette colours; add hysteresis or temporal smoothing before quantizing.",
+    "Cascade ringing at interval boundaries turns into visible palette bands.",
+    "A world-space 3D cascade variant needs far more memory than the screen-space form.",
+    "Screen-space cascades lose off-screen light, which is very visible in small fixed frames."
+  ],
+  "budget": "Cheap to medium: cascade cost scales with pixel count and the internal frame is tiny (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "radiance cascades",
+      "pixel art"
+    ],
+    [
+      "global illumination",
+      "palette",
+      "pixel art"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"radiance cascades\" AND all:\"pixel art\" → 0 results",
+      "GitHub repos: \"radiance cascades\" \"pixel art\" → 0 results",
+      "arXiv: all:\"global illumination\" AND all:\"palette\" AND all:\"pixel art\" → 0 results",
+      "GitHub repos: \"global illumination\" palette \"pixel art\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"radiance cascades\" AND all:\"pixel art\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22radiance%20cascades%22%20AND%20all%3A%22pixel%20art%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"radiance cascades\" \"pixel art\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"global illumination\" AND all:\"palette\" AND all:\"pixel art\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22global%20illumination%22%20AND%20all%3A%22palette%22%20AND%20all%3A%22pixel%20art%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"global illumination\" palette \"pixel art\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

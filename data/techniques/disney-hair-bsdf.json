@@ -1,0 +1,72 @@
+{
+  "id": "disney-hair-bsdf",
+  "title": "Disney / Chiang hair and fur BSDF",
+  "aliases": [
+    "Chiang hair BSDF",
+    "Hair and fur model for production path tracing"
+  ],
+  "domain": "materials",
+  "subdomain": "hair and fur",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "blender",
+    "houdini",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "curves",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "An artist-controllable hair BSDF built on the R, TT and TRT lobes but parameterised by melanin, roughness and tint, with a far-field azimuthal approximation that is cheap to evaluate and sample in a path tracer.",
+  "how_it_works": "The model keeps the Marschner decomposition into longitudinal and azimuthal terms but redesigns both for production. Longitudinal roughness uses a numerically stable approximation of a Gaussian-like distribution on the sphere, with separate widths per lobe. The azimuthal term is replaced by a closed-form function of the exit angle derived from the geometry of a circular cross-section, avoiding root finding and allowing importance sampling. Colour comes from an absorption coefficient computed from melanin (eumelanin/pheomelanin ratio) and a tint, so artists choose a hair colour like they would for a person rather than tuning RGB absorption. Higher-order internal bounces beyond TRT are folded into one residual lobe to conserve energy. The result is a physically plausible BSDF with a handful of sliders that works inside a path tracer, and is the basis of hair shaders in several renderers.",
+  "when_to_use": "Choose it for path-traced or look-dev hair and fur where the artists must dial in colour and roughness without understanding scattering. Prefer `marschner-hair-scattering` when you need the original formulation or are validating against it. Prefer `kajiya-kay-hair-shading` for real-time hair cards. Combine with `path-tracing` plus a dual-scattering or brute-force path depth for blond hair where multiple scattering dominates.",
+  "cost": {
+    "class": "offline",
+    "notes": "Closed-form evaluation and sampling per hit; real cost is hair geometry and path depth."
+  },
+  "failure_modes": [
+    "Light hair needs many bounces between fibres, so low path depth makes it dark and flat",
+    "Radial roughness and longitudinal roughness are coupled in the parameterisation, so some looks are hard to reach",
+    "Far-field assumption breaks for very thick fibres or extreme close-ups",
+    "Fur on animals requires the medulla term that this base model omits, so it can look too translucent or too dark",
+    "Tangent direction errors flip the highlights in the same way as for any strand shader"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.12830",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "marschner-hair-scattering",
+    "kajiya-kay-hair-shading",
+    "strand-based-real-time-hair",
+    "disney-principled-brdf",
+    "path-tracing"
+  ],
+  "extends": [
+    "marschner-hair-scattering"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Closed-form sampling of the lobes lets each hair hit be importance sampled inside a standard path tracer."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/disney-hair-bsdf.json"
+  }
+}

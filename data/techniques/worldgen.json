@@ -1,0 +1,57 @@
+{
+  "id": "worldgen",
+  "title": "WorldGen (text/image to 3D scene)",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "scene-level generation",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "gaussians",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "An open-source pipeline that generates an explorable 3D scene (indoor or outdoor) from a text prompt or image, intended for games, simulation and robotics.",
+  "how_it_works": "The repository exposes a single call that takes a prompt or image and returns a scene. From the README, the pipeline produces a 360-degree consistent environment with loop closure and lets the user render from arbitrary cameras and trajectories. Internally such scene-generation pipelines typically produce a panoramic or multi-view image prior, estimate depth, and lift the result into a Gaussian or mesh representation; I could not verify WorldGen's exact internal stages, since it has no paper, so treat this entry as describing the interface only.",
+  "when_to_use": "Choose it to get a quick explorable environment for prototypes and simulation backdrops with an Apache-2.0 codebase. Prefer `marble-world-model` for a hosted, higher-fidelity world model with export, `genie-world-models` for interactive but non-exportable worlds, and object-level generators (`trellis`, `hunyuan3d-2`) when you need individual assets.",
+  "cost": {
+    "class": "heavy",
+    "notes": "README claims seconds per scene; not independently verified."
+  },
+  "failure_modes": [
+    "Only reliable within a limited range around the generation viewpoint; far views reveal stretched or missing geometry",
+    "Panoramic seams and distortion near poles",
+    "Scene geometry is approximate, with poor collision usefulness",
+    "No paper to define methodology or evaluation"
+  ],
+  "sources": [
+    {
+      "key": "gh:ziyang-xie/worldgen",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "marble-world-model",
+    "genie-world-models",
+    "sam-3d-objects"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/worldgen.json"
+  }
+}

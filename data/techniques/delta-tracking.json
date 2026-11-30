@@ -1,0 +1,77 @@
+{
+  "id": "delta-tracking",
+  "title": "Delta (Woodcock) Tracking",
+  "aliases": [
+    "Woodcock tracking",
+    "null-collision tracking",
+    "ratio tracking"
+  ],
+  "domain": "volumes",
+  "subdomain": "path-traced volumes",
+  "stage": "volume",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "blender",
+    "houdini"
+  ],
+  "year_introduced": 1965,
+  "inputs": [
+    "volume-density"
+  ],
+  "outputs": [
+    "radiance",
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "An unbiased way to sample free-flight distance in heterogeneous media by adding fictitious null collisions until the medium looks homogeneous with a constant majorant.",
+  "how_it_works": "Sampling a distance proportional to transmittance is easy only when density is constant. Delta tracking picks a majorant sigma_max that bounds the true extinction everywhere along the ray, draws tentative step lengths from an exponential with rate sigma_max, and at each tentative point accepts a real collision with probability sigma_t(x) over sigma_max; otherwise it treats it as a null collision and continues in the same direction. Because only the density value, not an integral, is needed, it works with any procedural or voxel density. Variants include ratio tracking for estimating transmittance along shadow rays (multiplying by one minus the acceptance probability), residual tracking with a control medium, and spectral and decomposition tracking for chromatic media. A coarse majorant grid (often a DDA over a low-resolution max grid) keeps the null-collision count small.",
+  "when_to_use": "Choose it in a path tracer for clouds, smoke or explosions where you need unbiased heterogeneous transmittance and scattering without a step-size parameter.\n\nPrefer `volume-ray-marching` for real-time, deterministic cost, and biased but cheap results. Prefer `multiple-scattering-octaves` when you only want a plausible interactive multi-scatter look. Use `openvdb` or `nanovdb` as the density store with a majorant grid.",
+  "cost": {
+    "class": "offline",
+    "notes": "Number of null collisions depends on how tight the majorant is; a loose majorant over a sparse medium makes it very slow."
+  },
+  "failure_modes": [
+    "Loose majorants produce huge numbers of null collisions and long render times",
+    "High variance in thin media with an unlucky single sample, producing fireflies in direct lighting through ratio tracking",
+    "Chromatic media (different sigma per channel) bias or noise unless handled by spectral tracking",
+    "Lighting from small light sources in dense media needs next-event estimation or noise explodes",
+    "Majorant grid cells that do not cover the density interpolation kernel cause energy loss"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3072959.3073665",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1111/cgf.13383",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mitsuba-renderer/mitsuba3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "volume-ray-marching",
+    "multiple-scattering-octaves",
+    "openvdb"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "openvdb",
+      "why": "Supplies density and a hierarchical max-grid that bounds the majorant along each ray."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/delta-tracking.json"
+  }
+}

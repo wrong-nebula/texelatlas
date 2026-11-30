@@ -1,0 +1,61 @@
+{
+  "id": "blenderalchemy",
+  "title": "BlenderAlchemy",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "VLM-driven procedural edit search",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "blender",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "text-prompt",
+    "ldr-image",
+    "graph"
+  ],
+  "outputs": [
+    "graph",
+    "material-params"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Uses a vision-language model to edit Blender material node graphs and procedural parameters, searching over edit sequences with a generator, a visual evaluator and \"imagined\" reference images.",
+  "how_it_works": "The system represents the starting scene as a Python program (material graph or procedural setup). A VLM edit generator proposes program edits given the user's intent, and a VLM state evaluator scores or compares renders of candidates against the goal, in a tree-search style loop that keeps the best candidates and refines them. To ground abstract goals such as \"make it look rustier\" the system also asks an image generator for reference images and compares candidates against them. The final product is a modified Blender setup, not a learned asset.",
+  "when_to_use": "Choose it to automate repetitive material and procedural-parameter editing against a visual target inside Blender. Prefer `ll3m` to create new assets from text, `blendergym` to measure such systems, and a plain node-graph preset when the edit is known in advance.",
+  "cost": {
+    "class": "offline",
+    "notes": "Many VLM and render calls per edit; hours per task are possible with API models."
+  },
+  "failure_modes": [
+    "Evaluator VLM drifts or approves visually plausible but off-target results",
+    "Search depth is limited, so complex multi-step edits get stuck in local optima",
+    "Generated reference images may not match what Blender can render",
+    "Official repo has no declared licence"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2404.17672",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ianhuang0630/blenderalchemyofficial",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "blendergym",
+    "ll3m"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/blenderalchemy.json"
+  }
+}

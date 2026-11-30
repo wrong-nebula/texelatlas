@@ -1,0 +1,120 @@
+{
+  "id": "reflection-probes-parallax-corrected-cubemaps",
+  "title": "Reflection probes with parallax-corrected cubemaps",
+  "aliases": [
+    "box projected cubemaps",
+    "local cubemap reflections",
+    "box projection",
+    "reflection probes"
+  ],
+  "domain": "gi",
+  "subdomain": "specular probes",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "hdr-image",
+    "gbuffer"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Local specular probes: a cubemap is captured at a point in a room and its lookup is corrected with a proxy box, so reflections shift with the viewer and sit where the real walls are instead of at infinity.",
+  "how_it_works": "A reflection probe is a cubemap rendered or baked at a capture position, with a proxy volume (usually an axis-aligned or oriented box) that approximates the room around it. A plain cubemap lookup uses only the reflection direction, which behaves as if every wall were infinitely far away, so reflections slide with the camera and float on floors.\n\nThe correction intersects the reflected ray, starting at the shaded point, with the proxy box and takes the exit point. The lookup direction becomes `exitPoint - probePosition`, so the cubemap is sampled where that ray would land seen from the capture position. Reflections then stay anchored to the walls, and the floor reflection of a window lands under the window.\n\nProbes carry an influence volume. Pixels blend between overlapping probes by distance or priority, the cubemap is prefiltered by roughness into its mip chain as in [split-sum-ibl](split-sum-ibl), and the result is multiplied by specular occlusion because the cubemap knows nothing about local blockers. Probes can be baked once or re-captured at a low rate for dynamic scenes.",
+  "when_to_use": "Choose it as the baseline local specular lighting in interiors and mixed scenes: it costs one box intersection and one cubemap fetch per pixel and works on WebGL2 and mobile.\n\nPrefer [environment-mapping-cubemaps](environment-mapping-cubemaps) for sky and distant HDRI backdrops where parallax does not matter. Prefer [screen-space-reflections](screen-space-reflections) for sharp reflections of on-screen dynamic objects, and fall back to this probe where SSR has no data. Prefer [hybrid-ray-traced-reflections](hybrid-ray-traced-reflections) when hardware ray tracing is available and probes are too coarse. Prefer [planar-reflections-oblique-clipping](planar-reflections-oblique-clipping) for a single flat mirror or water plane that needs exact reflections.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A ray-box intersection and a cubemap sample per pixel; capture and prefilter cost is paid at bake time or amortised over frames."
+  },
+  "failure_modes": [
+    "Proxy box mismatch: where real walls are not on the box, reflected edges bend or doubled corners appear",
+    "Objects between the surface and the proxy wall are baked at the probe position, so they reflect with the wrong parallax or appear smeared",
+    "Visible pops when blending between overlapping probes if influence volumes do not fade smoothly",
+    "Reflection of the probe's own capture position: surfaces near the capture point appear in their own reflections",
+    "Light leaks when a probe sees the outdoors through a window and its volume spills into the neighbouring room",
+    "Dynamic objects and lights are missing unless the probe is re-captured, which then costs a cubemap render and prefilter"
+  ],
+  "sources": [
+    {
+      "key": "url:https://seblagarde.wordpress.com/2012/09/29/image-based-lighting-approaches-and-parallax-corrected-cubemap",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://seblagarde.files.wordpress.com/2015/07/course_notes_moving_frostbite_to_pbr_v32.pdf",
+      "role": "talk"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "parallax-corrected-reflection-split",
+      "title": "Box-projected vs plain cubemap floor reflection",
+      "runtime": "glsl-fragment",
+      "params": {
+        "box_min": [
+          -4,
+          -1,
+          -4
+        ],
+        "box_max": [
+          4,
+          3,
+          4
+        ],
+        "probe": [
+          0,
+          1,
+          0
+        ]
+      },
+      "code": "// Parallax-corrected (box-projected) reflection probe: left half uncorrected, right half corrected.\nconst vec3 BMIN = vec3(-4.0, -1.0, -4.0);   // probe proxy volume (room)\nconst vec3 BMAX = vec3( 4.0,  3.0,  4.0);\nconst vec3 PROBE = vec3(0.0, 1.0, 0.0);      // capture position of the cubemap\n\n// Stand-in for a baked cubemap: depends on direction only.\nvec3 cubemap(vec3 d) {\n  vec3 a = abs(d); vec2 uv; vec3 col;\n  if (a.x >= a.y && a.x >= a.z) { uv = d.yz / a.x; col = d.x > 0.0 ? vec3(0.9, 0.3, 0.25) : vec3(0.25, 0.5, 0.9); }\n  else if (a.y >= a.z)          { uv = d.xz / a.y; col = d.y > 0.0 ? vec3(0.9, 0.9, 0.85) : vec3(0.35); }\n  else                          { uv = d.xy / a.z; col = d.z > 0.0 ? vec3(0.3, 0.8, 0.4) : vec3(0.9, 0.8, 0.3); }\n  vec2 g = floor(uv * 3.0 + 3.0);\n  float c = mod(g.x + g.y, 2.0);\n  return col * (0.45 + 0.55 * c);\n}\n// Ray from p inside the box: exit point.\nvec3 boxExit(vec3 p, vec3 d) {\n  vec3 t = max((BMAX - p) / d, (BMIN - p) / d);\n  return p + d * min(t.x, min(t.y, t.z));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(sin(iTime * 0.5) * 1.0, 0.2, -3.2);\n  vec3 rd = normalize(vec3(uv.x, uv.y - 0.3, 1.0));\n  vec3 col;\n  if (rd.y < -0.001) {\n    float t = (BMIN.y - ro.y) / rd.y;\n    vec3 p = ro + rd * t;\n    vec3 r = reflect(rd, vec3(0.0, 1.0, 0.0));\n    vec3 lookup = (uv.x < 0.0) ? r : boxExit(p, r) - PROBE;\n    float fres = 0.04 + 0.96 * pow(1.0 - clamp(-rd.y, 0.0, 1.0), 5.0);\n    col = vec3(0.04, 0.05, 0.06) + cubemap(lookup) * (0.35 + 0.65 * fres);\n  } else {\n    col = cubemap(boxExit(ro, rd) - PROBE);\n  }\n  col *= 1.0 - 0.9 * smoothstep(0.004, 0.0, abs(uv.x));\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "split-sum-ibl",
+    "screen-space-reflections",
+    "environment-mapping-cubemaps",
+    "spherical-harmonics-lighting",
+    "irradiance-volumes",
+    "ground-truth-specular-occlusion"
+  ],
+  "extends": [
+    "environment-mapping-cubemaps"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "split-sum-ibl",
+      "why": "The probe cubemap is prefiltered by roughness into the mip chain that the split-sum lookup samples; the box projection only changes the lookup direction."
+    },
+    {
+      "id": "ground-truth-specular-occlusion",
+      "why": "Supplies the per-pixel occlusion factor that hides probe reflections inside crevices the cubemap cannot know about."
+    },
+    {
+      "id": "screen-space-reflections",
+      "why": "SSR overrides the probe where the screen has a hit and the probe fills in misses and off-screen content."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/reflection-probes-parallax-corrected-cubemaps.json"
+  }
+}

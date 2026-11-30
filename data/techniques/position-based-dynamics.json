@@ -1,0 +1,78 @@
+{
+  "id": "position-based-dynamics",
+  "title": "Position Based Dynamics",
+  "aliases": [
+    "PBD"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle/constraint solvers",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Simulates cloth, soft bodies and ropes by predicting particle positions and then projecting them directly onto constraint manifolds, skipping forces and stiffness-induced blow-ups.",
+  "how_it_works": "Each step integrates velocities with external forces to get *predicted* positions. Constraints (distance, bending, volume, collision) are then solved by Gauss-Seidel or Jacobi iteration: each constraint computes a position correction along its gradient, weighted by inverse mass, and applies it immediately. After the iterations the velocity is recovered as `(x_new - x_old)/dt`, so the position edits become implicit velocity changes. Because corrections are geometric rather than force-based, the scheme is unconditionally stable; stiffness is controlled by the iteration count and a per-constraint stiffness scalar, not by a physical modulus. Collisions are handled as inequality constraints produced by a broad phase (spatial hash is typical).",
+  "when_to_use": "Choose it when you need unconditionally stable, controllable cloth/rope/soft-body in a game or interactive tool and exact material response does not matter. Prefer `xpbd` when stiffness must be independent of iteration count and timestep, `vertex-block-descent` when you need stiffer, higher-fidelity cloth that converges faster, and `implicit-cloth-integration` when you need physically calibrated cloth with large steps on CPU. Prefer `verlet-integration-constraints` for the simplest ropes and ragdolls.",
+  "cost": {
+    "class": "medium",
+    "notes": "Linear in constraints x iterations; massively parallel with graph colouring or Jacobi. Qualitative only."
+  },
+  "failure_modes": [
+    "Stiffness depends on iteration count and time step, so changing frame rate changes how stretchy cloth looks",
+    "Slow convergence on long chains and high mass ratios: hanging chains stretch like rubber",
+    "Energy dissipation from the velocity update makes motion look damped",
+    "Jacobi variants converge slower than Gauss-Seidel and need over-relaxation, which can jitter",
+    "Cloth self-collision with thin thickness tunnels at high speeds"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1016/j.jvcir.2007.01.005",
+      "role": "primary"
+    },
+    {
+      "key": "gh:interactivecomputergraphics/positionbaseddynamics",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://matthias-research.github.io/pages/tenMinutePhysics",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xpbd",
+    "verlet-integration-constraints",
+    "vertex-block-descent",
+    "shape-matching-deformation",
+    "position-based-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "linear-blend-skinning",
+      "why": "PBD cloth or soft bodies simulate secondary motion on top of a skinned character's skeleton-driven positions"
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/position-based-dynamics.json"
+  }
+}

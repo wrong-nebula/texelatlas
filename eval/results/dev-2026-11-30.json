@@ -1,0 +1,337 @@
+{
+  "k": 5,
+  "n": 25,
+  "recall": {
+    "bm25": 0.88,
+    "vector": 0.8,
+    "hybrid": 0.96
+  },
+  "coverage_miss": 0,
+  "rows": [
+    {
+      "q": "my shadows look blocky at distance",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "cascaded-shadow-maps",
+        "shadow-map-bias-slope-scale-normal-offset",
+        "sdf-soft-shadows"
+      ]
+    },
+    {
+      "q": "soft contact shadows without ray tracing",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "ray-traced-shadows",
+        "contact-shadows",
+        "sdf-soft-shadows"
+      ]
+    },
+    {
+      "q": "light bleeding in my variance shadow maps",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "exponential-variance-shadow-maps",
+        "variance-shadow-maps",
+        "moment-shadow-maps"
+      ]
+    },
+    {
+      "q": "ocean waves look repetitive and fake",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "fft-ocean",
+        "jonswap-spectrum",
+        "shallow-water-equations"
+      ]
+    },
+    {
+      "q": "texture tiling is obvious on my big terrain",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "hex-tiling",
+        "wang-tiles",
+        "cdlod-terrain"
+      ]
+    },
+    {
+      "q": "ghosting trails on fast moving objects with my anti-aliasing",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "temporal-anti-aliasing",
+        "smaa",
+        "hashed-alpha-testing"
+      ]
+    },
+    {
+      "q": "my cloth simulation explodes with large timesteps",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "position-based-dynamics",
+        "implicit-cloth-integration",
+        "fixed-timestep-integration"
+      ]
+    },
+    {
+      "q": "mesh from my scanned point cloud has holes",
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "instant-meshes",
+        "screened-poisson-surface-reconstruction",
+        "poisson-surface-reconstruction"
+      ]
+    },
+    {
+      "q": "ggx",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "vndf-sampling",
+        "anisotropic-ggx",
+        "ggx-trowbridge-reitz"
+      ]
+    },
+    {
+      "q": "the frostbite sky thing",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "frostbite-pbr",
+        "preetham-sky",
+        "hosek-wilkie-sky"
+      ]
+    },
+    {
+      "q": "ReSTIR for indirect",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "restir-gi",
+        "restir-pt",
+        "restir-di"
+      ]
+    },
+    {
+      "q": "3dgs",
+      "style": "named",
+      "covered": true,
+      "bm25": false,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "mip-splatting",
+        "2d-gaussian-splatting",
+        "gsplat"
+      ]
+    },
+    {
+      "q": "dual contouring instead of marching cubes",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "dual-contouring",
+        "manifold-dual-contouring",
+        "marching-cubes"
+      ]
+    },
+    {
+      "q": "gtao vs hbao",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "ground-truth-ambient-occlusion",
+        "n8ao",
+        "hbao"
+      ]
+    },
+    {
+      "q": "fsr2 style upscaling",
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "fidelityfx-super-resolution",
+        "temporal-anti-aliasing",
+        "intel-xess"
+      ]
+    },
+    {
+      "q": "realtime GI in three.js webgpu for a dynamic scene",
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "environment-mapping-cubemaps",
+        "screen-space-gi",
+        "split-sum-ibl"
+      ]
+    },
+    {
+      "q": "cheap AO on mobile",
+      "style": "constraint",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": false,
+      "top": [
+        "ground-truth-ambient-occlusion",
+        "multi-bounce-ambient-occlusion",
+        "alchemy-ambient-obscurance"
+      ]
+    },
+    {
+      "q": "fit a 10 million triangle scan into a web browser",
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "three-mesh-bvh",
+        "qem-mesh-simplification",
+        "loop-subdivision"
+      ]
+    },
+    {
+      "q": "hundreds of dynamic point lights in a forward renderer",
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "instant-radiosity",
+        "clustered-forward-shading",
+        "tiled-deferred-shading"
+      ]
+    },
+    {
+      "q": "compress PBR textures to save GPU memory",
+      "style": "constraint",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "frostbite-pbr",
+        "block-texture-compression",
+        "neural-texture-compression"
+      ]
+    },
+    {
+      "q": "make my renders look like a comic book",
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "xdog-stylization",
+        "guilty-gear-xrd-shading",
+        "ligne-claire-moebius-shading"
+      ]
+    },
+    {
+      "q": "procedural trees",
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "weber-penn-tree-generation",
+        "l-systems",
+        "space-colonization-trees"
+      ]
+    },
+    {
+      "q": "hand-painted watercolor look in realtime",
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "watercolor-bousseau-realtime",
+        "sillage-brush-splatting",
+        "kuwahara-filter"
+      ]
+    },
+    {
+      "q": "infinite procedural terrain",
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "hydrology-terrain-synthesis",
+        "voronoi-island-map-generation",
+        "hydraulic-erosion-stava"
+      ]
+    },
+    {
+      "q": "photoreal volumetric clouds",
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "nubis-volumetric-clouds",
+        "volume-ray-marching",
+        "precomputed-atmospheric-scattering"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "qem-mesh-simplification",
+  "title": "Quadric Error Metric Simplification",
+  "aliases": [
+    "QEM",
+    "quadric simplification",
+    "Mesh Simplification",
+    "Mesh Decimation",
+    "Polygon Reduction"
+  ],
+  "domain": "geometry",
+  "subdomain": "mesh simplification",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "blender",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 1997,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Collapses mesh edges greedily, always choosing the cheapest collapse measured by a sum of squared distances to the planes of the original surrounding faces. A fast, general-purpose way to cut triangle counts while keeping shape.",
+  "how_it_works": "Attach to each vertex a 4x4 symmetric quadric: the sum of outer products of the plane equations of the faces around it. The error of placing a vertex at v is vᵀQv. For each candidate edge, merge the two quadrics, solve for the optimal position (or fall back to an endpoint or midpoint if the system is singular), and push the edge into a priority queue by cost. Repeatedly pop the cheapest edge, collapse it, update neighbouring costs and continue until the target triangle count is reached. Practical versions add rules to avoid triangle flips, preserve boundaries via extra penalty planes, weight by area and carry UVs or attributes in extended quadrics.",
+  "when_to_use": "Choose it for automatic LODs, cleaning dense scans or marching-cubes output and shrinking assets for the web. Prefer `isotropic-remeshing` when you need uniform triangle sizes rather than minimal count, `instant-meshes` or `quadriflow` for clean quad topology, and hand-authored LODs where silhouettes or animation deformation must be controlled.",
+  "cost": {
+    "class": "offline",
+    "notes": "Near O(n log n) with a priority queue; millions of triangles take seconds on CPU. Not a per-frame operation."
+  },
+  "failure_modes": [
+    "UV seams, skin weights and normals tear or distort unless attributes are included in the metric",
+    "Flipped or overlapping triangles when a collapse moves a vertex across its ring",
+    "Boundary and thin-shell collapse: open edges shrink or holes grow",
+    "Topology can change unexpectedly (non-manifold results) without explicit checks",
+    "Uneven triangle shapes: it optimises error, not triangle quality"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/258734.258849",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:sp4cerat/fast-quadric-mesh-simplification",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://www.cs.cmu.edu/~./garland/quadrics/qslim.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "isotropic-remeshing",
+    "instant-meshes",
+    "loop-subdivision"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "marching-cubes",
+      "why": "Collapse the dense uniform mesh into an adaptive one."
+    },
+    {
+      "id": "geometry-images",
+      "why": "Remesh/simplify before parametrization to keep atlas sizes sane."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/qem-mesh-simplification.json"
+  }
+}

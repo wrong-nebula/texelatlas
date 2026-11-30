@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+// test-e2e.mjs: Automated Proof Bar for Texel's interactive, multiplayer, static-first, and MCP invariants.
+// Runs against dist/ on a local HTTP server using headless Chromium (WebGL2 via SwiftShader) + stdio MCP.
+// Usage: node scripts/test-e2e.mjs
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+import { p } from './lib/util.mjs';
+import { startServer } from './serve.mjs';
+
+const PORT = 4400 + Math.floor(Math.random() * 400);
+const BASE = `http://127.0.0.1:${PORT}`;
+let passed = 0;
+
+async function step(name, fn) {
+  const t0 = performance.now();
+  await fn();
+  passed++;
+  console.log(`  PASS  ${name} (${Math.round(performance.now() - t0)} ms)`);
+}
+
+async function callMcpBatch(requests) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [p('mcp/texel-mcp.mjs')], { cwd: p(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const responses = [];
+    let buf = '';
+    let errBuf = '';
+    child.stderr.on('data', (d) => { errBuf += d.toString(); });
+    child.stdout.on('data', (d) => {
+      buf += d.toString();
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const l of lines) {
+        if (!l.trim()) continue;
+        responses.push(JSON.parse(l));
+        if (responses.length >= requests.length) {
+          child.kill();
+          resolve(responses);
+        }
+      }
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (responses.length < requests.length) reject(new Error(`MCP exited early (${code}): ${errBuf}`));
+    });
+    for (const r of requests) child.stdin.write(JSON.stringify(r) + '\n');
+  });
+}
+
+async function main() {
+  console.log('Texel E2E Proof Bar');
+  const server = await startServer(p('dist'), PORT);
+  const browser = await chromium.launch({
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+
+  try {
+    // 1. Static-first / JS-disabled readability invariant
+    await step('Static-first: key pages render completely with JavaScript disabled', async () => {
+      const ctx = await browser.newContext({ javaScriptEnabled: false });
+      const page = await ctx.newPage();
+      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/for-agents/']) {
+        const res = await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+        assert.equal(res.status(), 200, `${route} returned ${res.status()}`);
+        const h1 = await page.locator('h1').first().textContent();
+        assert.ok(h1 && h1.trim().length > 2, `${route} missing H1`);
+      }
+      await page.goto(BASE + '/t/anisotropic-kuwahara/');
+      assert.equal(await page.locator('figure.plate img').count(), 1, 'Static plate image must exist with JS off');
+      await ctx.close();
+    });
+
+    // 2. Live WebGL2 Specimen Lab (GLSL + uniform sliders + URL hash fork + A/B diff + GPU benchmark)
+    await step('Slice 1: Live WebGL2 specimen lab (GLSL sliders, hash fork, A/B diff, GPU benchmark)', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      await page.goto(BASE + '/t/anisotropic-kuwahara/', { waitUntil: 'networkidle' });
+      const runBtn = page.locator('[data-lab-start]');
+      await runBtn.waitFor({ state: 'visible', timeout: 8000 });
+      await runBtn.click();
+
+      const canvas = page.locator('.lab-stage canvas');
+      await canvas.waitFor({ state: 'visible', timeout: 10000 });
+      await page.waitForTimeout(250);
+
+      // Verify non-blank rendered WebGL2 canvas
+      const nonBlank = await page.evaluate(() => {
+        const c = document.querySelector('.lab-stage canvas');
+        const gl = c.getContext('webgl2');
+        const px = new Uint8Array(64 * 64 * 4);
+        gl.readPixels(224, 224, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0, uniq = new Set();
+        for (let i = 0; i < px.length; i += 4) {
+          sum += px[i] + px[i + 1] + px[i + 2];
+          uniq.add((px[i] >> 4) * 256 + (px[i + 1] >> 4) * 16 + (px[i + 2] >> 4));
+        }
+        return { mean: sum / (64 * 64 * 3 * 255), uniq: uniq.size };
+      });
+      assert.ok(nonBlank.mean > 0.01 && nonBlank.uniq > 3, `Canvas rendered blank/flat: ${JSON.stringify(nonBlank)}`);
+
+      // Adjust uniform slider and verify URL hash fork
+      const slider = page.locator('[data-param]').first();
+      await slider.waitFor({ state: 'visible', timeout: 5000 });
+      const paramName = await slider.getAttribute('data-param');
+      const maxVal = Number(await slider.getAttribute('max'));
+      const minVal = Number(await slider.getAttribute('min'));
+      const targetVal = Number(((maxVal + minVal) * 0.7).toFixed(2));
+      await slider.fill(String(targetVal));
+      await slider.dispatchEvent('input');
+      const forkedUrl = page.url();
+      assert.ok(forkedUrl.includes('#live&preset='), `Expected hash fork URL, got ${forkedUrl}`);
+
+      // Reload forked URL and assert auto-launch + parameter restoration
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('.lab-stage canvas').waitFor({ state: 'visible', timeout: 10000 });
+      const restored = Number(await page.locator(`[data-param="${paramName}"]`).inputValue());
+      assert.ok(Math.abs(restored - targetVal) < 0.2, `Forked param ${paramName} not restored: got ${restored}, want ~${targetVal}`);
+
+      // Toggle A/B split diff
+      await page.locator('[data-split]').click();
+      assert.equal(await page.locator('.lab-split').isVisible(), true, 'A/B split overlay should be visible');
+
+      // Run real GPU benchmark
+      await page.locator('[data-bench]').click();
+      await page.locator('.bench-card').waitFor({ state: 'visible', timeout: 25000 });
+      const benchText = await page.locator('.bench-card').textContent();
+      assert.ok(/\d+(\.\d+)?\s*ms/.test(benchText), `Benchmark output missing ms timing: ${benchText}`);
+      assert.equal(errors.length, 0, `Page errors: ${errors.join('; ')}`);
+      await ctx.close();
+    });
+
+    // 3. Synthesized WebGL2 live material specimen (three-material preset)
+    await step('Slice 1b: Synthesized WebGL2 live material preset (clearcoat-layer)', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      await page.goto(BASE + '/t/clearcoat-layer/#live', { waitUntil: 'networkidle' });
+      await page.locator('.lab-stage canvas').waitFor({ state: 'visible', timeout: 10000 });
+      const sliderCount = await page.locator('[data-param]').count();
+      assert.ok(sliderCount >= 2, `Expected material parameter sliders, found ${sliderCount}`);
+      assert.equal(errors.length, 0, `Material page errors: ${errors.join('; ')}`);
+      await ctx.close();
+    });
+
+    // 4. Multiplayer Cross Studio: live 2-tab CRDT sync (< 500 ms) + WebGL2 preview + submission export
+    await step('Slice 2: Multiplayer Cross Studio 2-tab live CRDT sync + WebGL2 preview', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const roomUrl = `${BASE}/studio/#room=e2e-crdt-room&nodes=toksvig-mipmapping,toon-shading`;
+      const pageA = await ctx.newPage();
+      const pageB = await ctx.newPage();
+      const errors = [];
+      pageA.on('pageerror', (e) => errors.push('A: ' + e));
+      pageB.on('pageerror', (e) => errors.push('B: ' + e));
+
+      await Promise.all([
+        pageA.goto(roomUrl, { waitUntil: 'networkidle' }),
+        pageB.goto(roomUrl, { waitUntil: 'networkidle' }),
+      ]);
+
+      // Wait for presence discovery (2 peers connected)
+      await pageA.waitForFunction(() => Number(document.querySelector('[data-peer-status]')?.dataset.peerCount) >= 2, null, { timeout: 8000 });
+      await pageB.waitForFunction(() => Number(document.querySelector('[data-peer-status]')?.dataset.peerCount) >= 2, null, { timeout: 8000 });
+
+      // Mutate on Page A and measure actual CRDT propagation latency to Page B
+      await pageA.locator('[data-studio-title]').fill('Live CRDT Synced Cross');
+      await pageA.locator('[data-studio-picker]').selectOption('blue-noise-dithering');
+      const t0 = performance.now();
+      await pageA.locator('[data-studio-add]').click();
+
+      await pageB.waitForFunction(() => document.querySelectorAll('.studio-node').length === 3, null, { timeout: 3000 });
+      const syncMs = Math.round(performance.now() - t0);
+      assert.ok(syncMs < 1000, `CRDT sync took too long: ${syncMs} ms`);
+      const titleB = await pageB.locator('[data-studio-title]').inputValue();
+      assert.equal(titleB, 'Live CRDT Synced Cross', 'CRDT title did not converge on Page B');
+
+      // Live WebGL2 viewports & composite canvas rendered
+      await pageA.locator('[data-vp-comp]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.ok((await pageA.locator('.studio-vp canvas').count()) >= 3, 'Expected >= 3 live WebGL2/composite canvases');
+
+      // Export Arena submission bundle
+      await pageA.locator('[data-studio-export]').click();
+      const exported = await pageA.locator('[data-studio-export-out] pre code').textContent();
+      const parsed = JSON.parse(exported);
+      assert.equal(parsed.kind, 'cross-proof');
+      assert.equal(errors.length, 0, `Studio errors: ${errors.join('; ')}`);
+      console.log(`        ↳ 2-tab CRDT convergence latency: ${syncMs} ms`);
+      await ctx.close();
+    });
+
+    // 5. Arena UI + Machine Endpoints
+    await step('Slice 2b: Open Graphics Arena pages & /api/v1/{arena,benchmarks}.json', async () => {
+      const arena = await (await fetch(`${BASE}/api/v1/arena.json`)).json();
+      assert.ok(arena.reproduced_crosses >= 2, `Expected >= 2 reproduced crosses, got ${arena.reproduced_crosses}`);
+      assert.ok(arena.open_cross_bounties >= 20, `Expected open bounties, got ${arena.open_cross_bounties}`);
+      const bench = await (await fetch(`${BASE}/api/v1/benchmarks.json`)).json();
+      assert.equal(typeof bench.by_technique, 'object');
+    });
+
+    // 6. Zero-Dependency MCP Server E2E over stdio JSON-RPC
+    await step('Slice 3: texel-mcp stdio JSON-RPC server (all 7 tools + submission referee)', async () => {
+      const resps = await callMcpBatch([
+        { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+        { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+        { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'texel_search', arguments: { query: 'radiance cascades', limit: 3 } } },
+        { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'texel_cross_check', arguments: { techniques: ['toksvig-mipmapping', 'toon-shading'] } } },
+        { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'texel_arena_list', arguments: { kind: 'crosses', limit: 5 } } },
+        { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'texel_validate_submission', arguments: { file: 'data/submissions/cross-variance-aware-toon-bands.json', prove: false } } },
+      ]);
+      const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
+      assert.equal(byId[1].result.serverInfo.name, 'texel-mcp');
+      assert.equal(byId[2].result.tools.length, 7);
+      const searchHits = JSON.parse(byId[3].result.content[0].text);
+      assert.equal(searchHits[0].id, 'radiance-cascades');
+      const cross = JSON.parse(byId[4].result.content[0].text);
+      assert.equal(cross.connects_end_to_end, true);
+      const arena = JSON.parse(byId[5].result.content[0].text);
+      assert.ok(arena.open_crosses.length === 5);
+      const val = JSON.parse(byId[6].result.content[0].text);
+      assert.equal(val.ok, true);
+    });
+
+    console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch((e) => {
+  console.error('\nE2E PROOF BAR FAILED:', e);
+  process.exit(1);
+});

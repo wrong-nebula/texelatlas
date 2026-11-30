@@ -1,0 +1,77 @@
+{
+  "id": "rignet-neural-rigging",
+  "title": "RigNet automatic character rigging",
+  "aliases": [
+    "RigNet",
+    "neural rigging"
+  ],
+  "domain": "genai",
+  "subdomain": "learned rigging and skinning",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "skeleton",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Predicts an animation skeleton and skinning weights for an arbitrary character mesh with graph neural networks, so a static model can be posed without manual rigging.",
+  "how_it_works": "The pipeline has three learned steps working directly on the mesh graph. First, a graph network (using a tessellation-aware edge convolution over the mesh and its connectivity) predicts for each vertex a displacement toward the nearest joint position and an attention weight, so that vertices vote for joint locations; mean-shift clustering of these shifted points yields a joint set. Second, a second network scores every candidate pair of joints as a bone, learning from mesh and geometry features, and a minimum spanning tree selects a single rooted hierarchy. Third, a skinning network predicts the weights of each vertex for nearby bones with geodesic and volumetric cues from the mesh, normalised so weights sum to one. A user-supplied parameter, a bone-density control, adjusts the number of joints. The output is a standard skeleton plus per-vertex weights suitable for `linear-blend-skinning`.",
+  "when_to_use": "Choose it to bootstrap a rig for generated or scanned humanoid, animal and creature meshes, as the step after image/text-to-3D models, then hand-correct. Prefer manual or template rigging for hero characters and facial setups, `dual-quaternion-skinning` if volume-preserving twists matter, and `motion-matching` or IK solvers such as `fabrik-ik` once the rig exists.",
+  "cost": {
+    "class": "offline",
+    "notes": "Seconds per mesh on a GPU; not part of a frame loop."
+  },
+  "failure_modes": [
+    "Wrong joint count or topology on character classes absent from the training data (e.g. unusual limb counts)",
+    "Skinning weight leakage across nearby limbs or fingers, causing candy-wrapper pinching or spikes when posed",
+    "Skeleton alignment with the mesh is approximate; joints can drift off the medial axis",
+    "Requires watertight, reasonably clean meshes; meshes with disconnected parts degrade results",
+    "Repository is GPL-3.0, which constrains reuse inside closed-source tools"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2005.00559",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zhan-xu/rignet",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "linear-blend-skinning",
+    "dual-quaternion-skinning",
+    "fabrik-ik",
+    "motion-matching",
+    "instantmesh",
+    "triposr",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "linear-blend-skinning",
+      "why": "The predicted skeleton and per-vertex weights are consumed directly by skinning to deform the mesh."
+    },
+    {
+      "id": "trellis",
+      "why": "Generated image-to-3D meshes lack rigs; RigNet adds a skeleton and weights for animation."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/rignet-neural-rigging.json"
+  }
+}

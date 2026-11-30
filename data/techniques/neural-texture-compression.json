@@ -1,0 +1,61 @@
+{
+  "id": "neural-texture-compression",
+  "title": "Random-access neural texture compression",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "texture compression",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "texture",
+    "material-params",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Compresses a stack of material textures (albedo, normal, roughness...) into small latent feature grids plus a tiny MLP decoder evaluated per texel, with random access and mip filtering. Reaches much higher quality than block compression at similar sizes.",
+  "how_it_works": "Instead of independently BC-compressing each channel, Vaidyanathan et al. encode all channels of a material jointly into multi-resolution feature pyramids, quantised to a few bits per latent, and decode them with a small fully connected network run in the shader (inference on matrix hardware such as tensor cores). A texel lookup fetches the nearest latent neighbours at two pyramid levels, concatenates them with positional encoding, and the MLP outputs all material channels at once. Training minimises reconstruction error per material offline, with quantisation-aware optimisation; mip levels are encoded as separate pyramids so filtering is by decode-then-filter. Random access means no whole-image decompression is needed. An anisotropic-feature variant exists in the public afntc repo, which adapts the latent grid shape to the texture's directional structure.",
+  "when_to_use": "Choose it when VRAM or download size is the bottleneck for high-resolution PBR material sets and the target has matrix/ML hardware. Prefer `block-texture-compression` (BCn) or `basis-universal-ktx2` when you need universal hardware decode, cheap sampling or mobile support.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-texel MLP inference raises shading cost over BCn fetches; practical with tensor-core class GPUs."
+  },
+  "failure_modes": [
+    "Per-material training is required, so authoring pipelines slow down",
+    "Decoder cost multiplies with texture-sample count and aliasing from anisotropic filtering",
+    "High-frequency, noise-like detail reconstructs less faithfully than smooth content at low bitrates",
+    "Hardware limited to GPUs with efficient small-MLP inference; no baseline fallback"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3592407",
+      "role": "primary"
+    },
+    {
+      "key": "gh:wrong-nebula/afntc",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "block-texture-compression",
+    "basis-universal-ktx2"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/neural-texture-compression.json"
+  }
+}

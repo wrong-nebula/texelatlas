@@ -1,0 +1,61 @@
+{
+  "id": "greebling",
+  "title": "Greebling",
+  "aliases": [
+    "greebles",
+    "kitbashing detail",
+    "surface detail scattering"
+  ],
+  "domain": "procgen",
+  "subdomain": "hard-surface detail",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "blender",
+    "houdini",
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 1977,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Adds small, plausible-looking mechanical detail (boxes, pipes, panels, vents) over large hard-surface forms so a flat hull or wall reads as complex, engineered scale.",
+  "how_it_works": "The base mesh is analysed for face regions: large planar quads are split into panels by recursive subdivision (often along their longer axis), and each resulting panel is displaced by a small random depth or extruded into a block, with sizes sampled from a distribution that mimics real manufacturing detail. Greeble kits are libraries of small modules (vents, hatches, pipes) scattered onto panels with instancing, with size and density tied to distance from edges or to a mask. Rules can enforce orientation, spacing (blue noise) and no-intersection tests. The effect is mostly additive geometry or normal-map detail, giving high visual complexity at low authoring cost.",
+  "when_to_use": "Choose it for spaceships, sci-fi walls and machinery, where the silhouette and secondary detail sell scale. Prefer `cga-shape-grammar` for architectural facades with consistent structure, `procedural-kit-modeling` when parts must be parametric, watertight and collision-verified, and `poisson-disk-sampling` for the placement of modules.",
+  "cost": {
+    "class": "offline",
+    "notes": "Mesh generation with many instances; real-time use relies on instancing, normal maps or baked detail."
+  },
+  "failure_modes": [
+    "Random uniform detail looks noisy without hierarchy: real structures have large, medium and small elements",
+    "Overlapping or floating modules because placement ignores neighbour geometry",
+    "Scale confusion: wrong module size relative to implied human scale breaks the sense of size",
+    "Triangle counts balloon quickly if the splits are not limited"
+  ],
+  "sources": [
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Greeble",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cga-shape-grammar",
+    "procedural-kit-modeling",
+    "poisson-disk-sampling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/greebling.json"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "sharc",
+  "title": "SHaRC: Spatially Hashed Radiance Cache",
+  "aliases": [
+    "SHaRC",
+    "hash-grid radiance cache"
+  ],
+  "domain": "gi",
+  "subdomain": "radiance caches",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "gbuffer",
+    "mesh"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A world-space radiance cache stored in a GPU hash table keyed by quantized position and normal. Path-tracing paths end early by reading cached radiance, and a few extra paths update the cache.",
+  "how_it_works": "The cache is a hash map from a voxel key (position quantized by a camera-dependent cell size, plus a coarse normal bucket) to an accumulated radiance and a sample count. There is no neural network.\n\nA frame has three steps. **Update**: a sparse subset of screen pixels traces full paths of several bounces. At each vertex, the throughput-weighted contribution of the rest of the path is written to the hash entry for that vertex's cell with atomic adds, so each path trains many cells. **Resolve**: a pass converts raw accumulation to stable averages, blending with the previous frame using an exponential moving average and decaying old entries. **Query**: the normal render traces paths for each pixel but stops after one or two bounces, reading the cell's cached radiance in place of the remaining transport.\n\nCells are quantized with a level-of-detail that grows with distance from the camera, so the cache is compact and fine resolution is spent near the viewer. A compaction and stale-entry eviction scheme keep the table bounded.",
+  "when_to_use": "Choose it as a simple, drop-in multi-bounce radiance cache for a path tracer, particularly when you want to avoid a neural network and need broad GPU support.\n\nPrefer [neural-radiance-caching](neural-radiance-caching) when you want a smoother, learned cache and have the hardware for it. Prefer [surfel-gi](surfel-gi) when you want an explicit surface-based cache. Prefer [restir-gi](restir-gi) for high-frequency per-pixel indirect. Prefer [ddgi](ddgi) for regular-grid probes of diffuse irradiance.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost is one extra sparse path pass plus hash lookups at path ends; the number of update paths and cache capacity are the main tuning knobs."
+  },
+  "failure_modes": [
+    "Blocky or noisy indirect where the voxel size is coarse compared with lighting variation, with visible cell boundaries",
+    "Light leaking across thin walls because cells key only on position and a coarse normal",
+    "Hash collisions and eviction cause flicker if the table is undersized for the scene",
+    "Cached radiance is diffuse-like: glossy and specular reflection hits get inaccurate values"
+  ],
+  "sources": [
+    {
+      "key": "url:https://github.com/NVIDIA-RTX/RTXGI/blob/main/Docs/SharcGuide.md",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidia-rtx/sharc",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:nvidia-rtx/rtxgi",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "neural-radiance-caching",
+    "surfel-gi",
+    "ddgi",
+    "restir-gi"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Paths terminate at the hash-grid cache instead of tracing every bounce."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/sharc.json"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "id": "fresnel-schlick-approximation",
+  "title": "Schlick Fresnel approximation",
+  "aliases": [
+    "Schlick's approximation",
+    "F_Schlick"
+  ],
+  "domain": "materials",
+  "subdomain": "Fresnel term",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1994,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A cheap polynomial stand-in for the Fresnel equations: reflectance climbs from a base value F0 at normal incidence to 1 at grazing angles via (1 - cos)^5. It is the F term in practically every real-time PBR shader.",
+  "how_it_works": "Real Fresnel reflectance depends on polarisation and complex refractive index. Schlick observed that the curve is well matched by F(theta) = F0 + (1 - F0) * (1 - cos theta)^5, where F0 is the reflectance when looking straight at the surface. For dielectrics F0 follows from the index of refraction as ((n-1)/(n+1))^2, which gives about 0.04 for common plastics and glass; for metals F0 is a coloured vec3 taken from measured data or a base-colour texture. Which cosine you use matters: in a microfacet BRDF it is dot(V, H), the angle to the half vector, not dot(V, N). For ambient and image-based lighting the roughness-aware variant clamps the grazing value to max(1 - roughness, F0), because rough surfaces do not reach full mirror reflectance. Metal workflows also let artists set a per-material F90 so the rim colour can be tuned.",
+  "when_to_use": "Use it as the default Fresnel in any microfacet pipeline (`cook-torrance-brdf`, `disney-principled-brdf`, `frostbite-pbr`) and in cheap rim-light or water-edge effects. Prefer the exact Fresnel equations for offline spectral rendering or conductors with strongly coloured grazing behaviour. Prefer `thin-film-iridescence` when a view-dependent hue shift is needed, and `clearcoat-layer` when a second dielectric interface sits on top.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few multiplies; the fifth power is two squarings and a multiply."
+  },
+  "failure_modes": [
+    "Using dot(N,V) instead of dot(V,H) in the specular BRDF gives the wrong rim brightness",
+    "Unclamped grazing reflectance on rough surfaces makes IBL edges glow unrealistically",
+    "Fixed F0=0.04 applied to metals removes their colour",
+    "Inaccurate for metals and absorbing media near the pseudo-Brewster angle where true reflectance dips",
+    "Negative cosine from interpolated normals produces NaNs unless the base is clamped"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/1467-8659.1330233",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "fresnel-schlick-rim",
+      "title": "Schlick Fresnel sphere, F0 = 0.04",
+      "runtime": "glsl-fragment",
+      "params": {
+        "F0": 0.04
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Schlick Fresnel blending sky reflection and diffuse.\nconst float F0 = 0.04;\nconst vec3 ALBEDO = vec3(0.1, 0.35, 0.6);\n\nvec3 sky(vec3 d) {\n    float t = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);\n    vec3 c = mix(vec3(0.9, 0.8, 0.7), vec3(0.25, 0.45, 0.85), t);\n    return c * (0.6 + 0.4 * smoothstep(0.6, 1.0, t) + 0.5 * pow(max(d.x, 0.0), 8.0));\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 0.0, 3.0);\n    vec3 rd = normalize(vec3(uv, -1.5));\n    vec3 col = sky(rd) * 0.5;\n    float b = dot(ro, rd);\n    float h = b * b - (dot(ro, ro) - 1.0);\n    if (h > 0.0) {\n        vec3 p = ro + rd * (-b - sqrt(h));\n        vec3 n = normalize(p);\n        float c = clamp(dot(n, -rd), 0.0, 1.0);\n        float f = F0 + (1.0 - F0) * pow(1.0 - c, 5.0);\n        vec3 refl = sky(reflect(rd, n));\n        vec3 diff = ALBEDO * (0.2 + 0.8 * max(dot(n, normalize(vec3(0.5, 0.7, 0.6))), 0.0));\n        col = mix(diff, refl, f);\n    }\n    fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "cook-torrance-brdf",
+    "ggx-trowbridge-reitz",
+    "smith-masking-shadowing",
+    "split-sum-ibl",
+    "thin-film-iridescence",
+    "blinn-phong-reflection"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "split-sum-ibl",
+      "why": "The roughness-aware Schlick term feeds the pre-integrated environment BRDF so ambient reflections get a correct rim."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/fresnel-schlick-approximation.json"
+  }
+}

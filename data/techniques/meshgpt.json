@@ -1,0 +1,62 @@
+{
+  "id": "meshgpt",
+  "title": "MeshGPT",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "autoregressive artist-like meshes",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Learns a vocabulary of triangle tokens with a graph-convolutional encoder and vector quantisation, then trains a decoder-only transformer to emit meshes triangle by triangle.",
+  "how_it_works": "Each triangle in a training mesh is described by its vertices and local geometry, encoded by a graph convolution over the mesh, and quantised into a discrete codebook index (residual vector quantisation). A mesh therefore becomes a sequence of triangle tokens in a canonical order, and a GPT-style transformer is trained to predict the next token. Sampling produces a sequence that is decoded back into triangles. Because meshes are generated natively as compact, sharp-edged triangle sets rather than extracted from a field, results look like artist-made meshes, with large flat faces and coarse triangle counts, unlike iso-surface output.",
+  "when_to_use": "Choose it to study or reproduce token-based mesh generation, or for unconditional/class-conditioned low-poly assets. Prefer `meshanything` when you need conditioning on a dense shape or point cloud, `meshflow` for parallel generation with continuous latents, and `hunyuan3d-2` or `trellis` when the target is a high-detail textured scan-like asset.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Autoregressive: time grows with triangle count; qualitative."
+  },
+  "failure_modes": [
+    "Errors in a long token sequence give holes, flipped or overlapping triangles",
+    "Quantisation limits vertex precision",
+    "Limited face counts per mesh (hundreds to a few thousand triangles)",
+    "Official release code is research-grade; the popular community reimplementation differs from the paper in details"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.15475",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/cvpr52733.2024.01855",
+      "role": "primary"
+    },
+    {
+      "key": "gh:lucidrains/meshgpt-pytorch",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshanything",
+    "meshflow"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/meshgpt.json"
+  }
+}

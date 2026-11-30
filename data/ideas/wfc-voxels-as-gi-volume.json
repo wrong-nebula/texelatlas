@@ -1,0 +1,87 @@
+{
+  "id": "wfc-voxels-as-gi-volume",
+  "title": "Generated levels with free voxel GI",
+  "techniques": [
+    "wave-function-collapse",
+    "voxel-cone-tracing"
+  ],
+  "pipeline": [
+    "wave-function-collapse",
+    "voxel-cone-tracing"
+  ],
+  "edges": [
+    {
+      "from": "wave-function-collapse",
+      "to": "voxel-cone-tracing",
+      "type": "voxels"
+    }
+  ],
+  "premise": "Tile-based generated levels get dynamic global illumination with no voxelisation pass: the solver's voxel grid is the cone-tracing volume. Each tile type carries pre-voxelised directional opacity, so thin walls stop leaking light.",
+  "dataflow": "[[wave-function-collapse]] outputs voxels: one tile label per cell. Each label maps to a small pre-voxelised block (albedo, emission and opacity per face direction) authored with the tile. [[voxel-cone-tracing]] takes voxels as an input: the blocks are stamped into its 3D texture, direct light is injected with shadow maps, the volume is mip-mapped, and cones traced from the G-buffer return diffuse and glossy radiance. Regenerating or editing part of the level only restamps the cells that changed.",
+  "how": "Godot or Unity with a custom compute path, or WebGPU. For every tile in the WFC set, voxelise its mesh offline at a few subvoxels per tile edge and store opacity per face direction, as in the anisotropic cone-tracing variant. After WFC solves, stamp tile blocks into a camera-centred clipmap; give dynamic actors a small separate voxelisation. Inject direct light, build mips, trace five to nine cones per pixel at half resolution and upsample. Expose a per-tile emissive channel so lava or lamp tiles automatically become GI light sources.",
+  "risks": [
+    "Tile-resolution voxels miss small details, so subvoxel stamping is needed.",
+    "Large levels need clipmaps and incremental restamping.",
+    "Dynamic objects still need their own voxelisation.",
+    "Cone tracing remains the heavy part of the frame."
+  ],
+  "budget": "Heavy class for the cone trace; the voxelisation cost mostly disappears (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "wave function collapse",
+      "global illumination"
+    ],
+    [
+      "voxel cone tracing",
+      "procedural"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"wave function collapse\" AND all:\"global illumination\" → 0 results",
+      "GitHub repos: \"wave function collapse\" \"global illumination\" → 0 results",
+      "arXiv: all:\"voxel cone tracing\" AND all:\"procedural\" → 0 results",
+      "GitHub repos: \"voxel cone tracing\" procedural → 1 result"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"wave function collapse\" AND all:\"global illumination\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22wave%20function%20collapse%22%20AND%20all%3A%22global%20illumination%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"wave function collapse\" \"global illumination\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"voxel cone tracing\" AND all:\"procedural\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22voxel%20cone%20tracing%22%20AND%20all%3A%22procedural%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"voxel cone tracing\" procedural",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "OwanL/voxel-cone-tracing",
+            "title": "OwanL/voxel-cone-tracing",
+            "description": "3D VCT based lighting with deferred rendering pipeline and procedural geometry",
+            "url": "https://github.com/OwanL/voxel-cone-tracing",
+            "stars": 0,
+            "updated": "2025-11-17",
+            "license": null
+          }
+        ]
+      }
+    ]
+  },
+  "prior_art": []
+}

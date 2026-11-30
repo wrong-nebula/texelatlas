@@ -1,0 +1,69 @@
+{
+  "id": "jump-flooding-algorithm",
+  "title": "Jump Flooding Algorithm",
+  "aliases": [
+    "JFA"
+  ],
+  "domain": "geometry",
+  "subdomain": "distance transform",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "sdf",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Approximates a Voronoi diagram or distance transform on a pixel grid in O(log n) full-screen passes by propagating nearest-seed information in halving strides. Fast on GPUs and very good for outlines, glows and SDF baking.",
+  "how_it_works": "Initialise a texture where seed pixels store their own coordinates and others store 'none'. Run passes with step length N/2, N/4, ..., 1. In each pass every pixel looks at nine samples at offsets of plus or minus the step (and zero) in x and y, takes the stored seed position of each neighbour, and keeps the seed that is closest to the pixel itself. After the final pass each pixel holds an approximate nearest seed, from which the distance is computed. An extra pass with step 1 (JFA+1) or 2 reduces errors. For a signed field, run it twice on the shape and its complement and subtract. Pixels with ties and bottlenecks occasionally keep a wrong seed.",
+  "when_to_use": "Choose it for GPU-side distance fields in screen space or 2D textures: outlines, soft glows, fonts, 2D shadows and radiance-cascade seed fields. Prefer `exact-euclidean-distance-transform` when you need exact values and are happy on CPU or with a compute pass, and `sdf-csg-smooth-min` for analytic shapes that need no baking.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A fixed log2(resolution) number of full-screen passes; each is nine texture reads per pixel."
+  },
+  "failure_modes": [
+    "Rare wrong-nearest-seed errors that show as small speckles and discontinuities, especially with sparse seeds",
+    "Distance values are approximate, not exact Euclidean",
+    "Cost and precision depend on float format; 8-bit targets cannot store coordinates for large textures",
+    "Seeds that are thin or close together can vanish under the stride pattern"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1111411.1111431",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.rykap.com/graphics/skew/2016/02/25/voronoi-diagrams",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "exact-euclidean-distance-transform",
+    "sdf-csg-smooth-min"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "JFA bakes arbitrary raster shapes into a field that is combined with analytic SDFs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/jump-flooding-algorithm.json"
+  }
+}

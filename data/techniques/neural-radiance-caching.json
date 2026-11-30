@@ -1,0 +1,69 @@
+{
+  "id": "neural-radiance-caching",
+  "title": "Neural Radiance Caching",
+  "aliases": [
+    "NRC"
+  ],
+  "domain": "gi",
+  "subdomain": "learned radiance caches",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "gbuffer",
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Trains a small neural network online, every frame, to predict outgoing radiance at any surface point. Short path-traced paths end at a cache query, giving multi-bounce GI with one or two samples per pixel.",
+  "how_it_works": "The cache is a compact MLP (with a multiresolution hash-encoded input) that maps position, normal, view direction and material parameters to outgoing radiance. It is trained **while rendering**, with no precomputed data.\n\nEach frame has two kinds of paths. **Render paths** start at the camera, and after one or two bounces query the cache and stop, so the image is cheap. A tiny fraction of paths are extended into longer **training paths**: they are traced several bounces and the radiance estimate at each vertex becomes a training target for the network, computed by accumulating the actual downstream path contributions and, for the tail, the cache's own prediction (a self-bootstrapping scheme like value iteration in reinforcement learning).\n\nThe network takes a handful of gradient steps per frame on these samples, so it tracks changes in light and geometry within a few frames. Fully-fused GPU kernels make the inference and training fast enough for real time. A lag and a smoothing step in the feature encoding keep the cache stable.",
+  "when_to_use": "Choose it for real-time path-traced GI in dynamic scenes with ray tracing and tensor-core class hardware, when predictable per-frame cost and multi-bounce light matter more than exactness.\n\nPrefer [sharc](sharc) when you want a simple, deterministic hash-grid radiance cache with no network and lower hardware requirements. Prefer [restir-pt](restir-pt) when you want unbiased reuse rather than a biased cache. Prefer [ddgi](ddgi) for low-frequency diffuse GI without a neural network.",
+  "cost": {
+    "class": "heavy",
+    "notes": "The paper reports interactive rates for path-traced scenes on an NVIDIA RTX-class GPU; training and inference each take around a millisecond or more at 1080p."
+  },
+  "failure_modes": [
+    "Cache bias: the network is smooth, so sharp indirect detail and caustics are blurred and can lag lighting changes",
+    "Temporal instability or flicker when training samples are sparse in a region, plus a warm-up delay on scene load",
+    "Requires specialized fused GPU kernels; a naive implementation is slow",
+    "Cache feeds back on itself, so a single bad prediction can persist and brighten over frames"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3450626.3459812",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidia-rtx/nrc",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sharc",
+    "restir-gi",
+    "path-tracing",
+    "path-guiding"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Short camera paths terminate in a cache query instead of tracing all bounces."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/neural-radiance-caching.json"
+  }
+}

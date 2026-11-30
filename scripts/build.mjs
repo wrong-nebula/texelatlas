@@ -1,0 +1,353 @@
+#!/usr/bin/env node
+// build.mjs: data/ → dist/. Zero dependencies, no network. Runs on Vercel as the build command.
+import fs from 'node:fs';
+import path from 'node:path';
+import { p, readJSON, writeJSON, listJSON, escapeHtml, keyToFile, privacyViolations } from './lib/util.mjs';
+import { md, plain } from './lib/md.mjs';
+import { buildIndex } from './lib/bm25.mjs';
+import * as pages from './lib/pages.mjs';
+
+const SITE = (process.env.SITE_URL || readJSON(p('site.config.json'), {}).url || 'https://3d-database.vercel.app').replace(/\/$/, '');
+const CONFIG = readJSON(p('site.config.json'), {});
+const DIST = p('dist');
+const BUILT_AT = new Date().toISOString();
+
+// ------------------------------------------------------------------ load
+const taxonomy = readJSON(p('data/taxonomy.json'));
+// Display-only author forms (e.g. a middle name shown as an initial). Authority data in data/sources is untouched.
+const AUTHOR_DISPLAY = readJSON(p('data/author-display.json'), {});
+const sources = new Map();
+for (const f of listJSON(p('data/sources'))) {
+  const s = readJSON(f);
+  if (s.authors) s.authors = s.authors.map((a) => AUTHOR_DISPLAY[a] || a);
+  sources.set(s.key, s);
+}
+const techniques = new Map();
+for (const f of listJSON(p('data/techniques'))) { const t = readJSON(f); techniques.set(t.id, t); }
+const ideas = new Map();
+for (const f of listJSON(p('data/ideas'))) { const i = readJSON(f); if (i.status !== 'rejected') ideas.set(i.id, i); }
+const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
+const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
+const related = readJSON(p('site/rag/related.json'), {});
+const verifyReport = readJSON(p('data/_provenance/verify-report.json'), { summary: {} });
+const support = readJSON(p('data/_provenance/support.json'), {});
+const illustrations = readJSON(p('data/_provenance/illustrations.json'), {});
+const submissions = readJSON(p('data/_provenance/submissions.json'), { items: [] });
+const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { count: 0, by_technique: {} });
+const SOLVES = Object.assign({}, ...listJSON(p('data/enrich')).filter((f) => path.basename(f).startsWith('solves')).map((f) => readJSON(f)));
+const ENGINE_LABEL = { threejs: 'three.js', babylonjs: 'Babylon.js', godot: 'Godot', unity: 'Unity', unreal: 'Unreal Engine', blender: 'Blender', webgpu: 'WebGPU', metal: 'Metal' };
+const supportText = (id) => Object.entries(support).map(([eng, e]) => [eng, e.cells?.[id]]).filter(([, c]) => c && ['builtin', 'official', 'plugin'].includes(c.level)).map(([eng, c]) => `${ENGINE_LABEL[eng] || eng} ${c.level === 'builtin' ? 'built in' : c.level}${c.how ? ` (${c.how})` : ''}`).join('; ');
+
+const domains = taxonomy.domains.map((d) => ({ ...d, techniques: [...techniques.values()].filter((t) => t.domain === d.id).sort((a, b) => a.title.localeCompare(b.title)) }));
+const domainById = new Map(domains.map((d) => [d.id, d]));
+
+// derived: reverse edges, lineage, ideas per technique
+for (const t of techniques.values()) { t._usedIn = []; t._extendedBy = []; t._supersededBy = []; t._ideas = []; t.solves = SOLVES[t.id] || []; }
+for (const t of techniques.values()) {
+  for (const id of t.extends || []) techniques.get(id)?._extendedBy.push(t.id);
+  for (const id of t.supersedes || []) techniques.get(id)?._supersededBy.push(t.id);
+}
+for (const e of lineage.edges || []) {
+  // citation-graph edges: {from, to, kind:'cites', via:[sourceKey,sourceKey]}
+  const a = techniques.get(e.from), b = techniques.get(e.to);
+  if (a && b) { (a._cites ||= []).push(e); (b._citedBy ||= []).push(e); }
+}
+for (const i of ideas.values()) for (const id of i.techniques) techniques.get(id)?._ideas.push(i.id);
+
+// ------------------------------------------------------------------ citations
+function authorsShort(a = []) {
+  if (!a.length) return '';
+  const last = (n) => n.split(/\s+/).slice(-1)[0];
+  if (a.length === 1) return last(a[0]);
+  if (a.length === 2) return `${last(a[0])} & ${last(a[1])}`;
+  return `${last(a[0])} et al.`;
+}
+export function authority(t) {
+  // "Sannikov, 2023": taxonomic-authority style from the first primary source
+  const prim = t.sources.find((s) => s.role === 'primary');
+  const s = prim && sources.get(prim.key);
+  if (!s) return null;
+  const who = s.type === 'code' ? s.ids?.repo?.split('/')[0] : authorsShort(s.authors);
+  // the year must belong to the same source as the authors: never borrow the technique's year
+  return [who, s.year].filter(Boolean).join(', ');
+}
+function citeText(s) {
+  const a = s.authors?.length ? s.authors.join(', ') : '';
+  return [a, s.year ? `(${s.year})` : '', s.title ? `${s.title}.` : '', s.venue && s.venue !== 'GitHub' ? `${s.venue}.` : '', s.url].filter(Boolean).join(' ');
+}
+const usedKeys = new Set();
+function bibKey(s) {
+  const first = (s.authors?.[0] || s.ids?.repo?.split('/')[0] || 'anon').split(/\s+/).slice(-1)[0].toLowerCase().replace(/[^a-z]/g, '') || 'anon';
+  const word = (s.title || '').toLowerCase().split(/[^a-z0-9]+/).find((w) => w.length > 3 && !['with', 'from', 'that', 'this', 'real', 'time'].includes(w)) || 'item';
+  let k = `${first}${s.year || ''}${word}`, n = 1;
+  while (usedKeys.has(k) && s.__bib !== k) k = `${first}${s.year || ''}${word}${String.fromCharCode(97 + n++)}`;
+  usedKeys.add(k); s.__bib = k;
+  return k;
+}
+function bibtex(s) {
+  const k = s.__bib || bibKey(s);
+  const esc = (v) => String(v).replace(/([{}])/g, '\\$1');
+  const f = [];
+  const add = (name, v) => { if (v) f.push(`  ${name} = {${esc(v)}}`); };
+  let type = 'misc';
+  const csl = s.extra?.csl_type || '';
+  if (s.type === 'paper' && /journal/.test(csl)) type = 'article';
+  else if (s.type === 'paper' && /proceedings|paper-conference/.test(csl)) type = 'inproceedings';
+  else if (s.type === 'book') type = 'book';
+  else if (s.type === 'chapter') type = 'incollection';
+  add('title', s.title);
+  add('author', (s.authors || []).join(' and '));
+  add('year', s.year);
+  if (type === 'article') add('journal', s.venue);
+  else if (type === 'inproceedings' || type === 'incollection') add('booktitle', s.venue);
+  else if (s.type !== 'code') add('howpublished', s.venue);
+  if (s.ids?.doi) add('doi', s.ids.doi);
+  if (s.ids?.arxiv) { add('eprint', s.ids.arxiv); add('archivePrefix', 'arXiv'); }
+  add('url', s.url);
+  if (s.type === 'code') { add('howpublished', `GitHub repository ${s.ids?.repo}`); add('note', s.license ? `License: ${s.license}` : 'No license declared'); }
+  add('urldate', s.checked_at?.slice(0, 10));
+  return `@${type}{${k},\n${f.join(',\n')}\n}`;
+}
+for (const s of sources.values()) bibKey(s);
+
+// ------------------------------------------------------------------ presets
+function presetStatus(pr) {
+  const proof = presetProofs[pr.id];
+  if (pr.runtime === 'json-params') return { kind: 'parameter', label: 'parameter preset', ok: true, proof: null };
+  if (!proof) return { kind: 'unproven', label: 'not yet rendered', ok: false, proof: null };
+  return proof.ok ? { kind: 'rendered', label: `rendered ${proof.checked_at.slice(0, 10)}`, ok: true, proof } : { kind: 'failed', label: 'failed render proof', ok: false, proof };
+}
+
+// ------------------------------------------------------------------ choose layer
+const COST_RANK = { cheap: 0, medium: 1, heavy: 2, offline: 3 };
+const idsToTitles = (txt = '') => String(txt)
+  .replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, l) => l || techniques.get(id)?.title || id)
+  .replace(/`([a-z0-9-]+)`/g, (m, id) => techniques.get(id)?.title || id)
+  .replace(/\b([a-z0-9]+(?:-[a-z0-9]+)+)\b/g, (m) => techniques.get(m)?.title || m);
+function chooseTable() {
+  return [...techniques.values()].map((t) => ({
+    id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime, platforms: t.platforms,
+    cost: t.cost?.class || null, style: t.style, dynamic: t.dynamic, inputs: t.inputs, outputs: t.outputs,
+    authority: authority(t), url: `${SITE}/t/${t.id}/`,
+    support: Object.fromEntries(Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]?.level || 'unknown'])),
+    presets_rendered: (t.presets || []).filter((pr) => presetProofs[pr.id]?.ok).length,
+    trade_offs: plain(idsToTitles(t.when_to_use)).slice(0, 400),
+  }));
+}
+
+// ------------------------------------------------------------------ markdown mirror
+const linkIds = (txt = '') => String(txt)
+  .replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, l) => `[${l || techniques.get(id)?.title || id}](${SITE}/t/${id}.md)`)
+  .replace(/`([a-z0-9-]+)`/g, (m, id) => techniques.has(id) ? `[${techniques.get(id).title}](${SITE}/t/${id}.md)` : m);
+function techniqueMarkdown(t) {
+  const fm = {
+    id: t.id, title: t.title, aliases: t.aliases, domain: t.domain, stage: t.stage, realtime: t.realtime,
+    platforms: t.platforms, year_introduced: t.year_introduced, inputs: t.inputs, outputs: t.outputs,
+    style: t.style, dynamic: t.dynamic, cost: t.cost?.class || null, authority: authority(t),
+    url: `${SITE}/t/${t.id}/`, sources_verified_at: t.provenance?.sources_verified_at?.slice(0, 10),
+  };
+  const yaml = Object.entries(fm).filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(', ')}]` : JSON.stringify(v)}`).join('\n');
+  const L = [`---\n${yaml}\n---`, `# ${t.title}${authority(t) ? ` (${authority(t)})` : ''}`, '', `> ${t.summary}`, ''];
+  if (t.solves?.length) L.push('## Reach for it when', '', ...t.solves.map((x) => `- ${x}`), '');
+  L.push('## How it works', '', linkIds(t.how_it_works), '');
+  L.push('## When to use it', '', linkIds(t.when_to_use), '');
+  if (t.cost) L.push('## Cost', '', `${t.cost.class}${t.cost.notes ? ` — ${t.cost.notes}` : ''}`, '');
+  if (t.failure_modes?.length) L.push('## Failure modes', '', ...t.failure_modes.map((f) => `- ${f}`), '');
+  const sup = Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]]).filter(([, c]) => c && ['builtin', 'official', 'plugin'].includes(c.level));
+  if (sup.length) L.push('## Engine support', '', ...sup.map(([eng, c]) => `- ${eng}: ${c.level}${c.how ? ` — \`${c.how}\`` : ''}${c.evidence ? ` (evidence: ${c.evidence.url}, checked ${c.evidence.checked_at.slice(0, 10)})` : ''}${c.note ? ` — ${c.note}` : ''}`), '');
+  L.push('## Dataflow', '', `- Inputs: ${t.inputs.join(', ') || '—'}`, `- Outputs: ${t.outputs.join(', ') || '—'}`, `- Platforms: ${t.platforms.join(', ') || '—'}`, '');
+  if (t.presets?.length) {
+    L.push('## Presets', '');
+    for (const pr of t.presets) {
+      const st = presetStatus(pr);
+      L.push(`### ${pr.title} (${pr.runtime}; ${st.label})`, '');
+      if (pr.params && Object.keys(pr.params).length) L.push('```json', JSON.stringify(pr.params, null, 2), '```', '');
+      if (pr.code) L.push('```glsl', pr.code, '```', '');
+      L.push(`Attribution: ${pr.license_note || 'written for this index'}${pr.basis && pr.basis !== 'original' ? `; basis: ${pr.basis}` : ''}`, '');
+    }
+  }
+  const lin = [...(t.extends || []).map((id) => `extends ${id}`), ...(t.supersedes || []).map((id) => `supersedes ${id}`), ...t._extendedBy.map((id) => `extended by ${id}`), ...t._supersededBy.map((id) => `superseded by ${id}`)];
+  if (lin.length) L.push('## Lineage', '', ...lin.map((l) => `- ${l.replace(/(\S+)$/, (id) => `[${techniques.get(id)?.title || id}](${SITE}/t/${id}.md)`)}`), '');
+  if (t.combines_with?.length) L.push('## Combines with', '', ...t.combines_with.map((c) => `- [${techniques.get(c.id)?.title || c.id}](${SITE}/t/${c.id}.md): ${c.why}`), '');
+  if (t._ideas.length) L.push('## Combination ideas', '', ...t._ideas.map((id) => `- [${ideas.get(id).title}](${SITE}/ideas/${id}/)`), '');
+  L.push('## Sources', '');
+  t.sources.forEach((ref, i) => {
+    const s = sources.get(ref.key); if (!s) return;
+    L.push(`${i + 1}. [${ref.role}] ${citeText(s)}${s.license ? ` License: ${s.license}.` : ''} (verified via ${s.provenance?.url?.authority} on ${s.checked_at?.slice(0, 10)})`);
+  });
+  L.push('', '## Cite this entry', '', `${CONFIG.name || '3D Technique Index'}. "${t.title}." ${SITE}/t/${t.id}/ (accessed ${BUILT_AT.slice(0, 10)}).`, '');
+  return L.join('\n');
+}
+
+// ------------------------------------------------------------------ RAG chunks (consumed by embed.mjs)
+export function chunksFor(t) {
+  const head = `${t.title}${authority(t) ? ` (${authority(t)})` : ''}. ${domainById.get(t.domain)?.title}.`;
+  const cite = t.sources.filter((s) => s.role === 'primary').map((s) => s.key);
+  const base = { technique: t.id, url: `${SITE}/t/${t.id}/`, md: `${SITE}/t/${t.id}.md`, citations: cite };
+  const out = [
+    { ...base, id: `${t.id}#summary`, heading: 'Summary', text: `${head} ${t.summary} Aliases: ${(t.aliases || []).join(', ')}. Stage: ${t.stage}; ${t.realtime}; platforms: ${t.platforms.join(', ')}; inputs: ${t.inputs.join(', ')}; outputs: ${t.outputs.join(', ')}.` },
+    ...(t.solves?.length ? [{ ...base, id: `${t.id}#solves`, heading: 'Reach for it when', text: `${head} Reach for it when: ${t.solves.join('; ')}.` }] : []),
+    ...(supportText(t.id) ? [{ ...base, id: `${t.id}#engines`, heading: 'Engine support', text: `${head} Out of the box in: ${supportText(t.id)}.` }] : []),
+    { ...base, id: `${t.id}#how`, heading: 'How it works', text: `${head} ${plain(t.how_it_works)}` },
+    { ...base, id: `${t.id}#when`, heading: 'When to use it', text: `${head} ${plain(t.when_to_use)} Cost: ${t.cost?.class || 'unknown'}. ${t.cost?.notes || ''} Failure modes: ${(t.failure_modes || []).join('; ')}.` },
+  ];
+  if (t.presets?.length) out.push({ ...base, id: `${t.id}#presets`, heading: 'Presets', text: `${head} Presets: ${t.presets.map((pr) => `${pr.title} (${pr.runtime}) ${JSON.stringify(pr.params || {})}`).join('; ')}` });
+  return out;
+}
+function ideaChunk(i) {
+  return { id: `idea:${i.id}#summary`, idea: i.id, heading: 'Combination idea', url: `${SITE}/ideas/${i.id}/`, citations: (i.prior_art || []).map((x) => x.key).filter(Boolean),
+    text: `Combination idea: ${i.title}. Techniques: ${i.techniques.map((id) => techniques.get(id)?.title || id).join(' × ')}. ${i.premise} Dataflow: ${plain(i.dataflow || '')}` };
+}
+
+// ------------------------------------------------------------------ emit
+function out(rel, content) {
+  const f = path.join(DIST, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, content);
+}
+function copyDir(src, dst) {
+  if (!fs.existsSync(src)) return;
+  for (const ent of fs.readdirSync(src, { withFileTypes: true })) {
+    const a = path.join(src, ent.name), b = path.join(dst, ent.name);
+    if (ent.isDirectory()) { fs.mkdirSync(b, { recursive: true }); copyDir(a, b); } else fs.copyFileSync(a, b);
+  }
+}
+
+function main() {
+  fs.rmSync(DIST, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+  fs.mkdirSync(DIST, { recursive: true });
+  copyDir(p('site'), DIST);
+
+  const plateNumbers = new Map();
+  let plate = 0;
+  for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
+  const ctx = {
+    plateNumbers, support, illustrations, submissions, benchmarks,
+    SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
+    md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
+  };
+
+  // ---- HTML
+  out('index.html', pages.home(ctx));
+  for (const d of domains) out(`f/${d.id}/index.html`, pages.family(ctx, d));
+  for (const t of techniques.values()) out(`t/${t.id}/index.html`, pages.technique(ctx, t));
+  out('ideas/index.html', pages.ideasIndex(ctx));
+  for (const i of ideas.values()) out(`ideas/${i.id}/index.html`, pages.idea(ctx, i));
+  out('studio/index.html', pages.studio(ctx));
+  out('choose/index.html', pages.choose(ctx));
+  out('index/index.html', pages.azIndex(ctx));
+  out('sources/index.html', pages.sourcesPage(ctx));
+  out('about/index.html', pages.about(ctx));
+  out('for-agents/index.html', pages.forAgents(ctx));
+  out('404.html', pages.notFound(ctx));
+
+  // ---- machine endpoints
+  const idx = [...techniques.values()].map((t) => ({
+    id: t.id, title: t.title, aliases: t.aliases, authority: authority(t), domain: t.domain, stage: t.stage, realtime: t.realtime,
+    platforms: t.platforms, year_introduced: t.year_introduced, summary: t.summary, url: `${SITE}/t/${t.id}/`, md: `${SITE}/t/${t.id}.md`, json: `${SITE}/api/v1/t/${t.id}.json`,
+  }));
+  out('api/v1/index.json', JSON.stringify({ name: CONFIG.name, url: SITE, built_at: BUILT_AT, count: idx.length, techniques: idx }));
+  out('api/v1/taxonomy.json', JSON.stringify(taxonomy));
+  out('api/v1/choose.json', JSON.stringify({ built_at: BUILT_AT, help: `${SITE}/for-agents/#choose`, cost_rank: COST_RANK, rows: chooseTable() }));
+  out('api/v1/ideas.json', JSON.stringify([...ideas.values()].map((i) => ({ ...i, url: `${SITE}/ideas/${i.id}/` }))));
+  const edges = [];
+  for (const t of techniques.values()) {
+    for (const id of t.extends || []) edges.push({ from: t.id, to: id, kind: 'extends' });
+    for (const id of t.supersedes || []) edges.push({ from: t.id, to: id, kind: 'supersedes' });
+    for (const c of t.combines_with || []) edges.push({ from: t.id, to: c.id, kind: 'combines_with', why: c.why });
+    for (const id of t.related || []) edges.push({ from: t.id, to: id, kind: 'related' });
+  }
+  for (const e of lineage.edges || []) edges.push({ ...e });
+  out('api/v1/graph.json', JSON.stringify({ nodes: idx.map(({ id, title, domain, stage }) => ({ id, title, domain, stage })), edges }));
+  for (const t of techniques.values()) {
+    const full = { ...t, authority: authority(t), url: `${SITE}/t/${t.id}/`, sources: t.sources.map((r) => ({ role: r.role, ...sources.get(r.key) })), presets: t.presets.map((pr) => ({ ...pr, proof: presetStatus(pr) })) };
+    for (const k of Object.keys(full)) if (k.startsWith('_')) delete full[k];
+    out(`api/v1/t/${t.id}.json`, JSON.stringify(full, null, 1));
+    out(`t/${t.id}.md`, techniqueMarkdown(t));
+  }
+  out('api/v1/sources.json', JSON.stringify([...sources.values()]));
+  out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
+  out('api/v1/benchmarks.json', JSON.stringify({ built_at: BUILT_AT, ...benchmarks }));
+  const arenaProofs = (submissions.items || []).filter((s) => s.kind === 'cross-proof');
+  const openCrosses = [...ideas.values()].filter((i) => i.status === 'untested' && !arenaProofs.some((p) => p.idea_id === i.id)).map((i) => ({ id: i.id, title: i.title, techniques: i.techniques, difficulty: i.difficulty, budget: i.budget, url: `${SITE}/ideas/${i.id}/`, studio_url: `${SITE}/studio/#idea=${i.id}&nodes=${i.techniques.join(',')}` }));
+  out('api/v1/arena.json', JSON.stringify({ built_at: BUILT_AT, verified_submissions: submissions.items?.length || 0, reproduced_crosses: arenaProofs.filter((p) => p.status === 'reproduced' || p.status === 'pareto-leader').length, open_cross_bounties: openCrosses.length, proofs: arenaProofs, open_bounties: openCrosses }));
+  if (fs.existsSync(p('data/SKILL.template.md'))) out('for-agents/SKILL.md', fs.readFileSync(p('data/SKILL.template.md'), 'utf8').replaceAll('{{SITE}}', SITE).replaceAll('{{NAME}}', CONFIG.name || '3D Technique Index'));
+  out('refs.bib', [...sources.values()].map(bibtex).join('\n\n') + '\n');
+
+  // llms.txt (llmstxt.org): H1, blockquote summary, sections of links
+  const L = [`# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`, '', `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`, '',
+    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Graph: ${SITE}/api/v1/graph.json. BibTeX: ${SITE}/refs.bib.`, ''];
+  for (const d of domains) {
+    if (!d.techniques.length) continue;
+    L.push(`## ${d.title}`, '');
+    for (const t of d.techniques) L.push(`- [${t.title}](${SITE}/t/${t.id}.md): ${t.summary}`);
+    L.push('');
+  }
+  if (ideas.size) { L.push('## Combination ideas', ''); for (const i of ideas.values()) L.push(`- [${i.title}](${SITE}/ideas/${i.id}/): ${i.premise}`); L.push(''); }
+  L.push('## Optional', '', `- [Full corpus as one markdown file](${SITE}/llms-full.txt)`, `- [All sources (JSON)](${SITE}/api/v1/sources.json)`, `- [About the verification method](${SITE}/about/)`, '');
+  out('llms.txt', L.join('\n'));
+  out('llms-full.txt', [L[0], '', L[2], '', ...[...techniques.values()].map(techniqueMarkdown)].join('\n\n'));
+
+  // search index (BM25) for the browser
+  const synonyms = taxonomy.synonyms;
+  const docs = [...techniques.values()].map((t) => ({
+    id: t.id,
+    fields: [
+      { text: `${t.title} ${(t.aliases || []).join(' ')}`, weight: 6 },
+      { text: `${authority(t) || ''} ${domainById.get(t.domain)?.title} ${t.subdomain || ''} ${t.stage}`, weight: 2 },
+      { text: t.summary, weight: 2 },
+      { text: (t.solves || []).join(' . '), weight: 2 },
+      { text: supportText(t.id), weight: 1 },
+      { text: `${plain(t.when_to_use)} ${(t.failure_modes || []).join(' ')}`, weight: 1 },
+      { text: plain(t.how_it_works), weight: 1 },
+      { text: `${t.platforms.join(' ')} ${t.realtime} ${t.inputs.join(' ')} ${t.outputs.join(' ')}`, weight: 1 },
+    ],
+  }));
+  const index = buildIndex(docs);
+  const LV = { builtin: 'b', official: 'o', plugin: 'p', none: 'x', 'n/a': 'n' };
+  const facts = (t) => ({ support: Object.fromEntries(Object.entries(support).map(([e, d]) => [e, d.cells?.[t.id]?.level || 'unknown'])), cost: t.cost?.class || null, realtime: t.realtime, mobile: (t.platforms || []).includes('mobile-gpu'), dynamic: t.dynamic });
+  const meta = Object.fromEntries([...techniques.values()].map((t) => [t.id, [t.title, authority(t) || '', t.domain, t.realtime, t.summary.slice(0, 160), t.cost?.class || '', Object.entries(support).map(([e, d]) => d.cells?.[t.id] ? `${e}:${LV[d.cells[t.id].level] || 'x'}` : '').filter(Boolean).join(','), (t.platforms || []).includes('mobile-gpu') ? 1 : 0, t.dynamic]]));
+  writeJSON(p('data/_build/facts.json'), Object.fromEntries([...techniques.values()].map((t) => [t.id, facts(t)])));
+  out('search-index.json', JSON.stringify({ index, meta, synonyms }));
+  writeJSON(p('data/_build/bm25.json'), { index, synonyms });
+
+  // RAG chunk source (embed.mjs embeds these; build copies site/rag/* above)
+  const chunks = [...[...techniques.values()].flatMap(chunksFor), ...[...ideas.values()].map(ideaChunk)];
+  writeJSON(p('data/_build/chunks.json'), chunks);
+
+  // sitemap / robots / headers
+  const urls = ['/', '/index/', '/ideas/', '/studio/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
+  out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${BUILT_AT.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  out('robots.txt', `# AI crawlers and agents are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n# LLM index: ${SITE}/llms.txt\n`);
+
+  // ---- self-checks
+  const problems = [];
+  const files = [];
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files.push(f); } })(DIST);
+  const exists = (u) => {
+    const clean = u.split('#')[0].split('?')[0];
+    if (!clean || clean === '/') return fs.existsSync(path.join(DIST, 'index.html'));
+    const f = path.join(DIST, clean);
+    return fs.existsSync(f) || fs.existsSync(path.join(f, 'index.html')) || fs.existsSync(f + '.html');
+  };
+  for (const f of files.filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(f, 'utf8');
+    for (const m of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) if (!exists(m[1])) problems.push(`broken link ${m[1]} in ${path.relative(DIST, f)}`);
+    const leaks = privacyViolations(html);
+    if (leaks.length) problems.push(`PRIVACY ${path.relative(DIST, f)}: ${leaks.join('; ')}`);
+  }
+  for (const t of techniques.values()) if (!t.sources.some((s) => s.role === 'primary' && sources.has(s.key))) problems.push(`technique without verified primary: ${t.id}`);
+  for (const i of ideas.values()) for (const id of i.techniques) if (!techniques.has(id)) problems.push(`idea ${i.id} references missing technique ${id}`);
+  for (const f of files.filter((f) => /\.(md|txt|json)$/.test(f))) { const leaks = privacyViolations(fs.readFileSync(f, 'utf8')); if (leaks.length) problems.push(`PRIVACY ${path.relative(DIST, f)}: ${leaks.join('; ')}`); }
+  if (!/^# .+\n\n> .+/m.test(fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8'))) problems.push('llms.txt does not match llmstxt.org shape');
+
+  const size = files.reduce((a, f) => a + fs.statSync(f).size, 0);
+  console.log(`built ${files.length} files (${(size / 1e6).toFixed(2)} MB): ${techniques.size} techniques, ${sources.size} sources, ${ideas.size} ideas → ${SITE}`);
+  if (problems.length) {
+    console.error(`${problems.length} problem(s):\n` + problems.slice(0, 40).map((x) => '  - ' + x).join('\n'));
+    if (process.env.STRICT !== '0') process.exit(1);
+  }
+}
+
+main();

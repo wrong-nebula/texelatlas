@@ -1,0 +1,63 @@
+{
+  "id": "unified-particle-physics",
+  "title": "Unified particle physics",
+  "aliases": [
+    "FleX"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle/constraint solvers",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Single GPU particle framework that simulates rigid bodies, cloth, soft bodies, fluids and gases together using PBD-style constraints and two-way coupling.",
+  "how_it_works": "Every object is a set of particles. Rigid bodies and soft bodies use shape-matching clusters, cloth uses distance and bending constraints, fluids use position-based density constraints, and gases use a variant with an expansion term. All constraint types are solved in the same Jacobi-style loop on the GPU, with a shared uniform-grid neighbour search for collisions, so different phases (cloth versus fluid, rigid versus gas) interact through ordinary contact constraints with mass-ratio scaling. Averaging constraint corrections per particle and applying a relaxation factor keeps the Jacobi iteration stable. This design is the basis of the NVIDIA FleX library.",
+  "when_to_use": "Choose it for scenes mixing liquids, cloth and solids with two-way coupling in one GPU solver. Prefer `xpbd` for a single-material solver with calibrated stiffness, `position-based-fluids` for fluids alone, and `sequential-impulses` for large rigid-body piles needing accurate stacking.",
+  "cost": {
+    "class": "medium",
+    "notes": "GPU-bound by particle and contact count."
+  },
+  "failure_modes": [
+    "Rigid bodies built of particles stack poorly and show surface bumpiness",
+    "Jacobi iteration with large mass ratios converges slowly",
+    "Fluids and gases have visibly artificial viscosity",
+    "Particles must be sized uniformly for the neighbour grid, limiting detail"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2601097.2601152",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidiagameworks/flex",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xpbd",
+    "position-based-fluids",
+    "shape-matching-deformation",
+    "position-based-dynamics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/unified-particle-physics.json"
+  }
+}

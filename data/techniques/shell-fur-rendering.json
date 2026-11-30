@@ -1,0 +1,71 @@
+{
+  "id": "shell-fur-rendering",
+  "title": "Shell and fin fur rendering",
+  "aliases": [
+    "shell texturing",
+    "shells and fins",
+    "volumetric fur shells"
+  ],
+  "domain": "materials",
+  "subdomain": "hair and fur",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "mesh",
+    "texture"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Renders short fur by drawing the mesh many times, each copy pushed out a little along the normal with a strand-density alpha texture, plus extruded fin quads along silhouettes. It is cheap, GPU friendly and easy to animate.",
+  "how_it_works": "Shells: draw N offset copies of the skin mesh, shell k displaced by k/N times the fur length along the vertex normal. A texture or procedural hash holds a random strand pattern; each shell keeps only texels whose strand height exceeds k/N, so layers stack into tapered strands when viewed from above. Colour darkens toward the root for fake self-shadowing, and lighting uses a Kajiya-Kay-style tangent or a simple normal blend. Forces such as gravity, wind or animation velocity bend higher shells by an increasing offset. Shells look like stacked slices at the silhouette, so Lengyel's fins add quads extruded perpendicular to the surface along edges facing sideways, textured with a side view of the fur. Modern versions generate the shells with instancing and a hash-based strand mask in the fragment shader, avoiding a texture entirely.",
+  "when_to_use": "Choose it for short fur on characters, creatures and stylised props where overdraw is acceptable and strands do not need to be individual curves. Prefer `strand-based-real-time-hair` for long hair with simulation and silhouettes. Prefer `kajiya-kay-hair-shading` on hair cards for long styles. For stylised grass or carpet the same shell approach works with a different mask. For path-traced fur use `disney-hair-bsdf`.",
+  "cost": {
+    "class": "medium",
+    "notes": "Scales with shell count times covered pixels; 16-64 shells is typical and is overdraw-bound."
+  },
+  "failure_modes": [
+    "Visible layering and gaps at silhouettes when viewed from low angles, unless fins or more shells are added",
+    "Heavy overdraw and alpha-test cost when many characters are covered with fur",
+    "Shimmering strand pattern when shells alias at distance without LOD shell reduction",
+    "Strands penetrate or stretch where vertex normals change sharply, because offsets follow the normal",
+    "Shadow casting is poor since shells are alpha-tested slices"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/364338.364407",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "kajiya-kay-hair-shading",
+    "strand-based-real-time-hair",
+    "triplanar-mapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "kajiya-kay-hair-shading",
+      "why": "Each shell can use the fibre tangent lobes to get a directional highlight along the strand."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/shell-fur-rendering.json"
+  }
+}

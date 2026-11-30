@@ -1,0 +1,70 @@
+{
+  "id": "multi-view-stereo-patchmatch",
+  "title": "Multi-View Stereo (PatchMatch, COLMAP)",
+  "aliases": [
+    "MVS",
+    "patch-match stereo"
+  ],
+  "domain": "capture",
+  "subdomain": "photogrammetry",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "depth",
+    "normals",
+    "point-cloud"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Computes a dense depth and normal map per image from posed photos using PatchMatch propagation with pixelwise view selection, then fuses them into a dense point cloud.",
+  "how_it_works": "Given calibrated cameras, each pixel in a reference image carries a hypothesised depth and surface normal. PatchMatch initialises these randomly and iterates: neighbouring pixels propagate good hypotheses along scanlines, and random perturbation refines them. Each hypothesis is scored by photometric consistency (normalised cross-correlation of a slanted patch) against a subset of source images. The key idea is that the subset is chosen per pixel, using a probabilistic occlusion model estimated jointly with depth, so occluded views stop poisoning the cost. Geometric consistency across neighbouring views is added in later passes. Resulting depth maps are filtered for consistency and fused into a point cloud, which can be meshed with Poisson or Delaunay methods.",
+  "when_to_use": "Choose it when you need an explicit dense surface from a photo set with known poses, e.g. for meshing and baking. Prefer `neuralangelo` or `neus` when surfaces are thin, glossy or textureless and you can afford neural optimisation. Prefer `2d-gaussian-splatting` when you also want fast novel-view rendering from the same capture.",
+  "cost": {
+    "class": "offline",
+    "notes": "GPU-bound; minutes to hours depending on resolution and image count."
+  },
+  "failure_modes": [
+    "Textureless walls and sky give noisy or missing depth because photometric cost is flat",
+    "Specular and transparent surfaces violate photo-consistency and produce holes or floating points",
+    "Thin structures and foliage are smoothed away or fused into blobs",
+    "Fused clouds carry view-dependent colour seams unless colours are blended carefully"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-319-46487-9_31",
+      "role": "primary"
+    },
+    {
+      "key": "gh:colmap/colmap",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "structure-from-motion-colmap",
+    "neus",
+    "neuralangelo",
+    "visual-hull"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "SfM provides the calibrated cameras that MVS needs to compare views."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/multi-view-stereo-patchmatch.json"
+  }
+}

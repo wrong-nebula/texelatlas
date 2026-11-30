@@ -1,0 +1,69 @@
+{
+  "id": "spectral-upsampling-sigmoid",
+  "title": "Spectral upsampling with sigmoid polynomials",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "spectral rendering",
+  "stage": "post",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "ldr-image",
+    "texture"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Maps any RGB colour to a smooth reflectance spectrum by fitting a sigmoid of a quadratic polynomial, stored in a 3D coefficient table. Lets spectral renderers accept ordinary RGB textures.",
+  "how_it_works": "Reflectance spectra must be smooth and bounded between 0 and 1. Jakob and Hanika model a spectrum as s(lambda) = sigmoid(c0 lambda^2 + c1 lambda + c2). For each RGB colour in the gamut, an offline optimisation finds the three coefficients that make the spectrum, when integrated against the colour matching functions and illuminant, reproduce the colour, and the solution is continuous across the gamut. The coefficients are tabulated on a 3D grid parametrised by the largest channel and the other two, with a nonlinear scale for resolution near the gamut boundary. At render time a texture's RGB is looked up with trilinear interpolation, and a spectrum is evaluated at the sampled wavelength with two multiply-adds and a sigmoid. White maps exactly to a flat spectrum.",
+  "when_to_use": "Choose it when a spectral path tracer must ingest RGB assets with plausible metamerism, or when you need round-trip RGB to spectrum to RGB conversions.\n\nPrefer plain RGB rendering when materials are not spectrally sensitive. Prefer measured spectra for scientific accuracy. It pairs with `film-emulation` pipelines that start from spectral data.",
+  "cost": {
+    "class": "offline",
+    "notes": "Table fit is offline, runtime is a table lookup plus a polynomial and sigmoid per wavelength."
+  },
+  "failure_modes": [
+    "Illuminant-dependent: the same RGB reflects differently under unusual lights and the spectra are not unique",
+    "Cannot represent spectra with sharp features such as fluorescent or iridescent materials",
+    "Table must be fitted per colour space and illuminant",
+    "Out-of-gamut colours need clamping"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.13626",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mitsuba-renderer/rgb2spec",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mitsuba-renderer/mitsuba3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "film-emulation",
+    "oklab"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "film-emulation",
+      "why": "Spectral reconstruction of RGB feeds spectral film models."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/spectral-upsampling-sigmoid.json"
+  }
+}

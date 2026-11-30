@@ -1,0 +1,73 @@
+{
+  "id": "screen-space-gi",
+  "title": "Screen-Space Global Illumination",
+  "aliases": [
+    "SSGI",
+    "SSDO",
+    "screen-space directional occlusion"
+  ],
+  "domain": "gi",
+  "subdomain": "screen-space GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2009,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "normals",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Approximates one-bounce diffuse indirect light by sampling the lit depth buffer around each pixel as if each visible sample were a small light, with the same sampling doubling as directional occlusion.",
+  "how_it_works": "Screen-space directional occlusion extends ambient occlusion: for each pixel, instead of just counting occluded samples, it takes a set of directions in the hemisphere (via sample offsets within a screen-space radius). Samples whose reconstructed 3D position lies above the surface are considered **unoccluded** and contribute environment light; samples that lie *below* the surface are occluders.\n\nFor the indirect bounce, each occluding sample's **lit colour** (read from the previous frame's frame buffer) is treated as a small diffuse patch emitting towards the receiver. The contribution is weighted by form-factor-like terms: the cosine at the receiver, the cosine at the emitter, and the squared distance. The sum approximates one bounce of colour bleeding from visible surfaces.\n\nCurrent variants use ray-marched screen-space traces of the depth buffer (hierarchical depth) with a few rays per pixel, feed history through temporal reprojection, and denoise with a spatial filter. The technique only sees what is on screen, so it is often combined with a world-space probe or [ddgi](ddgi) fallback for off-screen light.",
+  "when_to_use": "Choose it as an inexpensive extra for colour bleeding and indirect shadowing at contact scale in a deferred renderer, typically layered on top of probes or lightmaps.\n\nPrefer [ddgi](ddgi), [lumen-gi](lumen-gi) or [surfel-gi](surfel-gi) when off-screen light and consistent GI at any view angle matter. Prefer [radiance-cascades](radiance-cascades) for screen-space-based tracing that avoids the noise of per-pixel gather. Prefer [reflective-shadow-maps](reflective-shadow-maps) when the emitter surfaces are known from a light's point of view.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with samples per pixel plus a denoise and temporal pass; commonly run at half resolution."
+  },
+  "failure_modes": [
+    "Missing light from anything off-screen or hidden behind foreground objects, so indirect light pops when the source leaves the view",
+    "Ghosting and smearing from temporal reuse on fast motion and disocclusion",
+    "Thin-object problem: depth buffer lacks thickness, so occluders are misjudged and halos appear",
+    "Colour bleeding vanishes at screen edges and when the camera turns"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1507149.1507161",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ddgi",
+    "lumen-gi",
+    "radiance-cascades",
+    "reflective-shadow-maps"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "ddgi",
+      "why": "Probes supply off-screen and low-frequency light that the screen-space gather cannot see."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/screen-space-gi.json"
+  }
+}

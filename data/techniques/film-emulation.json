@@ -1,0 +1,65 @@
+{
+  "id": "film-emulation",
+  "title": "Film emulation (spectral stock simulation)",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "film look",
+  "stage": "post",
+  "realtime": "offline",
+  "platforms": [
+    "python",
+    "cpu"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "hdr-image",
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Simulates analog colour film end to end: exposure of a spectral stock model, dye density, optional enlarger and print stage, producing the cross-channel colour behaviour of a real emulsion rather than a LUT.",
+  "how_it_works": "Instead of a colour matrix, film emulation models the physical chain. Scene RGB is expanded to a spectrum, which exposes three light-sensitive layers with their own spectral sensitivities. Each layer's exposure goes through a characteristic density curve, and the resulting dye densities modulate transmitted light with spectral absorption overlap between dyes, which is what gives film its characteristic colour crosstalk. A print or scan stage then converts densities to display colour. Grain, halation and other effects can be layered on. spektrafilm implements this in Python from manufacturer spectral datasheet data; full-resolution export is slow, so treat it as an offline stills tool.",
+  "when_to_use": "Choose it when you want the colour behaviour and highlights of a specific stock, beyond what a 3D LUT captures, for stills or pre-rendered frames.\n\nPrefer `lut-color-grading` for real-time. Add `film-grain-synthesis` for texture.",
+  "cost": {
+    "class": "offline",
+    "notes": "Python per-image processing; not a real-time pipeline."
+  },
+  "failure_modes": [
+    "Depends on the quality of the measured stock data",
+    "Needs scene-referred linear input; display-referred sources give odd results",
+    "Slow for video",
+    "Results vary between releases of the tool while it is young"
+  ],
+  "sources": [
+    {
+      "key": "gh:andreavolpato/spektrafilm",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "spectral-upsampling-sigmoid",
+    "lut-color-grading",
+    "film-grain-synthesis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "film-grain-synthesis",
+      "why": "Grain layers on top of the emulated density image."
+    },
+    {
+      "id": "spectral-upsampling-sigmoid",
+      "why": "Provides spectra from RGB input."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/film-emulation.json"
+  }
+}

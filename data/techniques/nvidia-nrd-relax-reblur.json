@@ -1,0 +1,83 @@
+{
+  "id": "nvidia-nrd-relax-reblur",
+  "title": "NVIDIA Real-time Denoisers (ReBLUR, ReLAX)",
+  "aliases": [
+    "NRD",
+    "ReBLUR",
+    "ReLAX",
+    "SIGMA"
+  ],
+  "domain": "post",
+  "subdomain": "path-tracing denoising",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "radiance",
+    "gbuffer",
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A spatio-temporal denoising library with separate denoisers for diffuse, specular and shadow signals from sparse ray tracing, built for engine integration across D3D12, Vulkan and D3D11.",
+  "how_it_works": "NRD is not one filter but a set of denoisers sharing a common input contract: noisy hit signals with hit distance, view-space depth or linear Z, world or view normals with roughness, and motion vectors. **ReBLUR** is a recurrent, hit-distance-aware blur: it accumulates history with reprojection, estimates how much history there is per pixel, and sizes a blur kernel from accumulation count, roughness and the distance the ray travelled, so contact reflections stay sharp while distant ones soften. **ReLAX** is closer to SVGF: it was designed for ReSTIR-style signals, keeps luminance variance, clamps history against a local neighbourhood and runs an à-trous cascade, and it expects diffuse and specular radiance pre-divided by albedo or Fresnel. **SIGMA** denoises soft shadows from penumbra-distance inputs. Engines pass in packed inputs, call the dispatch list NRD emits, and remodulate the result.",
+  "when_to_use": "Choose it for shipping real-time ray-traced games or renderers that need reliable diffuse, specular and shadow denoising with documented input packing and temporal stability. Prefer `svgf` when you want a compact algorithm you can read and port to WebGPU, `open-image-denoise` for final-frame offline output, and learned reconstruction such as `dlss` when ray reconstruction is available on the target hardware.",
+  "cost": {
+    "class": "medium",
+    "notes": "Runs as a multi-pass compute chain per signal; budget depends on how many signals (diffuse, specular, shadows) and the resolution. No benchmark figures are stated here."
+  },
+  "failure_modes": [
+    "Wrong input packing (hit distance, roughness, normals encoding, pre-division by albedo) is the most common cause of smearing or dark results",
+    "Lag and ghosting in indirect lighting on fast changes, and disocclusion trails behind moving objects",
+    "Over-blurring of glossy reflections when hit distance is missing or inaccurate",
+    "Residual low-frequency flicker when upstream sampling changes noise distribution frame to frame",
+    "Sample-based integration requires a proprietary-licensed binary/headers; check redistribution terms"
+  ],
+  "sources": [
+    {
+      "key": "gh:nvidia-rtx/nrd",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidia-rtx/nrd-sample",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "svgf",
+    "atrous-wavelet-filter",
+    "open-image-denoise",
+    "restir-di",
+    "restir-gi",
+    "ray-traced-shadows",
+    "ray-traced-ambient-occlusion",
+    "dlss"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-di",
+      "why": "ReSTIR direct lighting produces sparse, correlated samples that ReLAX is tuned to clean up."
+    },
+    {
+      "id": "ray-traced-shadows",
+      "why": "Shadow rays with penumbra-distance output feed the shadow denoiser to get soft stable shadows."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/nvidia-nrd-relax-reblur.json"
+  }
+}

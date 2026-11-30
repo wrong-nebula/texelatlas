@@ -1,0 +1,73 @@
+{
+  "id": "vggt",
+  "title": "VGGT (Visual Geometry Grounded Transformer)",
+  "aliases": [
+    "VGGT"
+  ],
+  "domain": "capture",
+  "subdomain": "feed-forward reconstruction",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "camera-poses",
+    "depth",
+    "point-cloud"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A feed-forward transformer that takes one to hundreds of images and predicts, in a single pass, camera intrinsics and extrinsics, depth maps, pointmaps and point tracks.",
+  "how_it_works": "Images are patchified and embedded, and a camera token is added per view. A large transformer alternates frame-wise self-attention (within each image) with global self-attention (across all images), letting every view exchange geometric information with the others. Separate heads read the camera tokens to predict intrinsics and pose, and dense DPT-style heads decode depth, pointmaps and tracking features from image tokens. It is trained on many 3D-annotated datasets with direct regression losses, with no test-time optimisation. Results are produced in one forward pass, in a reference frame set by the first image, so there is no pairwise graph or global alignment step. The outputs can seed bundle adjustment or splat training.",
+  "when_to_use": "Choose it for fast pose and depth estimation from many views with no SfM run, as a splat initialiser. Prefer `structure-from-motion-colmap` for final accuracy on large well-textured captures, `dust3r` or `mast3r` when you need their pairwise matching, and `depth-anything-v2` when you only need single-image relative depth.",
+  "cost": {
+    "class": "medium",
+    "notes": "One forward pass; memory grows with number of views, with the reference paper reporting hundreds of images per pass on a high-end GPU."
+  },
+  "failure_modes": [
+    "Accuracy degrades on very large view counts or long trajectories without refinement",
+    "Dynamic objects and extreme lighting changes break cross-view consistency",
+    "Memory limits the number of frames per pass",
+    "Weights come with research-focused licence terms, check the repo"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2503.11651",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/vggt",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://vgg-t.github.io/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "dust3r",
+    "mast3r",
+    "structure-from-motion-colmap",
+    "gaussian-splatting-3dgs"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gaussian-splatting-3dgs",
+      "why": "Predicted poses, depth and points initialise Gaussians without running COLMAP."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/vggt.json"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "id": "gaussian-splatting-3dgs",
+  "title": "3D Gaussian Splatting",
+  "aliases": [
+    "3DGS",
+    "Gaussian splatting"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Models a scene as millions of anisotropic 3D Gaussians with opacity and spherical-harmonic colour, optimised from photos and rendered by fast depth-sorted tile rasterisation.",
+  "how_it_works": "Initialise one Gaussian per sparse SfM point. Each carries a position, a covariance stored as scale and rotation, an opacity and spherical-harmonic coefficients for view-dependent colour. To render, each Gaussian is projected to a 2D ellipse using the local affine approximation of the perspective transform, binned into 16x16 screen tiles, sorted by depth per tile, and alpha-composited front to back. The whole pipeline is differentiable, so photometric L1 plus D-SSIM loss trains all parameters with Adam. During optimisation an adaptive density control step clones Gaussians in under-reconstructed regions, splits large ones, prunes near-transparent ones, and periodically resets opacity to shed floaters. The result renders at real-time rates at 1080p on a desktop GPU.",
+  "when_to_use": "Choose it for real-time novel-view viewing of captured scenes. Prefer `mip-splatting` when you need zoom-stable rendering without aliasing, `2d-gaussian-splatting` when you need accurate surfaces, `stopthepop` for popping-free sorting, and `neuralangelo` or `neus` if the deliverable is a mesh. Prefer `instant-ngp` when a CUDA-only, volumetric field is acceptable.",
+  "cost": {
+    "class": "medium",
+    "notes": "Training takes tens of minutes on one desktop GPU for typical scenes; rendering is real time but memory scales with Gaussian count (millions per scene)."
+  },
+  "failure_modes": [
+    "Popping and view-inconsistency from per-tile depth sorting of overlapping Gaussians",
+    "Aliasing and dilation when zooming out or changing resolution relative to training",
+    "Floaters and needle-like Gaussians in poorly observed regions",
+    "Geometry is not a clean surface, so meshing and relighting are unreliable",
+    "Large VRAM and file sizes, often hundreds of MB per scene"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3592433",
+      "role": "primary"
+    },
+    {
+      "key": "arxiv:2308.04079",
+      "role": "primary"
+    },
+    {
+      "key": "gh:graphdeco-inria/gaussian-splatting",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "3dgs-official-training-defaults",
+      "title": "Official 3DGS training hyper-parameters",
+      "runtime": "json-params",
+      "params": {
+        "iterations": 30000,
+        "sh_degree": 3,
+        "position_lr_init": 0.00016,
+        "position_lr_final": 0.0000016,
+        "feature_lr": 0.0025,
+        "opacity_lr": 0.025,
+        "scaling_lr": 0.005,
+        "rotation_lr": 0.001,
+        "percent_dense": 0.01,
+        "lambda_dssim": 0.2,
+        "densification_interval": 100,
+        "opacity_reset_interval": 3000,
+        "densify_from_iter": 500,
+        "densify_until_iter": 15000,
+        "densify_grad_threshold": 0.0002
+      },
+      "basis": "2",
+      "license_note": "Defaults from graphdeco-inria/gaussian-splatting (Inria/MPI Gaussian-Splatting licence, non-commercial research use; see repo LICENSE.md)."
+    }
+  ],
+  "related": [
+    "nerf",
+    "mip-splatting",
+    "stopthepop",
+    "2d-gaussian-splatting",
+    "3dgut",
+    "gsplat",
+    "web-gaussian-splat-viewers"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "COLMAP supplies the posed cameras and sparse points that seed the Gaussians."
+    },
+    {
+      "id": "segment-anything",
+      "why": "SAM masks can be lifted to label or isolate Gaussians for editing."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/gaussian-splatting-3dgs.json"
+  }
+}

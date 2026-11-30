@@ -1,0 +1,96 @@
+{
+  "id": "trellis",
+  "title": "TRELLIS (Structured 3D Latents)",
+  "aliases": [
+    "SLAT"
+  ],
+  "domain": "genai",
+  "subdomain": "structured-latent 3D diffusion",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "gaussians",
+    "radiance-field",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Encodes an asset as features attached to active cells of a sparse voxel grid, then generates it with two rectified-flow transformers (structure, then features) and decodes to Gaussians, radiance fields or a mesh.",
+  "how_it_works": "A 3D asset is rendered from many views, features from a pretrained vision model are aggregated onto the voxels that intersect the surface, and a sparse VAE compresses them into a structured latent (SLAT): a list of occupied voxel positions plus a latent vector per voxel. Generation is two-stage. A first flow transformer predicts which voxels are occupied (the coarse structure); a second, sparse-aware transformer fills in the latent vector at each of those voxels. Separate decoders turn the same SLAT into 3D Gaussians, a radiance field or a mesh, so one model serves several output formats. Text or image conditioning enters through cross-attention.",
+  "when_to_use": "Choose it for MIT-licensed image- or text-to-3D when you want Gaussian or mesh output with decent textures and can run a CUDA GPU with a large memory budget. Prefer `trellis-2` when you need PBR channels and arbitrary topology, `hunyuan3d-2-1` for PBR-textured meshes, and `triposr` for the fastest throw-away result.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds to tens of seconds per asset on a datacentre GPU; consult the repo for hardware requirements."
+  },
+  "failure_modes": [
+    "Voxel-grid structure stage limits thin surfaces and sub-voxel detail",
+    "Mesh decoding from the SLAT can show holes or bumpy surfaces on complex objects",
+    "Texture is baked appearance without separate PBR maps",
+    "Weak on scenes or multi-object layouts, which are outside the training distribution",
+    "Heavy install: custom sparse-convolution and attention backends"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2412.01506",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/cvpr52734.2025.02000",
+      "role": "primary"
+    },
+    {
+      "key": "gh:microsoft/trellis",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "trellis-image-to-3d-defaults",
+      "title": "TRELLIS image-to-3D, repo defaults",
+      "runtime": "json-params",
+      "params": {
+        "seed": 1,
+        "sparse_structure_sampler_params": {
+          "steps": 12,
+          "cfg_strength": 7.5
+        },
+        "slat_sampler_params": {
+          "steps": 12,
+          "cfg_strength": 3
+        },
+        "glb_simplify": 0.95,
+        "glb_texture_size": 1024
+      },
+      "basis": "2",
+      "license_note": "Values taken from the example script in microsoft/TRELLIS (MIT licence)."
+    }
+  ],
+  "related": [
+    "trellis-2",
+    "hunyuan3d-2",
+    "triposr",
+    "shap-e"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hunyuan3d-paint",
+      "why": "TRELLIS produces a mesh; a separate texturing model can re-paint it with PBR-ready maps."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/trellis.json"
+  }
+}

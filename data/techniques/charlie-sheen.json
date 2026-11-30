@@ -1,0 +1,83 @@
+{
+  "id": "charlie-sheen",
+  "title": "Charlie sheen (Estevez-Kulla)",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "fabric BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A microfacet-style sheen lobe using an inverted-Gaussian-like 'Charlie' distribution, for velvet and cloth where highlights brighten near grazing angles. Production-friendly, with an analytic visibility term and LUT-based energy compensation.",
+  "how_it_works": "Velvet-like fabrics scatter light from fibres sticking out of the surface, giving retro-reflection and rim brightening that GGX cannot produce. Estevez and Kulla define a distribution D(h) = (2 + 1/alpha) sin(theta_h)^(1/alpha) / (2 pi), which peaks at grazing facet normals instead of at the surface normal. Shadowing uses a simplified analytic visibility rather than Smith, tuned to avoid dark fringes. A small precomputed table gives directional albedo so the sheen can be energy-balanced against the base layer (the base is scaled by 1 - max(sheenColor) * E_sheen). Filament, the glTF KHR_materials_sheen extension and OpenPBR's fuzz layer all use variants of it.",
+  "when_to_use": "Choose it for velvet, satin, felt and dusty or peach-fuzz looks. Prefer `oren-nayar` for plain rough cloth that lacks rim brightening. Prefer fibre or hair BSDFs for yarn closeups. Layer under `clearcoat-layer` only if the fabric is coated.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One extra lobe with a pow and a small LUT lookup."
+  },
+  "failure_modes": [
+    "Energy compensation LUT mismatches cause visible darkening of the base around the sheen rim",
+    "Sheen colour with no base-layer coupling looks pasted-on",
+    "No dependence on weave direction, so satin and twill look wrong without anisotropic variants",
+    "IBL sheen needs its own pre-filtered cubemap or it looks like a generic specular"
+  ],
+  "sources": [
+    {
+      "key": "url:https://fpsunflower.github.io/ckulla/data/s2017_pbs_imageworks_sheen.pdf",
+      "role": "primary",
+      "promoted_from": "talk"
+    },
+    {
+      "key": "url:https://google.github.io/filament/Filament.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "sheen-velvet-red",
+      "title": "Red velvet",
+      "runtime": "three-material",
+      "params": {
+        "color": "#4a0a12",
+        "roughness": 0.7,
+        "metalness": 0,
+        "sheen": 1,
+        "sheenColor": "#d44b5b"
+      },
+      "basis": "original",
+      "license_note": "written for this index; sensible defaults, not measured"
+    }
+  ],
+  "related": [
+    "oren-nayar",
+    "openpbr-surface",
+    "disney-principled-brdf",
+    "anisotropic-ggx"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/charlie-sheen.json"
+  }
+}

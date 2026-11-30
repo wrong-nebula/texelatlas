@@ -1,0 +1,65 @@
+{
+  "id": "sph-fluids",
+  "title": "Smoothed Particle Hydrodynamics (fluids)",
+  "aliases": [
+    "SPH"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle fluids",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 1992,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Meshless Lagrangian fluid method: each particle's density, pressure and viscosity forces come from kernel-weighted sums over neighbouring particles.",
+  "how_it_works": "Fields are interpolated with a smoothing kernel `W(r,h)`: density is `sum_j m_j W(|x_i-x_j|,h)`, pressure force and viscosity force are kernel gradients/Laplacians of those quantities. Pressure comes from an equation of state (weakly-compressible SPH, stiff and needing tiny steps) or from a pressure solve (PCISPH, IISPH, DFSPH), which allow much larger steps. Neighbours are found with a uniform grid or spatial hash and sorted for coherence on the GPU. Interactive-graphics SPH popularised specialised kernels (poly6 for density, spiky for pressure, viscosity kernel for the Laplacian) to avoid clumping. Surface tension and boundaries are extra particle forces or boundary particles.",
+  "when_to_use": "Choose it when you want a simple, meshless liquid with free surfaces, easy two-way rigid coupling and multiphase support. Prefer `position-based-fluids` for faster, more game-oriented stability, `flip-pic-fluids` for large-scale splashes with less particle-pairing noise, and `lattice-boltzmann-fluids` when a regular grid and straightforward parallelism matter more than free surfaces.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Neighbour search dominates; cost grows linearly with particles x neighbours (about 30-60 each)."
+  },
+  "failure_modes": [
+    "Tensile instability: particles clump or pair when pressure goes negative",
+    "Weakly-compressible variants force very small time steps, or fluid visibly compresses",
+    "Particle deficiency at free surface and boundaries gives density and pressure errors",
+    "Lots of particles (millions) needed for visually smooth surfaces; surface reconstruction adds cost and bumpiness"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1146/annurev.aa.30.090192.002551",
+      "role": "primary"
+    },
+    {
+      "key": "gh:interactivecomputergraphics/splishsplash",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-fluids",
+    "flip-pic-fluids",
+    "mpm-snow",
+    "lattice-boltzmann-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/sph-fluids.json"
+  }
+}

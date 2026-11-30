@@ -1,0 +1,61 @@
+{
+  "id": "shape-matching-deformation",
+  "title": "Shape matching (meshless deformation)",
+  "aliases": [
+    "Meshless deformations"
+  ],
+  "domain": "simulation",
+  "subdomain": "soft bodies",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "unity"
+  ],
+  "year_introduced": 2005,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Soft-body method that pulls each particle toward the best-fit rigid transform of its rest shape, giving stable, controllable deformable objects without a mesh.",
+  "how_it_works": "Given particles with rest positions and current positions, compute the optimal rotation (and translation) that maps the rest shape onto the current one: the centre of mass for translation and a polar decomposition of the covariance matrix `A_pq` for rotation. Each particle's goal position is its rest position under this transform, and particles are moved toward their goals by a stiffness factor. Adding a linear or quadratic transformation to the fit lets the object shear, stretch or bend. Multiple overlapping clusters give local deformation instead of a single global one. Time integration is explicit and unconditionally stable because the goal is geometric.",
+  "when_to_use": "Choose it for cheap jelly, plush and secondary-motion deformation in games. Prefer `xpbd` when you need volume constraints and calibrated stiffness, `position-based-dynamics` for cloth/ropes, and `vertex-block-descent` when you need accurate elasticity.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap: a covariance and polar decomposition per cluster."
+  },
+  "failure_modes": [
+    "Does not model true elasticity; large deformations look like a springy blob",
+    "Polar decomposition can flip on inverted configurations",
+    "Global fit makes the object too rigid, clusters give seams",
+    "Stiffness is a blend factor, not a material parameter"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1073204.1073216",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-dynamics",
+    "xpbd",
+    "linear-blend-skinning"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/shape-matching-deformation.json"
+  }
+}

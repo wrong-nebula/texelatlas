@@ -1,0 +1,57 @@
+{
+  "id": "shapelib",
+  "title": "ShapeLib",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "LLM-designed shape-program libraries",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt",
+    "mesh",
+    "point-cloud",
+    "voxels"
+  ],
+  "outputs": [
+    "graph",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Uses an LLM to design a library of reusable programmatic shape functions from text descriptions and a few exemplars, then trains recognisers to map shapes into programs built from that library.",
+  "how_it_works": "The user supplies text describing desired functions and a small seed set of example shapes. An LLM workflow proposes functions and implementations, then validates that each function actually helps to express the seed shapes, keeping those that make programs shorter or more faithful (an abstraction-discovery step in the style of library learning). To handle shapes beyond the seed set, recognition networks are trained to map primitives, voxels or point clouds to programs that call the discovered functions. The end result is a domain-specific language with LLM-written but verified functions, plus an inference path from raw shapes to short programs.",
+  "when_to_use": "Choose it when you need a compact, editable program representation for a shape category and can supply a handful of exemplars. Prefer `procgen-kit-llm-harness` when the output is a parametric kit with strict manifold and collision checks, `ll3m` for one-off Blender asset authoring, and learned latent generators like `trellis` when program structure is not needed.",
+  "cost": {
+    "class": "offline",
+    "notes": "LLM library design plus recogniser training; research workflow, not an interactive tool."
+  },
+  "failure_modes": [
+    "Library quality depends on the seed exemplars and prompt; poor seeds yield narrow functions",
+    "Recognition networks fail on shapes outside the learned domain",
+    "Program edits may break geometry validity without a separate checker",
+    "No public repository found for it"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2502.08884",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ll3m",
+    "procgen-kit-llm-harness"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/shapelib.json"
+  }
+}

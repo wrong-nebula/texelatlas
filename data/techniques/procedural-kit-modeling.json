@@ -1,0 +1,59 @@
+{
+  "id": "procedural-kit-modeling",
+  "title": "Procedural Kit Modeling with Verification (procgen-kit)",
+  "aliases": [
+    "parametric kit builder",
+    "LLM-driven kit modeling"
+  ],
+  "domain": "procgen",
+  "subdomain": "parametric modeling",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt"
+  ],
+  "outputs": [
+    "mesh",
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Describe a modular 3D kit as a short script that builds a parametric geometry graph, then mechanically check it: closed manifold meshes, every control swept across its range, touching parts and collision.",
+  "how_it_works": "A kit builder script (typically written by a language model) declares parts, controls and their relationships; a native core turns it into a parametric geometry graph whose geometry is regenerated when controls change. A verification harness then sweeps each control to its limits and checks invariants: meshes stay closed and manifold, parts that should touch do touch, and collision tests (e.g. with convex decompositions in a physics engine) pass. Failures give the author concrete diagnostics to fix, so correctness is machine-checked instead of eyeballed. Renders (beauty, clay, parts passes) support review. This differs from random procedural generation: the output is a controllable, verified asset family.",
+  "when_to_use": "Choose it when an LLM or script must produce parametric, game-ready modular kits (walls, gates, props) whose geometry has to be valid at every parameter setting. Prefer `cga-shape-grammar` for rule-based building facades at city scale, `greebling` for decorative surface noise, and `infinigen` for photorealistic natural scenes.",
+  "cost": {
+    "class": "offline",
+    "notes": "Native geometry build is fast; the verification sweep multiplies cost by number of controls and test poses."
+  },
+  "failure_modes": [
+    "Verification only covers swept controls and the checks it implements; unmodelled interactions can still fail",
+    "Quality of the kit is bounded by the builder script, which a weak model may get geometrically wrong",
+    "Complex organic forms are outside the parametric-part vocabulary",
+    "Requires building the C++ core and a Python toolchain"
+  ],
+  "sources": [
+    {
+      "key": "gh:wrong-nebula/procgen-kit",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cga-shape-grammar",
+    "greebling",
+    "infinigen"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/procedural-kit-modeling.json"
+  }
+}

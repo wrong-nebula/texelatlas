@@ -1,0 +1,73 @@
+{
+  "id": "web-gaussian-splat-viewers",
+  "title": "Web Gaussian Splat Renderers (three.js)",
+  "aliases": [
+    "GaussianSplats3D",
+    "Spark"
+  ],
+  "domain": "capture",
+  "subdomain": "splat rendering",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "mobile-gpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Browser libraries that load trained splat files and rasterise them as depth-sorted instanced quads in WebGL2, often integrated into three.js scenes.",
+  "how_it_works": "A trained scene is converted to a compact format (PLY, SPLAT, SPZ or KSPLAT). In the browser, each Gaussian becomes an instanced screen-space quad: a vertex shader projects the 3D covariance to a 2D ellipse and the fragment shader evaluates the Gaussian falloff and blends with premultiplied alpha. Because blending is order dependent, splats are sorted back to front by view-space depth, usually in a Web Worker with a counting sort on quantised depths, and the index buffer is updated asynchronously. Spherical-harmonic colour is evaluated up to a configured degree, with streaming and level-of-detail schemes for large scenes. Spark exposes splats as three.js objects so they composite with meshes.",
+  "when_to_use": "Choose these to ship splat captures in a web page or mix them with polygonal geometry in three.js. Prefer native `gaussian-splatting-3dgs` or `gsplat` viewers when you need the exact reference rasteriser, and `stopthepop` for popping-free native rendering.",
+  "cost": {
+    "class": "medium",
+    "notes": "Dominated by splat count and sorting; million-splat scenes run on desktop and recent phones, larger ones need LOD or streaming."
+  },
+  "failure_modes": [
+    "Approximate per-frame sorting causes popping during fast camera motion",
+    "Large files and memory pressure on mobile, so splats are quantised or dropped",
+    "Order-dependent blending makes correct mixing with transparent meshes difficult",
+    "SH degree is usually reduced, flattening view-dependent effects"
+  ],
+  "sources": [
+    {
+      "key": "gh:mkkellogg/gaussiansplats3d",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:sparkjsdev/spark",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://sparkjs.dev/",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "gsplat"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gaussian-splatting-3dgs",
+      "why": "Trained 3DGS scenes are exported to splat formats that these viewers load."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/web-gaussian-splat-viewers.json"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "materialx",
+  "title": "MaterialX",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "material interchange",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "blender",
+    "houdini",
+    "unity",
+    "unreal",
+    "python",
+    "cpu"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "material-params",
+    "texture"
+  ],
+  "outputs": [
+    "material-params"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "An open standard (ASWF) for describing materials, procedural textures and look assignments as node graphs in XML, with code generators for GLSL, MSL, OSL and MDL. The lingua franca between DCCs and renderers.",
+  "how_it_works": "A MaterialX document is an XML file of typed nodes (images, noise, math, color transforms, shading models) wired into graphs, plus 'looks' that bind materials to geometry and variants. The core library defines standard nodes and the standard_surface and OpenPBR shading nodes. Implementations are reference libraries (C++/Python/JavaScript) that read, validate and transform documents, and shader generators that flatten a graph into GLSL, ESSL, MSL, OSL or MDL source, so one asset can be rendered by USD-based viewers, DCC tools and web viewers. The JavaScript build runs in WebAssembly, powering browser viewers. The standard library also ships a node for OpenPBR Surface.",
+  "when_to_use": "Choose it for portable material graphs shared across tools, renderer-neutral look development and USD pipelines. Prefer plain glTF PBR for simple web delivery, and engine-native node graphs when you never leave one engine. Use it as the carrier format for `openpbr-surface`.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Format and code generation, not a runtime technique; generated shaders cost what their nodes cost."
+  },
+  "failure_modes": [
+    "Generated shaders can be large and slow when graphs are deep, with little dead-node elimination",
+    "Support for individual nodes differs between renderers, so the same graph renders differently",
+    "Round-trip through DCC exporters loses non-standard nodes",
+    "Only some node outputs have texture-baking support"
+  ],
+  "sources": [
+    {
+      "key": "url:https://materialx.org/",
+      "role": "primary"
+    },
+    {
+      "key": "gh:academysoftwarefoundation/materialx",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "openpbr-surface",
+    "disney-principled-brdf",
+    "procedural-noise-texturing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/materialx.json"
+  }
+}

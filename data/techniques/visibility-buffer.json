@@ -1,0 +1,78 @@
+{
+  "id": "visibility-buffer",
+  "title": "Visibility buffer rendering",
+  "aliases": [
+    "V-buffer",
+    "visibility buffer"
+  ],
+  "domain": "performance",
+  "subdomain": "shading architecture",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "unreal"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "mesh",
+    "material-params",
+    "texture"
+  ],
+  "outputs": [
+    "gbuffer",
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Rasterize only a triangle and instance id per pixel, then fetch vertices and evaluate materials in a later compute or full-screen pass, trading G-buffer bandwidth for shader-side attribute interpolation.",
+  "how_it_works": "The geometry pass writes a single 32-bit value per pixel: an instance or draw id plus a primitive id. Nothing else is stored, so the pass is cheap and bandwidth-light, and hardware MSAA stays affordable.\n\nA shading pass then, per pixel, looks up the triangle's three vertices from bindless or unified vertex and index buffers, reconstructs the barycentrics by intersecting the camera ray with the triangle analytically, interpolates attributes itself, and computes UV derivatives from the same math so mipmapping works. It then evaluates the material and lighting.\n\nBecause pixels are grouped by material (via tile classification or a material-id depth trick), each material runs coherently over a screen region instead of being scattered across draws, and many materials can be shaded without many draw calls.",
+  "when_to_use": "Choose it with GPU-driven pipelines, dense small triangles, many materials, or when MSAA matters and a fat G-buffer is too heavy. Prefer `deferred-shading` when engine tooling, decals and legacy post-effects all assume a classic G-buffer, or on hardware without bindless access. It is the shading model behind `nanite-virtualized-geometry`; pair with `meshlets` and `gpu-driven-rendering` for the full pipeline.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cheap geometry pass, heavier shading pass because of vertex fetch and manual interpolation; wins grow with triangle density. Qualitative."
+  },
+  "failure_modes": [
+    "Texture sampling needs analytically derived UV gradients; getting them wrong gives over-blurred or aliased textures at silhouettes",
+    "Alpha-tested and transparent geometry cannot be resolved from a single id, so they need a separate path or per-pixel discard in the id pass",
+    "Shading pass reads scattered vertex data, causing cache pressure and divergent shaders if materials are not binned",
+    "Needs bindless/unified buffers, which limits older or WebGL-class targets",
+    "Vertex-shader features such as skinning and morphs must be done before the id pass or replayed in shading"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0002/02/04",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf",
+      "role": "talk"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "deferred-shading",
+    "nanite-virtualized-geometry",
+    "meshlets",
+    "gpu-driven-rendering",
+    "tiled-deferred-shading"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-driven-rendering",
+      "why": "GPU culling emits the visible instance and triangle ids that the visibility pass writes."
+    },
+    {
+      "id": "meshlets",
+      "why": "Cluster ids give compact primitive ids so the id target stays small and vertex fetch is coherent."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/visibility-buffer.json"
+  }
+}

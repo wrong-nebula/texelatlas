@@ -1,0 +1,57 @@
+{
+  "id": "clay",
+  "title": "CLAY",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "native 3D latent diffusion",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "material-params"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A large controllable 3D generator that trains a multi-resolution geometry VAE and a diffusion transformer on 3D data, then adds a material-diffusion stage for PBR textures.",
+  "how_it_works": "Geometry is encoded from sampled surface points into a compact latent with a VAE, and a diffusion transformer learns to generate that latent from text, images, point clouds, voxels or bounding boxes, giving several control channels. After the shape is decoded and meshed, a second diffusion model that works on multi-view renders generates PBR material maps (albedo, roughness, metallic) and projects them into UV space. The paper stresses a data-curation and scale recipe: the quality gain comes from large cleaned 3D data and model capacity rather than a new loss.",
+  "when_to_use": "Choose it as the reference for native-3D latent diffusion with PBR output, noting that I found a paper but no public repository or weights. Prefer open pipelines `hunyuan3d-2-1`, `trellis-2` or `trellis` when you need runnable code.",
+  "cost": {
+    "class": "offline",
+    "notes": "No public weights or repository found, so no inference cost data."
+  },
+  "failure_modes": [
+    "Cannot be reproduced locally: closed model and data",
+    "PBR maps are inferred from images and can contradict the real material",
+    "Mesh topology is dense and unstructured",
+    "Prompt control is coarse for fine part-level edits"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3658146",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hunyuan3d-2-1",
+    "trellis-2",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/clay.json"
+  }
+}

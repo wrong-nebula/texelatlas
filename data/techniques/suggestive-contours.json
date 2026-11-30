@@ -1,0 +1,58 @@
+{
+  "id": "suggestive-contours",
+  "title": "Suggestive contours",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "line drawing",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "desktop-gpu",
+    "cpu",
+    "webgl2"
+  ],
+  "year_introduced": 2003,
+  "inputs": [
+    "mesh",
+    "normals"
+  ],
+  "outputs": [
+    "curves",
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Line-drawing technique that adds, beyond true silhouettes, lines at places where a contour would appear under a small viewpoint change, conveying shape the way an artist's sketch does.",
+  "how_it_works": "True contours occur where the surface normal is perpendicular to the view vector. Suggestive contours are the nearby points where the surface is a minimum of the normal-dot-view function along the view-projected direction; equivalently, the radial curvature crosses zero while the derivative of curvature along the view direction is positive. These loci can be computed per vertex, linearly interpolated across triangles to extract line segments, and drawn with thickness by view-dependent criteria. Because they depend on the camera, they must be recomputed every frame or approximated in image space. Subsequent work added temporal coherence and GPU evaluation.",
+  "when_to_use": "Choose it when you need line-art depiction of smooth organic shapes, such as anatomy or scanned sculptures, that silhouettes alone render as a bare outline. Prefer `screen-space-edge-outline` when you want a cheap image-space look for hard-surface scenes, and `inverted-hull-outline` for plain game-style outlines. It is not a good fit for noisy meshes.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-vertex curvature derivatives plus line extraction each frame; interactive on CPU for moderate meshes, cheap on GPU after precomputation."
+  },
+  "failure_modes": [
+    "Needs clean, well-tessellated smooth meshes; noisy scans produce spurious squiggles",
+    "Curvature derivative estimation is sensitive to mesh quality and sampling",
+    "Lines flicker or pop in animation without temporal smoothing",
+    "Creates no lines on flat or developable surfaces"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/882262.882354",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "screen-space-edge-outline",
+    "gooch-shading",
+    "inverted-hull-outline"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/suggestive-contours.json"
+  }
+}

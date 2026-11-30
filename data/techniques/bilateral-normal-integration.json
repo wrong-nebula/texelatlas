@@ -1,0 +1,67 @@
+{
+  "id": "bilateral-normal-integration",
+  "title": "Bilateral Normal Integration",
+  "aliases": [
+    "BNI"
+  ],
+  "domain": "capture",
+  "subdomain": "normal integration",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "python",
+    "cpu"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "normals"
+  ],
+  "outputs": [
+    "depth",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Integrates a normal map into a depth surface while preserving depth discontinuities, using a bilateral weighting that is optimised iteratively in a sparse linear least-squares loop.",
+  "how_it_works": "Classic normal integration assumes the surface is smooth, so it smears across steps and occlusion boundaries. This method writes the integration as a sparse system relating neighbouring pixels' log-depth through the normals, but weights each pixel pair with a bilateral term that tells it whether the pair lies across a discontinuity. The weights are unknown, so they are estimated from the current solution and the system is re-solved in an alternating scheme, which is a form of iteratively reweighted least squares with a robust cost. Orthographic and perspective camera models are both supported. The result is a depth map that keeps sharp silhouettes and creases. Pixels outside a mask are ignored.",
+  "when_to_use": "Choose it to turn normal maps from photometric stereo, monocular normal estimators or `moge` into usable depth or meshes with sharp steps. Prefer a simple Poisson or Frankot-Chellappa integrator when the surface is genuinely smooth and speed matters. Prefer multi-view `neus` when you can supply many views instead of a single normal map.",
+  "cost": {
+    "class": "offline",
+    "notes": "Sparse solves per iteration; seconds for megapixel normal maps on CPU in the reference implementation."
+  },
+  "failure_modes": [
+    "Normals with low-frequency bias integrate into a globally warped surface regardless of weighting",
+    "Wrong discontinuity decisions split or merge surface patches, producing cliffs at the wrong places",
+    "Depth scale is only defined up to the camera model assumptions, so absolute size needs another cue",
+    "Mask errors bleed background depth into the object boundary"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-031-19769-7_32",
+      "role": "primary"
+    },
+    {
+      "key": "gh:xucao-42/bilateral_normal_integration",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photometric-stereo",
+    "universal-photometric-stereo",
+    "moge"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "universal-photometric-stereo",
+      "why": "UniPS outputs normals; BNI integrates them into depth with preserved discontinuities."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/bilateral-normal-integration.json"
+  }
+}

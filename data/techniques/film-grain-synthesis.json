@@ -1,0 +1,84 @@
+{
+  "id": "film-grain-synthesis",
+  "title": "Film grain synthesis",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "film look",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "ldr-image",
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Adds grain from a stochastic model of film grains rather than uniform noise, giving intensity-dependent, resolution-independent texture; real-time shaders approximate it with filtered noise.",
+  "how_it_works": "Newson et al. model film as a Boolean process: grains are discs of random radius scattered over the image as a Poisson point process. A pixel's output value is the probability that it is covered by some grain, which is a function of the input intensity. Rendering simulates by Monte Carlo: for each output pixel, a few random points are drawn over a window, grains are placed around the nearest Poisson grid cells, and the covered fraction is counted. Rendering at any resolution is possible because the model is defined in continuous space. Mid-tones get the strongest grain, while shadows and highlights show less, matching real film. Real-time engines substitute luminance-weighted blue-ish noise with a grain size parameter.",
+  "when_to_use": "Choose it when you want grain whose size and distribution match a real film stock and survive resolution changes.\n\nPrefer cheap hash noise scaled by luminance for games, and apply it after `chromatic-aberration`. Prefer a full `film-emulation` pipeline if colour behaviour matters, not only texture.",
+  "cost": {
+    "class": "medium",
+    "notes": "The exact Monte Carlo model is heavy; shader approximations are cheap. GPU code exists for the full model."
+  },
+  "failure_modes": [
+    "Animated grain crawls and shimmers if the seed is not changed per frame at film rate",
+    "Grain applied before AA or upscaling is smeared or reinforced by the filter",
+    "Plain Gaussian noise looks digital and shows in sky gradients as banding structure",
+    "Video compression erases fine grain at low bitrates"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.5201/ipol.2017.192",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1111/cgf.13159",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "film-grain-synthesis-specimen",
+      "title": "A smooth grey ramp. Left: uniform additive noise. Right: correlated grain scaled by an intensity function",
+      "runtime": "glsl-fragment",
+      "params": {
+        "GRAINSZ": 1.6,
+        "AMT": 0.55
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GRAINSZ=1.6; // P\nconst float AMT=0.55; // P\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);\n  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  float L=clamp((q.x+.25)/.5,0.,1.);if(uv.y<0.)L=.5;\n  float g=(vn(fragCoord/GRAINSZ+3.)+.5*vn(fragCoord/(GRAINSZ*.5)+9.)-.75)*1.6;\n  float n=hash(fragCoord)-.5;\n  float v=R?L+g*AMT*sqrt(max(L*(1.-L),0.))*.5:L+n*.18;\n  vec3 col=vec3(clamp(v,0.,1.));\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(col,1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "chromatic-aberration",
+    "film-emulation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "film-emulation",
+      "why": "Grain is the last stage of a film-stock simulation."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/film-grain-synthesis.json"
+  }
+}

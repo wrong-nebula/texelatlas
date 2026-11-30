@@ -1,0 +1,97 @@
+{
+  "id": "weighted-blended-oit",
+  "title": "Weighted blended order-independent transparency",
+  "aliases": [
+    "WBOIT",
+    "weighted blended OIT"
+  ],
+  "domain": "visibility",
+  "subdomain": "order-independent transparency",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Draws all transparent surfaces in any order into two cheap accumulation targets and resolves them in one pass with a depth-dependent weight, trading exact ordering for single-pass speed.",
+  "how_it_works": "Transparent geometry is rendered after the opaque pass with depth writes off. Each fragment contributes to two render targets using additive/multiplicative blending: an RGBA16F target accumulating premultiplied colour times a weight, plus the weight itself in alpha, and an R8/R16F target accumulating the product of (1 - alpha), which is the final revealage (how much background still shows). The weight is a hand-designed function that grows with alpha and falls steeply with view depth, so nearer layers dominate the average the way they would after sorting. A fullscreen composite then divides accumulated colour by accumulated weight to get an average transparent colour and blends it over the opaque image using one minus revealage. Because accumulation is commutative, no sorting, per-pixel lists or multiple depth peels are needed. Variants add a colour-dependent transmittance target, or tune the weight to the scene's depth range.",
+  "when_to_use": "Choose it for particles, smoke, foliage cards, glass-like clutter and any case where many low-to-moderate alpha layers overlap and approximate ordering is acceptable, especially on WebGL2 and mobile where linked lists are unavailable. Prefer `hashed-alpha-testing` when the surfaces can be stochastic cutouts resolved by `temporal-anti-aliasing`, and exact sorted or per-pixel-list OIT when a few high-alpha layers (stacked windows, jewellery) must layer correctly. Keep opaque and refractive-glass objects in their own passes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One geometry pass with blending into two small targets plus a fullscreen composite; cost is dominated by overdraw bandwidth, not sorting."
+  },
+  "failure_modes": [
+    "Ordering errors with high-alpha layers: a distant opaque-looking surface can bleed over a near one",
+    "The depth weight needs tuning per scene; too flat gives order-dependent mush, too steep makes far layers vanish",
+    "Colour tints from averaging, since colours blend by weight rather than by true transmittance",
+    "Float target precision limits with huge weights or very many layers (overflow in RGBA16F)",
+    "Needs a separate pass and care to avoid double-blending with fog or bloom inputs"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0002/02/09",
+      "role": "primary"
+    },
+    {
+      "key": "gh:stevinz/three-wboit",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mhalber/weighted-blended-oit",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "wboit-overlap-vs-unsorted",
+      "title": "Unsorted over vs WBOIT vs sorted, four overlapping discs",
+      "runtime": "glsl-fragment",
+      "params": {
+        "alpha": 0.55,
+        "depths": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Left: unsorted \"over\" blending. Middle: weighted blended OIT. Right: sorted reference.\nconst float ALPHA = 0.55;\nconst vec4 Z = vec4(1.0, 2.0, 3.0, 4.0); // view depth per layer (index 0 is farthest)\n\nvec3 layerColor(int i) {\n  if (i == 0) return vec3(0.95, 0.25, 0.20);\n  if (i == 1) return vec3(0.95, 0.80, 0.15);\n  if (i == 2) return vec3(0.15, 0.75, 0.35);\n  return vec3(0.20, 0.35, 0.95);\n}\nvec2 layerCenter(int i, float t) {\n  float a = t * 0.6 + float(i) * 1.57;\n  return vec2(0.13 * cos(a), 0.13 * sin(a)) + vec2(-0.08 + 0.055 * float(i), 0.0);\n}\nfloat coverage(int i, vec2 p, float t) {\n  return step(length(p - layerCenter(i, t)), 0.20);\n}\nfloat weightFn(float z, float a) {\n  return a * clamp(10.0 / (1e-5 + pow(z / 5.0, 3.0) + pow(z / 200.0, 6.0)), 1e-2, 3e3);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = fragCoord / iResolution.xy;\n  float panel = floor(uv.x * 3.0);\n  vec2 p = vec2(fract(uv.x * 3.0) - 0.5, uv.y - 0.5);\n  vec3 bg = mix(vec3(0.92), vec3(0.55, 0.60, 0.70), uv.y);\n  vec3 col = bg;\n  float t = iTime;\n  if (panel < 0.5) {\n    int order[4] = int[4](2, 0, 3, 1);                  // arbitrary submission order, no sorting\n    for (int k = 0; k < 4; k++) {\n      int i = order[k];\n      float c = coverage(i, p, t) * ALPHA;\n      col = mix(col, layerColor(i), c);\n    }\n  } else if (panel < 1.5) {\n    vec3 accum = vec3(0.0); float aw = 0.0; float reveal = 1.0;\n    for (int i = 0; i < 4; i++) {\n      float cov = coverage(i, p, t);\n      float w = weightFn(Z[i], ALPHA) * cov;\n      accum += layerColor(i) * w;\n      aw += w;\n      reveal *= 1.0 - cov * ALPHA;\n    }\n    vec3 avg = accum / max(aw, 1e-5);\n    col = mix(bg, avg, 1.0 - reveal);\n  } else {\n    for (int i = 0; i < 4; i++) {                       // back to front\n      col = mix(col, layerColor(i), coverage(i, p, t) * ALPHA);\n    }\n  }\n  if (abs(fract(uv.x * 3.0) - 0.5) > 0.495) col = vec3(1.0);\n  fragColor = vec4(col, 1.0);\n}\n",
+      "basis": "0",
+      "license_note": "written for this index; weight function follows the formula family in the cited paper"
+    }
+  ],
+  "related": [
+    "hashed-alpha-testing",
+    "temporal-anti-aliasing",
+    "froxel-volumetric-fog",
+    "clustered-forward-shading"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hashed-alpha-testing",
+      "why": "Hashed cutouts handle opaque-ish foliage while WBOIT handles the genuinely translucent layers in the same frame."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/weighted-blended-oit.json"
+  }
+}

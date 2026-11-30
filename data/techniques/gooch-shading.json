@@ -1,0 +1,81 @@
+{
+  "id": "gooch-shading",
+  "title": "Gooch tone shading",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "technical illustration",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "normals",
+    "material-params"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "A lighting model that replaces light-to-dark with a warm-to-cool colour ramp, so shape stays readable without relying on black shadows, with outlines added separately.",
+  "how_it_works": "Instead of modulating brightness with N·L, the model interpolates between a cool colour and a warm colour. Each is built by mixing a fixed hue (blue for cool, yellow for warm) with the object's own diffuse colour using two scalar weights, so material identity survives. The interpolation parameter is (1 + N·L)/2, which means surfaces facing away from the light shift toward blue instead of black, while lit ones shift toward yellow. Highlights are added on top as white, and silhouettes and creases are drawn as black lines, which stay visible because no shaded region is dark. The effect mimics hand technical illustration where hue shift, not value, carries depth.",
+  "when_to_use": "Choose it for CAD viewers, anatomy and technical diagrams, where black shadows would hide detail and you need outlines to read. Prefer `toon-shading` when you want a flat stylized character look with discrete bands. Prefer physically based shading when the viewer is supposed to judge real material.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A handful of ALU ops per pixel and no extra textures; effectively free."
+  },
+  "failure_modes": [
+    "Warm/cool hue shift interacts badly with already coloured materials and may be read as a real colour change",
+    "No cast shadows by default, so depth ordering between separate objects relies on outlines alone",
+    "Colour-blind viewers may lose the blue/yellow cue; parameters need tuning per palette"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280950",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "gooch-shading-specimen",
+      "title": "Left: Lambert shading. Right: Gooch warm-to-cool ramp with specular and silhouette lines",
+      "runtime": "glsl-fragment",
+      "params": {
+        "COOLB": 0.4,
+        "WARMY": 0.4,
+        "ALPHA": 0.2,
+        "BETA": 0.6,
+        "EDGE": 0.28
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float COOLB=0.4; // P\nconst float WARMY=0.4; // P\nconst float ALPHA=0.2; // P\nconst float BETA=0.6; // P\nconst float EDGE=0.28; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t,a=alb(P);float ndl=dot(n,LD);\n    if(!R) col=a*(.12+.95*max(ndl,0.));\n    else{\n      float k=.5+.5*ndl;\n      vec3 cool=vec3(0.,0.,COOLB)+ALPHA*a,warm=vec3(WARMY,WARMY,0.)+BETA*a;\n      col=mix(cool,warm,k);\n      col=mix(col,vec3(1.),pow(max(dot(reflect(-LD,n),-rd),0.),40.)*.8);\n      if(dot(n,-rd)<EDGE&&P.y>-.69)col=vec3(0.);\n    }\n    col=mix(col,sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "toon-shading",
+    "inverted-hull-outline",
+    "suggestive-contours"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Outline pass restores the contour lines the Gooch tone ramp deliberately omits."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/gooch-shading.json"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "ray-offsetting-self-intersection",
+  "title": "Robust ray origin offsetting (self-intersection avoidance)",
+  "aliases": [
+    "shadow acne in ray tracing",
+    "ray epsilon",
+    "adaptive ray bias",
+    "spawn ray offset"
+  ],
+  "domain": "gi",
+  "subdomain": "ray tracing robustness",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "cpu",
+    "webgpu",
+    "blender",
+    "unreal"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Move the origin of secondary rays off the surface by a small, scale-aware amount along the geometric normal so rays never re-hit the triangle they started on, without the light leaking that fixed epsilons cause.",
+  "how_it_works": "Hit points are computed in finite precision, so a ray spawned at the hit may start slightly below its surface and hit the same triangle again at tiny distance. The result is shadow acne, black speckles in GI, or reflection rays killed at their origin.\n\nA fixed epsilon trades acne for light leaking at corners and fails at different scales. A robust offset instead uses the numerical error of the hit point. One practical scheme works in integer space: perturb the floating-point origin by a few units in the last place in the direction of the geometric normal, with magnitude proportional to the position's own magnitude, so offsets scale with distance from the origin. Another approach computes a conservative error bound for the hit position from the triangle's barycentric computation and offsets by that bound along the normal, flipping by the side the ray leaves.\n\nTwo details matter: the offset must be along the geometric, not shading, normal; and the direction sign is chosen from the outgoing ray direction, not from the viewer.",
+  "when_to_use": "Choose it in any ray-traced or path-traced renderer, hardware RT or software BVH, instead of tuning a global ray epsilon per scene.\n\nPrefer [shadow-mapping](shadow-mapping) style depth bias only for raster shadows, where the bias must be tuned per light. Prefer [ray-traced-shadows](ray-traced-shadows) and [ray-traced-ambient-occlusion](ray-traced-ambient-occlusion) as the effects that benefit most from it. For very thin or double-sided geometry combine it with proper triangle cull flags rather than larger offsets, and use [three-mesh-bvh](three-mesh-bvh) style CPU or WebGPU tracers with the same scheme.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few integer or float operations when spawning each ray; no extra memory or traversal."
+  },
+  "failure_modes": [
+    "Light leaking at thin walls and contact points when the offset is too large for the scene scale",
+    "Shadow acne returns at curved surfaces if the shading normal is used instead of the geometric normal",
+    "Offsets fixed in world units fail for scenes with very large or very small coordinates",
+    "Instanced and transformed geometry needs the offset computed in object space before transforming, or the error bound is wrong",
+    "Refraction rays need the offset on the transmitted side, so reusing the reflection sign flips the origin into the surface",
+    "Displaced or tessellated geometry hit by hardware ray tracing has no stable geometric normal for the offset"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-1-4842-4427-2_6",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/blog/solving-self-intersection-artifacts-in-directx-raytracing",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ray-traced-shadows",
+    "ray-traced-ambient-occlusion",
+    "path-tracing",
+    "three-mesh-bvh",
+    "shadow-mapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "ray-traced-shadows",
+      "why": "The offset origin from this method is the start of each shadow ray and removes acne without a per-scene bias."
+    },
+    {
+      "id": "next-event-estimation",
+      "why": "Every shadow ray cast from a path vertex needs a robust origin so occlusion tests do not self-hit."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/ray-offsetting-self-intersection.json"
+  }
+}

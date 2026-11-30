@@ -1,0 +1,95 @@
+{
+  "id": "structure-from-motion-colmap",
+  "title": "Structure-from-Motion (COLMAP)",
+  "aliases": [
+    "SfM",
+    "COLMAP",
+    "incremental SfM"
+  ],
+  "domain": "capture",
+  "subdomain": "photogrammetry",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "camera-poses",
+    "point-cloud"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Recovers camera poses, intrinsics and a sparse 3D point cloud from an unordered photo set by matching features and incrementally registering images with bundle adjustment.",
+  "how_it_works": "Local features (SIFT by default) are extracted per image and matched between candidate pairs, then geometrically verified with fundamental or essential matrix estimation to build a scene graph. Incremental SfM seeds a reconstruction from a well-conditioned image pair, triangulates points, and repeatedly registers the next best image with PnP. After each registration it triangulates new points and runs local, and periodically global, bundle adjustment, refining poses, intrinsics and points together by minimising reprojection error. Outlier tracks are filtered and drift is limited by re-triangulation and loop-closure-like track merging. The output is a sparse model plus calibrated cameras, which is exactly the input that NeRF and Gaussian splatting pipelines expect. Dense geometry needs a separate multi-view stereo step.",
+  "when_to_use": "Choose it as the default pose-estimation front end for any radiance-field or splat capture from ordinary photos or video frames. Prefer `dust3r` or `vggt` when you have very few views, little texture, or need poses in seconds rather than minutes. Prefer `multi-view-stereo-patchmatch` after it when you need a dense surface rather than camera poses.",
+  "cost": {
+    "class": "offline",
+    "notes": "Minutes to hours depending on image count; matching is the bottleneck and scales roughly quadratically unless a vocabulary tree or sequential matcher is used."
+  },
+  "failure_modes": [
+    "Texture-poor, reflective or transparent surfaces yield few verified matches, so images fail to register or the model splits into disconnected components",
+    "Repetitive structure (facades, tiles) produces false matches that fold the reconstruction onto itself",
+    "Pure rotation or near-planar scenes make the initial pair degenerate, giving a bad seed and drift",
+    "Result has arbitrary scale and orientation; metric units need a known distance or GPS"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/cvpr.2016.445",
+      "role": "primary"
+    },
+    {
+      "key": "gh:colmap/colmap",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://colmap.github.io/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "colmap-default-sift",
+      "title": "COLMAP default SIFT reconstruction settings",
+      "runtime": "json-params",
+      "params": {
+        "feature_extractor.SiftExtraction.max_image_size": 3200,
+        "feature_extractor.SiftExtraction.max_num_features": 8192,
+        "camera_model": "SIMPLE_RADIAL",
+        "single_camera": true,
+        "matcher": "exhaustive_matcher",
+        "mapper.ba_global_function_tolerance": 0.000001
+      },
+      "basis": "original",
+      "license_note": "Parameter names follow colmap/colmap (BSD-3-Clause); values are the commonly used defaults, written for this index."
+    }
+  ],
+  "related": [
+    "multi-view-stereo-patchmatch",
+    "nerf",
+    "gaussian-splatting-3dgs",
+    "dust3r",
+    "vggt"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gaussian-splatting-3dgs",
+      "why": "COLMAP supplies camera poses and the sparse point cloud that initialise the Gaussians."
+    },
+    {
+      "id": "multi-view-stereo-patchmatch",
+      "why": "SfM poses and sparse points are the input to dense depth-map estimation."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/structure-from-motion-colmap.json"
+  }
+}

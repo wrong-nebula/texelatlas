@@ -1,0 +1,93 @@
+{
+ "blinn-phong-reflection": [
+  "need a simple specular highlight without pbr",
+  "shiny plastic look on a low-end mobile shader",
+  "want a shininess slider artists understand",
+  "highlight looks wrong at grazing angles with reflect vector",
+  "prototyping lighting quickly in a toy renderer"
+ ],
+ "fresnel-schlick-approximation": [
+  "surface should reflect more at grazing angles",
+  "edges of glossy objects look too flat",
+  "need cheap fresnel for water or glass rim",
+  "metal and plastic share the same reflectivity",
+  "rim highlight is too bright on rough materials"
+ ],
+ "mipmapping-anisotropic-filtering": [
+  "textures shimmer and sparkle in the distance",
+  "ground texture blurry at grazing view angles",
+  "moire patterns on checkerboard or fine patterns",
+  "need to choose trilinear versus anisotropic sampling",
+  "alpha tested leaves vanish when far away"
+ ],
+ "kajiya-kay-hair-shading": [
+  "need cheap shiny highlight along hair strands",
+  "hair cards look like flat plastic",
+  "want anisotropic highlight following hair direction",
+  "game character hair that runs on mobile",
+  "two-tone specular on hair cards"
+ ],
+ "marschner-hair-scattering": [
+  "hair looks wrong compared to photographs",
+  "want physically based hair highlights and colored glow",
+  "path traced hair needs accurate fibre scattering",
+  "need separate reflection and transmission lobes for fibres",
+  "reference model to validate real-time hair shader"
+ ],
+ "normal-map-baking": [
+  "want detail of a sculpt on a low poly mesh",
+  "baked normal map looks skewed or wavy",
+  "need to transfer high poly detail to game asset",
+  "dark seams appear along uv edges after baking",
+  "setting up a cage for bake rays"
+ ],
+ "deferred-and-projected-decals": [
+  "need bullet holes or dirt on arbitrary surfaces",
+  "stamp textures onto geometry at runtime without new meshes",
+  "decal stretches on surfaces at steep angles",
+  "road markings and graffiti on uneven ground",
+  "placing grime on level geometry from the editor"
+ ],
+ "disney-hair-bsdf": [
+  "artist friendly hair colour from melanin sliders",
+  "path traced hair that samples efficiently",
+  "fur and hair shader for production renderer",
+  "need hair roughness and tint without tuning absorption",
+  "blond hair looks too dark in path tracer"
+ ],
+ "shell-fur-rendering": [
+  "cheap fur on animal character for games",
+  "want short fuzzy fur without strand geometry",
+  "fur shows visible slices at silhouette",
+  "need wind or gravity bending fuzzy surface",
+  "stylised furry or grassy surface using layered shells"
+ ],
+ "strand-based-real-time-hair": [
+  "want individual simulated hair strands in real time",
+  "hero character hair with proper silhouette and motion",
+  "hair transparency sorting is expensive",
+  "hair strands alias and shimmer in motion",
+  "need gpu hair simulation with collisions"
+ ],
+ "pre-integrated-skin-shading": [
+  "skin looks waxy or hard-edged at the terminator",
+  "need cheap subsurface scattering for characters on mobile",
+  "red bleed on shadow edge of faces",
+  "cannot afford screen space blur for skin",
+  "soft diffuse falloff depending on surface curvature"
+ ],
+ "reoriented-normal-mapping": [
+  "detail normal map flattens the base normal map",
+  "blending two normal maps looks wrong on slopes",
+  "combining triplanar or decal normals correctly",
+  "micro detail normals lose strength on curved areas",
+  "choose between udn whiteout and correct normal blend"
+ ],
+ "curvature-map-baking": [
+  "need edge wear mask from a mesh",
+  "dirt should collect in crevices and creases",
+  "separate convex and concave areas for procedural texturing",
+  "painted wear on corners without hand painting",
+  "curvature map looks noisy or blocky"
+ ]
+}

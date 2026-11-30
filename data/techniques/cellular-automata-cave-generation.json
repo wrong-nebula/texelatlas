@@ -1,0 +1,71 @@
+{
+  "id": "cellular-automata-cave-generation",
+  "title": "Cellular automata cave generation",
+  "aliases": [
+    "CA caves",
+    "cave smoothing rule",
+    "4-5 rule"
+  ],
+  "domain": "procgen",
+  "subdomain": "cave and dungeon layout",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "python",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2010,
+  "inputs": [
+    "layout"
+  ],
+  "outputs": [
+    "layout",
+    "voxels"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Fills a grid with random walls, then repeatedly replaces each cell by a majority-style rule over its neighbours, which erodes noise into organic cave chambers and tunnels.",
+  "how_it_works": "Initialise a 2D or 3D grid with each cell wall with probability around 45 percent. Run a few smoothing iterations where every cell counts its wall neighbours in the 8-cell or 26-cell neighbourhood: a cell becomes a wall if it has at least a threshold number of wall neighbours and otherwise open (a common choice is the 4-5 rule, with an early-stage variant that also fills isolated pockets). Noise collapses into blobs and the blobs merge into cave-like caverns. Afterwards, flood-fill to label connected open regions, drop tiny ones, and connect the survivors with tunnels or keep only the largest. Border cells are forced solid. Convert to a mesh with `marching-cubes` or `surface-nets` for smooth cave walls, or to blocks for voxel games. An infinite variant processes chunks with a window of neighbours and seed-hash initialisation.",
+  "when_to_use": "Choose it for quick organic caves and island-like shapes in grids where you want few knobs and no authored layout. Prefer `bsp-dungeon-generation` for rooms and corridors, `wave-function-collapse` or `model-synthesis` when adjacency rules and authored tiles matter, `markov-junior-rewrite-rules` for rule-based tile rewriting, and `worley-noise` or `fractal-brownian-motion` thresholds when you need continuous, unbounded fields.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few passes over the grid; trivial on the CPU for 2D, moderate for 3D volumes and chunked infinite worlds."
+  },
+  "failure_modes": [
+    "Disconnected caverns unless a flood-fill and tunnel-carving pass joins them",
+    "Result looks uniformly blobby with no large-scale structure or guaranteed path length",
+    "Chunked generation shows seams at borders because each chunk smooths without the neighbours' cells",
+    "Parameters are brittle: a small change to the initial wall density flips between solid rock and one open void"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1814256.1814266",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "bsp-dungeon-generation",
+    "wave-function-collapse",
+    "markov-junior-rewrite-rules",
+    "marching-cubes",
+    "surface-nets"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "surface-nets",
+      "why": "Treating the wall mask as a scalar field and meshing it with surface nets gives smooth organic cave walls from the blocky automaton output."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/cellular-automata-cave-generation.json"
+  }
+}

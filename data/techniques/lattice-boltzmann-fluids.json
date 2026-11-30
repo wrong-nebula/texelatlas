@@ -1,0 +1,69 @@
+{
+  "id": "lattice-boltzmann-fluids",
+  "title": "Lattice Boltzmann fluids",
+  "aliases": [
+    "LBM"
+  ],
+  "domain": "simulation",
+  "subdomain": "grid fluids",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "voxels"
+  ],
+  "outputs": [
+    "volume-density",
+    "particles"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Simulates fluid with particle-distribution functions streaming and colliding on a lattice, with simple local updates that parallelise perfectly on GPUs.",
+  "how_it_works": "Instead of velocity and pressure, each cell stores a small set of distribution values (D2Q9 in 2D, D3Q19 or D3Q27 in 3D), one per lattice direction. A step has two phases: collision relaxes each cell's distributions toward equilibrium (BGK, with relaxation time setting viscosity), and streaming copies each distribution to the neighbouring cell it points to. Density and velocity are recovered as sums of the distributions. Solid boundaries use bounce-back, which works for arbitrary voxelised shapes. There is no pressure Poisson solve, so each step is a purely local, memory-bound pass, ideal for fragment/compute shaders.",
+  "when_to_use": "Choose it for wind tunnels, smoke around complex voxel obstacles, and GPU-friendly fluid that must run many steps per frame. Prefer `stable-fluids` for artist-friendly large time steps and stable smoke, `flip-pic-fluids` or `sph-fluids` for liquids with free surfaces, and `position-based-fluids` for game liquids.",
+  "cost": {
+    "class": "medium",
+    "notes": "Memory-bandwidth bound: a lattice cell costs 9-27 reads and writes per step."
+  },
+  "failure_modes": [
+    "Only stable for low Mach numbers; high speeds or low viscosity cause blow-ups",
+    "Compressibility errors: density waves reflect around obstacles",
+    "Fixed lattice step ties time step to grid resolution, so large domains need many steps",
+    "Free surfaces and multiphase flow need extra models"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1146/annurev.fluid.30.1.329",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1007/978-3-319-44649-3",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/tvcg.2004.1260768",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "stable-fluids",
+    "sph-fluids",
+    "gray-scott-reaction-diffusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/lattice-boltzmann-fluids.json"
+  }
+}

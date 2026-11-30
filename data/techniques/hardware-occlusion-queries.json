@@ -1,0 +1,73 @@
+{
+  "id": "hardware-occlusion-queries",
+  "title": "GPU hardware occlusion queries",
+  "aliases": [
+    "occlusion queries",
+    "conditional rendering",
+    "CHC++"
+  ],
+  "domain": "performance",
+  "subdomain": "occlusion culling",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Ask the GPU how many samples a bounding proxy would pass the depth test, then use that answer, with temporal coherence to hide latency, to skip drawing hidden objects.",
+  "how_it_works": "Render the bounding box of an object with color and depth writes disabled inside a query. The GPU reports whether any sample passed the depth test against the already-drawn occluders; if none did, the real object is hidden and need not be drawn.\n\nThe catch is latency: the result arrives a frame or more later, and stalling for it wastes the CPU/GPU overlap. Coherent hierarchical culling avoids stalls by exploiting that visibility rarely changes between frames. Nodes of a scene hierarchy visible last frame are drawn immediately and re-queried in parallel, while nodes that were hidden are queried and only drawn if the query returns visible later. Queries are issued for tree nodes front to back so a hidden interior node prunes its whole subtree.\n\nA conditional-rendering mode lets the GPU itself skip the draw using the query result with no CPU readback.",
+  "when_to_use": "Choose it when you need exact occlusion against real rendered depth with no authored occluders, in a classic CPU-driven pipeline with a spatial hierarchy. Prefer `hierarchical-z-occlusion-culling` for GPU-driven pipelines (no query latency, culls thousands of instances in one dispatch) and `masked-software-occlusion-culling` when you need a result before submission without GPU roundtrip. Prefer `portal-pvs-culling` for static interiors.",
+  "cost": {
+    "class": "medium",
+    "notes": "Query overhead per proxy draw plus pipeline bubbles if results are polled too early; WebGL2 exposes only boolean results."
+  },
+  "failure_modes": [
+    "Reading results early stalls the pipeline and can cost more than the culled draws",
+    "One-frame-old results make objects pop in when the camera rotates quickly",
+    "Many tiny queries add driver overhead that exceeds the saved draw cost",
+    "Bounding boxes over-estimate silhouettes, so partially hidden objects count as visible",
+    "Not available on all mobile drivers, and WebGL2 only returns any-samples-passed"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2004.00793.x",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-6-hardware-occlusion-queries-made-useful",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hierarchical-z-occlusion-culling",
+    "masked-software-occlusion-culling",
+    "portal-pvs-culling",
+    "gpu-driven-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "Use queries for what the depth pyramid misses, such as results against the current frame's depth."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/hardware-occlusion-queries.json"
+  }
+}

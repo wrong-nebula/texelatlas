@@ -1,0 +1,89 @@
+{
+  "id": "curvature-map-baking",
+  "title": "Curvature map generation for edge wear and masking",
+  "aliases": [
+    "curvature baking",
+    "convexity and concavity map",
+    "edge wear mask"
+  ],
+  "domain": "materials",
+  "subdomain": "mask generation",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "blender",
+    "cpu",
+    "desktop-gpu",
+    "webgl2",
+    "python",
+    "houdini"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "mesh",
+    "normals"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Computes per-vertex or per-texel mean curvature to tell convex edges from concave cavities, then bakes it to a texture. Texture artists use it to drive edge wear, dirt in crevices and highlights.",
+  "how_it_works": "Mean curvature measures how quickly the normal changes across the surface: positive on convex ridges, negative in creases. On a triangle mesh one fits the shape operator per face from the differences of vertex normals across each edge, as Rusinkiewicz does, then averages onto vertices with area or angle weights to get principal curvatures. A cheaper estimate uses the cotangent Laplacian of positions or the angle between neighbouring vertex normals. For texture-space baking, the vertex values are rasterised into the UV atlas, or computed in the pixel shader by comparing a normal map with its blurred neighbour (the screen-space Laplacian trick). Radius control comes from smoothing before measuring. The map is remapped by a ramp to produce an edge mask, which is multiplied into procedural wear, rust or paint chipping layers. Output can be signed or split into convex and concave masks.",
+  "when_to_use": "Choose it to drive procedural wear, dirt accumulation and edge highlighting in a texturing workflow, or to feed `weathering-simulation` and masks in material graphs. Prefer ambient occlusion bakes (see `ground-truth-ambient-occlusion`) for crevice darkening that depends on surroundings rather than local shape. Prefer `pre-integrated-skin-shading` when the curvature is used at runtime in a skin LUT. The baker is typically part of `normal-map-baking` tools.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-vertex estimate is fast on CPU; baking to texels is a standard rasterisation pass."
+  },
+  "failure_modes": [
+    "Noisy per-vertex curvature on irregular triangulation, giving speckled wear masks",
+    "Low-poly bevels give a single hard edge instead of a smooth falloff, so the mask looks blocky",
+    "Normal-map-derived curvature depends on texture resolution and compression artefacts",
+    "Mirrored or overlapping UVs bake mismatched values",
+    "Sign convention differs between tools, inverting edge and cavity masks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/tdpvt.2004.1335277",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "curvature-laplacian-sdf",
+      "title": "SDF-Laplacian curvature visualisation",
+      "runtime": "glsl-fragment",
+      "params": {
+        "EPS": 0.02,
+        "GAIN": 0.25
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style. Convex (warm) vs concave (cool) tint from the SDF Laplacian.\nconst float EPS = 0.02;\nconst float GAIN = 0.25;\n\nmat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }\n\nfloat map(vec3 p) {\n    p.xz = rot(iTime * 0.5) * p.xz;\n    float s = length(p - vec3(0.0, 0.55, 0.0)) - 0.55;\n    vec3 q = abs(p - vec3(0.0, -0.35, 0.0)) - vec3(0.8, 0.3, 0.8);\n    float b = length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - 0.08;\n    float k = 0.2;\n    float hh = clamp(0.5 + 0.5 * (b - s) / k, 0.0, 1.0);\n    return mix(b, s, hh) - k * hh * (1.0 - hh);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 0.5, 3.2);\n    vec3 rd = normalize(vec3(uv, -1.6));\n    vec3 col = vec3(0.05, 0.06, 0.09);\n    float t = 0.0;\n    bool hit = false;\n    for (int i = 0; i < 90; i++) {\n        float d = map(ro + rd * t);\n        if (d < 0.001) { hit = true; break; }\n        t += d;\n        if (t > 8.0) break;\n    }\n    if (hit) {\n        vec3 p = ro + rd * t;\n        vec2 e = vec2(EPS, 0.0);\n        vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx)));\n        float lap = (map(p + e.xyy) + map(p - e.xyy) + map(p + e.yxy) + map(p - e.yxy) + map(p + e.yyx) + map(p - e.yyx) - 6.0 * map(p)) / (EPS * EPS);\n        float c = clamp(lap * GAIN, -1.0, 1.0);\n        vec3 base = vec3(0.45);\n        vec3 tint = c > 0.0 ? mix(base, vec3(1.0, 0.65, 0.2), c) : mix(base, vec3(0.1, 0.3, 0.8), -c);\n        float diff = 0.25 + 0.75 * max(dot(n, normalize(vec3(0.5, 0.8, 0.6))), 0.0);\n        col = tint * diff;\n    }\n    fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "normal-map-baking",
+    "weathering-simulation",
+    "pre-integrated-skin-shading",
+    "bent-normals",
+    "ground-truth-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "weathering-simulation",
+      "why": "Curvature masks decide where edge wear and cavity dirt accumulate."
+    },
+    {
+      "id": "normal-map-baking",
+      "why": "Both bake from the same high-poly mesh and share UVs and cage settings."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/curvature-map-baking.json"
+  }
+}

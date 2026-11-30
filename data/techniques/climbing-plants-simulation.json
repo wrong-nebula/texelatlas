@@ -1,0 +1,59 @@
+{
+  "id": "climbing-plants-simulation",
+  "title": "Interactive Climbing Plant Modeling",
+  "aliases": [
+    "ivy growth",
+    "vine simulation"
+  ],
+  "domain": "procgen",
+  "subdomain": "plants and vegetation",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "curves",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Simulates climbing vines such as ivy growing over scene geometry, using a physically motivated stem model with attachment, free-hanging behaviour and user guidance.",
+  "how_it_works": "Each plant is a tree of stem segments that grow at their tips toward light-like or user-chosen goals. A tip senses the scene surface; when it touches geometry it attaches and follows the surface, while tips that lose contact may hang under gravity or search for a new support. Stem mechanics treat the plant as a flexible rod with bending resistance so free segments sag and swing. The authors expose artist controls (growth seeds, directional hints, painting areas to cover) and keep the simulation interactive so the user can steer growth on complex scenes, then instantiate leaves along stems. It is an agent-based growth model constrained by collision with the scene.",
+  "when_to_use": "Choose it for dressing buildings, ruins and sculptures with convincing ivy or vines, where coverage should depend on the actual geometry. Prefer `space-colonization-trees` for free-standing trees, `l-systems` for stylised plants, and `ecosystem-plant-distribution` when you need to place many plants across a landscape rather than grow one on a wall.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-step collision and attachment queries against scene geometry; interactive in the paper's setup, minutes for dense coverage of large scenes."
+  },
+  "failure_modes": [
+    "Stems penetrate thin geometry or clump in concave corners",
+    "Dense leaf instancing is expensive and often needs LOD or impostors",
+    "Result depends on the seed placement and guidance, so unguided runs can leave bare areas",
+    "Reference code is not widely available, so replicating the exact behaviour requires reimplementation"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.13106",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "space-colonization-trees",
+    "l-systems",
+    "ecosystem-plant-distribution"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/climbing-plants-simulation.json"
+  }
+}

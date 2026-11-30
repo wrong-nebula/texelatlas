@@ -1,0 +1,72 @@
+{
+  "id": "dual-contouring",
+  "title": "Dual Contouring",
+  "aliases": [
+    "DC"
+  ],
+  "domain": "geometry",
+  "subdomain": "isosurface extraction",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "unity",
+    "webgl2"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "voxels",
+    "sdf"
+  ],
+  "outputs": [
+    "mesh",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Places one vertex per cell by minimising a quadratic error built from Hermite data (edge crossings plus surface normals), then connects vertices of cells sharing a sign-changing edge. Preserves sharp corners that marching cubes bevels.",
+  "how_it_works": "Along each grid edge with a sign change, store the crossing point and the surface normal there (Hermite data). For every cell that contains the surface, collect those plane constraints and solve a small least-squares problem (QEF) for the point that best fits all planes; the solution lands on a corner when three or more different planes meet, on an edge for two. Faces are then generated in the dual sense: for each sign-changing edge, emit a quad joining the four cells around it. Octree versions collapse cells bottom-up when the combined QEF error stays under a tolerance, which makes adaptive meshes. QEF solving needs SVD or QR with truncation, plus clamping vertices to the cell so they cannot fly away on near-parallel planes.",
+  "when_to_use": "Choose it for voxel or SDF editing tools, CSG results and CAD-like shapes where hard edges must stay crisp. Prefer `manifold-dual-contouring` when the output must be a valid 2-manifold, `surface-nets` when you want the same dual topology without needing normals, and `marching-cubes` when you only have a binary or noisy field with no reliable gradient.",
+  "cost": {
+    "class": "medium",
+    "notes": "Linear in surface cells; the per-cell QEF solve makes it a few times slower than marching cubes."
+  },
+  "failure_modes": [
+    "Non-manifold edges and self-intersecting quads where several surface sheets pass through one cell",
+    "Vertices shoot out of the cell on near-degenerate QEFs unless clamped or biased towards the mass point",
+    "Needs good normals: noisy gradients create spikes",
+    "Flat-shaded look and zig-zag normals on thin features at coarse resolution",
+    "T-junction cracks between octree levels"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/566570.566586",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.boristhebrave.com/2018/04/15/dual-contouring-tutorial",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "manifold-dual-contouring",
+    "surface-nets",
+    "marching-cubes"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "The SDF gives both edge crossings and analytic normals for the Hermite samples."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/dual-contouring.json"
+  }
+}

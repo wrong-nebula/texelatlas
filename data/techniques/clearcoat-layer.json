@@ -1,0 +1,86 @@
+{
+  "id": "clearcoat-layer",
+  "title": "Clearcoat layer",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "layered BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A second, thin dielectric specular lobe on top of a base material, used for car paint, lacquered wood and carbon fibre. Cheaply approximated as an extra GGX lobe with fixed IOR 1.5 and energy-weighted base.",
+  "how_it_works": "A clearcoat models a thin transparent coating over the base layer. The coat uses its own roughness and its own, usually unperturbed, geometric normal, and a dielectric Fresnel with F0 about 0.04. The base layer is attenuated by the energy the coat reflects: base *= (1 - F_coat), plus optionally tinted by absorption through the coat for long path lengths at grazing angles. Disney added it as a fixed secondary GGX lobe with limited gloss range; Filament and glTF's KHR_materials_clearcoat follow the same idea, while OpenPBR defines a physically stacked coat with refraction of the base lobe and inter-layer scattering. Environment lighting samples a separate reflection probe lookup for the coat roughness.",
+  "when_to_use": "Choose it for automotive paint, varnished wood, wet or lacquered surfaces and carbon fibre. Prefer `openpbr-surface` when you need physically correct layering with colour and transmission, and `thin-film-iridescence` for coloured interference coatings. Prefer plain roughness changes when the coat is not visibly separate.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One extra specular lobe and a second IBL fetch per pixel."
+  },
+  "failure_modes": [
+    "Cheap implementations ignore refraction of base light through the coat, so the base looks too bright and saturated",
+    "Coat sharing the base normal map shows flake or texture detail through a surface that should be smooth",
+    "Double IBL lookups raise bandwidth on mobile",
+    "Energy conservation is approximate when the coat tint or roughness is high"
+  ],
+  "sources": [
+    {
+      "key": "url:https://disneyanimation.com/publications/physically-based-shading-at-disney",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://google.github.io/filament/Filament.html",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:google/filament",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "clearcoat-car-paint",
+      "title": "Red car paint, glossy coat",
+      "runtime": "three-material",
+      "params": {
+        "color": "#8a0b0b",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.05
+      },
+      "basis": "original",
+      "license_note": "written for this index; sensible defaults, not measured"
+    }
+  ],
+  "related": [
+    "disney-principled-brdf",
+    "openpbr-surface",
+    "thin-film-iridescence",
+    "ggx-trowbridge-reitz"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/clearcoat-layer.json"
+  }
+}

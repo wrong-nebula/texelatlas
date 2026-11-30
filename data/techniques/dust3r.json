@@ -1,0 +1,68 @@
+{
+  "id": "dust3r",
+  "title": "DUSt3R",
+  "aliases": [
+    "Dense Unconstrained Stereo 3D Reconstruction"
+  ],
+  "domain": "capture",
+  "subdomain": "feed-forward reconstruction",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "point-cloud",
+    "depth",
+    "camera-poses"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A transformer that takes two uncalibrated images and directly regresses dense pointmaps in a shared frame, from which depth, intrinsics, matches and relative pose follow without SfM.",
+  "how_it_works": "A ViT encoder processes each image and a decoder with cross-attention between the two streams outputs a pointmap per image: for every pixel, a 3D point expressed in the first image's coordinate frame, plus a confidence. Camera intrinsics, relative pose and depth are then derived from these pointmaps by simple geometric fitting, e.g. focal length by Weiszfeld-style optimisation and pose by Procrustes or PnP. For more than two views, pairwise predictions are combined by a global alignment optimisation over a graph of pairs, which recovers per-image scale and pose. Training uses large datasets with ground-truth depth and pose and a scale-normalised regression loss. No calibration or known poses are needed.",
+  "when_to_use": "Choose it for quick geometry and poses from a handful of casual images where `structure-from-motion-colmap` fails from low overlap or texture. Prefer `mast3r` when you need accurate dense matching, `vggt` for many views in one pass, and COLMAP when you have dense, well-textured image sets and need maximum metric accuracy.",
+  "cost": {
+    "class": "medium",
+    "notes": "Pairwise inference is fast on GPU, but global alignment over many images costs seconds to minutes."
+  },
+  "failure_modes": [
+    "Quadratic pair count and slow global alignment on large image sets",
+    "Pointmaps drift on long trajectories since predictions are not bundle adjusted",
+    "Dynamic objects and reflective surfaces yield inconsistent pointmaps",
+    "Pretrained weights carry a non-commercial licence"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2312.14132",
+      "role": "primary"
+    },
+    {
+      "key": "gh:naver/dust3r",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "mast3r",
+    "vggt",
+    "structure-from-motion-colmap"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gaussian-splatting-3dgs",
+      "why": "DUSt3R poses and points can replace COLMAP to initialise Gaussians from few images."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/dust3r.json"
+  }
+}

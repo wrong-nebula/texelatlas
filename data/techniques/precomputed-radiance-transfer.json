@@ -1,0 +1,66 @@
+{
+  "id": "precomputed-radiance-transfer",
+  "title": "Precomputed Radiance Transfer",
+  "aliases": [
+    "PRT",
+    "SH PRT"
+  ],
+  "domain": "gi",
+  "subdomain": "low-frequency lighting",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgl2",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "mesh",
+    "hdr-image"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Precomputes, per vertex or texel, how incoming low-frequency light maps to outgoing radiance including self-shadowing and interreflection, so relighting a rigid object under a changing environment is a dot product.",
+  "how_it_works": "For a rigid object, how light at a point depends on the environment is linear. If the lighting is expressed in a basis (spherical harmonics), then outgoing radiance is a **transfer vector** dotted with the **lighting coefficient vector**. The transfer vector captures everything that depends only on geometry and material: visibility (self-shadowing), cosine falloff, and with extra bounces, interreflection.\n\nIn the offline stage, for each vertex or texel, you cast many rays and project the visibility times cosine onto SH, producing `n^2` coefficients (25 for order 4). For glossy materials the transfer is a **matrix** that maps lighting coefficients to coefficients of the exiting radiance, which is then evaluated for the view direction.\n\nAt runtime you project the current environment to SH (cheaply, even per frame, using [spherical-harmonics-lighting](spherical-harmonics-lighting)) and then compute a dot product per vertex (or per pixel with the coefficients in textures). Rotation of the light is a coefficient rotation, so it supports dynamic environments, but not moving geometry, which would invalidate the precomputed transfer.",
+  "when_to_use": "Choose it for hero rigid objects or static scenes lit by changing low-frequency lighting (sky, time of day), where self-shadowed soft diffuse lighting is wanted.\n\nPrefer [irradiance-volumes](irradiance-volumes) when the object deforms or moves around a baked scene, since PRT is per-object. Prefer [wavelet-all-frequency-relighting](wavelet-all-frequency-relighting) when sharp shadows from high-frequency environments are needed. Prefer [lightmap-baking](lightmap-baking) when the lighting is fixed and you want per-texel detail.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime is a dot product of 9 to 25 coefficients per vertex; offline precomputation is heavy."
+  },
+  "failure_modes": [
+    "Low-order SH cannot represent sharp shadows or glossy highlights, so shadows look soft and generic",
+    "Rigid geometry only: skinned meshes or moving occluders require recomputation",
+    "Large storage for glossy transfer matrices (n^2 by n^2 per sample point)",
+    "Ringing and negative values in the reconstructed radiance for strongly directional environments"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/566654.566612",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "spherical-harmonics-lighting",
+    "wavelet-all-frequency-relighting",
+    "irradiance-volumes",
+    "lightmap-baking"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "spherical-harmonics-lighting",
+      "why": "The environment is projected to SH each frame and dotted with per-vertex transfer coefficients."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/precomputed-radiance-transfer.json"
+  }
+}

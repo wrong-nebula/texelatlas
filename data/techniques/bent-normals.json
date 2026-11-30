@@ -1,0 +1,74 @@
+{
+  "id": "bent-normals",
+  "title": "Bent Normals",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "AO directional",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Stores or computes the mean unoccluded direction at a surface point, then uses it instead of the geometric normal to sample diffuse and specular lighting.",
+  "how_it_works": "A bent normal is the average direction of unblocked rays over the hemisphere, so it leans away from nearby occluders. When irradiance is fetched from an environment map or probe using that direction, light appears to come mainly from open sky and crevices darken in a directional, not just scalar, way. They can be baked offline into a texture, computed from an SDF or ray traces, or produced by horizon-based screen-space AO at little extra cost. The bent normal is also paired with the AO value to define a visibility cone for specular occlusion.",
+  "when_to_use": "Choose it when your lighting is image-based or probe-based and uniform AO produces flat, direction-less darkening. Prefer plain AO when lighting is a single dominant directional light, and `visibility-bitmask-ssao` when you want directional visibility information in screen space.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Free if baked; a small ALU addition inside a horizon-based AO pass otherwise."
+  },
+  "failure_modes": [
+    "Incorrect when computed from a single-layer depth buffer behind thin occluders",
+    "Texture-space bent normals break under deformation or tiling",
+    "Blending with the geometric normal needs tuning to avoid leaks",
+    "Not defined for dynamic lighting that depends on global visibility"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.activision.com/cdn/research/Practical_Real_Time_Strategies_for_Accurate_Indirect_Occlusion_NEW%20VERSION_COLOR.pdf",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "bent-normals-specimen",
+      "title": "Left: AO times sky lookup along the normal. Right: same AO, sky looked up along the bent normal",
+      "runtime": "glsl-fragment",
+      "params": {
+        "NR": 48,
+        "MAXD": 0.8
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\nconst int NR=48; // P\nconst float MAXD=0.8; // P\nvoid aoBent(vec3 P,vec3 N,vec2 uv,out float ao,out vec3 bent){\n  vec3 T=normalize(abs(N.y)<.9?cross(N,vec3(0.,1.,0.)):cross(N,vec3(1.,0.,0.))),B=cross(N,T);\n  float ph=rnd2(uv,5.).x*6.2831853,vis=0.;vec3 sum=vec3(0.);\n  for(int i=0;i<NR;i++){float u=(float(i)+.5)/float(NR),r=sqrt(u),a=float(i)*2.39996+ph;\n    vec3 d=T*(r*cos(a))+B*(r*sin(a))+N*sqrt(1.-u),q;float tt=isect(P+N*.002,d,q);\n    if(tt>MAXD){sum+=d;vis+=1.;}}\n  ao=vis/float(NR);bent=normalize(sum+N*.001);}\n\nvec3 env(vec3 d){return vec3(.18,.2,.26)+vec3(1.,.85,.6)*1.6*pow(max(dot(d,normalize(vec3(.8,.5,-.3))),0.),3.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao;vec3 b;aoBent(P,n,uv,ao,b);\n    col=mix(alb(P)*env(R?b:n)*ao*1.3,sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "ground-truth-ambient-occlusion",
+    "ground-truth-specular-occlusion",
+    "sdf-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/bent-normals.json"
+  }
+}

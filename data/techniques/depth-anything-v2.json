@@ -1,0 +1,69 @@
+{
+  "id": "depth-anything-v2",
+  "title": "Depth Anything V2",
+  "aliases": [],
+  "domain": "capture",
+  "subdomain": "monocular depth",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python",
+    "webgpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A monocular relative-depth model trained on synthetic labels plus pseudo-labelled real images, giving sharp, fine-detail depth maps from a single RGB image at several model sizes.",
+  "how_it_works": "Depth Anything V2 uses a DINOv2-based encoder with a DPT decoder. Its main contribution is the training recipe: a large teacher is first trained only on accurate synthetic depth, avoiding the noisy labels of real-world depth sensors, then used to pseudo-label millions of unlabelled real images. Smaller student models are trained on these pseudo labels, which transfers synthetic sharpness to real images. Output is affine-invariant relative inverse depth, not metric, so scale and shift must be recovered separately if needed; fine-tuned metric variants exist. It handles thin structures, transparency and reflective surfaces better than earlier V1 and MiDaS-style models.",
+  "when_to_use": "Choose it for fast per-frame relative depth, depth conditioning for diffusion, parallax effects or depth priors for splat training. Prefer `depth-pro` or `moge` when you need metric scale or intrinsics, and `vggt` when multiple views are available and consistency matters.",
+  "cost": {
+    "class": "medium",
+    "notes": "Small variants run in real time on modern GPUs; large ones are interactive. Only the small model carries a permissive Apache-2.0 licence."
+  },
+  "failure_modes": [
+    "Output is relative, so depth scale and shift are inconsistent across frames in video (flicker)",
+    "Sky and far regions can be unreliable",
+    "Edges are sharp visually but not metrically accurate for geometry",
+    "Metric conversion needs fine-tuned variants or external scale"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2406.09414",
+      "role": "primary"
+    },
+    {
+      "key": "gh:depthanything/depth-anything-v2",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://depth-anything-v2.github.io/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "depth-pro",
+    "moge",
+    "vggt"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gaussian-splatting-3dgs",
+      "why": "Monocular depth priors regularise Gaussian training in sparse-view settings."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/depth-anything-v2.json"
+  }
+}

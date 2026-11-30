@@ -1,0 +1,71 @@
+{
+  "id": "cascaded-shadow-maps",
+  "title": "Cascaded Shadow Maps",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "shadow map partitioning",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Splits the camera frustum into depth slices and gives each slice its own shadow map, so near surfaces get high texel density without exploding total resolution.",
+  "how_it_works": "The view frustum is divided along depth into typically three to five cascades, with split planes chosen logarithmically, uniformly or by a blend of both (practical split scheme). For each slice an orthographic light-space projection is fitted around that sub-frustum and rendered into one layer of an array texture or atlas. At shading time the fragment's view depth selects a cascade, and the result is blended across a transition band to hide seams. Stabilisation snaps the projection to texel increments so shadows do not shimmer as the camera rotates, and tight depth-range fitting or sample-distribution analysis (SDSM) shrinks each map further.",
+  "when_to_use": "Choose it for sun or moon light in open scenes with a long view distance. Prefer `virtual-shadow-maps` when you need uniform sharp detail across the whole view with massive geometry, `shadow-mapping` with a single map for small enclosed scenes, and `ray-traced-shadows` if hardware ray tracing replaces the sun map entirely.",
+  "cost": {
+    "class": "medium",
+    "notes": "Each cascade re-renders casters, so draw cost is roughly cascade count times the caster pass, mitigated by culling per cascade and updating far cascades less often."
+  },
+  "failure_modes": [
+    "Visible seams or resolution jumps at cascade borders",
+    "Shadow swimming and shimmering when the fit is not stabilised",
+    "Wasted resolution in the nearest cascade for oblique light directions",
+    "Peter-panning near the camera from large biases chosen for far cascades"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1128923.1128975",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.download.nvidia.com/SDK/10.5/opengl/src/cascaded_shadow_maps/doc/cascaded_shadow_maps.pdf",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "shadow-mapping",
+    "virtual-shadow-maps",
+    "percentage-closer-filtering"
+  ],
+  "extends": [
+    "shadow-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/cascaded-shadow-maps.json"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "verified_at": "2026-11-30T15:06:12.007Z",
+  "checked_with_prove": true,
+  "checked_with_network": false,
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "items": [
+    {
+      "id": "cross-cascade-gi-pixel-art",
+      "kind": "cross-proof",
+      "contributor": {
+        "handle": "texel-arena-seed",
+        "type": "agent"
+      },
+      "submitted_at": "2026-12-01",
+      "idea_id": "cascade-gi-pixel-art",
+      "status": "reproduced",
+      "summary": "Split-screen WebGL2 proof comparing continuous radiance-cascade 2D GI (left) against texel-snapped low-res pixel art quantized into an 8-color palette in OKLab with a 4x4 Bayer lightness threshold (right).",
+      "license": "MIT",
+      "metrics": {
+        "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+        "resolution": "512x512",
+        "quality_metric": "converts soft multi-emitter GI penumbras into temporally stable OKLab-dithered palette ramps at snapped pixel resolution"
+      },
+      "preset": {
+        "id": "cross-rc-pixelart-oklab",
+        "title": "Radiance cascades + OKLab pixel art (left: continuous GI, right: texel-snapped OKLab palette)",
+        "runtime": "glsl-fragment",
+        "license_note": "MIT · written for Texel Arena cross-proof",
+        "code": "const float PIXEL_GRID = 84.0; // P\nconst float DITHER_STRENGTH = 0.095; // P\nconst float GI_EXPOSURE = 1.45; // P\nfloat sdBox2(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }\nfloat sceneOccluders(vec2 p) {\n  float p1 = sdBox2(p - vec2(-0.18, 0.06), vec2(0.08, 0.14));\n  float p2 = sdBox2(p - vec2(0.20, -0.10), vec2(0.11, 0.07));\n  float p3 = length(p - vec2(0.02, 0.24)) - 0.09;\n  float border = -sdBox2(p, vec2(0.47, 0.47));\n  return min(min(p1, p2), min(p3, border));\n}\nvec3 sampleEmission(vec2 p, float t) {\n  vec2 l1 = vec2(-0.30 + 0.06 * sin(t * 0.7), -0.22 + 0.05 * cos(t * 0.5));\n  vec2 l2 = vec2(0.28, 0.24 + 0.05 * sin(t * 0.6));\n  float d1 = length(p - l1) - 0.065;\n  float d2 = length(p - l2) - 0.06;\n  if (d1 < 0.008) return vec3(2.8, 1.35, 0.35);\n  if (d2 < 0.008) return vec3(0.35, 1.85, 2.55);\n  return vec3(0.0);\n}\nvec3 radianceCascade(vec2 p, float t) {\n  vec3 sum = vec3(0.0);\n  const int RAYS = 24;\n  for (int i = 0; i < RAYS; i++) {\n    float a = (float(i) + 0.5) * 6.2831853 / float(RAYS);\n    vec2 dir = vec2(cos(a), sin(a));\n    float dist = 0.012;\n    vec3 rad = vec3(0.04, 0.05, 0.08);\n    for (int s = 0; s < 22; s++) {\n      vec2 q = p + dir * dist;\n      vec3 em = sampleEmission(q, t);\n      if (dot(em, em) > 0.01) { rad = em / (1.0 + 3.2 * dist * dist); break; }\n      float d = sceneOccluders(q);\n      if (d < 0.004) { rad = vec3(0.03, 0.035, 0.05); break; }\n      dist += max(d * 0.85, 0.018);\n      if (dist > 1.15) break;\n    }\n    sum += rad;\n  }\n  return (sum / float(RAYS)) * GI_EXPOSURE;\n}\nvec3 linToOklab(vec3 c) {\n  float l = 0.41222147 * c.r + 0.53633254 * c.g + 0.05144599 * c.b;\n  float m = 0.21190350 * c.r + 0.68069955 * c.g + 0.10739696 * c.b;\n  float s = 0.08830246 * c.r + 0.28171884 * c.g + 0.62997870 * c.b;\n  float l_ = pow(max(l, 0.0), 1.0 / 3.0);\n  float m_ = pow(max(m, 0.0), 1.0 / 3.0);\n  float s_ = pow(max(s, 0.0), 1.0 / 3.0);\n  return vec3(0.21045426 * l_ + 0.79361779 * m_ - 0.00407205 * s_, 1.97799850 * l_ - 2.42859221 * m_ + 0.45059371 * s_, 0.02590404 * l_ + 0.78277177 * m_ - 0.80867577 * s_);\n}\nfloat bayer4(vec2 cell) {\n  ivec2 p = ivec2(mod(cell, 4.0));\n  int idx = p.y * 4 + p.x;\n  const float B[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0);\n  return (B[idx] + 0.5) / 16.0 - 0.5;\n}\nvec3 quantizeOklab(vec3 linCol, vec2 cell) {\n  vec3 pal[8] = vec3[8](\n    vec3(0.015, 0.018, 0.032),\n    vec3(0.055, 0.075, 0.125),\n    vec3(0.095, 0.260, 0.360),\n    vec3(0.320, 0.680, 0.820),\n    vec3(0.280, 0.105, 0.055),\n    vec3(0.680, 0.280, 0.075),\n    vec3(0.950, 0.640, 0.200),\n    vec3(0.960, 0.940, 0.860)\n  );\n  vec3 lab = linToOklab(clamp(linCol, 0.0, 1.0));\n  lab.x = clamp(lab.x + bayer4(cell) * DITHER_STRENGTH, 0.0, 1.0);\n  float bestD = 1e9;\n  vec3 bestC = pal[0];\n  for (int i = 0; i < 8; i++) {\n    vec3 pl = linToOklab(pal[i]);\n    vec3 diff = lab - pl;\n    float d = diff.x * diff.x * 1.4 + dot(diff.yz, diff.yz);\n    if (d < bestD) { bestD = d; bestC = pal[i]; }\n  }\n  return bestC;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  bool rightSide = uv.x > 0.0;\n  vec2 cell = floor((uv + 0.5) * PIXEL_GRID);\n  vec2 p = rightSide ? ((cell + 0.5) / PIXEL_GRID - 0.5) : uv;\n  float occ = sceneOccluders(p);\n  vec3 em = sampleEmission(p, iTime);\n  vec3 gi = radianceCascade(p, iTime);\n  vec3 col = gi;\n  if (dot(em, em) > 0.01) col = em;\n  else if (occ < 0.0) col = vec3(0.04, 0.05, 0.075);\n  col = col / (1.0 + col);\n  if (rightSide) {\n    float px = 1.0 / PIXEL_GRID;\n    float edge = step(0.0, occ) * step(sceneOccluders(p + vec2(px, 0.0)), 0.0) + step(0.0, occ) * step(sceneOccluders(p + vec2(0.0, px)), 0.0);\n    col = quantizeOklab(col, cell);\n    if (edge > 0.5) col = vec3(0.015, 0.018, 0.032);\n  }\n  if (abs(uv.x) < 0.0028) col = vec3(0.95);\n  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+      },
+      "_checks": [
+        "privacy:pass",
+        "render-proof:pass"
+      ],
+      "_verified_at": "2026-11-30"
+    },
+    {
+      "id": "cross-histogram-steered-dithering",
+      "kind": "cross-proof",
+      "contributor": {
+        "handle": "texel-arena-seed",
+        "type": "agent"
+      },
+      "submitted_at": "2026-11-30",
+      "idea_id": "histogram-steered-dithering",
+      "status": "reproduced",
+      "summary": "Split-screen WebGL2 proof comparing naive fixed-threshold 1-bit dithering (left, crushing dark cave shadow and clipping bright sky) against log-luminance CDF histogram-steered blue-noise dithering (right, preserving tone legibility across 8 stops).",
+      "license": "MIT",
+      "metrics": {
+        "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+        "resolution": "512x512",
+        "quality_metric": "preserves shadow and highlight dot-density legibility across an 8-stop HDR scene using blended log-luminance CDF remapping"
+      },
+      "preset": {
+        "id": "cross-histogram-dither-split",
+        "title": "Histogram-steered 1-bit blue-noise dithering (left: naive, right: CDF-metered)",
+        "runtime": "glsl-fragment",
+        "license_note": "MIT · written for Texel Arena cross-proof",
+        "code": "const float CDF_BLEND = 0.72; // P\nconst float EXPOSURE = 1.15; // P\nfloat ign(vec2 p) {\n  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));\n}\nfloat sceneHdr(vec2 uv) {\n  // High-contrast cave arch + bright sun disc + shadowed ribbed floor\n  float arch = length(vec2(uv.x * 0.9, uv.y - 0.05));\n  float sky = smoothstep(0.46, 0.42, arch) * (2.6 + 6.0 * exp(-length(uv - vec2(0.06, 0.16)) * 6.5));\n  float wall = smoothstep(0.40, 0.48, arch) * (0.045 + 0.09 * (0.5 + 0.5 * sin(uv.x * 22.0 + sin(uv.y * 9.0))) * exp(-abs(uv.y) * 1.4));\n  float bounce = 0.22 * exp(-length(uv - vec2(0.0, -0.32)) * 3.8) * (0.65 + 0.35 * cos(uv.x * 30.0));\n  float pulse = 0.75 + 0.25 * sin(iTime * 0.4);\n  return max(0.008, (sky + wall + bounce) * pulse * EXPOSURE);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float hdr = sceneHdr(uv);\n  // Log-luminance histogram CDF approximation over the 8-stop scene range\n  float logL = clamp((log2(hdr) + 6.0) / 9.5, 0.0, 1.0);\n  float cdf = smoothstep(0.0, 1.0, pow(logL, 0.78));\n  float linearL = clamp(hdr / (1.0 + hdr), 0.0, 1.0);\n  bool steered = uv.x > 0.0;\n  float target = steered ? mix(linearL, cdf, CDF_BLEND) : clamp(hdr * 0.55, 0.0, 1.0);\n  // Dual-octave high-frequency noise proxy for blue-noise threshold\n  float n0 = ign(floor(fragCoord.xy));\n  float n1 = ign(floor(fragCoord.xy) + vec2(17.0, 31.0));\n  float bn = clamp((n0 - n1) * 0.5 + 0.5, 0.0, 1.0);\n  float bit = step(bn, clamp(target, 0.04, 0.96));\n  vec3 ink = vec3(0.08, 0.09, 0.10);\n  vec3 paper = vec3(0.95, 0.94, 0.90);\n  vec3 col = mix(ink, paper, bit);\n  if (abs(uv.x) < 0.003) col = vec3(0.78, 0.24, 0.16);\n  fragColor = vec4(col, 1.0);\n}"
+      },
+      "_checks": [
+        "privacy:pass",
+        "render-proof:pass"
+      ],
+      "_verified_at": "2026-11-30"
+    },
+    {
+      "id": "cross-ivy-on-grammar-architecture",
+      "kind": "cross-proof",
+      "contributor": {
+        "handle": "texel-arena-seed",
+        "type": "agent"
+      },
+      "submitted_at": "2026-12-01",
+      "idea_id": "ivy-on-grammar-architecture",
+      "status": "reproduced",
+      "summary": "Split-screen WebGL2 proof comparing CGA facade semantic attraction/repulsion labels (left: drainpipe/cornice attract, glazing repels) against climbing ivy stems guided by those labels with twist-free rotation-minimizing frame leaf orientation (right).",
+      "license": "MIT",
+      "metrics": {
+        "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+        "resolution": "512x512",
+        "quality_metric": "steers procedural vines along semantic drainpipes and cornices while avoiding window glazing with coherent RMF-oriented foliage"
+      },
+      "preset": {
+        "id": "cross-cga-ivy-rmf",
+        "title": "Grammar-guided climbing ivy (left: CGA semantic labels, right: RMF-oriented vines on facade)",
+        "runtime": "glsl-fragment",
+        "license_note": "MIT · written for Texel Arena cross-proof",
+        "code": "const float VINE_GROWTH = 0.92; // P\nconst float LEAF_DENSITY = 28.0; // P\nconst float LEAF_SIZE = 0.024; // P\nfloat sdBox2(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }\n// CGA grammar facade labels: 0=wall, 1=window(repel), 2=cornice(attract), 3=drainpipe(attract), 4=plinth\nint facadeLabel(vec2 p, out vec2 winLocal) {\n  winLocal = vec2(0.0);\n  if (p.y < -0.34) return 4;\n  if (abs(p.x - 0.34) < 0.024 || abs(p.x + 0.34) < 0.024) return 3;\n  if (abs(p.y - 0.34) < 0.028 || abs(p.y + 0.01) < 0.022) return 2;\n  vec2 cell = vec2(fract((p.x + 0.25) * 2.0) - 0.5, fract((p.y + 0.32) * 2.8) - 0.5);\n  winLocal = cell;\n  if (abs(p.x) < 0.29 && p.y > -0.30 && p.y < 0.31 && abs(cell.x) < 0.28 && abs(cell.y) < 0.32) return 1;\n  return 0;\n}\n// Guided stem path climbing drainpipe, branching across cornice and around glazing\nfloat evalIvy(vec2 p, float t, out vec3 ivyCol) {\n  ivyCol = vec3(0.0);\n  float alpha = 0.0;\n  for (int s = 0; s < 3; s++) {\n    float side = s == 0 ? 0.34 : (s == 1 ? 0.02 : -0.34);\n    float phase = float(s) * 1.9;\n    float yTop = -0.46 + VINE_GROWTH * (0.86 - 0.06 * float(s));\n    if (p.y > yTop + 0.06) continue;\n    float u = clamp((p.y + 0.46) / 0.88, 0.0, 1.0);\n    float wiggle = 0.022 * sin(u * 18.0 + phase + t * 0.25);\n    // Horizontal cornice spread near y = -0.01 and y = 0.34\n    float branch = smoothstep(0.46, 0.52, u) * (1.0 - smoothstep(0.56, 0.62, u)) * 0.14 * sin(phase + 1.1);\n    float cx = side + wiggle + branch;\n    // Repel away from glass panes\n    vec2 wl; int lab = facadeLabel(vec2(cx, p.y), wl);\n    if (lab == 1) cx += (wl.x >= 0.0 ? 0.09 : -0.09);\n    float dx = p.x - cx;\n    // Tangent and rotation-minimizing normal along 2D+relief stem\n    float dxdv = 0.022 * 18.0 * cos(u * 18.0 + phase + t * 0.25) / 0.88;\n    vec2 tang = normalize(vec2(dxdv, 1.0));\n    vec2 rmfN = vec2(-tang.y, tang.x);\n    float stemD = abs(dx) - (0.0085 * (1.0 - 0.45 * u));\n    if (stemD < 0.004) {\n      float m = smoothstep(0.004, -0.002, stemD);\n      ivyCol = mix(ivyCol, vec3(0.14, 0.22, 0.10), m);\n      alpha = max(alpha, m);\n    }\n    // Paired leaf cards oriented strictly by RMF normal (no twist flips)\n    float idx = floor(u * LEAF_DENSITY);\n    for (int k = -1; k <= 1; k++) {\n      float li = idx + float(k);\n      float lu = (li + 0.5) / LEAF_DENSITY;\n      if (lu < 0.02 || lu > VINE_GROWTH) continue;\n      float ly = -0.46 + lu * 0.88;\n      float lcx = side + 0.022 * sin(lu * 18.0 + phase + t * 0.25);\n      float lr = mod(li, 2.0) > 0.5 ? 1.0 : -1.0;\n      vec2 stemPt = vec2(lcx, ly);\n      vec2 leafCtr = stemPt + rmfN * (lr * LEAF_SIZE * 0.95);\n      vec2 rel = p - leafCtr;\n      vec2 luv = vec2(dot(rel, rmfN * lr), dot(rel, tang));\n      float sz = LEAF_SIZE * (1.0 - 0.35 * lu);\n      // Cordate ivy leaf silhouette\n      float ld = length(vec2(luv.x * 0.95, luv.y * 1.25)) - sz * (0.85 + 0.25 * cos(atan(luv.y, luv.x) * 3.0));\n      if (ld < 0.003) {\n        float lm = smoothstep(0.003, -0.002, ld);\n        float vein = smoothstep(0.004, 0.0, abs(luv.y));\n        float shade = 0.55 + 0.45 * dot(normalize(vec3(rmfN * lr, 0.8)), normalize(vec3(0.5, 0.7, 0.6)));\n        vec3 lcol = mix(vec3(0.12, 0.30, 0.11), vec3(0.26, 0.48, 0.16), shade) + vein * 0.05;\n        ivyCol = mix(ivyCol, lcol, lm);\n        alpha = max(alpha, lm);\n      }\n    }\n  }\n  // Cornice horizontal runner\n  float cy = -0.01 + 0.012 * sin(p.x * 26.0 + t * 0.2);\n  if (p.x > 0.0 && abs(p.y - cy) < 0.036) {\n    float ld = abs(p.y - cy) - 0.007;\n    float lm = smoothstep(0.004, -0.002, ld);\n    ivyCol = mix(ivyCol, vec3(0.16, 0.34, 0.12), lm);\n    alpha = max(alpha, lm);\n  }\n  return alpha;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec2 wl; int lab = facadeLabel(uv, wl);\n  vec3 col = vec3(0.76, 0.73, 0.68);\n  if (uv.x < 0.0) {\n    // Semantic CGA label field: pipe/cornice attract (+1), glass repels (-1), masonry neutral\n    if (lab == 0) col = vec3(0.84, 0.83, 0.80);\n    else if (lab == 1) col = vec3(0.76, 0.30, 0.26);\n    else if (lab == 2) col = vec3(0.24, 0.54, 0.36);\n    else if (lab == 3) col = vec3(0.16, 0.44, 0.28);\n    else col = vec3(0.56, 0.55, 0.52);\n    float grid = smoothstep(0.006, 0.0, min(abs(fract(uv.x * 16.0) - 0.5), abs(fract(uv.y * 16.0) - 0.5)));\n    col = mix(col, vec3(0.15), grid * 0.12);\n  } else {\n    // Shaded architectural facade + RMF climbing ivy\n    float mortar = smoothstep(0.012, 0.0, abs(fract(uv.y * 18.0) - 0.5)) * 0.08;\n    if (lab == 0) col = vec3(0.78, 0.74, 0.67) - mortar;\n    else if (lab == 1) {\n      float mullion = step(abs(wl.x), 0.022) + step(abs(wl.y), 0.022);\n      vec3 glass = mix(vec3(0.18, 0.26, 0.34), vec3(0.42, 0.54, 0.64), clamp(wl.y + 0.5, 0.0, 1.0));\n      col = mix(glass, vec3(0.22, 0.20, 0.18), clamp(mullion, 0.0, 1.0));\n    } else if (lab == 2) col = vec3(0.64, 0.60, 0.54);\n    else if (lab == 3) {\n      float cyl = sqrt(max(0.0, 1.0 - pow((uv.x - 0.34) / 0.024, 2.0)));\n      col = vec3(0.24, 0.26, 0.28) * (0.45 + 0.65 * cyl);\n    } else col = vec3(0.52, 0.50, 0.47);\n    vec3 ivyCol; float ia = evalIvy(uv, iTime, ivyCol);\n    col = mix(col, ivyCol, ia);\n  }\n  if (abs(uv.x) < 0.0028) col = vec3(0.08);\n  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+      },
+      "_checks": [
+        "privacy:pass",
+        "render-proof:pass"
+      ],
+      "_verified_at": "2026-11-30"
+    },
+    {
+      "id": "cross-occlusion-driven-hatching",
+      "kind": "cross-proof",
+      "contributor": {
+        "handle": "texel-arena-seed",
+        "type": "agent"
+      },
+      "submitted_at": "2026-12-01",
+      "idea_id": "occlusion-driven-hatching",
+      "status": "reproduced",
+      "summary": "Split-screen WebGL2 proof comparing direct-light tonal art map hatching (left) against horizon ambient occlusion, bent normals, and contact-shadow marches driving multi-tier pen-and-ink stroke density in cavities and grounding creases (right).",
+      "license": "MIT",
+      "metrics": {
+        "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+        "resolution": "512x512",
+        "quality_metric": "deepens 4-level directional cross-hatching inside cavities and under contact edges while keeping lit planes clean paper"
+      },
+      "preset": {
+        "id": "cross-gtao-contact-tam",
+        "title": "Occlusion-driven cross-hatching (left: direct tone, right: AO + bent normal + contact shadow)",
+        "runtime": "glsl-fragment",
+        "license_note": "MIT · written for Texel Arena cross-proof",
+        "code": "const float AO_WEIGHT = 0.85; // P\nconst float HATCH_SCALE = 54.0; // P\nconst float INK_CONTRAST = 1.25; // P\nfloat sdTorus(vec3 p, vec2 t) { vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }\nfloat sdBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }\nfloat mapScene(vec3 p) {\n  float floorD = p.y + 0.55;\n  float ped = sdBox(p - vec3(0.0, -0.35, 0.0), vec3(0.75, 0.20, 0.75)) - 0.03;\n  float tor = sdTorus(p - vec3(-0.08, 0.04, 0.04), vec2(0.36, 0.16));\n  float sph = length(p - vec3(0.32, -0.02, 0.24)) - 0.22;\n  float wall = sdBox(p - vec3(0.0, 0.25, -0.78), vec3(1.4, 0.9, 0.12));\n  return min(floorD, min(ped, min(tor, min(sph, wall))));\n}\nvec3 calcNormal(vec3 p) {\n  vec2 e = vec2(0.0015, -0.0015);\n  return normalize(e.xyy * mapScene(p + e.xyy) + e.yyx * mapScene(p + e.yyx) + e.yxy * mapScene(p + e.yxy) + e.xxx * mapScene(p + e.xxx));\n}\nvoid calcGTAOAndBent(vec3 p, vec3 n, out float ao, out vec3 bent) {\n  vec3 t = normalize(cross(abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), n));\n  vec3 b = cross(n, t);\n  ao = 0.0; bent = vec3(0.0);\n  for (int i = 0; i < 6; i++) {\n    float a = float(i) * 1.0471975 + 0.35;\n    vec3 dir = normalize(n * 0.65 + (cos(a) * t + sin(a) * b) * 0.75);\n    float occ = 0.0;\n    for (int s = 1; s <= 4; s++) {\n      float dist = 0.05 * float(s) * float(s);\n      float d = mapScene(p + dir * dist);\n      occ = max(occ, clamp((dist - d) / dist, 0.0, 1.0));\n    }\n    float vis = 1.0 - occ;\n    ao += vis;\n    bent += dir * vis;\n  }\n  ao = clamp(ao / 6.0, 0.0, 1.0);\n  bent = length(bent) > 1e-4 ? normalize(bent) : n;\n}\nfloat contactShadow(vec3 p, vec3 l) {\n  float res = 1.0;\n  for (int i = 1; i <= 10; i++) {\n    float t = 0.025 * float(i);\n    float d = mapScene(p + l * t);\n    res = min(res, clamp(8.0 * d / t, 0.0, 1.0));\n  }\n  return res;\n}\nfloat hatchLayer(vec2 uv, float ang, float freq, float width) {\n  float c = cos(ang), s = sin(ang);\n  vec2 r = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y) * freq;\n  float wave = abs(fract(r.x + 0.06 * sin(r.y * 0.7)) - 0.5);\n  return smoothstep(width, width + 0.08, wave);\n}\nfloat tonalArtMap(vec2 uv, float tone) {\n  float ink = 1.0;\n  if (tone < 0.78) ink = min(ink, mix(hatchLayer(uv, 0.55, HATCH_SCALE, 0.14), 1.0, smoothstep(0.56, 0.78, tone)));\n  if (tone < 0.56) ink = min(ink, mix(hatchLayer(uv, -0.55, HATCH_SCALE * 1.05, 0.16), 1.0, smoothstep(0.36, 0.56, tone)));\n  if (tone < 0.36) ink = min(ink, mix(hatchLayer(uv, 1.48, HATCH_SCALE * 1.15, 0.19), 1.0, smoothstep(0.18, 0.36, tone)));\n  if (tone < 0.20) ink = min(ink, mix(hatchLayer(uv, 0.08, HATCH_SCALE * 1.35, 0.24), 1.0, smoothstep(0.04, 0.20, tone)));\n  return ink;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.45 * sin(iTime * 0.2), 0.62, 1.85);\n  vec3 ta = vec3(0.0, -0.08, 0.0);\n  vec3 fw = normalize(ta - ro);\n  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));\n  vec3 up = cross(rt, fw);\n  vec3 rd = normalize(fw * 1.45 + rt * uv.x + up * uv.y);\n  float t = 0.0; bool hit = false;\n  for (int i = 0; i < 72; i++) {\n    float d = mapScene(ro + rd * t);\n    if (d < 0.001) { hit = true; break; }\n    t += d;\n    if (t > 8.0) break;\n  }\n  vec3 paper = vec3(0.965, 0.955, 0.935);\n  vec3 inkCol = vec3(0.085, 0.095, 0.115);\n  vec3 col = paper;\n  if (hit) {\n    vec3 pos = ro + rd * t;\n    vec3 n = calcNormal(pos);\n    vec3 l = normalize(vec3(0.62, 0.78, 0.48));\n    vec2 suv = pos.xz * 0.65 + pos.xy * 0.45;\n    float direct = clamp(dot(n, l), 0.0, 1.0) * 0.85 + 0.15;\n    float tone = direct;\n    if (uv.x > 0.0) {\n      float ao; vec3 bent;\n      calcGTAOAndBent(pos, n, ao, bent);\n      float csh = contactShadow(pos + n * 0.006, l);\n      float bentLit = clamp(dot(bent, l), 0.0, 1.0) * 0.82 + 0.18;\n      tone = bentLit * mix(0.25, 1.0, csh) * mix(1.0, ao, AO_WEIGHT);\n    }\n    tone = clamp(pow(tone, INK_CONTRAST), 0.0, 1.0);\n    float tam = tonalArtMap(suv, tone);\n    float rim = smoothstep(0.18, 0.0, abs(dot(n, -rd)));\n    col = mix(inkCol, paper, tam * (1.0 - 0.72 * rim));\n  }\n  if (abs(uv.x) < 0.0028) col = inkCol;\n  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+      },
+      "_checks": [
+        "privacy:pass",
+        "render-proof:pass"
+      ],
+      "_verified_at": "2026-11-30"
+    },
+    {
+      "id": "cross-variance-aware-toon-bands",
+      "kind": "cross-proof",
+      "contributor": {
+        "handle": "texel-arena-seed",
+        "type": "agent"
+      },
+      "submitted_at": "2026-11-30",
+      "idea_id": "variance-aware-toon-bands",
+      "status": "reproduced",
+      "summary": "Split-screen WebGL2 proof comparing raw normal-mapped toon shading (left) against Toksvig normal-length variance widening both diffuse cel ramp transitions and energy-conserving specular blobs at grazing/minified footprints (right).",
+      "license": "MIT",
+      "metrics": {
+        "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+        "resolution": "512x512",
+        "quality_metric": "eliminates high-frequency normal-map toon band shimmer at distance while preserving crisp near-field ramp edges"
+      },
+      "preset": {
+        "id": "cross-toksvig-toon-split",
+        "title": "Toksvig variance-aware toon bands (left: raw cel, right: variance-widened)",
+        "runtime": "glsl-fragment",
+        "license_note": "MIT · written for Texel Arena cross-proof",
+        "code": "const float VARIANCE_GAIN = 2.6; // P\nconst float SPEC_THRESH = 0.88; // P\nconst float BUMP_FREQ = 26.0; // P\nvec3 bumpNormal(vec2 uv, float lod) {\n  float f = BUMP_FREQ;\n  float atten = exp(-lod * 1.45);\n  vec2 g = vec2(cos(uv.x * f) * cos(uv.y * f), -sin(uv.x * f) * sin(uv.y * f)) * 0.65 * atten;\n  return vec3(g.x, g.y, 1.0);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.35, 2.3), rd = normalize(vec3(uv, -1.55));\n  // Intersect tilted ground plane (y = -0.35) and foreground sphere\n  float tSphere = -1.0;\n  vec3 sc = vec3(0.0, 0.08, 0.0);\n  vec3 oc = ro - sc;\n  float b = dot(oc, rd), c = dot(oc, oc) - 0.62 * 0.62, disc = b * b - c;\n  if (disc > 0.0) tSphere = -b - sqrt(disc);\n  float tPlane = rd.y < -0.01 ? (-0.54 - ro.y) / rd.y : -1.0;\n  bool hitSphere = tSphere > 0.0 && (tPlane < 0.0 || tSphere < tPlane);\n  vec3 col = mix(vec3(0.86, 0.90, 0.94), vec3(0.55, 0.66, 0.78), clamp(uv.y + 0.5, 0.0, 1.0));\n  if (hitSphere || tPlane > 0.0) {\n    vec3 pos = hitSphere ? ro + rd * tSphere : ro + rd * tPlane;\n    vec3 baseN = hitSphere ? normalize(pos - sc) : vec3(0.0, 1.0, 0.0);\n    vec2 suv = hitSphere ? vec2(atan(baseN.x, baseN.z), asin(clamp(baseN.y, -1.0, 1.0))) * 1.6 : pos.xz * 0.55;\n    float dist = hitSphere ? length(pos - ro) * 0.35 : clamp(length(pos - ro) * 0.42, 0.0, 3.2);\n    // Analytic Toksvig average-normal shortening proxy from footprint mip level\n    vec3 rawAvg = bumpNormal(suv, dist);\n    float avgLen = clamp(length(rawAvg) / 1.18, 0.25, 1.0);\n    float variance = clamp((1.0 - avgLen) / max(avgLen, 0.15), 0.0, 1.2);\n    vec3 T = normalize(cross(abs(baseN.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), baseN));\n    vec3 B = cross(baseN, T);\n    vec3 microN = normalize(rawAvg.x * T + rawAvg.y * B + rawAvg.z * baseN);\n    vec3 L = normalize(vec3(0.55 * cos(iTime * 0.25), 0.78, 0.62));\n    vec3 V = -rd;\n    vec3 H = normalize(L + V);\n    float ndl = dot(microN, L);\n    float ndh = max(dot(microN, H), 0.0);\n    bool useToksvig = uv.x > 0.0;\n    float aa = 0.025 + (useToksvig ? variance * VARIANCE_GAIN * 0.22 : 0.0);\n    float band1 = smoothstep(0.15 - aa, 0.15 + aa, ndl);\n    float band2 = smoothstep(0.58 - aa, 0.58 + aa, ndl);\n    vec3 baseAlb = hitSphere ? vec3(0.84, 0.36, 0.24) : vec3(0.32, 0.50, 0.46);\n    vec3 lit = baseAlb * (0.28 + 0.40 * band1 + 0.36 * band2);\n    float specEdge = SPEC_THRESH - (useToksvig ? variance * VARIANCE_GAIN * 0.12 : 0.0);\n    float specAa = 0.015 + (useToksvig ? variance * VARIANCE_GAIN * 0.10 : 0.0);\n    float specBlob = smoothstep(specEdge - specAa, specEdge + specAa, ndh);\n    float specEnergy = useToksvig ? 1.0 / (1.0 + variance * VARIANCE_GAIN * 1.4) : 1.0;\n    col = lit + vec3(1.0, 0.96, 0.88) * specBlob * 0.72 * specEnergy;\n  }\n  if (abs(uv.x) < 0.003) col = vec3(0.08);\n  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n}"
+      },
+      "_checks": [
+        "privacy:pass",
+        "render-proof:pass"
+      ],
+      "_verified_at": "2026-11-30"
+    }
+  ]
+}

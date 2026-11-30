@@ -1,0 +1,85 @@
+{
+  "id": "captured-sdf-sculpting",
+  "title": "Scanned objects as SDF primitives",
+  "techniques": [
+    "neuralangelo",
+    "nanovdb",
+    "sdf-csg-smooth-min"
+  ],
+  "pipeline": [
+    "neuralangelo",
+    "nanovdb",
+    "sdf-csg-smooth-min"
+  ],
+  "edges": [
+    {
+      "from": "neuralangelo",
+      "to": "nanovdb",
+      "type": "sdf"
+    },
+    {
+      "from": "nanovdb",
+      "to": "sdf-csg-smooth-min",
+      "type": "sdf"
+    }
+  ],
+  "premise": "Real objects captured as distance fields become primitives in a shader modeller: smooth-blend a scanned statue into procedural rock, carve it with booleans, bend or repeat it, and ray-march the result in real time.",
+  "dataflow": "[[neuralangelo]] takes posed photos and outputs a neural sdf of the object. Sampling it into a narrow band gives a grid that [[nanovdb]] takes as an sdf input and stores sparsely on the GPU, outputting the same sdf with fast hierarchical lookups. [[sdf-csg-smooth-min]] consumes that sdf like any analytic primitive: min, max and smooth-min combine it with spheres, boxes and noise, and the resulting sdf and normals go to a sphere tracer for display.",
+  "how": "Train Neuralangelo (or [[neus]]) on the capture, then evaluate its SDF on a narrow-band OpenVDB grid around the surface and convert it to NanoVDB. In a CUDA or Vulkan ray marcher, evaluate the grid with trilinear lookups; outside the band, return the distance to the grid's bounding box so steps stay safe. Combine with analytic primitives through smooth-min, using a step scale below one. Project the capture photos onto the surface (triplanar, or by nearest camera) for colour. Port the NanoVDB accessor to WGSL if a browser version is wanted.",
+  "risks": [
+    "Narrow-band fields are invalid far from the surface, so step lengths must be clamped.",
+    "Smooth-min of sampled and analytic fields breaks the Lipschitz bound and causes missed hits.",
+    "Neuralangelo's licence is non-commercial.",
+    "The captured field carries no appearance, so colour must be added separately."
+  ],
+  "budget": "Real-time on desktop GPUs; capture training offline, in hours (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "neural SDF",
+      "sphere tracing",
+      "CSG"
+    ],
+    [
+      "signed distance field",
+      "smooth union",
+      "reconstruction"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"neural SDF\" AND all:\"sphere tracing\" AND all:\"CSG\" → 0 results",
+      "GitHub repos: \"neural SDF\" \"sphere tracing\" CSG → 0 results",
+      "arXiv: all:\"signed distance field\" AND all:\"smooth union\" AND all:\"reconstruction\" → 0 results",
+      "GitHub repos: \"signed distance field\" \"smooth union\" reconstruction → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"neural SDF\" AND all:\"sphere tracing\" AND all:\"CSG\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22neural%20SDF%22%20AND%20all%3A%22sphere%20tracing%22%20AND%20all%3A%22CSG%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"neural SDF\" \"sphere tracing\" CSG",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"signed distance field\" AND all:\"smooth union\" AND all:\"reconstruction\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22signed%20distance%20field%22%20AND%20all%3A%22smooth%20union%22%20AND%20all%3A%22reconstruction%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"signed distance field\" \"smooth union\" reconstruction",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

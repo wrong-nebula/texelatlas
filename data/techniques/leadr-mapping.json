@@ -1,0 +1,65 @@
+{
+  "id": "leadr-mapping",
+  "title": "LEADR mapping",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "specular antialiasing",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "texture",
+    "normals",
+    "mesh"
+  ],
+  "outputs": [
+    "texture",
+    "material-params"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Linear, Efficient, Antialiased Displacement and Reflectance mapping: pre-filters displaced surfaces with a linear mip-mappable representation so that shading under minification reproduces the average of the detailed surface's BRDF.",
+  "how_it_works": "Displaced geometry or bump detail below pixel size should not be sampled; it should be folded into the BRDF. Dupuy et al. express the distribution of slopes of the displaced surface as a Beckmann-like lobe, whose first and second moments (mean slope, covariance of slope) are linear and so can be averaged in a mip pyramid. Moments of the height-field's slope are stored; at runtime the filtered moments rebuild a Gaussian slope distribution of the surface, convolved with the base roughness and fed into the shading model, and also used for tracing the displacement via ray marching on the filtered pyramid. The key advantage over Toksvig is that anisotropy and non-zero mean slope are retained, so a groove pattern remains anisotropic when minified.",
+  "when_to_use": "Choose it for displacement-mapped or heavily bumped surfaces viewed over a wide range of scales (ocean waves, rock, rough metal) where specular detail must stay stable and plausible. Prefer `toksvig-mipmapping` as the simpler, isotropic baseline. Prefer `normal-distribution-filtering` for runtime-derived filtering without per-texture moment pyramids.",
+  "cost": {
+    "class": "medium",
+    "notes": "Extra moment textures and a ray-march for displacement; heavier than normal mapping."
+  },
+  "failure_modes": [
+    "Requires precomputed moment mip chains with 2-3 extra channels per displacement texture",
+    "Gaussian slope model fails for multi-modal slope distributions like two facing facets",
+    "Tracing displacement inherits the artifacts of heightfield ray marching",
+    "Not implemented in mainstream engines, so use means custom pipeline"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2508363.2508422",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "toksvig-mipmapping",
+    "normal-distribution-filtering",
+    "parallax-occlusion-mapping",
+    "ggx-trowbridge-reitz"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/leadr-mapping.json"
+  }
+}

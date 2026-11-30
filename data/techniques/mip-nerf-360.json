@@ -1,0 +1,64 @@
+{
+  "id": "mip-nerf-360",
+  "title": "Mip-NeRF 360",
+  "aliases": [
+    "mip-NeRF 360"
+  ],
+  "domain": "capture",
+  "subdomain": "neural scene representation",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "radiance-field"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Extends NeRF to unbounded 360-degree scenes with a scene contraction, anti-aliased conical frustum sampling and a proposal network, plus a distortion regulariser that removes floaters.",
+  "how_it_works": "Three ideas stack. First, rays are modelled as cone frustums and encoded with an integrated positional encoding, so far or low-resolution samples are blurred instead of aliased. Second, a contraction maps unbounded space into a bounded ball: points inside stay linear, outside points are squashed so infinity sits at a finite radius, letting sky and distant buildings be represented. Third, a small proposal MLP predicts coarse weights along each ray, supervised by the full model, and replaces the expensive second NeRF pass for importance sampling. A distortion loss penalises weights that are spread out along a ray, pushing density to concentrate on surfaces and suppressing fog and floaters.",
+  "when_to_use": "Choose it when you want the highest-quality offline NeRF baseline on unbounded captures and its benchmark scenes. Prefer `instant-ngp` for speed, `gaussian-splatting-3dgs` for real-time rendering of the same captures, and `mip-splatting` when anti-aliasing across zoom levels is the concern.",
+  "cost": {
+    "class": "offline",
+    "notes": "Hours of training per scene on accelerator hardware; far slower than hash-grid and splat methods."
+  },
+  "failure_modes": [
+    "Slow training and rendering make iteration painful",
+    "Residual floaters near cameras and haze at the contraction boundary",
+    "Thin structures and distant detail are still lost because contraction squeezes background samples",
+    "Quality depends on accurate poses and constant exposure; lighting changes bake into the field"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2111.12077",
+      "role": "primary"
+    },
+    {
+      "key": "gh:google-research/multinerf",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "nerf",
+    "instant-ngp",
+    "mip-splatting"
+  ],
+  "extends": [
+    "nerf"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/mip-nerf-360.json"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "masked-software-occlusion-culling",
+  "title": "Masked software occlusion culling",
+  "aliases": [
+    "MOC",
+    "masked occlusion culling"
+  ],
+  "domain": "performance",
+  "subdomain": "occlusion culling",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "A CPU, SIMD-optimized rasterizer renders coarse occluders into a tiny hierarchical depth buffer built from binary coverage masks, then tests object bounds against it before they are submitted.",
+  "how_it_works": "Instead of a full-precision depth buffer, each screen tile keeps two depth layers and a bit mask of which pixels belong to the nearer layer. Rasterizing an occluder triangle computes coverage with SIMD instructions across several scanlines at once and merges it into the mask by comparing against the layers' depth, updating a conservative min/max.\n\nOccluders are low-poly proxies of walls, terrain or large props, drawn front to back on worker threads at low resolution (e.g. 640x400). Objects then get an occludee test: their screen-space bounding box and nearest depth are checked against the buffer, and only objects not fully hidden are sent to the GPU.\n\nBecause everything lives on the CPU, results are available before draw submission, with no GPU readback latency.",
+  "when_to_use": "Choose it on CPU-driven engines where draw submission or vertex work is costly and you can supply simple occluder proxies, especially when a GPU depth pyramid is not usable (older APIs, no compute). Prefer `hierarchical-z-occlusion-culling` in a `gpu-driven-rendering` pipeline where the GPU culls its own instances against the previous frame. Prefer `portal-pvs-culling` for enclosed indoor levels with authored cells, and `hardware-occlusion-queries` only when latency is acceptable.",
+  "cost": {
+    "class": "medium",
+    "notes": "Spends a few CPU-core milliseconds per frame on SIMD rasterization; saves GPU and driver time. Qualitative."
+  },
+  "failure_modes": [
+    "Over-aggressive occluder proxies larger than the real mesh cull visible objects, which pop in",
+    "Low-resolution conservative buffer misses thin gaps, so occluded objects survive when it should have culled them",
+    "Needs AVX2/SSE4.1 or equivalent SIMD; scalar fallback is far slower",
+    "Rasterizing dynamic occluders every frame adds CPU latency in busy scenes",
+    "The upstream repository is archived, so you maintain your own fork"
+  ],
+  "sources": [
+    {
+      "key": "gh:gametechdev/maskedocclusionculling",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2816795.2818138",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hierarchical-z-occlusion-culling",
+    "gpu-driven-rendering",
+    "portal-pvs-culling",
+    "hardware-occlusion-queries"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshoptimizer",
+      "why": "Simplified low-poly occluder meshes produced offline are what the rasterizer consumes."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/masked-software-occlusion-culling.json"
+  }
+}

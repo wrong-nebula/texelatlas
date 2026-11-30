@@ -1,0 +1,82 @@
+{
+  "id": "tonal-art-maps",
+  "title": "Real-time hatching with tonal art maps",
+  "aliases": [
+    "TAM",
+    "hatching"
+  ],
+  "domain": "npr",
+  "subdomain": "hatching",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "mesh",
+    "uv-atlas",
+    "normals",
+    "texture"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Pre-draws a stack of hatch textures in which each darker tone only adds strokes to the lighter ones, then blends between two levels per fragment so tone changes without strokes popping.",
+  "how_it_works": "A tonal art map is a set of mip-mapped images, one per tone level and per resolution. Strokes are added going darker, so level k contains all strokes of level k−1 plus new ones, and the same holds across mip levels, which keeps stroke density roughly constant on screen. At runtime, the shader computes a lighting intensity and uses it to blend the two nearest tone textures; hardware mip-mapping chooses the resolution. Surfaces are parameterised so hatch direction follows the geometry (lapped textures or a UV atlas with direction fields). Because strokes are only ever added or removed across levels, there is minimal flicker as tone and distance change.",
+  "when_to_use": "Choose it when you want pen-and-ink or engraving-style shading on meshes with temporally coherent strokes. Prefer `procedural-cross-hatching` for a quick screen-space shader without special parameterisation, and `hardware-hatching-tone-control` when you need finer tone gradation from fewer maps.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few texture samples and a blend per fragment; cheap, plus authoring of the map stack."
+  },
+  "failure_modes": [
+    "Strokes follow the UV parameterisation, so poor UVs give strokes of wrong direction or density",
+    "Blending two levels can leave a faint grey cross-fade rather than crisp lines",
+    "Strong magnification or minification still thickens or fades strokes",
+    "Does not produce silhouettes; needs a separate outline pass"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/383259.383328",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "tonal-art-maps-specimen",
+      "title": "Left: lit frame. Right: nested hatch strokes, darker tone only adds strokes, second family enters in the shadows",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SPC": 6,
+        "ANG": 0.7854
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float SPC=6.0; // P\nconst float ANG=0.7854; // P\nfloat fam(vec2 p,float a,float d,float seed){\n  float c=cos(a),s=sin(a),u=(p.x*c+p.y*s)/SPC,t=(-p.x*s+p.y*c)/SPC;\n  float i=floor(u),w=abs(fract(u)-.5)*2.;\n  float on=step(hash(vec2(i,seed)),d);\n  float dash=step(hash(vec2(i+seed,floor(t/5.))),.55+.45*d);\n  float wid=mix(.12,.45,d);\n  return on*dash*smoothstep(wid+.12,wid-.04,w);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col=shadeBasic(uv);\n  if(R){float d=1.-pow(clamp(lum(col)*1.15,0.,1.),1./2.2);\n    float h=max(fam(fragCoord,ANG,clamp(d*2.4,0.,1.),1.),fam(fragCoord,-ANG,clamp((d-.45)*2.6,0.,1.),7.));\n    col=mix(vec3(.96,.94,.88),vec3(.1,.1,.16),h);col=pow(col,vec3(2.2));}\n  if(abs(u0.x)<.0015)col=vec3(1.);\n  fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "hardware-hatching-tone-control",
+    "procedural-cross-hatching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "inverted-hull-outline",
+      "why": "Hatching supplies tone; hull outline supplies contour lines."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/tonal-art-maps.json"
+  }
+}

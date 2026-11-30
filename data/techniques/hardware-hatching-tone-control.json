@@ -1,0 +1,61 @@
+{
+  "id": "hardware-hatching-tone-control",
+  "title": "Fine tone control in hardware hatching",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "hatching",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "mesh",
+    "uv-atlas",
+    "normals",
+    "texture"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Extends tonal art map hatching by packing several tone levels into multitexture channels and combining them per fragment so tone can be reproduced in many more steps than the number of textures.",
+  "how_it_works": "Classic tonal art maps blend only two textures at a time, which limits tonal precision and needs many levels for smooth gradients. The multitexture approach stores several hatch levels in the channels of a few textures and computes per-fragment blend weights that sum to the target tone. The shader chooses weights so that the integrated darkness of the combined strokes matches the desired lighting value, with sharper transitions between layers than a plain cross-fade. This yields finer tone control and reduced blurring of strokes between neighbouring tone levels while still using standard texturing hardware.",
+  "when_to_use": "Choose it when plain `tonal-art-maps` shows visible tone steps or greyish blending and you want more controlled hatching on the GPU. Prefer `procedural-cross-hatching` for screen-space shader hatching without precomputed textures.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap: a few texture fetches and a per-fragment weight computation."
+  },
+  "failure_modes": [
+    "Needs the same careful UV and direction parameterisation as tonal art maps",
+    "Channel packing limits you to a fixed number of stroke layers",
+    "Weights tuned for one texture set do not transfer to another without recalibration",
+    "Mip transitions still change stroke thickness at distance"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/508530.508540",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "tonal-art-maps",
+    "procedural-cross-hatching"
+  ],
+  "extends": [
+    "tonal-art-maps"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/hardware-hatching-tone-control.json"
+  }
+}

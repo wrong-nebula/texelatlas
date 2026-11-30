@@ -1,0 +1,76 @@
+{
+  "id": "soft-particles",
+  "title": "Soft particles (depth-fade billboards)",
+  "aliases": [
+    "depth fade",
+    "depth-blended sprites"
+  ],
+  "domain": "simulation",
+  "subdomain": "particles & VFX",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "particles",
+    "depth"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Fade a particle sprite's opacity by how far it sits in front of the opaque scene depth, so smoke and fire blend into surfaces instead of cutting a hard line.",
+  "how_it_works": "While drawing the quad, the fragment shader samples the scene depth buffer at its screen position and converts both that depth and the particle's own fragment depth to the same linear view-space measure. The difference is the thickness of empty space between the sprite and the surface behind it. The alpha is multiplied by a saturating function of that difference divided by a fade distance, often a smoothstep or a contrast curve. Where the sprite touches geometry the difference approaches zero and alpha goes to zero, hiding the intersection seam. The effect needs the opaque depth available as a texture while writing to a colour target with depth test off or read-only, so renderers copy depth or bind the depth attachment read-only. Refinements add a near-camera fade to avoid sprites clipping the near plane, and scale the fade distance by sprite size or density.",
+  "when_to_use": "Choose it whenever billboard smoke, fire, dust or mist touches the ground or walls. Prefer `volume-ray-marching` or `froxel-volumetric-fog` when you need genuine thickness-based extinction and lighting, which soft particles only imitate at the edges. Prefer `particle-systems` plain rendering for effects that never meet geometry. It is a final shading step in `gpu-particle-systems`, and works with depth available from deferred or forward depth prepasses.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One depth texture fetch per particle fragment; the main cost is overdraw you already pay for and a possible depth copy."
+  },
+  "failure_modes": [
+    "Particles inside large nearby volumes fade out entirely when the fade distance is too large relative to sprite size",
+    "MSAA depth must be resolved or sampled per sample, otherwise edges show halos",
+    "Reading and writing the same depth buffer without a copy is undefined on some platforms",
+    "Only fades along the view ray, so sprite edges seen at grazing angles still intersect visibly",
+    "Near-plane clipping hard-cuts big sprites unless a camera-distance fade is added"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.download.nvidia.com/whitepapers/2007/SDK10/SoftParticles_hi.pdf",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "particle-systems",
+    "gpu-particle-systems",
+    "volume-ray-marching",
+    "froxel-volumetric-fog",
+    "exponential-height-fog"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-particle-systems",
+      "why": "The instanced sprite fragment shader reads scene depth and fades alpha at intersections."
+    },
+    {
+      "id": "froxel-volumetric-fog",
+      "why": "Soft-faded sprites sit inside the fog, and fog light scattering is applied on top for consistent atmosphere."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/soft-particles.json"
+  }
+}

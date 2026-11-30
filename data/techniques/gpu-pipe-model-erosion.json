@@ -1,0 +1,69 @@
+{
+  "id": "gpu-pipe-model-erosion",
+  "title": "GPU Pipe-Model Hydraulic Erosion",
+  "aliases": [
+    "virtual pipes erosion",
+    "Mei et al. erosion"
+  ],
+  "domain": "procgen",
+  "subdomain": "terrain erosion",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "heightfield",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A fully GPU-resident erosion solver using virtual pipes between grid cells to move water, with sediment transport and thermal slumping implemented as fragment or compute passes.",
+  "how_it_works": "Each cell stores terrain height, water height, suspended sediment and outflow flux to four neighbours, treating adjacent cells as connected by virtual pipes. Per step: add rainfall, compute outflow flux from hydrostatic height difference with a scaling that prevents negative water, update water height and velocity from net flux, then erode or deposit based on a capacity that depends on speed and local tilt. Sediment is advected semi-Lagrangian along the velocity, evaporation removes water, and a thermal pass limits slopes. Everything is a per-cell stencil, so each step is a handful of texture passes or compute dispatches and runs at interactive rates even for large grids.",
+  "when_to_use": "Choose it for in-engine or in-browser erosion where the heightfield already lives on the GPU and you want visual feedback while sculpting. Prefer `hydraulic-erosion-stava` when you need layered strata and artist control over rock hardness, and `stream-power-erosion` when you need large-scale, resolution-independent drainage rather than local gullies.",
+  "cost": {
+    "class": "medium",
+    "notes": "Several full-grid passes per step; interactive iterations per second at 1k to 4k grids on a desktop GPU, but meaningful erosion needs hundreds to thousands of steps."
+  },
+  "failure_modes": [
+    "Flux clamping artifacts: too large a timestep makes water oscillate and checkerboard",
+    "Semi-Lagrangian sediment advection diffuses sediment, smearing deposits",
+    "Pooling water in basins creates flat lake plateaus that never drain",
+    "Grid-axis bias from four-neighbour pipes: gullies run along rows and columns",
+    "Needs float render targets with linear filtering, which mobile WebGL2 may lack"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/pg.2007.15",
+      "role": "primary"
+    },
+    {
+      "key": "gh:dandrino/terrain-erosion-3-ways",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hydraulic-erosion-stava",
+    "thermal-erosion",
+    "stream-power-erosion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/gpu-pipe-model-erosion.json"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "point-e",
+  "title": "Point-E",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "point-cloud diffusion",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "text-prompt"
+  ],
+  "outputs": [
+    "point-cloud"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "A fast two-stage text-to-3D pipeline: a text-to-image diffusion model makes a synthetic view, then a point-cloud diffusion model conditioned on that image produces a coloured point cloud.",
+  "how_it_works": "Stage one fine-tunes a text-to-image model to produce a clean, centred \"synthetic view\" of the prompt. Stage two is a transformer-based diffusion model that takes the image embedding and denoises a small set of coloured points (on the order of a thousand), followed by a second upsampler diffusion model that adds more points. The cloud can be turned into a mesh with a separate SDF regression and marching-cubes step. Because both stages are ordinary diffusion sampling with no per-asset optimisation, generation takes about as long as a few image samples rather than hours.",
+  "when_to_use": "Choose it for quick, coarse previews or as a historical baseline for feed-forward text-to-3D. Prefer `shap-e` when you want a mesh or NeRF output straight from the same lab's later model, and `trellis` or `hunyuan3d-2` when you need production-grade geometry and textures.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds to a minute per sample on one GPU according to the authors' framing; no figures reproduced here."
+  },
+  "failure_modes": [
+    "Sparse point output loses thin parts and fine surfaces",
+    "Colours are per-point and low resolution, so no real texture",
+    "Meshing from the cloud gives lumpy or non-watertight surfaces",
+    "Fails on compositional prompts with several objects",
+    "Synthetic-view stage can already be wrong, and the cloud inherits that"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2212.08751",
+      "role": "primary"
+    },
+    {
+      "key": "gh:openai/point-e",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "shap-e",
+    "score-distillation-sampling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/point-e.json"
+  }
+}

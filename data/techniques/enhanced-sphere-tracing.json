@@ -1,0 +1,83 @@
+{
+  "id": "enhanced-sphere-tracing",
+  "title": "Enhanced Sphere Tracing",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "ray marching",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "sdf"
+  ],
+  "outputs": [
+    "depth",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Sphere tracing with over-relaxation: step slightly beyond the safe distance and fall back only when consecutive spheres fail to overlap. Cuts iteration counts, especially for near-grazing rays, with a pixel-exact result.",
+  "how_it_works": "Standard sphere tracing steps exactly by the distance d. Enhanced sphere tracing multiplies the step by a relaxation factor omega (around 1.2 to 1.6). After the step, it checks whether the new sphere still overlaps the previous one: the sum of the two radii must be at least the step length. If the check fails, it undoes the relaxation for that step and falls back to the safe step. It also uses the unrelaxed ray parameter with the smallest error to pick the best hit estimate. Automatic variants adapt omega per ray using the local curvature estimate. Some versions add a final refinement from the last spheres so grazing hits are resolved more precisely.",
+  "when_to_use": "Choose it as a drop-in speed-up for any sphere-traced scene where fields are exact or conservative and you see slow grazing pixels. Prefer plain `sphere-tracing` when your field is far from 1-Lipschitz and fall-backs would be constant, and `segment-tracing` when you can supply local Lipschitz constants for warped or animated fields.",
+  "cost": {
+    "class": "medium",
+    "notes": "Typically fewer iterations than basic sphere tracing at the cost of a few extra operations per step; gains depend on scene geometry."
+  },
+  "failure_modes": [
+    "Overstep followed by backtrack wastes work on cluttered scenes",
+    "Poorly chosen omega leads to rejected relaxations on every step and no gain",
+    "Still assumes a Lipschitz-1 field; warps break the overlap test's guarantees",
+    "Divergent step counts across a warp reduce GPU efficiency"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/stag.20141233",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/distfunctions",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "enhanced-sphere-tracing-specimen",
+      "title": "Over-relaxed sphere tracing step counts vs plain sphere tracing",
+      "runtime": "glsl-fragment",
+      "params": {
+        "MAX_STEPS": 48,
+        "OMEGA": 1.6,
+        "EPS": 0.001
+      },
+      "code": "// Over-relaxed sphere tracing (omega 1.6 with fallback): left = plain tracing steps, right = relaxed steps, same heat scale.\nconst int MAX_STEPS = 48;\nconst float OMEGA = 1.6;\nconst float EPS = 0.001;\nfloat map(vec3 p) {\n    float s = length(p - vec3(-0.9, 0.0, 0.0)) - 0.8;\n    vec2 q = vec2(length(p.xz - vec2(1.0, 0.2)) - 0.8, p.y);\n    float t = length(q) - 0.25;\n    float b = p.y + 0.9;\n    return min(min(s, t), b);\n}\nvec3 heat(float x) { return clamp(vec3(1.5 * x, 1.5 - abs(3.0 * x - 1.5), 1.5 - 1.5 * x), 0.0, 1.0); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n    vec3 ro = vec3(0.0, 1.0, -4.0), rd = normalize(vec3(uv.x, uv.y - 0.12, 1.4));\n    float om = uv.x > 0.0 ? OMEGA : 1.0;\n    float t = 0.0, prevR = 0.0, stepLen = 0.0; int n = 0; bool hit = false;\n    for (int i = 0; i < MAX_STEPS; i++) {\n        n = i;\n        float r = map(ro + rd * t);\n        if (om > 1.0 && stepLen > prevR + r) {          // overshoot: back up to the last safe step\n            t += prevR - stepLen; stepLen = 0.0; prevR = 0.0; continue;\n        }\n        if (r < EPS * t + 0.0005) { hit = true; break; }\n        stepLen = om * r; prevR = r; t += stepLen;\n        if (t > 20.0) break;\n    }\n    vec3 col = heat(float(n) / float(MAX_STEPS));\n    if (!hit && t > 20.0) col *= 0.35;\n    col = mix(col, vec3(1.0), smoothstep(0.003, 0.0, abs(uv.x)));\n    fragColor = vec4(pow(col, vec3(0.6)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "sphere-tracing",
+    "segment-tracing",
+    "sdf-csg-smooth-min"
+  ],
+  "extends": [
+    "sphere-tracing"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "Step bounds rely on the SDF being close to exact."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/enhanced-sphere-tracing.json"
+  }
+}

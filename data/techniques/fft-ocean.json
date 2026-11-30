@@ -1,0 +1,90 @@
+{
+  "id": "fft-ocean",
+  "title": "FFT Ocean (Tessendorf)",
+  "aliases": [
+    "Tessendorf ocean",
+    "statistical ocean waves",
+    "inverse FFT ocean"
+  ],
+  "domain": "volumes",
+  "subdomain": "ocean",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "unity",
+    "unreal",
+    "houdini",
+    "blender"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "material-params"
+  ],
+  "outputs": [
+    "heightfield",
+    "normals",
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Synthesise a tileable, animated ocean surface by evolving a random wave spectrum in the frequency domain and taking an inverse FFT each frame for height, choppy displacement and slopes.",
+  "how_it_works": "Draw a random complex amplitude for every wave vector k on an N by N grid, scaled by the square root of a directional wave spectrum (Phillips, or JONSWAP with a spreading function). Each frame, advance the phase of each amplitude by the deep-water dispersion relation, omega = sqrt(g |k|), keeping the conjugate-symmetric partner so the result is real. Inverse FFTs then produce the height field, the horizontal displacement (multiplying by i k / |k| for choppiness), and the x and z slopes (multiplying by i k). The displaced grid is rendered as a heightfield mesh or vertex-texture-fetch plane, with the slopes giving normals, and a Jacobian of the displacement indicating where waves fold and foam appears. Multiple cascades with different tile sizes are blended to avoid visible tiling at near and far distances.",
+  "when_to_use": "Choose it for open-sea scenes with realistic wind-driven wave statistics, where the surface must tile, animate indefinitely and respond to wind speed and direction in real time.\n\nPrefer `gerstner-waves` when you need a few controllable, analytic waves for stylised water or cheap mobile hardware, and when gameplay needs the exact surface height in a gameplay script. Prefer `shallow-water-equations` for interactive ripples and wakes near shores. Use `jonswap-spectrum` as the input spectrum for fully developed seas.",
+  "cost": {
+    "class": "medium",
+    "notes": "Several N by N inverse FFTs per frame per cascade (N = 256 to 512 is common); cost is dominated by FFT compute passes."
+  },
+  "failure_modes": [
+    "Visible repetition of the tile at distance when only one cascade is used",
+    "Aliasing or shimmering of high-frequency normals at distance without normal mip filtering or roughness adjustment",
+    "Choppy displacement self-intersections (loops) if the choppiness scale is too large",
+    "Waves cannot interact with boats, shores or obstacles because the model is purely statistical",
+    "Aliasing in the spectrum when the grid size and tile length make high k exceed Nyquist for the chosen wavelengths"
+  ],
+  "sources": [
+    {
+      "key": "url:https://people.computing.clemson.edu/~jtessen/reports/papers_files/coursenotes2004.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2791261.2791267",
+      "role": "primary"
+    },
+    {
+      "key": "gh:gasgiant/fft-ocean",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:jbouny/ocean",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "jonswap-spectrum",
+    "gerstner-waves",
+    "shallow-water-equations",
+    "water-caustics-realtime"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "jonswap-spectrum",
+      "why": "Provides the directional amplitude spectrum that scales the random amplitudes before the FFT."
+    },
+    {
+      "id": "water-caustics-realtime",
+      "why": "Slope and height maps from the FFT drive the refraction that creates caustic patterns on the seabed."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/fft-ocean.json"
+  }
+}

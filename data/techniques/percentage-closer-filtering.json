@@ -1,0 +1,81 @@
+{
+  "id": "percentage-closer-filtering",
+  "title": "Percentage-Closer Filtering",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "shadow map filtering",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "depth",
+    "visibility-mask"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Filters shadow-map comparisons rather than depths: it runs the depth test at several neighbouring texels and averages the binary results, giving antialiased soft edges.",
+  "how_it_works": "Averaging stored depths first and then comparing is meaningless, so PCF reverses the order: sample a kernel of shadow-map texels around the projected point (a regular grid, Poisson disc or rotated pattern), compare each with the receiver depth, and report the fraction that pass. Hardware does this for one 2x2 neighbourhood with a comparison sampler and bilinear weighting, and larger kernels are built by looping over taps. The kernel radius sets a constant penumbra width, so it softens edges uniformly without modelling real light size. Receiver-plane depth bias or per-tap slope correction is important, because a wide kernel spans texels at very different depths on sloped surfaces.",
+  "when_to_use": "Choose it as the baseline soft-edge filter on top of `shadow-mapping`; it is cheap and robust. Prefer `percentage-closer-soft-shadows` when penumbra width must grow with distance from the occluder, `variance-shadow-maps` or `moment-shadow-maps` when you want prefilterable, blurable shadow maps, and `ray-traced-shadows` for physically sized area lights.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cost scales linearly with tap count; 2x2 hardware PCF is nearly free, a 5x5 or 16-tap Poisson kernel is noticeable."
+  },
+  "failure_modes": [
+    "Constant penumbra width regardless of occluder distance",
+    "Banding with small regular kernels, noise with randomised ones",
+    "Acne returns on slopes when a wide kernel samples across depth discontinuities",
+    "Cost multiplies with cascades and lights"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/37402.37435",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems/part-ii-lighting-and-shadows/chapter-11-shadow-map-antialiasing",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "percentage-closer-filtering-specimen",
+      "title": "Left: one depth comparison per pixel (jagged). Right: 5x5 PCF averages comparisons into soft edges",
+      "runtime": "glsl-fragment",
+      "params": {
+        "RES": 48,
+        "BIAS": 0.02,
+        "K": 2
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nconst float EXT=3.2;\nvec3 lU(){return normalize(cross(vec3(0.,1.,0.),LD));}\nvec3 lV(){return cross(LD,lU());}\nvec2 toL(vec3 P){return vec2(dot(P,lU()),dot(P,lV()));}\nfloat recv(vec3 P){return 10.-dot(P,LD);}\nfloat smTex(vec2 st,float res){float tx=2.*EXT/res;vec2 c=(floor(st/tx)+.5)*tx;vec3 n;\n  return isect(LD*10.+lU()*c.x+lV()*c.y,-LD,n);}\nfloat vis1(vec3 P,vec3 N,vec2 st,vec2 o,float res,float b){float tx=2.*EXT/res;vec2 cc=(floor((st+o)/tx)+.5)*tx;vec3 q;\n  float d=isect(LD*10.+lU()*cc.x+lV()*cc.y,-LD,q);vec2 e=cc-st;\n  float zr=recv(P)+(e.x*dot(N,lU())+e.y*dot(N,lV()))/max(dot(N,LD),.15);\n  return zr-b>d?0.:1.;}\nvec3 shadeV(vec3 P,vec3 N,float vis){return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*vis*1.3);}\n\nconst float RES=48.0; // P\nconst float BIAS=0.02; // P\nconst int K=2; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){\n    vec3 P=RO+rd*t;float zr=recv(P)-BIAS;vec2 st=toL(P);float vis=0.;\n    if(!R) vis=vis1(P,n,st,vec2(0.),RES,BIAS);\n    else{\n      float tx=2.*EXT/RES;vec2 base=floor(st/tx-.5),f=st/tx-.5-base;\n      for(int j=-K;j<=K+1;j++)for(int i=-K;i<=K+1;i++){\n        float wx=(i==-K)?1.-f.x:((i==K+1)?f.x:1.),wy=(j==-K)?1.-f.y:((j==K+1)?f.y:1.);\n        vis+=wx*wy*vis1(P,n,st,(base+vec2(float(i),float(j))+.5)*tx-st,RES,BIAS);}\n      vis/=float((2*K+1)*(2*K+1));\n    }\n    col=mix(shadeV(P,n,vis),sky(rd),smoothstep(6.,25.,t));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "shadow-mapping",
+    "percentage-closer-soft-shadows",
+    "variance-shadow-maps"
+  ],
+  "extends": [
+    "shadow-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/percentage-closer-filtering.json"
+  }
+}

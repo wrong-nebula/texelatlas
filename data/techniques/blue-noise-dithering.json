@@ -1,0 +1,87 @@
+{
+  "id": "blue-noise-dithering",
+  "title": "Blue-noise dithering",
+  "aliases": [
+    "Dithering",
+    "Color Banding Dithering",
+    "Screen-Space Dithering"
+  ],
+  "domain": "npr",
+  "subdomain": "dithering",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "cpu"
+  ],
+  "year_introduced": 1993,
+  "inputs": [
+    "ldr-image",
+    "hdr-image",
+    "texture"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Dithers by comparing against a tiled blue-noise texture, whose energy sits in high frequencies, giving an even grain without the visible grid of Bayer patterns.",
+  "how_it_works": "A blue-noise texture is a threshold image in which neighbouring values are anti-correlated, so any thresholded slice produces evenly spaced dots with no low-frequency clumps. It can be generated offline with the void-and-cluster algorithm, which repeatedly swaps pixels between the tightest cluster and the largest void until a rank is assigned to every pixel. At runtime it is used exactly like a Bayer matrix: sample the tiling texture at pixel coordinates, add to the quantizer input, then floor. Free tileable textures exist in many sizes and channel counts. For animation, add a golden-ratio offset per frame to create temporally decorrelated sequences.",
+  "when_to_use": "Choose it when you want grain-like dithering that looks organic and does not show matrix structure. Prefer `ordered-dithering-bayer` for a deliberately retro lattice, and `error-diffusion-dithering` when output quality matters more than stability or parallelism.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One texture fetch and compare per pixel."
+  },
+  "failure_modes": [
+    "Texture tiling shows as repeating patches at small texture sizes",
+    "Screen-fixed grain slides over moving objects without per-frame offset",
+    "Poorly generated textures with low-frequency leaks reintroduce clumps",
+    "Texture must be sampled with nearest filtering, or thresholds blur"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1117/12.152707",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://momentsingraphics.de/BlueNoise.html",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:momentsingraphics/bluenoise",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "blue-noise-dithering-specimen",
+      "title": "A 1-bit vertical ramp thresholded by white noise (left) and by high-pass (blue-like) noise (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "GAINB": 7
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GAINB=7.0; // P\nfloat wn(vec2 c){return hash(c+17.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;vec2 q=vec2(uv.x+(R?-.25:.25),uv.y);\n  vec2 p=floor(fragCoord);float v=clamp(uv.y+.5,0.,1.),thr;\n  if(!R) thr=wn(p);\n  else{float nb=0.;\n    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)if(i!=0||j!=0)nb+=wn(p+vec2(float(i),float(j)));\n    float n=wn(p)-nb/8.;thr=1./(1.+exp(-n*GAINB));}\n  vec3 col=vec3(v>thr?.95:.05);\n  if(abs(uv.x)<.0015)col=vec3(.5,.5,1.);\n  fragColor=vec4(col,1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "ordered-dithering-bayer",
+    "error-diffusion-dithering",
+    "obra-dinn-1bit-dithered-3d"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/blue-noise-dithering.json"
+  }
+}

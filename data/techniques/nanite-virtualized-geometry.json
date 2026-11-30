@@ -1,0 +1,70 @@
+{
+  "id": "nanite-virtualized-geometry",
+  "title": "Nanite virtualized geometry",
+  "aliases": [
+    "Nanite",
+    "virtualized geometry",
+    "cluster LOD"
+  ],
+  "domain": "performance",
+  "subdomain": "virtualized geometry",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "unreal",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "gbuffer",
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Unreal Engine's system that builds a hierarchy of triangle clusters per mesh and selects them per frame by screen-space error, giving effectively continuous LOD with a hybrid hardware and software rasterizer.",
+  "how_it_works": "Offline, the mesh is split into clusters and repeatedly simplified: groups of clusters are merged, simplified while locking their boundary, and split again, building a DAG of levels. Each group stores its error, so neighbours always agree on border vertices and no cracks appear.\n\nAt runtime a GPU traversal picks the cut through the DAG where projected error falls under about a pixel, culls clusters against frustum and a depth pyramid, and streams pages on demand. Large triangles use hardware raster; pixel-sized ones go to a compute rasterizer writing a visibility buffer, resolved to materials later.",
+  "when_to_use": "Choose it for static, very high-polygon assets where artists should not author LODs. Prefer `meshlets` with a simpler discrete LOD chain or `octahedral-impostors` when targeting WebGL or mobile. Prefer ordinary skinned LOD for deforming characters, which the original system does not handle well.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Large fixed cost for streaming, culling and visibility-buffer resolve; scales with pixels rather than triangles."
+  },
+  "failure_modes": [
+    "Poor support for skinning, tessellation and heavy deformation in early versions",
+    "Masked or foliage materials cause overdraw and shader cost in the visibility pass",
+    "Large storage and streaming demands",
+    "Not portable outside engines that implement the whole stack"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2021/index.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshlets",
+    "mesh-shaders",
+    "gpu-driven-rendering",
+    "octahedral-impostors"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "Two-pass depth pyramid culling prunes cluster groups before software and hardware raster."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/nanite-virtualized-geometry.json"
+  }
+}

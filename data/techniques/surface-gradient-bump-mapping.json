@@ -1,0 +1,69 @@
+{
+  "id": "surface-gradient-bump-mapping",
+  "title": "Surface gradient based bump mapping framework",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "bump and normal mapping",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "normals",
+    "texture",
+    "mesh"
+  ],
+  "outputs": [
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Mikkelsen's framework for combining bump, normal and procedural height maps in any projection by summing surface gradients rather than blending normals. Removes tangent-space dependence and makes triplanar, decals and layering consistent.",
+  "how_it_works": "A surface gradient is the 2D-slope vector of a height perturbation expressed in the tangent plane of the unperturbed geometric normal. Because gradients simply add, any number of perturbations (UV normal maps, triplanar projections, procedural bumps, decals) can be accumulated as sum of gradients and resolved once into a final perturbed normal: n' = normalize(n - grad). Mikkelsen gives resolve routines for UV-mapped data (using the screen-space derivatives of position and texture coordinates, i.e. the MikkTSpace-compatible basis), for world-space and object-space normal data, and for height maps with dFdx/dFdy. It avoids the artifacts of lerp-ing normals and handles flipped or mirrored UVs deterministically.",
+  "when_to_use": "Choose it when layering several normal sources (terrain triplanar plus detail, decals, wetness ripples) or when a mesh lacks reliable tangents. Prefer plain `normal-mapping-mikktspace` for a single UV-mapped normal map with baked tangents. Pair with `triplanar-mapping` and `hex-tiling` for blended world-space normals.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Derivative-based basis plus a few vector ops; slightly more ALU than a tangent-frame fetch."
+  },
+  "failure_modes": [
+    "Screen-space derivative bases break at helper-pixel quad boundaries and on very small triangles",
+    "Height-map bump from derivatives yields faceted look if the height is low resolution or under-filtered",
+    "Gradient scale must be unit-consistent across sources or contributions mix wrongly",
+    "Differences from baked tangent-space shading mean authored normal maps may look slightly different"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0009/03/04",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "normal-mapping-mikktspace",
+    "triplanar-mapping",
+    "hex-tiling",
+    "parallax-occlusion-mapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "triplanar-mapping",
+      "why": "Accumulates the three projected normals as gradients, giving correct lighting at blends."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/surface-gradient-bump-mapping.json"
+  }
+}

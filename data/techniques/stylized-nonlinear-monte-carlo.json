@@ -1,0 +1,64 @@
+{
+  "id": "stylized-nonlinear-monte-carlo",
+  "title": "Stylized nonlinear Monte Carlo rendering",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "stylized light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "cpu"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "hdr-image",
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Applies nonlinear artistic operators inside the path-tracing estimator, so stylization such as banding or thresholding is applied to light transport before it is averaged.",
+  "how_it_works": "Ordinary path tracing averages unbiased samples, so applying a nonlinear stylisation (a toon ramp, a threshold) to the final pixel average is not the same as applying it inside the light-transport integral. The paper studies rendering in which artist-defined nonlinear operators act within the Monte Carlo estimator, so that stylisation becomes part of how light bounces (for example banded or thresholded indirect lighting), and develops practical estimators for evaluating those nonlinear expressions from path samples. The result is stylised global illumination rather than a stylised final image. A reference implementation accompanies the paper; see the sources for the project page and code",
+  "when_to_use": "Choose it for offline stylised films or stills where indirect light must stay stylised. Prefer `toon-shading` for real-time use where only direct lighting is shaded in toon style, and `guilty-gear-xrd-shading` for artist-directed real-time looks.",
+  "cost": {
+    "class": "offline",
+    "notes": "Offline path-tracing cost; the nonlinearity needs extra samples or estimators for low noise."
+  },
+  "failure_modes": [
+    "Nonlinear functions amplify noise, so more samples are needed than for a plain path tracer",
+    "Nonlinear estimators can trade bias against variance",
+    "Hard to preview interactively",
+    "Reference code repository is archived"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3721238.3730686",
+      "role": "primary"
+    },
+    {
+      "key": "gh:luisagroup/practical-stylized",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://cs.uwaterloo.ca/~thachisu",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "toon-shading",
+    "guilty-gear-xrd-shading"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/stylized-nonlinear-monte-carlo.json"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "quaternion-slerp-interpolation",
+  "title": "Quaternion slerp rotation interpolation",
+  "aliases": [
+    "slerp",
+    "spherical linear interpolation",
+    "nlerp",
+    "squad"
+  ],
+  "domain": "simulation",
+  "subdomain": "rotation & interpolation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender",
+    "python"
+  ],
+  "year_introduced": 1985,
+  "inputs": [
+    "skeleton"
+  ],
+  "outputs": [
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Interpolate between two unit quaternions along the great arc, giving constant angular velocity and no gimbal lock; nlerp and squad are the common cheaper or smoother cousins.",
+  "how_it_works": "Unit quaternions live on the 3-sphere, and each rotation appears twice (q and -q). Spherical linear interpolation walks along the great circle joining two of them with parameter t: the result is sin((1-t)w)/sin(w) times the first plus sin(tw)/sin(w) times the second, where w is the angle between them. The path has constant angular speed and a fixed axis, so a camera or joint turns steadily. Two practical rules apply. First flip one quaternion's sign if their dot product is negative so the path takes the short arc. Second, when the angle is tiny, sin(w) approaches zero and the formula must fall back to normalised linear interpolation. Nlerp (lerp then normalise) has the same path but non-constant speed and is cheaper and common in skinning blends. Squad chains slerps to get C1 continuity across a keyframe sequence, and rotation-vector or log-space interpolation covers blending several poses.",
+  "when_to_use": "Choose slerp for two-keyframe rotation blends, camera orbits, aim smoothing and orientation render-interpolation. Prefer nlerp when the two quaternions are close and speed uniformity does not matter, as in per-vertex skinning blends. Prefer squad or spline-based interpolation for smooth multi-keyframe paths. For blending skinning transforms use `dual-quaternion-skinning` or `linear-blend-skinning`, and for orienting along a curve without twist use `rotation-minimizing-frames`. Pair with `fixed-timestep-integration` to interpolate physics orientation for display.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few multiplies, one acos and two sin per interpolation; nlerp avoids the transcendentals."
+  },
+  "failure_modes": [
+    "Long-way-round spins when the sign flip for a negative dot product is skipped",
+    "Division by near-zero sin(w) producing NaNs for almost identical orientations",
+    "Not renormalising after repeated interpolation lets quaternions drift off the unit sphere",
+    "Slerp between consecutive keyframes has a velocity discontinuity at each key unless squad or a spline is used",
+    "Per-bone interpolation ignores the hierarchy, so end effectors can slip even though each joint turns smoothly"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/325334.325242",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "dual-quaternion-skinning",
+    "linear-blend-skinning",
+    "rotation-minimizing-frames",
+    "fabrik-ik",
+    "motion-matching",
+    "fixed-timestep-integration"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "motion-matching",
+      "why": "Blending between matched animation clips interpolates each bone rotation with slerp or nlerp to avoid pops."
+    },
+    {
+      "id": "fabrik-ik",
+      "why": "IK solves produce target orientations that are slerped from the animated pose for smooth blending in and out."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/quaternion-slerp-interpolation.json"
+  }
+}

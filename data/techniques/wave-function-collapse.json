@@ -1,0 +1,81 @@
+{
+  "id": "wave-function-collapse",
+  "title": "Wave Function Collapse",
+  "aliases": [
+    "WFC",
+    "overlapping-model WFC",
+    "tiled-model WFC"
+  ],
+  "domain": "procgen",
+  "subdomain": "constraint-based synthesis",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "python",
+    "unity",
+    "unreal",
+    "godot",
+    "webgl2"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "texture",
+    "layout"
+  ],
+  "outputs": [
+    "texture",
+    "voxels",
+    "layout"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Constraint-solving generator that fills a grid with tiles or pixels so all local neighbourhoods match an example. Each cell keeps a set of possible states and repeatedly collapses the lowest-entropy cell, then propagates the consequences.",
+  "how_it_works": "Starting from an example bitmap or a tile set with adjacency rules, the algorithm extracts which patterns may sit next to each other (overlapping model: all NxN patterns of the sample; tiled model: explicit adjacency). Every output cell starts as a superposition of all patterns. A loop picks the cell with the lowest Shannon entropy among those not yet determined, collapses it to one pattern with weighted random choice, then propagates constraints (arc consistency) to its neighbours, pruning impossible patterns. If any cell loses all options, the run has hit a contradiction and is restarted or backtracked. Output is local-consistency only, so global structure comes from the input; designers add fixed tiles, border conditions or non-local constraints to steer it.",
+  "when_to_use": "Choose it for tile-based levels, towns, voxel structures and texture synthesis where local adjacency rules are easy to specify or learn from an example. Prefer `model-synthesis` when you want the earlier chunked, non-backtracking formulation for large 3D scenes, `markov-junior-rewrite-rules` for sequential rule rewriting with explicit goals, and `bsp-dungeon-generation` for structured room layouts with guaranteed connectivity.",
+  "cost": {
+    "class": "offline",
+    "notes": "Cost grows with grid cells times tile count; contradictions force restarts, so large outputs usually use chunking."
+  },
+  "failure_modes": [
+    "Contradictions: a grid can become unsolvable, requiring restarts or backtracking and making runtime unbounded",
+    "Only local correctness: no guarantee of global connectivity, reachability or coherent large-scale structure",
+    "Overlapping model with large N memorises the input; with small N yields incoherent noise",
+    "Tile weights and symmetry settings dramatically change output, so poorly tuned tile sets over-represent a common tile",
+    "Large grids are slow without chunked or windowed solving"
+  ],
+  "sources": [
+    {
+      "key": "gh:mxgmn/wavefunctioncollapse",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mxgmn/wavefunctioncollapse",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:boristhebrave/debroglie",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "model-synthesis",
+    "markov-junior-rewrite-rules",
+    "wang-tiles",
+    "bsp-dungeon-generation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "poisson-disk-sampling",
+      "why": "Poisson points place fixed anchor tiles or landmarks that WFC then fills around."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/wave-function-collapse.json"
+  }
+}

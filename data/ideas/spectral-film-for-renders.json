@@ -1,0 +1,76 @@
+{
+  "id": "spectral-film-for-renders",
+  "title": "Film stocks exposed by spectra",
+  "techniques": [
+    "spectral-upsampling-sigmoid",
+    "film-emulation"
+  ],
+  "pipeline": [
+    "spectral-upsampling-sigmoid",
+    "film-emulation"
+  ],
+  "edges": [
+    {
+      "from": "spectral-upsampling-sigmoid",
+      "to": "film-emulation",
+      "type": "composite"
+    }
+  ],
+  "premise": "Expose CG renders onto simulated film stocks from spectral radiance instead of RGB, so colour crosstalk and the look of saturated lights come from the stock's layer sensitivities, not from a guess at the spectrum made after rendering.",
+  "dataflow": "[[spectral-upsampling-sigmoid]] turns RGB textures into smooth reflectance spectra so a spectral renderer can output radiance per wavelength. [[film-emulation]] normally starts from an hdr-image and expands RGB to a spectrum itself; the hop is composite because radiance is not its input type. The renderer's multispectral output replaces that expansion step: each film layer's exposure becomes the integral of the spectral image against that layer's sensitivity curve, and density curves, dye overlap and the print stage then run unchanged.",
+  "how": "Render in a spectral path tracer that already uses sigmoid-polynomial upsampling for textures (Mitsuba 3's spectral variants do), writing a multispectral EXR with a modest number of bands. Give light sources real emission spectra rather than upsampled RGB. Modify an open spectral film emulator in Python so its exposure stage reads the band image directly, resampling the stock's sensitivity data to the band centres. Compare against the same scene rendered in RGB and emulated the usual way, paying attention to saturated LEDs, foliage and skin, where the two paths should differ most.",
+  "risks": [
+    "Most emulator tooling expects RGB and needs changes to accept spectra.",
+    "Band count drives file size and memory.",
+    "Wrong light spectra affect the result more than the film model does.",
+    "Accuracy is limited by the quality of the measured stock data."
+  ],
+  "budget": "Offline, minutes per frame (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "spectral rendering",
+      "film emulation"
+    ],
+    [
+      "film simulation",
+      "spectral sensitivity"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"spectral rendering\" AND all:\"film emulation\" → 0 results",
+      "GitHub repos: \"spectral rendering\" \"film emulation\" → 0 results",
+      "arXiv: all:\"film simulation\" AND all:\"spectral sensitivity\" → 0 results",
+      "GitHub repos: \"film simulation\" \"spectral sensitivity\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"spectral rendering\" AND all:\"film emulation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22spectral%20rendering%22%20AND%20all%3A%22film%20emulation%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"spectral rendering\" \"film emulation\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"film simulation\" AND all:\"spectral sensitivity\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22film%20simulation%22%20AND%20all%3A%22spectral%20sensitivity%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"film simulation\" \"spectral sensitivity\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

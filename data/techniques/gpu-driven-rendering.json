@@ -1,0 +1,70 @@
+{
+  "id": "gpu-driven-rendering",
+  "title": "GPU-driven rendering",
+  "aliases": [
+    "GPU-driven pipeline",
+    "indirect rendering"
+  ],
+  "domain": "performance",
+  "subdomain": "draw submission",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "gbuffer",
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Move scene culling, LOD choice and draw-call generation onto the GPU so one indirect call renders a whole scene's visible clusters without CPU per-object work.",
+  "how_it_works": "Geometry is kept in a few big vertex and index buffers, and per-instance data lives in a scene buffer. A compute pass tests each instance or cluster against the frustum and a depth pyramid, writes compacted draw arguments, and an indirect multi-draw consumes them.\n\nThe usual refinement is two-pass culling: draw what was visible last frame, rebuild the depth pyramid from that, then test and draw the remainder. Bindless or array-indexed materials keep state changes out of the loop, and a visibility buffer can defer material evaluation.",
+  "when_to_use": "Choose it for scenes with tens of thousands of objects where CPU draw submission is the limit. Prefer `gpu-instancing` style batching when many copies of few meshes suffice, which is simpler. Prefer plain engine culling for small scenes. Pair with `mesh-shaders` where hardware supports them.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Culling is a cheap compute pass; the savings are mostly CPU time."
+  },
+  "failure_modes": [
+    "Stale depth pyramid causes flicker or popping of moving objects in one-pass schemes",
+    "Needs bindless or large texture arrays, limiting platforms",
+    "Indirect draws are harder to debug and profile",
+    "Transparent objects need ordering the compute pass does not give"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2015/index.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/niagara",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hierarchical-z-occlusion-culling",
+    "meshlets",
+    "mesh-shaders"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "The depth pyramid built from last frame's depth is what the culling compute shader samples."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/gpu-driven-rendering.json"
+  }
+}

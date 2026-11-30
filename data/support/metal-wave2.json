@@ -1,0 +1,318 @@
+{
+  "engine": "metal",
+  "engine_version": "Metal 4 / Metal 3 + MetalFX",
+  "checked": "2026-11-30",
+  "cells": {
+    "3d-gaussian-ray-tracing": {
+      "level": "none"
+    },
+    "4d-gaussian-splatting": {
+      "level": "none"
+    },
+    "alchemy-ambient-obscurance": {
+      "level": "none"
+    },
+    "atrous-wavelet-filter": {
+      "level": "none"
+    },
+    "blend-shapes-morph-targets": {
+      "level": "none"
+    },
+    "blinn-phong-reflection": {
+      "level": "none"
+    },
+    "blue-noise-screen-space-sampler": {
+      "level": "none"
+    },
+    "cdlod-terrain": {
+      "level": "none"
+    },
+    "cellular-automata-cave-generation": {
+      "level": "none"
+    },
+    "curl-noise-flow": {
+      "level": "none"
+    },
+    "curvature-map-baking": {
+      "level": "none"
+    },
+    "deep-shadow-maps": {
+      "level": "none"
+    },
+    "deepsdf-neural-sdf": {
+      "level": "none"
+    },
+    "deferred-and-projected-decals": {
+      "level": "none"
+    },
+    "deferred-shading": {
+      "level": "none"
+    },
+    "discrete-elastic-rods": {
+      "level": "none"
+    },
+    "disney-hair-bsdf": {
+      "level": "none"
+    },
+    "dreamgaussian": {
+      "level": "none"
+    },
+    "environment-mapping-cubemaps": {
+      "level": "builtin",
+      "how": "MTLTextureType.typeCube; MSL texturecube<float>",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtltexturetype.json",
+          "match": "cube"
+        }
+      ],
+      "note": "Cube textures and sampling are primitives; skybox pass is yours."
+    },
+    "fixed-timestep-integration": {
+      "level": "none"
+    },
+    "flow-map-water": {
+      "level": "none"
+    },
+    "foliage-wind-animation": {
+      "level": "none"
+    },
+    "fresnel-schlick-approximation": {
+      "level": "none"
+    },
+    "gamengen": {
+      "level": "none"
+    },
+    "geometry-clipmaps-terrain": {
+      "level": "none"
+    },
+    "gjk-epa-collision-detection": {
+      "level": "none"
+    },
+    "gltf-2-0": {
+      "level": "none"
+    },
+    "gpu-particle-systems": {
+      "level": "none"
+    },
+    "grass-blade-rendering": {
+      "level": "none"
+    },
+    "greedy-voxel-meshing": {
+      "level": "none"
+    },
+    "hardware-occlusion-queries": {
+      "level": "builtin",
+      "how": "MTLRenderPassDescriptor.visibilityResultBuffer + setVisibilityResultMode(.boolean/.counting, offset:)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlrenderpassdescriptor.json",
+          "match": "visibilityResultBuffer"
+        }
+      ]
+    },
+    "hardware-tessellation-pn-triangles": {
+      "level": "builtin",
+      "how": "MTLRenderPipelineDescriptor.tessellationPartitionMode + compute-written tessellation factors",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlrenderpipelinedescriptor.json",
+          "match": "tessellationPartitionMode"
+        }
+      ],
+      "note": "Fixed-function tessellator; PN-triangle / displacement shader is yours."
+    },
+    "hashed-alpha-testing": {
+      "level": "none",
+      "note": "Alpha-to-coverage is built in (a related but different technique); the hashed threshold is yours to write."
+    },
+    "hdr-display-output-pq": {
+      "level": "none"
+    },
+    "hybrid-ray-traced-reflections": {
+      "level": "builtin",
+      "how": "MTLAccelerationStructure + intersector<> in MSL",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlaccelerationstructure.json",
+          "match": "MTLAccelerationStructure"
+        }
+      ],
+      "note": "API primitive for ray/scene intersection; reflection shader and denoise are yours."
+    },
+    "icp-registration": {
+      "level": "none"
+    },
+    "intel-xess": {
+      "level": "n/a",
+      "note": "Intel native SDK; MetalFX is the Apple equivalent."
+    },
+    "kajiya-kay-hair-shading": {
+      "level": "none"
+    },
+    "lightglue-feature-matching": {
+      "level": "none"
+    },
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "MTLPixelFormat.rgba8Unorm_srgb / bgra8Unorm_srgb (hardware sRGB decode/encode)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlpixelformat.json",
+          "match": "RGBA8Unorm_sRGB"
+        }
+      ]
+    },
+    "marschner-hair-scattering": {
+      "level": "none"
+    },
+    "masked-software-occlusion-culling": {
+      "level": "none"
+    },
+    "matcap-shading": {
+      "level": "none"
+    },
+    "mipmapping-anisotropic-filtering": {
+      "level": "builtin",
+      "how": "MTLSamplerDescriptor.maxAnisotropy; MTLBlitCommandEncoder.generateMipmaps(for:)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlsamplerdescriptor.json",
+          "match": "maxAnisotropy"
+        }
+      ]
+    },
+    "moller-trumbore-ray-triangle": {
+      "level": "none"
+    },
+    "msdf-sdf-text-rendering": {
+      "level": "none"
+    },
+    "nerfstudio": {
+      "level": "none"
+    },
+    "next-event-estimation": {
+      "level": "none"
+    },
+    "normal-map-baking": {
+      "level": "none"
+    },
+    "nvidia-nrd-relax-reblur": {
+      "level": "none"
+    },
+    "omnidirectional-shadow-maps": {
+      "level": "none"
+    },
+    "open-image-denoise": {
+      "level": "none"
+    },
+    "owen-scrambled-sobol-sampling": {
+      "level": "none"
+    },
+    "particle-systems": {
+      "level": "none"
+    },
+    "physical-light-units-and-exposure": {
+      "level": "none"
+    },
+    "planar-reflections-oblique-clipping": {
+      "level": "none"
+    },
+    "polygen": {
+      "level": "none"
+    },
+    "portal-pvs-culling": {
+      "level": "none"
+    },
+    "pre-integrated-skin-shading": {
+      "level": "none"
+    },
+    "progressive-meshes": {
+      "level": "none"
+    },
+    "quaternion-slerp-interpolation": {
+      "level": "none"
+    },
+    "ray-offsetting-self-intersection": {
+      "level": "none"
+    },
+    "reflection-probes-parallax-corrected-cubemaps": {
+      "level": "none"
+    },
+    "reoriented-normal-mapping": {
+      "level": "none"
+    },
+    "reverse-z-depth-buffer": {
+      "level": "builtin",
+      "how": "MTLPixelFormat.depth32Float + MTLDepthStencilDescriptor.depthCompareFunction = .greater",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlpixelformat.json",
+          "match": "depth32Float"
+        }
+      ],
+      "note": "Primitives only; the reversed projection matrix is yours."
+    },
+    "rignet-neural-rigging": {
+      "level": "none"
+    },
+    "sample-distribution-shadow-maps": {
+      "level": "none"
+    },
+    "screen-space-fluid-rendering": {
+      "level": "none"
+    },
+    "shadow-map-bias-slope-scale-normal-offset": {
+      "level": "builtin",
+      "how": "MTLRenderCommandEncoder.setDepthBias(_:slopeScale:clamp:)",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlrendercommandencoder/setdepthbias(_:slopescale:clamp:).json",
+          "match": "slopeScale"
+        }
+      ],
+      "note": "Constant and slope-scale bias; normal-offset bias is done in MSL."
+    },
+    "shell-fur-rendering": {
+      "level": "none"
+    },
+    "soft-particles": {
+      "level": "none"
+    },
+    "strand-based-real-time-hair": {
+      "level": "none"
+    },
+    "svgf": {
+      "level": "none"
+    },
+    "vertex-animation-textures": {
+      "level": "none"
+    },
+    "virtual-texturing": {
+      "level": "builtin",
+      "how": "MTLSparseTextureMappingMode via MTLResourceStateCommandEncoder.updateTextureMapping; sparse heaps",
+      "evidence": [
+        {
+          "url": "https://developer.apple.com/tutorials/data/documentation/metal/mtlsparsetexturemappingmode.json",
+          "match": "SparseTextureMappingMode"
+        }
+      ],
+      "note": "Sparse residency is an API primitive; page table, feedback pass and streaming are yours."
+    },
+    "visibility-buffer": {
+      "level": "none"
+    },
+    "voxel-grid-dda-traversal": {
+      "level": "none"
+    },
+    "weber-penn-tree-generation": {
+      "level": "none"
+    },
+    "weighted-blended-oit": {
+      "level": "none"
+    },
+    "xdog-stylization": {
+      "level": "none"
+    }
+  }
+}

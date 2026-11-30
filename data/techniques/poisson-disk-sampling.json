@@ -1,0 +1,89 @@
+{
+  "id": "poisson-disk-sampling",
+  "title": "Poisson Disk Sampling (Bridson)",
+  "aliases": [
+    "blue-noise point sampling",
+    "dart throwing with grid acceleration"
+  ],
+  "domain": "procgen",
+  "subdomain": "point distributions",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "python",
+    "webgl2",
+    "unity",
+    "unreal",
+    "godot",
+    "houdini"
+  ],
+  "year_introduced": 2007,
+  "inputs": [],
+  "outputs": [
+    "point-cloud"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Generates random points that are no closer than a minimum radius and fill space evenly, using a background grid and an active list so it runs in linear time in any dimension.",
+  "how_it_works": "A background grid with cell size r/sqrt(n) stores at most one sample per cell, so a distance check against neighbours is a constant-time lookup of a small window. Start with one random sample in the active list. Repeatedly pick a random active sample, try up to k (about 30) candidates in the annulus between r and 2r around it, and accept the first candidate that is at least r from all existing samples by checking nearby grid cells; add it to the grid and list. If none of the k candidates works, remove the sample from the active list. When the list empties the domain is filled to near-maximal coverage. Variable-radius versions let r depend on position for density maps, and tileable versions wrap the grid.",
+  "when_to_use": "Choose it for evenly spaced scattering: trees, rocks, grass clumps, lights, attractor points and sample patterns, where uniform random clumps look bad. Prefer `ecosystem-plant-distribution` when ecology (species, competition) matters, `voronoi-lloyd-relaxation` when you want even cells and are fine with an iterative relaxation, and `worley-noise` when you want per-pixel feature points without storing any samples.",
+  "cost": {
+    "class": "cheap",
+    "notes": "O(N) in number of points; millions of points feasible on CPU, but not per-pixel on GPU."
+  },
+  "failure_modes": [
+    "Not strictly maximal: the k-candidate limit leaves small holes",
+    "Output is stateful and sequential, hard to evaluate per-pixel in a shader without precomputation or tiling",
+    "Variable-radius density gradients that change faster than r produce visible banding",
+    "Hard boundaries cause edge effects: samples cluster against domain borders unless padded",
+    "Tileable versions with naive wrapping show duplicated seam rows"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1278780.1278807",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "gh:kchapelier/poisson-disk-sampling",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "poisson-disk-sampling-specimen",
+      "title": "Poisson disk samples via parallel priority dart throwing, with exclusion discs",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELL": 0.055,
+        "RADIUS": 0.085
+      },
+      "code": "// Parallel dart-throwing Poisson disk: one random candidate per grid cell, kept only if no nearby candidate has higher priority.\nconst float CELL = 0.055;\nconst float RADIUS = 0.085;     // minimum allowed distance between kept points\nfloat h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 cand(vec2 c) { return (c + 0.15 + 0.7 * vec2(h21(c), h21(c + 17.3))) * CELL; }\nbool kept(vec2 c) {\n    vec2 p = cand(c); float pr = h21(c + 5.1);\n    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {\n        if (i == 0 && j == 0) continue;\n        vec2 o = c + vec2(i, j);\n        if (length(cand(o) - p) < RADIUS && h21(o + 5.1) > pr) return false;\n    }\n    return true;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 cell = floor(uv / CELL);\n    vec3 col = vec3(0.06, 0.07, 0.1);\n    float dmin = 1e9;\n    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {\n        vec2 c = cell + vec2(i, j);\n        if (kept(c)) {\n            float d = length(uv - cand(c));\n            dmin = min(dmin, d);\n            col += vec3(0.1, 0.2, 0.3) * smoothstep(0.004, 0.0, abs(d - RADIUS * 0.5));\n        }\n    }\n    col = mix(col, vec3(1.0, 0.8, 0.4), smoothstep(0.009, 0.006, dmin));\n    col += vec3(0.04, 0.07, 0.1) * smoothstep(RADIUS * 0.5, 0.0, dmin);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "voronoi-lloyd-relaxation",
+    "wang-tiles",
+    "ecosystem-plant-distribution",
+    "space-colonization-trees"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "voronoi-lloyd-relaxation",
+      "why": "Poisson samples seed the Voronoi diagram that Lloyd relaxation then evens out."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/poisson-disk-sampling.json"
+  }
+}

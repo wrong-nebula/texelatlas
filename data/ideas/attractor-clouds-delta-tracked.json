@@ -1,0 +1,76 @@
+{
+  "id": "attractor-clouds-delta-tracked",
+  "title": "Strange attractors as lit clouds",
+  "techniques": [
+    "chaotic-attractor-density-rendering",
+    "delta-tracking"
+  ],
+  "pipeline": [
+    "chaotic-attractor-density-rendering",
+    "delta-tracking"
+  ],
+  "edges": [
+    {
+      "from": "chaotic-attractor-density-rendering",
+      "to": "delta-tracking",
+      "type": "volume-density"
+    }
+  ],
+  "premise": "Strange attractors rendered as physically lit participating media, with self-shadowing and multiple scattering, instead of glowing additive trails. Attractor density is extremely sparse, which suits null-collision tracking over a sparse grid.",
+  "dataflow": "[[chaotic-attractor-density-rendering]] integrates many trajectories and accumulates them into a 3D volume-density grid rather than a 2D image. [[delta-tracking]] consumes that volume-density with a majorant grid and samples free-flight distances by null collisions, so scattering, absorption and shadow rays (by ratio tracking) all work on the fractal density without any closed-form integral. It outputs radiance and an hdr-image. Storing the grid sparsely in [[nanovdb]] or [[openvdb]] keeps memory proportional to the occupied filaments and supplies per-node maxima for tight majorants.",
+  "how": "CUDA, or Python with a GPU integrator: run RK4 on many seeds after burn-in, splat every sample into a sparse float grid with atomic adds, then remap density with a log curve so the dynamic range stays tractable. Write an OpenVDB file. Render it in Blender Cycles, which reads VDB volumes, with a principled volume, an area light and a dark environment, or in a custom path tracer that uses NanoVDB node maxima as its majorant hierarchy. Colour by velocity or trajectory age stored in a second grid that drives emission or albedo. Try strongly forward-scattering phase functions for backlit silver edges.",
+  "risks": [
+    "The huge density range makes majorants loose and renders slow; the log remap trades realism for speed.",
+    "Filaments thinner than a voxel alias into dotted structures.",
+    "Very dense cores go black under multiple scattering unless they emit.",
+    "Animation needs re-splatting every frame."
+  ],
+  "budget": "Offline, minutes per frame (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "strange attractor",
+      "volume rendering"
+    ],
+    [
+      "Lorenz attractor",
+      "OpenVDB"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"strange attractor\" AND all:\"volume rendering\" → 0 results",
+      "GitHub repos: \"strange attractor\" \"volume rendering\" → 0 results",
+      "arXiv: all:\"Lorenz attractor\" AND all:\"OpenVDB\" → 0 results",
+      "GitHub repos: \"Lorenz attractor\" OpenVDB → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"strange attractor\" AND all:\"volume rendering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22strange%20attractor%22%20AND%20all%3A%22volume%20rendering%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"strange attractor\" \"volume rendering\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"Lorenz attractor\" AND all:\"OpenVDB\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22Lorenz%20attractor%22%20AND%20all%3A%22OpenVDB%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"Lorenz attractor\" OpenVDB",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

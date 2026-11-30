@@ -1,0 +1,61 @@
+{
+  "id": "shadow-volumes",
+  "title": "Shadow Volumes",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "geometric shadows",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgl2",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1977,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Extrudes occluder silhouettes away from the light into volumes, then uses a stencil counter to decide whether each pixel lies inside any of them.",
+  "how_it_works": "For each point light, find silhouette edges of casters (edges shared by a front-facing and a back-facing triangle) and extrude them to infinity, forming closed volumes. Render the scene depth first, then draw volume faces into the stencil buffer: increment on back faces and decrement on front faces that pass depth (z-fail, Carmack's reverse) or the opposite for z-pass. Pixels with a non-zero count lie in shadow and are excluded from the lighting pass. The result has exact, pixel-accurate hard edges independent of any shadow-map resolution, but requires watertight, manifold geometry, silhouette computation and heavy fill rate.",
+  "when_to_use": "Choose it for razor-sharp hard shadows on simple, closed meshes where shadow-map aliasing is unacceptable. Prefer `shadow-mapping` for any content with alpha tests, foliage, skinned or non-manifold meshes, `percentage-closer-filtering` for soft edges, and `ray-traced-shadows` for exact results on modern hardware.",
+  "cost": {
+    "class": "medium",
+    "notes": "Fill-rate bound: large extruded quads cover many pixels, so cost scales with overdraw of volume faces."
+  },
+  "failure_modes": [
+    "Requires closed, manifold meshes or shadows fail",
+    "Cap and far-plane handling needed for z-fail correctness",
+    "Hard edges only; softening needs extra tricks",
+    "Very high fill-rate cost with many lights"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/563858.563901",
+      "role": "primary"
+    },
+    {
+      "key": "arxiv:cs/0301002",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "shadow-mapping",
+    "ray-traced-shadows"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/shadow-volumes.json"
+  }
+}

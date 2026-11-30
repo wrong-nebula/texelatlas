@@ -1,0 +1,81 @@
+{
+  "id": "normal-map-baking",
+  "title": "High-to-low-poly normal map baking",
+  "aliases": [
+    "normal baking",
+    "detail transfer"
+  ],
+  "domain": "materials",
+  "subdomain": "asset pipeline",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "desktop-gpu",
+    "blender",
+    "cpu",
+    "webgl2",
+    "unity"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "mesh",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "texture",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Captures the surface detail of a dense mesh into a tangent-space normal map on a simplified one by casting from low-poly surface points to the high-poly surface, so cheap geometry shades like the sculpt.",
+  "how_it_works": "Both meshes share a pose and the low-poly mesh needs a unique, non-overlapping UV layout. For every texel of the low-poly UV atlas, find its 3D point and interpolated normal, then find the matching point on the high-poly surface. Ray casting along or against the normal out to a cage distance is the common method; a GPU version rasterises the high-poly mesh in the low-poly's UV space and compares attributes. The high-poly normal at the hit is transformed into the low-poly tangent frame and packed as rgb = n*0.5+0.5. The tangent frame used for baking has to be the one the runtime uses, so synchronised tangent generation (`normal-mapping-mikktspace`) is mandatory. A cage, an inflated copy of the low mesh, bounds the ray start and avoids hits on the wrong layer. The same pass can emit ambient occlusion, curvature, position and thickness maps from the same hits.",
+  "when_to_use": "Choose it for any game character, prop or hard-surface asset where the visible detail is sculpted or modelled at high density. Prefer displacement or `nanite-virtualized-geometry` when silhouette detail is needed. Prefer `parallax-occlusion-mapping` for depth parallax on the baked result. Use `qem-mesh-simplification` or `instant-meshes` to produce the low-poly target, and `xatlas` for UVs. For purely procedural detail, skip baking and use `surface-gradient-bump-mapping` in the shader.",
+  "cost": {
+    "class": "offline",
+    "notes": "Bake time depends on ray counts and mesh size; runtime cost is one texture fetch."
+  },
+  "failure_modes": [
+    "Skewed or wavy lines when the cage or ray direction is mismatched to the low-poly normals",
+    "Floating geometry gets baked onto the wrong surface when rays hit the nearest layer",
+    "Seam breaks at UV islands with different tangent handedness, and mirrored UVs bake incorrectly",
+    "Hard edges on the low-poly need split normals or UV islands, otherwise gradients smear across the edge",
+    "Baked in a different tangent basis from the one used at runtime gives lighting that looks inverted",
+    "Texel padding too small causes dark halos when mips are generated"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-22-baking-normal-maps-gpu",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/280814.280832",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "normal-mapping-mikktspace",
+    "xatlas",
+    "qem-mesh-simplification",
+    "lightmap-baking",
+    "parallax-occlusion-mapping",
+    "curvature-map-baking"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "normal-mapping-mikktspace",
+      "why": "The baker writes tangent-space normals; MikkTSpace guarantees the shader decodes them with the same basis."
+    },
+    {
+      "id": "xatlas",
+      "why": "Provides the non-overlapping UV layout that the bake needs on the low-poly mesh."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/normal-map-baking.json"
+  }
+}

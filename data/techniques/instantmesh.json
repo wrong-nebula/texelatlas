@@ -1,0 +1,60 @@
+{
+  "id": "instantmesh",
+  "title": "InstantMesh",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "multi-view diffusion + sparse-view LRM",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Generates a fixed set of consistent views of the object with a multi-view diffusion model, then reconstructs a mesh from those views with a sparse-view LRM that extracts surfaces differentiably.",
+  "how_it_works": "Step one runs a multi-view diffusion model that, from one image, produces a six-view grid at known camera poses. Step two feeds those views into a sparse-view Large Reconstruction Model, which predicts a triplane that is decoded to a differentiable iso-surface (FlexiCubes) rather than a NeRF, so training can add geometry losses on depth and normals directly on the mesh. Having a mesh representation in the loop yields cleaner surfaces than density-field marching cubes. Total inference is the diffusion sampling plus one reconstruction pass.",
+  "when_to_use": "Choose it when you want a textured mesh from one picture in seconds and can accept an Apache-2.0 pipeline with a diffusion front end. Prefer `triposr` when speed and simplicity matter most, `trellis` or `hunyuan3d-2` when you need higher fidelity or PBR, and `zero-1-to-3` if you only need novel views.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds on a single modern GPU as described by the authors; qualitative here."
+  },
+  "failure_modes": [
+    "Multi-view generator hallucinations (wrong back, extra limbs) are baked into the reconstruction",
+    "Fixed six views limit coverage of concavities",
+    "Textures are vertex-coloured or baked from low-resolution views and blur on close inspection",
+    "Unusual aspect ratios or inputs with cast shadows break the consistency of the view grid"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2404.07191",
+      "role": "primary"
+    },
+    {
+      "key": "gh:tencentarc/instantmesh",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "triposr",
+    "large-reconstruction-model",
+    "zero-1-to-3",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/instantmesh.json"
+  }
+}

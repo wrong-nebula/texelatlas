@@ -1,0 +1,80 @@
+{
+  "id": "hydraulic-erosion-stava",
+  "title": "Interactive Hydraulic Erosion on Heightfields",
+  "aliases": [
+    "particle hydraulic erosion",
+    "layered hydraulic erosion"
+  ],
+  "domain": "procgen",
+  "subdomain": "terrain erosion",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu",
+    "cuda",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "heightfield"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Simulates rainfall, runoff, sediment pickup and deposition on a terrain, with an interactive layered heightfield and a procedural base, to produce branching river valleys and alluvial fans that noise alone cannot.",
+  "how_it_works": "Stava and colleagues build on a grid shallow-water model: water height, flux and velocity are stored per cell, rain adds water, and flux moves it downhill. Flow velocity sets a sediment carrying capacity; when carrying less than capacity the water dissolves terrain, when carrying more it deposits. Thermal and talus-like slumping stabilise banks. The paper runs this on a layered representation (bedrock, sediment) so authors can paint rain and source water and see valleys form, then continues the simulation interactively. A widely used simpler cousin is the droplet (particle) method: spawn many water droplets, move each along the gradient with inertia, erode while fast and deposit while slow. Both families need many iterations before channels become visible.",
+  "when_to_use": "Choose it for authoring plausible mountain valleys and deltas where you can afford seconds-to-minutes of simulation and want local control. Prefer `gpu-pipe-model-erosion` for a fully GPU-resident implementation, `stream-power-erosion` when you need continent-scale drainage that is stable and fast, and `hydrology-terrain-synthesis` when rivers must be designed first and terrain derived from them.",
+  "cost": {
+    "class": "offline",
+    "notes": "Many iterations over the entire grid; interactive for moderate resolutions on GPU, minutes to hours for large high-resolution terrains."
+  },
+  "failure_modes": [
+    "Pits and flat basins accumulate water and create blocky lakes unless filled or drained explicitly",
+    "Parameter coupling (capacity, dissolve rate, evaporation) makes results vary wildly; too much dissolve gives canyons with no tributaries",
+    "Resolution dependence: channel width tracks cell size, so erosion tuned at 512 cells looks different at 2048",
+    "Grid-aligned gullies and streak artifacts when flow follows axis directions only",
+    "Mass leakage at tile borders when erosion is run per-tile without halo exchange"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/sca/sca08/201-210",
+      "role": "primary"
+    },
+    {
+      "key": "gh:seblague/hydraulic-erosion",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:dandrino/terrain-erosion-3-ways",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gpu-pipe-model-erosion",
+    "thermal-erosion",
+    "stream-power-erosion",
+    "hydrology-terrain-synthesis",
+    "fractal-brownian-motion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fractal-brownian-motion",
+      "why": "The noise heightfield is the initial terrain that erosion refines."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/hydraulic-erosion-stava.json"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "gsplat",
+  "title": "gsplat",
+  "aliases": [],
+  "domain": "capture",
+  "subdomain": "splatting libraries",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "An open-source CUDA library and PyTorch API for differentiable Gaussian rasterisation, with training strategies, compression and several camera models, used inside Nerfstudio.",
+  "how_it_works": "gsplat packages the forward and backward passes of Gaussian rasterisation as PyTorch-callable CUDA ops: projection to screen space, tile intersection and sorting, and alpha compositing, each with analytic gradients. On top it provides reusable training strategies (default densification, absolute-gradient densification, MCMC-based relocation), anti-aliased rasterisation, support for pinhole, fisheye and orthographic cameras, depth outputs and batched or multi-GPU training. Memory-efficiency optimisations reduce peak VRAM and training time compared with the original reference code. Developers use it to build new splat research, or via the Nerfstudio splatfacto method for end-to-end training.",
+  "when_to_use": "Choose it when you want a maintained, permissively licensed (Apache-2.0) library for training or extending Gaussian splatting inside Python. Prefer the original `gaussian-splatting-3dgs` repo to reproduce the paper's exact numbers, and `3dgut` when you need unscented projection of distorted cameras.",
+  "cost": {
+    "class": "medium",
+    "notes": "Training time is similar to or better than the reference 3DGS code in the library's own comparisons; check the paper for hardware."
+  },
+  "failure_modes": [
+    "CUDA toolchain and PyTorch version mismatches complicate installation",
+    "Defaults differ from the reference 3DGS, so metrics may not match published numbers",
+    "Inherits splatting artefacts such as floaters and non-surface geometry",
+    "API evolves quickly, so old training scripts can break"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2409.06765",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nerfstudio-project/gsplat",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://docs.gsplat.studio/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "3dgut",
+    "web-gaussian-splat-viewers"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "COLMAP poses and points are the standard dataset input for gsplat training."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/gsplat.json"
+  }
+}

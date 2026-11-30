@@ -1,0 +1,83 @@
+{
+  "id": "occlusion-driven-hatching",
+  "title": "Hatching that deepens in the creases",
+  "techniques": [
+    "ground-truth-ambient-occlusion",
+    "contact-shadows",
+    "tonal-art-maps"
+  ],
+  "pipeline": [
+    "ground-truth-ambient-occlusion",
+    "contact-shadows",
+    "tonal-art-maps"
+  ],
+  "edges": [
+    {
+      "from": "ground-truth-ambient-occlusion",
+      "to": "tonal-art-maps",
+      "type": "normals"
+    },
+    {
+      "from": "contact-shadows",
+      "to": "tonal-art-maps",
+      "type": "composite"
+    }
+  ],
+  "premise": "Real-time pen-and-ink where cross-hatching gathers in cavities and under objects the way illustrators shade. Occlusion and contact shadows feed the tone lookup, and tonal art maps turn darker tone into added strokes rather than grey smudge.",
+  "dataflow": "[[ground-truth-ambient-occlusion]] outputs an AO term and bent normals from the depth and normals buffers. The bent normals replace the surface normal in the tone computation of [[tonal-art-maps]] (a normals hop), so cavities face away from the light, and the AO value darkens tone directly. [[contact-shadows]] outputs a visibility-mask from a short ray march toward the light; that hop is composite because tonal art maps take no mask input, so the mask is multiplied into the lighting term before the tone lookup. Tonal art maps then picks and blends the two nearest stroke levels, adding strokes where tone drops.",
+  "how": "three.js: use the official GTAO pass on a depth-normal prepass and a short contact-shadow march toward the key light, both written to screen-space targets. In the tonal-art-map material, read those targets at the fragment's screen position and compute tone as saturate(dot(bentNormal, L)) × contactVisibility × lerp(1, AO, k), then select the tone levels. Quantize tone with slight hysteresis, or filter AO more strongly over time than usual, so strokes do not flicker between levels as the denoiser updates. Keep hatching in UV space with a direction field, and use [[inverted-hull-outline]] for silhouettes. Tune AO influence per material so flat lit areas stay clean paper.",
+  "risks": [
+    "Noisy or ghosting AO makes strokes appear and vanish from frame to frame.",
+    "AO halos at silhouettes add hatch strokes outside the drawn object.",
+    "Screen-space contact shadows miss off-screen occluders, so grounding marks pop at frame edges.",
+    "UV seams break stroke continuity, as with any tonal art map."
+  ],
+  "budget": "Cheap: two screen-space passes plus a few texture fetches per fragment (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "hatching",
+      "ambient occlusion"
+    ],
+    [
+      "tonal art maps",
+      "shadows"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"hatching\" AND all:\"ambient occlusion\" → 0 results",
+      "GitHub repos: hatching \"ambient occlusion\" → 0 results",
+      "arXiv: all:\"tonal art maps\" AND all:\"shadows\" → 0 results",
+      "GitHub repos: \"tonal art maps\" shadows → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"hatching\" AND all:\"ambient occlusion\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22hatching%22%20AND%20all%3A%22ambient%20occlusion%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: hatching \"ambient occlusion\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"tonal art maps\" AND all:\"shadows\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22tonal%20art%20maps%22%20AND%20all%3A%22shadows%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"tonal art maps\" shadows",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

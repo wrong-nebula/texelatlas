@@ -1,0 +1,69 @@
+{
+  "id": "hunyuan3d-2",
+  "title": "Hunyuan3D 2.0",
+  "aliases": [
+    "Hunyuan3D-DiT"
+  ],
+  "domain": "genai",
+  "subdomain": "shape diffusion + texture synthesis",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A two-stage open system: a flow-based diffusion transformer generates a bare mesh from an image, then a separate multi-view diffusion model paints a texture onto it.",
+  "how_it_works": "Stage one, Hunyuan3D-DiT, encodes meshes into a latent with a shape VAE and trains a flow-matching diffusion transformer on that latent, conditioned on an image; the decoded signed distance field becomes a bare mesh. Stage two, Hunyuan3D-Paint, takes the bare mesh and the input image, renders geometry-aware conditions such as normal and position maps from several viewpoints, generates consistent multi-view colour images and back-projects them into a UV texture. Because the stages are decoupled, either can be used alone: you can texture any mesh, not just generated ones.",
+  "when_to_use": "Choose it when you want a textured game-ready mesh from an image and the freedom to swap or re-run the texture stage on your own geometry. Prefer `hunyuan3d-2-1` when you need PBR material maps, `trellis` for Gaussian output and a more permissive licence, and `meshanything` or `meshflow` afterwards when you need artist-style low-poly topology.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds to minutes per asset depending on resolution and GPU; see the repo."
+  },
+  "failure_modes": [
+    "Texture seams and lighting baked into albedo from the input photo",
+    "Back-projection leaves low-resolution or smeared patches in occluded regions",
+    "Meshes are dense, irregular triangulations, not artist topology",
+    "Licence for weights is a custom community licence (SPDX NOASSERTION), restricting use in some regions"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2501.12202",
+      "role": "primary"
+    },
+    {
+      "key": "gh:tencent-hunyuan/hunyuan3d-2",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hunyuan3d-2-1",
+    "hunyuan3d-paint",
+    "trellis",
+    "clay"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshanything",
+      "why": "The dense generated mesh can be retopologised into an artist-like low-poly mesh by an autoregressive mesh model."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/hunyuan3d-2.json"
+  }
+}

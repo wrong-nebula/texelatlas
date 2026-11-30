@@ -1,0 +1,83 @@
+{
+  "id": "ordered-dithering-bayer",
+  "title": "Ordered dithering with Bayer matrices",
+  "aliases": [
+    "Bayer dithering"
+  ],
+  "domain": "npr",
+  "subdomain": "dithering",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "cpu"
+  ],
+  "year_introduced": 1973,
+  "inputs": [
+    "ldr-image",
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "both",
+  "summary": "Quantizes each pixel against a threshold taken from a tiled Bayer matrix, producing a crisp, regular dither pattern at very low cost.",
+  "how_it_works": "A Bayer matrix of size 2^n is a recursively built grid of threshold ranks (for 4×4: values 0 to 15). For each pixel, look up the threshold at (x mod n, y mod n), normalise it to (0,1), add it to the scaled input luminance, and floor to the target number of levels. For a 1-bit result this is simply `lum > threshold`. The recursion guarantees that the dots turn on in a spread-out, balanced order as brightness rises, so the pattern shows as the familiar crosshatch-grid texture. Per-channel dithering with limited palettes works the same way. Applying it at a lower virtual resolution than the screen, with nearest-neighbour upscaling, gives the retro look.",
+  "when_to_use": "Choose it when you want a deterministic, stable, retro pattern that does not shimmer with camera motion and is trivially cheap. Prefer `blue-noise-dithering` for less patterned, more natural-looking results, and `error-diffusion-dithering` for best static quality where temporal stability does not matter.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Trivial: one matrix lookup and a comparison per pixel."
+  },
+  "failure_modes": [
+    "Visible regular crosshatch pattern at low level counts",
+    "Pattern is screen-fixed, so it appears to slide over moving 3D objects (shower door)",
+    "Banding on smooth gradients at very small matrix sizes",
+    "Colour dithering with unequal per-channel thresholds shows hue shifts"
+  ],
+  "sources": [
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Ordered_dithering",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "bayer-4x4-1bit",
+      "title": "4x4 Bayer 1-bit dither of a lit sphere",
+      "runtime": "glsl-fragment",
+      "params": {
+        "levels": 2,
+        "cell_px": 3
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style: 4x4 Bayer ordered dithering of a procedural gradient\nconst float LEVELS = 2.0;   // output levels per channel (2 = pure 1-bit look)\nconst float PIXEL  = 3.0;   // size of one dither cell in screen pixels\nconst vec3  INK    = vec3(0.07, 0.06, 0.12);\nconst vec3  PAPER  = vec3(0.93, 0.90, 0.78);\nconst int BAYER4[16] = int[16](0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);\n\nfloat bayer4(ivec2 p){\n  return (float(BAYER4[(p.y & 3)*4 + (p.x & 3)]) + 0.5) / 16.0;\n}\nfloat scene(vec2 uv){\n  vec2 c = uv - vec2(0.0, 0.02);\n  float r = length(c);\n  float sphere = 0.0;\n  if(r < 0.32){\n    vec3 n = vec3(c, sqrt(0.32*0.32 - r*r)) / 0.32;\n    vec3 l = normalize(vec3(-0.5 + 0.2*sin(iTime), 0.6, 0.7));\n    sphere = clamp(dot(n, l), 0.0, 1.0);\n  }\n  float bg = 0.15 + 0.5*smoothstep(-0.5, 0.5, uv.x + 0.4*uv.y);\n  return mix(bg, 0.05 + 0.95*sphere, step(r, 0.32));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 uv = (fragCoord - 0.5*iResolution.xy) / iResolution.y;\n  ivec2 cell = ivec2(floor(fragCoord / PIXEL));\n  vec2 uvq = (vec2(cell)*PIXEL + 0.5*PIXEL - 0.5*iResolution.xy) / iResolution.y;\n  float lum = scene(uvq);\n  float th = bayer4(cell);\n  float q = floor(lum*(LEVELS-1.0) + th) / (LEVELS-1.0);\n  fragColor = vec4(mix(INK, PAPER, clamp(q, 0.0, 1.0)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "blue-noise-dithering",
+    "error-diffusion-dithering",
+    "obra-dinn-1bit-dithered-3d",
+    "pixel-art-3d-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "oklab-palette-quantization",
+      "why": "Bayer threshold applied before nearest-palette lookup in a perceptual space gives clean palette dithering."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/ordered-dithering-bayer.json"
+  }
+}

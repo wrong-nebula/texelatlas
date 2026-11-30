@@ -1,0 +1,94 @@
+{
+  "id": "toon-shading",
+  "title": "Toon / cel shading with lighting ramps",
+  "aliases": [
+    "cel shading",
+    "toon ramp",
+    "Toon Shading",
+    "Cartoon Shading"
+  ],
+  "domain": "npr",
+  "subdomain": "lit shading ramps",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": null,
+  "inputs": [
+    "normals",
+    "material-params"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Quantizes diffuse lighting into a few flat tonal bands, usually via a 1D ramp texture or step functions, so a 3D surface reads as hand-inked cartoon colour.",
+  "how_it_works": "The shader computes a scalar lighting term, typically N·L (often remapped as half-Lambert so the terminator is softer), and uses it to look up a ramp instead of feeding it straight to the output. The ramp is either a small 1D texture an artist can paint, or a handful of `step`/`smoothstep` thresholds blending between a shadow colour, a base colour and a highlight colour. Choosing hue-shifted shadow colours (cool and saturated rather than just darker) is what gives the look its character. Specular is usually a hard-edged blob from thresholding N·H, and a rim term from 1 − N·V adds a graphic edge light. Anti-aliasing the thresholds with `fwidth` prevents shimmering on the band borders. Outlines are a separate pass (see the outline entries).",
+  "when_to_use": "Choose it when you want a flat-colour animated or comic look that still responds to a light direction. Prefer `gooch-shading` when the goal is legible technical or CAD-style depiction with warm-to-cool tone rather than banding. Prefer `guilty-gear-xrd-shading` when you need a hand-authored, animator-controlled look where artists sculpt shadow shapes through vertex data rather than letting the light decide. Prefer `posterization` for a purely image-space version.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Qualitatively a few ALU ops per pixel plus one tiny ramp lookup; negligible next to any physically based shading pass."
+  },
+  "failure_modes": [
+    "Band borders crawl and alias on curved surfaces unless thresholds are filtered with screen-space derivatives",
+    "Low-poly normals make the terminator follow facets; smooth or bake custom normals",
+    "Self-shadowing and cast shadows must be thresholded too, or soft shadow gradients break the flat look",
+    "A single N·L ramp cannot give artist-controlled shadow shapes on faces; shadows look noisy on small features"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280950",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Cel_shading",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "toon-ramp-sdf-sphere",
+      "title": "Three-band toon ramp on an SDF sphere",
+      "runtime": "glsl-fragment",
+      "params": {
+        "bands": 3,
+        "t1": 0.45,
+        "t2": 0.75
+      },
+      "code": "// GLSL ES 3.0, Shadertoy-style: toon ramp on a raymarched SDF sphere\nconst vec3  LIGHT_DIR = vec3(0.6, 0.7, -0.4);\nconst vec3  SHADOW_COL = vec3(0.35, 0.18, 0.45);\nconst vec3  MID_COL    = vec3(0.95, 0.45, 0.30);\nconst vec3  LIT_COL    = vec3(1.00, 0.85, 0.55);\nconst float T1 = 0.45;   // shadow / mid threshold on half-Lambert\nconst float T2 = 0.75;   // mid / lit threshold\nconst float RIM_POWER = 3.0;\n\nfloat sdScene(vec3 p){\n  float s = length(p - vec3(0.0, 0.1, 0.0)) - 1.0;\n  float f = p.y + 1.0;\n  return min(s, f);\n}\nvec3 calcN(vec3 p){\n  vec2 e = vec2(0.001, 0.0);\n  return normalize(vec3(sdScene(p+e.xyy)-sdScene(p-e.xyy),\n                        sdScene(p+e.yxy)-sdScene(p-e.yxy),\n                        sdScene(p+e.yyx)-sdScene(p-e.yyx)));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 uv = (fragCoord - 0.5*iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.3, -3.5);\n  vec3 rd = normalize(vec3(uv, 1.7));\n  float t = 0.0; bool hit = false;\n  for(int i=0;i<80;i++){\n    float d = sdScene(ro + rd*t);\n    if(d < 0.001){ hit = true; break; }\n    t += d;\n    if(t > 20.0) break;\n  }\n  vec3 bg = mix(vec3(0.97,0.90,0.78), vec3(0.62,0.78,0.92), uv.y + 0.5);\n  vec3 col = bg;\n  if(hit){\n    vec3 p = ro + rd*t;\n    vec3 n = calcN(p);\n    vec3 l = normalize(vec3(LIGHT_DIR.x*cos(iTime*0.3), LIGHT_DIR.y, LIGHT_DIR.z));\n    float ndl = dot(n, l) * 0.5 + 0.5;\n    float w = max(fwidth(ndl), 0.002);          // antialias the ramp steps\n    float b1 = smoothstep(T1 - w, T1 + w, ndl);\n    float b2 = smoothstep(T2 - w, T2 + w, ndl);\n    vec3 base = (p.y < -0.99) ? vec3(0.75,0.85,0.70) : MID_COL;\n    vec3 ramp = mix(SHADOW_COL, base, b1);\n    ramp = mix(ramp, LIT_COL, b2 * step(-0.99, p.y));\n    float rim = pow(1.0 - max(dot(n, -rd), 0.0), RIM_POWER);\n    ramp += step(0.6, rim) * 0.25 * step(-0.99, p.y);\n    col = ramp;\n  }\n  fragColor = vec4(col, 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "gooch-shading",
+    "guilty-gear-xrd-shading",
+    "posterization",
+    "inverted-hull-outline"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "inverted-hull-outline",
+      "why": "Hull pass supplies the ink line; toon pass supplies the flat colour bands on the mesh itself."
+    },
+    {
+      "id": "screen-space-edge-outline",
+      "why": "Edge pass draws creases and silhouettes over the toon-shaded colour buffer."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/toon-shading.json"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "normal-distribution-filtering",
+  "title": "Normal distribution filtering for specular antialiasing",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "specular antialiasing",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "normals",
+    "gbuffer"
+  ],
+  "outputs": [
+    "material-params"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Kaplanyan and Hill filter the microfacet normal distribution over a pixel footprint using the screen-space variation of the half vector, widening roughness only where normals change. Fixes specular aliasing from geometry and normal maps with no precomputation.",
+  "how_it_works": "Treat the half-vector variation across a pixel as a Gaussian footprint in the 2D slope space of the half vector and convolve it with the BRDF's own normal distribution. For a Gaussian-like D this is just the sum of two covariances, so effective roughness grows with the footprint size; for GGX a conservative remapping is used. The footprint is computed analytically from screen-space derivatives of the half vector (ddx/ddy), then clamped to avoid over-blur. The method needs no texture preprocessing, handles interpolated vertex normals, normal maps and anisotropic cases, and adds a few instructions per pixel. Tokuyoshi and Kaplanyan (2019) refined it with a kernel-roughness model suited to GGX and fixed over-blurring on smooth surfaces.",
+  "when_to_use": "Choose it as the default specular antialiasing for deferred and forward renderers using GGX when you want a shader-only fix that also covers geometric normal variation. Prefer `toksvig-mipmapping` when you can bake per-mip roughness and need nothing at runtime. Prefer `leadr-mapping` for displaced surfaces needing mean-slope handling.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Derivative-based footprint estimate and a couple of arithmetic operations per pixel."
+  },
+  "failure_modes": [
+    "Screen-space derivatives are quad-based and noisy at silhouettes and on small triangles",
+    "Over-blurring of legitimately sharp highlights if the clamp is too loose",
+    "Cannot recover detail lost in minified normal maps, only hides the aliasing",
+    "Differs between deferred and forward unless half vector is reconstructed identically"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/hpg.20161201",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3306131.3317026",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "toksvig-mipmapping",
+    "leadr-mapping",
+    "ggx-trowbridge-reitz",
+    "normal-mapping-mikktspace"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/normal-distribution-filtering.json"
+  }
+}

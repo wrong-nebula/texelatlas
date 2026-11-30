@@ -1,0 +1,103 @@
+{
+  "id": "marching-cubes",
+  "title": "Marching Cubes",
+  "aliases": [
+    "MC"
+  ],
+  "domain": "geometry",
+  "subdomain": "isosurface extraction",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "blender",
+    "unity"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "voxels",
+    "sdf"
+  ],
+  "outputs": [
+    "mesh",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Walks every cell of a scalar grid and, from the signs at its eight corners, picks a precomputed triangle pattern that cuts the cell where the field crosses the iso-value. The classic way to turn volumes or SDFs into triangle meshes.",
+  "how_it_works": "Sample the field at grid corners. For each cell, build an 8-bit index from which corners are inside (below the iso-value). That index selects one of 256 cases (15 up to symmetry) from a lookup table listing which cell edges the surface crosses and how to connect those crossings into triangles. Each crossing vertex is placed by linear interpolation of the two corner values along the edge. Vertices on shared edges are identical, so welding them gives an indexed mesh. Normals come from the field gradient (central differences) rather than from the faces, which gives smooth shading. The whole loop is embarrassingly parallel: GPU versions classify cells, stream-compact the active ones with a prefix sum, then emit triangles.",
+  "when_to_use": "Choose it when you need a quick, robust mesh from a density grid or SDF and sharp features do not matter (medical volumes, metaballs, voxel terrain, sculpt previews). Prefer `dual-contouring` or `manifold-dual-contouring` when corners and creases must survive, `surface-nets` when you want fewer, better-shaped triangles with the same simplicity, and `marching-tetrahedra` when you want to avoid the ambiguous cube cases.",
+  "cost": {
+    "class": "medium",
+    "notes": "Linear in the number of cells; trivially parallel. Cost is dominated by field sampling and by triangle count, which grows with the square of grid resolution."
+  },
+  "failure_modes": [
+    "Sharp edges and corners are rounded off because only edge crossings, never normals, are used",
+    "Ambiguous face cases in the original 15-case table can produce holes or cracks unless the extended table is used",
+    "Sliver triangles and uneven triangle sizes where the surface grazes a cell corner",
+    "Stair-stepping or banding when the field is a binary mask instead of a smooth distance",
+    "Cracks between chunks of different resolution unless a transition scheme is used"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/37402.37422",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mikolalysenko/isosurface",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    },
+    {
+      "key": "url:http://paulbourke.net/geometry/polygonise",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "marching-cubes-specimen",
+      "title": "Toy 2D marching squares: corner signs, cases and interpolated crossings",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 10
+      },
+      "code": "// Toy 2D analogue (marching squares): corner signs pick a case per cell, edge crossings are linearly interpolated.\nconst float CELLS = 10.0;\nfloat field(vec2 p) {\n    vec2 a = vec2(0.36 + 0.06 * sin(iTime), 0.5), b = vec2(0.64, 0.5 + 0.1 * cos(iTime));\n    return 0.018 / dot(p - a, p - a) + 0.014 / dot(p - b, p - b) - 1.0;\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\nvec2 xing(vec2 p0, vec2 p1, float f0, float f1) { return mix(p0, p1, f0 / (f0 - f1)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    float cs = 1.0 / CELLS;\n    vec2 c0 = floor(uv / cs) * cs;\n    vec2 P[4]; float F[4];\n    P[0] = c0; P[1] = c0 + vec2(cs, 0); P[2] = c0 + cs; P[3] = c0 + vec2(0, cs);\n    for (int i = 0; i < 4; i++) F[i] = field(P[i]);\n    float d = 1e9;\n    vec2 pts[4]; int n = 0;\n    for (int i = 0; i < 4; i++) {\n        int j = (i + 1) % 4;\n        if ((F[i] > 0.0) != (F[j] > 0.0)) { pts[n] = xing(P[i], P[j], F[i], F[j]); n++; }\n    }\n    if (n == 2) d = segd(uv, pts[0], pts[1]);\n    if (n == 4) d = min(segd(uv, pts[0], pts[1]), segd(uv, pts[2], pts[3]));\n    vec3 col = vec3(0.07, 0.08, 0.11);\n    float f = field(uv);\n    col += vec3(0.05, 0.08, 0.12) * (f > 0.0 ? 1.0 : 0.0);\n    vec2 g = abs(fract(uv / cs) - 0.5);\n    col = mix(col, vec3(0.2, 0.22, 0.3), smoothstep(0.015, 0.0, 0.5 - max(g.x, g.y)));\n    col = mix(col, vec3(1.0, 0.75, 0.25), smoothstep(0.004, 0.002, d));\n    for (int i = 0; i < 4; i++) {\n        float r = length(uv - P[i]);\n        col = mix(col, F[i] > 0.0 ? vec3(0.3, 0.9, 0.5) : vec3(0.4, 0.45, 0.55), smoothstep(0.011, 0.008, r));\n    }\n    // true contour for reference\n    col = mix(col, vec3(1.0, 0.3, 0.3), smoothstep(0.012, 0.0, abs(f)) * 0.0);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "dual-contouring",
+    "surface-nets",
+    "marching-tetrahedra",
+    "manifold-dual-contouring"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sdf-csg-smooth-min",
+      "why": "The smooth-min SDF supplies the scalar field; marching cubes meshes it."
+    },
+    {
+      "id": "taubin-smoothing",
+      "why": "Taubin smoothing relaxes the stair-stepped output without shrinking it."
+    },
+    {
+      "id": "qem-mesh-simplification",
+      "why": "Simplify the dense triangle soup the grid produces."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/marching-cubes.json"
+  }
+}

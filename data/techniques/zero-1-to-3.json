@@ -1,0 +1,66 @@
+{
+  "id": "zero-1-to-3",
+  "title": "Zero-1-to-3",
+  "aliases": [
+    "Zero123"
+  ],
+  "domain": "genai",
+  "subdomain": "novel-view synthesis",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "ldr-image",
+    "camera-poses"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Fine-tunes a large image diffusion model to render an object from a new camera pose given one photo and the relative rotation, giving a 3D-aware prior for single-image reconstruction.",
+  "how_it_works": "A pretrained latent diffusion model is fine-tuned on renders of a large synthetic object collection. Its conditioning is the input view plus a relative camera transform (change in polar angle, azimuth, radius), so at inference you ask for \"the same object seen from 40 degrees to the left\" and receive an image. A single call gives one novel view; to get 3D you either feed the model into a score-distillation loop (optimising a NeRF or SDF so every render agrees with the view-conditioned prior) or run it repeatedly for a ring of cameras and fit a reconstruction. The key idea is that geometry knowledge hidden in web-scale 2D models can be unlocked by explicit camera conditioning.",
+  "when_to_use": "Choose it as a view-conditioned prior when you have exactly one object image and want either a few extra views or an SDS gradient. Prefer `instantmesh` or `triposr` when you want a mesh in seconds without per-asset optimisation, and `score-distillation-sampling` with a text prompt when no image exists.",
+  "cost": {
+    "class": "offline",
+    "notes": "One diffusion sampling pass per view; full image-to-3D via distillation takes many minutes on a single GPU."
+  },
+  "failure_modes": [
+    "Views generated independently are not guaranteed multi-view consistent, so fused geometry has seams or flat, blobby shapes",
+    "Backs of objects are hallucinated and often generic",
+    "Weak on non-centred, cluttered or heavily foreshortened inputs because training renders are centred objects",
+    "Identity drift in fine texture and text between views"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2303.11328",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/iccv51070.2023.00853",
+      "role": "primary"
+    },
+    {
+      "key": "gh:cvlab-columbia/zero123",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "score-distillation-sampling",
+    "instantmesh",
+    "large-reconstruction-model"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/zero-1-to-3.json"
+  }
+}

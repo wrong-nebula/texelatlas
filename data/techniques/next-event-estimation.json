@@ -1,0 +1,92 @@
+{
+  "id": "next-event-estimation",
+  "title": "Next-event estimation (direct light sampling)",
+  "aliases": [
+    "NEE",
+    "direct lighting sampling",
+    "explicit light sampling",
+    "shadow rays"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo sampling",
+  "stage": "lighting",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "cpu",
+    "blender",
+    "webgpu",
+    "python"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "At every path vertex, trace a shadow ray toward a sampled point on a light instead of hoping a random bounce hits it. Direct illumination becomes low-variance and small lights stop producing fireflies.",
+  "how_it_works": "A naive path tracer finds light only when a random bounce happens to hit an emitter, so small bright lights give extremely noisy images. Next-event estimation splits the rendering equation at each vertex: the direct term is estimated by choosing a point on a light, evaluating the BSDF and geometry for that direction, and casting a shadow ray to check visibility.\n\nThe indirect term continues with the usual BSDF-sampled bounce. To avoid counting emission twice, the continued path must not add emitted light from a surface it hits directly after an NEE-sampled vertex, or the two strategies must be combined with [multiple-importance-sampling](multiple-importance-sampling) weights. The light is chosen by area, power or, with many lights, by a hierarchy ([light-bvh-many-lights](light-bvh-many-lights)); the sample pdf converts from area to solid angle with the usual `distance^2 / cos` factor.\n\nSpecular chains are the exception: a delta BSDF cannot be sampled by NEE, so those vertices still rely on BSDF sampling and emission hits.",
+  "when_to_use": "Choose it in any path tracer that renders small or bright lights, area lights or HDRI environments (with importance sampling); it is the first change that makes a path tracer converge usably.\n\nPrefer [multiple-importance-sampling](multiple-importance-sampling) on top of it when the BSDF is glossy and lights are large, so neither strategy fails alone. Prefer [restir-di](restir-di) when there are thousands of lights and one sample per pixel. Prefer [bidirectional-path-tracing](bidirectional-path-tracing) or [metropolis-light-transport](metropolis-light-transport) when the shadow ray is blocked by glass and caustics matter. Plain [path-tracing](path-tracing) without NEE is acceptable only for large, uniformly bright environments.",
+  "cost": {
+    "class": "medium",
+    "notes": "One extra shadow ray and BSDF evaluation per path vertex; usually far cheaper than the variance it removes."
+  },
+  "failure_modes": [
+    "Double-counted emission when the BSDF-sampled bounce is allowed to add light already estimated by NEE",
+    "Black shadows behind glass or water because shadow rays cannot pass through refractive materials",
+    "Wrong pdf conversion between area and solid angle gives lights that are too bright or too dim by a distance-squared factor",
+    "Poor light selection with many lights makes noise worse than uniform sampling in large scenes",
+    "Light samples that cross the horizon of a shading normal produce negative or NaN contributions"
+  ],
+  "sources": [
+    {
+      "key": "url:https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/A_Better_Path_Tracer",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mmp/pbrt-v4",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:nvidiagameworks/falcor",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "path-tracing",
+    "multiple-importance-sampling",
+    "restir-di",
+    "light-bvh-many-lights",
+    "ray-traced-shadows",
+    "bidirectional-path-tracing"
+  ],
+  "extends": [
+    "path-tracing"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multiple-importance-sampling",
+      "why": "NEE and BSDF sampling each estimate the direct term; MIS weights blend them so whichever strategy has the better pdf dominates."
+    },
+    {
+      "id": "light-bvh-many-lights",
+      "why": "Supplies the light-selection pdf so NEE scales to scenes with many emitters."
+    },
+    {
+      "id": "owen-scrambled-sobol-sampling",
+      "why": "Low-discrepancy points choose the light and surface sample per vertex, reducing the remaining variance."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/next-event-estimation.json"
+  }
+}

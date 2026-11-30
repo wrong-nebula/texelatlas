@@ -1,0 +1,747 @@
+{
+ "3dgut": [
+  "splat training breaks on fisheye or wide-angle footage",
+  "rolling shutter distortion ruins my captured scene",
+  "drone or car camera captures won't reconstruct cleanly",
+  "want one trained scene to rasterise and also ray trace",
+  "reflections and refractions inside a trained splat scene"
+ ],
+ "anisotropic-ggx": [
+  "highlights on brushed metal should stretch along one direction",
+  "records, cds and satin need streaky specular",
+  "hair cards look flat with round highlights",
+  "need direction-dependent roughness on micro-grooved surfaces"
+ ],
+ "auto-exposure-histogram": [
+  "scene is too dark then blown out when moving between rooms",
+  "need eye adaptation that ignores tiny bright lights",
+  "exposure pumps and flickers when a bright pixel enters view",
+  "want smooth automatic brightness adjustment over time",
+  "average luminance gets skewed by outliers"
+ ],
+ "bidirectional-path-tracing": [
+  "interior lit by a lamp inside a diffuser is full of noise",
+  "light only reaches the room through a small gap",
+  "camera paths rarely find the light source",
+  "fireflies in scenes with enclosed emitters",
+  "indirect-lit interiors converge too slowly"
+ ],
+ "blendergym": [
+  "how to measure whether an llm can edit a blender scene",
+  "need a benchmark for agents writing scene-editing code",
+  "compare vision-language models on matching a target render",
+  "evaluate my blender automation agent objectively"
+ ],
+ "boids": [
+  "want birds or fish to move together as a believable group",
+  "crowd of agents needs natural swarming motion",
+  "individual agents collide or scatter instead of flocking",
+  "emergent group movement from simple local rules",
+  "cheap schooling behaviour for ambient creatures"
+ ],
+ "catmull-clark-subdivision": [
+  "low-poly cage should become a smooth surface",
+  "character model looks faceted and blocky",
+  "need smooth limit surface from quad modelling",
+  "want to sculpt with a coarse mesh and get a smooth result",
+  "hard-surface model needs smoothing without losing edge flow"
+ ],
+ "charlie-sheen": [
+  "velvet looks like plastic or plain diffuse",
+  "cloth should brighten at grazing angles",
+  "need fuzzy rim glow on fabric or peach fuzz",
+  "dusty or felt surfaces lack a soft sheen",
+  "want a production cloth lobe that conserves energy"
+ ],
+ "clay": [
+  "generate high quality 3d assets with pbr textures from text",
+  "want a native 3d diffusion model with material output",
+  "need reference for large controllable 3d generators",
+  "generated geometry should come with roughness and metallic maps"
+ ],
+ "cloth-simulation-filter": [
+  "separate ground points from trees and buildings in lidar",
+  "need a terrain model from an airborne point cloud",
+  "remove objects to get bare earth from scan data",
+  "classify ground versus non-ground in photogrammetry points",
+  "ground extraction with few parameters to tune"
+ ],
+ "contact-shadows": [
+  "character's feet float above the ground in shadows",
+  "small props lose their shadow contact with surfaces",
+  "shadow map bias detaches shadows from objects",
+  "need crisp tiny-gap occlusion near the light",
+  "shadows miss small details like fingers or foliage"
+ ],
+ "cube-sphere-mapping": [
+  "pole pinching ruins my planet texture",
+  "uv sphere has distorted triangles near the poles",
+  "building a planet from tiles with level of detail",
+  "need even tile sizes for streaming planetary terrain",
+  "sky or planet lookup without polar distortion"
+ ],
+ "depth-anything-v2": [
+  "need depth from a single photo quickly",
+  "want parallax effect from one image",
+  "depth prior to condition a diffusion model",
+  "monocular depth maps look blurry and lose fine detail",
+  "get a depth guide for splat training without extra sensors"
+ ],
+ "disney-principled-brdf": [
+  "artists need a simple set of sliders for materials",
+  "want one shader that covers metal, plastic and cloth",
+  "material parameters across tools are inconsistent",
+  "need a template for an art-friendly material model",
+  "importing assets authored with metallic and roughness sliders"
+ ],
+ "draco-mesh-compression": [
+  "mesh files are too big to download",
+  "need smaller static models for the web",
+  "point cloud transfer size is too large",
+  "reduce geometry bandwidth with quantisation",
+  "gltf models take too long to load over network"
+ ],
+ "dual-quaternion-skinning": [
+  "forearm twist collapses into a candy wrapper",
+  "joints lose volume when twisting",
+  "neck or tail pinches when rotated",
+  "skinned limbs look pinched at bends and twists",
+  "want volume-preserving skinning at similar cost"
+ ],
+ "enhanced-sphere-tracing": [
+  "ray marching is slow at grazing angles",
+  "too many iterations per pixel on distance fields",
+  "want faster raymarcher without changing the result",
+  "shader steps crawl along surfaces seen at a slant",
+  "reduce march step count in an sdf scene"
+ ],
+ "exponential-height-fog": [
+  "need cheap ground fog that thickens near the floor",
+  "valley haze that fades with altitude",
+  "depth cueing for mobile or web with minimal cost",
+  "fog without raymarching in a fragment shader",
+  "mist that pools low in a stylised game"
+ ],
+ "fft-ocean": [
+  "ocean should look like real wind-driven waves",
+  "need tileable animated sea surface for open water",
+  "waves need choppy crests and realistic spectrum",
+  "water repeats too obviously with a few sine waves",
+  "control wave look by wind speed and direction"
+ ],
+ "film-grain-synthesis": [
+  "digital image looks too clean and sterile",
+  "want grain that resembles a real film stock",
+  "uniform noise looks fake and resolution dependent",
+  "grain should be stronger in midtones than highlights",
+  "match cinematic texture across different output sizes"
+ ],
+ "frostbite-pbr": [
+  "need a checklist for shipping pbr in a game engine",
+  "lighting units and roughness remapping are inconsistent",
+  "specular occlusion and ibl prefiltering questions",
+  "auditing my game's physically based pipeline",
+  "area lights and ibl don't match in brightness"
+ ],
+ "gaussian-splatting-3dgs": [
+  "view captured scene in real time from new angles",
+  "nerf renders too slowly for interactive viewing",
+  "turn photos into a fast photoreal viewable scene",
+  "need novel view synthesis at high frame rates",
+  "photoreal capture playable on a gpu"
+ ],
+ "gerstner-waves": [
+  "need cheap stylised water with sharp crests",
+  "boats need a height query on the cpu for buoyancy",
+  "mobile water that still looks like moving waves",
+  "sine waves look too round and smooth",
+  "a few controllable swell directions on a lake"
+ ],
+ "gpu-driven-rendering": [
+  "cpu is bottlenecked submitting thousands of draw calls",
+  "scene with tens of thousands of objects runs slowly",
+  "want culling and lod decided on the gpu",
+  "reduce per-object cpu work in big scenes",
+  "render a whole scene with one indirect call"
+ ],
+ "greebling": [
+  "flat spaceship hull looks empty and scale-less",
+  "sci-fi wall needs fine mechanical detail fast",
+  "large surfaces read as toy-like without small details",
+  "automatically scatter pipes, panels and vents",
+  "make machinery look engineered and huge"
+ ],
+ "gsplat": [
+  "need a maintained library to train gaussian scenes in python",
+  "want permissive licence for splat training code",
+  "extend differentiable gaussian rasterisation in pytorch",
+  "compress or tweak splat training strategies",
+  "use splats inside nerfstudio"
+ ],
+ "halftone-screen": [
+  "want a newspaper or comic dot print look",
+  "render should look screen-printed",
+  "pop-art effect with dots sized by brightness",
+  "convert smooth shading into printed dots"
+ ],
+ "heat-method-geodesics": [
+  "need distance along a mesh surface, not straight line",
+  "many geodesic queries on the same mesh",
+  "draw paths or fields across a model surface",
+  "wavefront propagation for distance is too heavy",
+  "compute skinning weights from surface distance"
+ ],
+ "hierarchical-z-occlusion-culling": [
+  "objects hidden behind walls still get drawn",
+  "dense city or indoor scene overdraws badly",
+  "need to skip hidden geometry using the depth buffer",
+  "too many draws for things you can't see",
+  "gpu culling against last frame's depth"
+ ],
+ "hosek-wilkie-sky": [
+  "need accurate daytime sky colour from dawn to dusk",
+  "sun halo and horizon look wrong in my analytic sky",
+  "sky dome with turbidity and ground albedo controls",
+  "want a visible solar aureole cheaply",
+  "realistic sky without a full atmosphere simulation"
+ ],
+ "hunyuan3d-paint": [
+  "have a mesh and need a texture matching a concept image",
+  "texturing a scanned or generated mesh from one picture",
+  "generated textures differ between viewing angles",
+  "bake consistent multi-view colour into a uv map",
+  "paint an existing model from a reference image"
+ ],
+ "image-quilting": [
+  "need a large texture from a tiny sample",
+  "tiled textures show obvious repetition",
+  "brick or stone patterns blur when synthesised pixel by pixel",
+  "stitch patches into seamless structured texture",
+  "transfer texture style onto another image"
+ ],
+ "infinigen": [
+  "need endless varied natural scenes for training data",
+  "generate terrain, plants and creatures procedurally in blender",
+  "want reproducible photoreal worlds from a seed",
+  "synthetic dataset with ground-truth geometry labels",
+  "hand-modelling natural environments takes too long"
+ ],
+ "instant-radiosity": [
+  "want dynamic diffuse bounce light using ordinary shadow maps",
+  "prototype global illumination quickly",
+  "indirect lighting without precomputed bake",
+  "approximate light bounces with many small lights",
+  "colour bleeding in a real-time scene"
+ ],
+ "inverted-hull-outline": [
+  "need cartoon outlines around characters cheaply",
+  "want controllable line thickness per vertex",
+  "outline without a post-process pass",
+  "toon characters need a black contour",
+  "stylised game silhouette lines"
+ ],
+ "isotropic-remeshing": [
+  "marching cubes output has thin sliver triangles",
+  "mesh triangles vary wildly in size",
+  "simulation blows up on badly shaped triangles",
+  "need even triangle size before sculpting or smoothing",
+  "want near-equilateral triangles at a target edge length"
+ ],
+ "jump-flooding-algorithm": [
+  "need a fast gpu distance field from a texture",
+  "wide uniform outlines around objects",
+  "glow or soft 2d shadows from seed pixels",
+  "voronoi diagram on the gpu in few passes",
+  "bake a signed distance field quickly"
+ ],
+ "kuwahara-filter": [
+  "want an oil painting look on a render",
+  "photo should look like a flat poster-style painting",
+  "smooth colour regions but keep edges sharp",
+  "cheap painterly look as a post-process",
+  "reduce detail without blurring edges"
+ ],
+ "lattice-boltzmann-fluids": [
+  "simulate wind flowing around complex obstacles",
+  "need gpu-friendly fluid with many steps per frame",
+  "smoke around voxelised geometry",
+  "fluid solver with simple local parallel updates",
+  "wind tunnel style airflow visualisation"
+ ],
+ "light-bvh-many-lights": [
+  "path tracer is slow with thousands of emissive triangles",
+  "scene with many lights is noisy",
+  "which light to sample when there are too many",
+  "emissive meshes make rendering cost explode",
+  "choose lights by their likely contribution"
+ ],
+ "lightcuts": [
+  "render time grows linearly with number of lights",
+  "need error-bounded approximation of many point lights",
+  "environment lighting with thousands of directional lights",
+  "virtual point lights are too expensive to evaluate all",
+  "want deterministic many-light cost with perceptual error limit"
+ ],
+ "linear-blend-skinning": [
+  "need standard skeletal animation for characters",
+  "default fast character deformation in engines",
+  "bind a mesh to bones with per-vertex weights",
+  "broad compatibility rigging baseline",
+  "cheap skinning for many animated characters"
+ ],
+ "lscm-uv-unwrapping": [
+  "need quick uvs for a single patch after marking seams",
+  "texture stretches when unwrapping a mesh section",
+  "angle-preserving unwrap for painting",
+  "unfold a disc-like chart without much shear",
+  "uv map for baking a hand-seamed piece"
+ ],
+ "lut-color-grading": [
+  "bring a grade from davinci or photoshop into my engine",
+  "need the same look across several tools and engines",
+  "apply any colour transform in one cheap pass",
+  "colourist handed me a look file to apply in realtime",
+  "complex grading is too costly per pixel"
+ ],
+ "marble-world-model": [
+  "generate a persistent 3d environment from text or images",
+  "need an exportable generated world as splats or mesh",
+  "quick previs environment from a prompt",
+  "build xr or game scenes from a single picture",
+  "create world from coarse 3d layout"
+ ],
+ "markov-junior-rewrite-rules": [
+  "prototype a dungeon or maze generator with readable rules",
+  "grow voxel structures from simple pattern rewrites",
+  "grid generation with goals like a path from a to b",
+  "procedural content without an example to imitate",
+  "generate grid patterns guided by constraints"
+ ],
+ "mesh-boolean-manifold": [
+  "boolean cut leaves holes or non-manifold results",
+  "need robust union and difference of meshes in the browser",
+  "csg for cad or 3d-print prep",
+  "mesh intersections fail from tolerance issues",
+  "fast parallel mesh subtraction"
+ ],
+ "meshanything": [
+  "scanned or generated mesh has far too many triangles",
+  "need artist-like low-poly topology automatically",
+  "dense ai output needs retopology",
+  "reduce faces while keeping a clean layout",
+  "convert dense mesh to editable low-poly"
+ ],
+ "meshlets": [
+  "cull geometry at finer level than whole objects",
+  "split large meshes for gpu processing in small clusters",
+  "need data layout for cluster lod",
+  "back-face cull groups of triangles together",
+  "prepare meshes for mesh shaders"
+ ],
+ "mip-nerf-360": [
+  "nerf fails on large unbounded 360 captures",
+  "background in radiance field is blurry or aliased",
+  "floaters show up in captured scene renders",
+  "need top-quality offline novel views of outdoor scenes",
+  "scene extends infinitely and breaks bounded models"
+ ],
+ "moge": [
+  "want a point cloud and normals from one photo",
+  "need camera field of view estimated from an image",
+  "single-image geometry that stays clean at edges",
+  "recover 3d points without multiple views",
+  "estimate intrinsics along with depth"
+ ],
+ "mpm-snow": [
+  "snow should pack, clump and fracture",
+  "simulating sand or mud that interacts with itself",
+  "granular material needs plasticity and memory",
+  "foam or snow piling against colliders",
+  "deformable solids that remember how they were squashed"
+ ],
+ "multi-view-stereo-patchmatch": [
+  "need dense point cloud from photos with known cameras",
+  "turn posed photos into depth maps",
+  "build a mesh for baking from a photo set",
+  "sparse reconstruction is too thin for detail",
+  "photogrammetry dense reconstruction step"
+ ],
+ "n8ao": [
+  "need good ambient occlusion in three.js with little setup",
+  "scene looks flat without contact darkening",
+  "ao pass shows noise or halos at edges",
+  "post-process occlusion for web 3d without a g-buffer",
+  "creases and corners lack shading depth"
+ ],
+ "nerf": [
+  "synthesise new views from a set of photos",
+  "want an implicit volumetric scene representation",
+  "learn a scene's geometry and colour from images alone",
+  "photo capture to view-dependent renders with a neural net",
+  "baseline for neural scene reconstruction"
+ ],
+ "neural-texture-compression": [
+  "pbr material textures eat too much vram",
+  "texture download size is too big",
+  "block compression artefacts on high-res materials",
+  "store many material channels in few bytes",
+  "need higher quality than standard compressed textures at same size"
+ ],
+ "normal-distribution-filtering": [
+  "specular highlights shimmer and sparkle on normal maps",
+  "bumpy surfaces alias when moving or minified",
+  "geometric normal variation causes specular noise",
+  "need shader-only fix for flickering glossy surfaces",
+  "roughness should widen where normals change quickly"
+ ],
+ "obra-dinn-1bit-dithered-3d": [
+  "want a pure black and white engraving look in 3d",
+  "dither pattern swims with the camera",
+  "retro 1-bit style that stays stable in motion",
+  "monochrome shading that stays readable",
+  "dithering anchored to objects instead of the screen"
+ ],
+ "oklab": [
+  "gradients turn muddy or change hue unexpectedly",
+  "need perceptually even palette generation",
+  "saturation changes shift the apparent brightness",
+  "gamut clipping alters hue",
+  "colour mixing that looks natural to the eye"
+ ],
+ "ordered-dithering-bayer": [
+  "need retro dithered look with cheap per-pixel cost",
+  "banding when reducing colour depth",
+  "dither pattern must not shimmer between frames",
+  "limited palette output with stable pattern",
+  "1-bit or low-colour image conversion in a shader"
+ ],
+ "painterly-animation-meier": [
+  "painterly filter swims over moving 3d objects",
+  "brush strokes should stick to the surface in animation",
+  "per-frame painting causes flicker",
+  "painted look with frame-to-frame coherence",
+  "shower-door effect in stylised animation"
+ ],
+ "path-guiding": [
+  "indirect light through narrow openings stays noisy",
+  "path tracer wastes samples in the wrong directions",
+  "lamp shades and layered materials render grainy",
+  "need smarter bounce directions learned while rendering",
+  "caustic-like paths converge too slowly"
+ ],
+ "percentage-closer-filtering": [
+  "shadow edges are jagged and aliased",
+  "need soft edges on a shadow map cheaply",
+  "hard stair-stepped shadows from low-res maps",
+  "blur shadow boundaries without light bleeding",
+  "baseline smoothing for shadow mapping"
+ ],
+ "photometric-stereo": [
+  "recover fine surface relief from photos with changing light",
+  "coins and engravings lose detail in photogrammetry",
+  "get per-pixel normals with fixed camera and varied lighting",
+  "multi-view geometry is too smooth for small detail",
+  "capture skin or fabric micro-geometry"
+ ],
+ "pixel-art-3d-rendering": [
+  "3d game should look like pixel art",
+  "want retro low-res style with 3d assets",
+  "pixel crawl and shimmering when camera moves in low res",
+  "limited palette with outlines on a 3d scene",
+  "isometric hand-placed pixel look from models"
+ ],
+ "poisson-surface-reconstruction": [
+  "need a watertight mesh from a point cloud",
+  "noisy scan points should become a smooth surface",
+  "default meshing after photogrammetry",
+  "lidar points with normals to mesh",
+  "holes in the reconstructed surface"
+ ],
+ "posterization": [
+  "want flat colour regions with few levels",
+  "graphic poster look from a render",
+  "reduce colour channels to distinct bands",
+  "final step to get cel-like banded colours",
+  "quick stylised colour reduction"
+ ],
+ "preetham-sky": [
+  "need a quick sky dome with a sun angle slider",
+  "cheap daylight sky for a demo",
+  "sky lighting for image-based lighting without textures",
+  "turbidity-controlled haze on a procedural sky",
+  "small shader that gives a plausible sky"
+ ],
+ "procedural-kit-modeling": [
+  "llm-generated modular props have broken geometry",
+  "need parametric walls and gates that stay valid at any setting",
+  "check meshes are closed and manifold automatically",
+  "script a game-ready kit and verify collisions",
+  "sliders produce overlapping or leaking parts"
+ ],
+ "progressive-photon-mapping": [
+  "caustics from glass or water stay noisy",
+  "lamp inside glass renders almost black",
+  "photon map eats memory and still looks blotchy",
+  "light through a pool surface needs long specular paths",
+  "want a render that keeps refining without bias"
+ ],
+ "radiance-cascades": [
+  "need dynamic global illumination without noise",
+  "2d game lighting with soft penumbrae",
+  "fully dynamic indirect light at fixed cost",
+  "screen-space gi flickers and grains",
+  "sharp accurate shadows from large lights without baking"
+ ],
+ "ray-traced-shadows": [
+  "shadow map artefacts like peter-panning and acne",
+  "large area lights need correct soft penumbrae",
+  "shadows should be exact without bias tuning",
+  "many light types without shadow map management",
+  "contact-hardening shadows with hardware ray tracing"
+ ],
+ "real-time-glints": [
+  "car paint flakes should sparkle",
+  "glitter, snow and sand look dull and smooth",
+  "metallic flakes need to glint while moving",
+  "sequins and pearlescent surfaces lack sparkle",
+  "discrete micro-reflections inside a pixel"
+ ],
+ "relaxed-cone-step-mapping": [
+  "relief mapping misses thin features or steep walls",
+  "parallax effect shows holes at grazing angles",
+  "need faster safe stepping through a height texture",
+  "bumpy brick surface should look deep without geometry",
+  "ray-versus-heightfield artefacts on texture detail"
+ ],
+ "restir-gi": [
+  "ray-traced indirect light is too noisy even after denoising",
+  "need stable one-bounce diffuse gi in real time",
+  "few rays per pixel give grainy bounce lighting",
+  "reuse samples from neighbours and past frames",
+  "dynamic gi with many light sources"
+ ],
+ "sah-bvh-construction": [
+  "ray tracing is slow because of poor acceleration structure",
+  "need fastest traversal for a static scene",
+  "bvh quality is bad from simple splits",
+  "reduce ray-box tests per ray",
+  "build a high-quality tree once for a fixed model"
+ ],
+ "score-distillation-sampling": [
+  "generate a 3d asset from a text prompt using a 2d model",
+  "no 3d training data but have a text-to-image model",
+  "optimise a 3d representation to look plausible from every view",
+  "text-to-3d without a feed-forward generator",
+  "edit or texture 3d using diffusion guidance"
+ ],
+ "screen-space-reflections": [
+  "glossy floor should mirror what's on screen",
+  "wet surfaces need dynamic reflections cheaply",
+  "cubemap reflections don't match nearby objects",
+  "polished surfaces lack contact reflections",
+  "reflections without hardware ray tracing"
+ ],
+ "sdf-csg-smooth-min": [
+  "combine shapes with union and subtraction in a shader",
+  "want organic blobby blending between primitives",
+  "animate procedural shapes by parameters",
+  "hard edges where two shapes meet look harsh",
+  "model objects entirely in code"
+ ],
+ "segment-tracing": [
+  "ray marching overshoots on warped or noisy fields",
+  "distance function isn't exact so marching artefacts appear",
+  "displaced sdf needs tiny steps and runs slowly",
+  "smooth blends with large radii break the marcher",
+  "trace non-distance fields safely with long steps"
+ ],
+ "sequential-impulses": [
+  "box stacks wobble or collapse in my physics",
+  "need stable contacts and joints for game rigid bodies",
+  "rigid body solver that handles many constraints iteratively",
+  "objects jitter at rest on the ground",
+  "build a box2d-style physics engine"
+ ],
+ "shallow-water-equations": [
+  "interactive ripples when objects touch water",
+  "pool or river flow that reacts to the player",
+  "flood or shoreline movement on a grid",
+  "cheap water simulation for mobile or webgl",
+  "splashes and waves on a height field"
+ ],
+ "shapelib": [
+  "need a reusable library of shape-building functions from a text description",
+  "want editable programs instead of raw meshes for a category",
+  "llm should invent helper functions for a family of shapes",
+  "recognise shapes and turn them into code",
+  "compact programmatic shape representation from few examples"
+ ],
+ "simplex-noise": [
+  "perlin noise shows grid-aligned artefacts",
+  "need animated 3d or 4d noise cheaply",
+  "noise for volumetric density with less directional bias",
+  "noise cost grows too fast in higher dimensions",
+  "smoother organic noise for clouds or terrain"
+ ],
+ "snow-terrain-deformation": [
+  "characters should leave footprints in snow or sand",
+  "tire tracks in mud on a game terrain",
+  "wading through ground that stays dented",
+  "cheap trails without full simulation",
+  "terrain should dent where objects touch it"
+ ],
+ "spectral-upsampling-sigmoid": [
+  "spectral renderer can't use my rgb textures",
+  "need to turn rgb colours into plausible spectra",
+  "rgb to spectrum and back must round trip",
+  "metamerism and colour accuracy in a spectral path tracer",
+  "smooth reflectance curves from three numbers"
+ ],
+ "spherical-harmonics-lighting": [
+  "need cheap diffuse ambient light from a sky",
+  "environment lighting stored in a few numbers",
+  "dynamic objects need soft lighting from probes",
+  "diffuse irradiance without sampling a cubemap many times",
+  "compact baked lighting representation"
+ ],
+ "stable-fluids": [
+  "need smoke or ink that doesn't explode at large timesteps",
+  "cheap 2d or 3d smoke on a grid",
+  "art-directable gas and fire",
+  "fluid solver must be unconditionally stable",
+  "interactive swirling smoke in a game"
+ ],
+ "stroke-based-rendering": [
+  "unsure which painterly approach to pick",
+  "want images made of strokes, stipples or hatches",
+  "turn a photo into discrete brush marks",
+  "compare ways to build an image from marks",
+  "non-photorealistic rendering from placed primitives"
+ ],
+ "stylized-nonlinear-monte-carlo": [
+  "stylisation breaks when path tracing averages samples",
+  "toon banding on indirect light in offline renders",
+  "thresholded shading gets noisy or washed out in pt",
+  "need stylised global illumination in film rendering",
+  "art operators applied before averaging light"
+ ],
+ "surface-nets": [
+  "marching cubes gives ugly thin triangles",
+  "smooth voxel terrain meshing at speed",
+  "chunked meshing for sculpting tools",
+  "need tidy quads from a scalar field",
+  "simple fast isosurface extraction"
+ ],
+ "syncmvd": [
+  "texturing a mesh from a prompt gives seams between views",
+  "multi-view textures disagree in overlapping areas",
+  "need open-source text-driven texturing for a uv mesh",
+  "avoid slow sequential inpainting for texture painting",
+  "views must stay consistent while generating"
+ ],
+ "texfusion": [
+  "text-prompt texturing of a fixed mesh without training",
+  "avoid per-asset optimisation for texture generation",
+  "merge diffusion output from several views into one texture",
+  "consistent texture from 2d diffusion on a uv-mapped model",
+  "no distillation step for painting meshes"
+ ],
+ "thin-film-iridescence": [
+  "soap bubble or oil slick colours look wrong",
+  "beetle shell or anodised metal needs rainbow sheen",
+  "colour shifts with viewing angle on coated surfaces",
+  "need interference colours in a pbr shader",
+  "titanium or coated lens tint"
+ ],
+ "toksvig-mipmapping": [
+  "normal-mapped highlights shimmer in the distance",
+  "mip levels lose roughness from averaged normals",
+  "specular sparkle on minified bump maps",
+  "cheap baked fix for specular aliasing",
+  "bumpy surfaces should blur out far away"
+ ],
+ "trellis-2": [
+  "image-to-3d loses thin structures and open surfaces",
+  "generated assets need pbr channels",
+  "cloth or leaves come out as closed blobs",
+  "need high-quality sparse 3d generation on a big gpu",
+  "assets with geometry and material attributes together"
+ ],
+ "triposr": [
+  "need a mesh from a single image in under a second",
+  "quick prototyping of props from photos",
+  "permissively licensed single image to 3d",
+  "fast single-view reconstruction for tools",
+  "background-removed picture to 3d model instantly"
+ ],
+ "universal-photometric-stereo": [
+  "don't know my light positions for multi-light capture",
+  "glossy objects break normal recovery from photos",
+  "lighting is mixed or from the environment",
+  "need high-res normals without a mask or calibration",
+  "classic normal estimation fails on shiny material"
+ ],
+ "vertex-block-descent": [
+  "cloth stretches too much on the gpu",
+  "stiff soft bodies are unstable with position-based solvers",
+  "heavy objects on light cloth cause problems",
+  "need fast implicit-style integration on gpu",
+  "high mass ratio simulations explode"
+ ],
+ "view-projected-texture-painting": [
+  "need to texture a whole blockout level quickly",
+  "large scene mesh is grey and needs realistic look",
+  "paint environment from player-view camera positions",
+  "project ai images back onto level geometry",
+  "bake one atlas for a big scene from generated views"
+ ],
+ "visual-hull": [
+  "need coarse shape from turntable photos with masks",
+  "calibrated multi-camera rig should yield a quick 3d volume",
+  "initialise a mesh from silhouettes",
+  "bound a neural field with a robust rough shape",
+  "shape from outlines in several views"
+ ],
+ "volumetric-light-scattering-god-rays": [
+  "want sun shafts on mobile or web cheaply",
+  "light beams through trees or clouds",
+  "stylised glow around the sun behind occluders",
+  "volumetric rays without raymarching a volume",
+  "cheap radial light streaks"
+ ],
+ "voxel-cone-tracing": [
+  "need dynamic gi and glossy reflections without ray tracing hardware",
+  "indirect lighting that updates as lights and objects move",
+  "bounce light for fully dynamic scenes on older gpus",
+  "few wide samples instead of many noisy rays",
+  "diffuse and specular indirect from a voxel scene"
+ ],
+ "watercolor-bousseau-realtime": [
+  "want a watercolour look on animated 3d scenes",
+  "paint effect flickers or swims across frames",
+  "pigment, paper and edge darkening in real time",
+  "per-object control of abstraction in stylised render",
+  "watercolour stylisation for interactive 3d"
+ ],
+ "wavelet-all-frequency-relighting": [
+  "sunny hdr sky shadows look too soft",
+  "relight rigid objects with detailed environment maps",
+  "all-frequency lighting and shadows in real time",
+  "precomputed shadows that stay sharp under studio lights",
+  "need sharp and soft lighting from the same environment"
+ ],
+ "worldgen": [
+  "need a quick explorable 3d scene from a prompt",
+  "open-source text or image to environment",
+  "prototype backdrop for simulation or robotics",
+  "generate indoor or outdoor levels without modelling",
+  "permissively licensed scene generator for games"
+ ],
+ "xpbd": [
+  "cloth stiffness changes with frame rate or iterations",
+  "need position-based solver with real material stiffness",
+  "want breakable constraints and motors with force readout",
+  "position-based dynamics feels time-step dependent",
+  "stable soft-body or rope simulation with consistent behaviour"
+ ]
+}

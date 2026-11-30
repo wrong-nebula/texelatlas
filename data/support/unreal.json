@@ -1,0 +1,756 @@
+{
+  "engine": "unreal",
+  "engine_version": "5.7",
+  "checked": "2026-11-29",
+  "cells": {
+    "lumen-gi": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Global Illumination > Dynamic Global Illumination Method = Lumen (also per Post Process Volume)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine",
+          "match": "Dynamic Global Illumination Method"
+        }
+      ],
+      "since": "5.0"
+    },
+    "nanite-virtualized-geometry": {
+      "level": "builtin",
+      "how": "Static Mesh Editor > Details > Nanite Settings > Enable Nanite Support",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine",
+          "match": "Enable Nanite Support"
+        }
+      ],
+      "since": "5.0"
+    },
+    "virtual-shadow-maps": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Shadows > Shadow Map Method = Virtual Shadow Maps",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine",
+          "match": "Shadow Map Method"
+        }
+      ],
+      "since": "5.0"
+    },
+    "temporal-anti-aliasing": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Default Settings > Anti-Aliasing Method = Temporal Anti-Aliasing (TAA) or Temporal Super Resolution (TSR)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/anti-aliasing-and-upscaling-in-unreal-engine",
+          "match": "Temporal Anti-Aliasing"
+        }
+      ]
+    },
+    "fxaa": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Default Settings > Anti-Aliasing Method = FXAA",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/anti-aliasing-and-upscaling-in-unreal-engine",
+          "match": "FXAA"
+        }
+      ]
+    },
+    "exponential-height-fog": {
+      "level": "builtin",
+      "how": "Place Actors > Visual Effects > Exponential Height Fog",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/exponential-height-fog-in-unreal-engine",
+          "match": "Exponential Height Fog"
+        }
+      ]
+    },
+    "froxel-volumetric-fog": {
+      "level": "builtin",
+      "how": "Exponential Height Fog actor > Volumetric Fog checkbox",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-fog-in-unreal-engine",
+          "match": "Volumetric Fog"
+        }
+      ]
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "builtin",
+      "how": "Place Actors > Visual Effects > Sky Atmosphere (Sky Atmosphere component)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-atmosphere-component-in-unreal-engine",
+          "match": "Sky Atmosphere"
+        }
+      ],
+      "note": "Physically based multiple-scattering sky/aerial perspective; docs do not name the paper."
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "builtin",
+      "how": "Sky Atmosphere component > Rayleigh Scattering / Mie Scattering settings",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-atmosphere-component-properties-in-unreal-engine",
+          "match": "Mie Scattering"
+        }
+      ]
+    },
+    "path-tracing": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Hardware Ray Tracing > Support Hardware Ray Tracing, then Viewport > Lit > Path Tracing",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/path-tracer-in-unreal-engine",
+          "match": "Path Tracing"
+        }
+      ]
+    },
+    "ray-traced-shadows": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Hardware Ray Tracing > Support Hardware Ray Tracing; Light > Ray Tracing > Cast Ray Traced Shadows",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/ray-tracing-and-path-tracer-features-properties-in-unreal-engine",
+          "match": "Cast Ray Traced Shadows"
+        }
+      ]
+    },
+    "ray-traced-ambient-occlusion": {
+      "level": "builtin",
+      "how": "Post Process Volume > Ray Tracing Ambient Occlusion; requires r.RayTracing.AmbientOcclusion.Supported=1",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine",
+          "match": "Ray Traced Ambient Occlusion"
+        }
+      ],
+      "note": "Deprecated and off by default; Lumen has its own AO."
+    },
+    "screen-space-gi": {
+      "level": "builtin",
+      "how": "Post Process Volume > Global Illumination > Method = Screen Space",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Screen Space Global Illumination"
+        }
+      ]
+    },
+    "screen-space-reflections": {
+      "level": "builtin",
+      "how": "Post Process Volume > Reflections > Method = Screen Space",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/screen-space-reflections-in-unreal-engine",
+          "match": "Screen Space Reflections"
+        }
+      ]
+    },
+    "ssao": {
+      "level": "builtin",
+      "how": "Post Process Volume > Rendering Features > Ambient Occlusion",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "screen space ambient occlusion"
+        }
+      ]
+    },
+    "sdf-ambient-occlusion": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Generate Mesh Distance Fields; Skylight > Occlusion > DFAO (Distance Field Ambient Occlusion)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/distance-field-ambient-occlusion-in-unreal-engine",
+          "match": "Distance Field Ambient Occlusion"
+        }
+      ]
+    },
+    "sdf-soft-shadows": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Generate Mesh Distance Fields; Light > Mobility = Movable/Stationary > Distance Field Shadows",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/distance-field-soft-shadows-in-unreal-engine",
+          "match": "Distance Field Shadows"
+        }
+      ]
+    },
+    "cascaded-shadow-maps": {
+      "level": "builtin",
+      "how": "Directional Light > Cascaded Shadow Maps category (Dynamic Shadow Distance, Num Dynamic Shadow Cascades)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/directional-lights-in-unreal-engine",
+          "match": "Dynamic Shadow Distance"
+        }
+      ]
+    },
+    "contact-shadows": {
+      "level": "builtin",
+      "how": "Light > Advanced > Contact Shadow Length",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/contact-shadows-in-unreal-engine",
+          "match": "Contact Shadow"
+        }
+      ]
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "builtin",
+      "how": "Directional Light > Light Shafts > Light Shaft Bloom / Light Shaft Occlusion",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/using-light-shafts-in-unreal-engine",
+          "match": "Light Shaft"
+        }
+      ],
+      "note": "Screen-space light shafts; Volumetric Fog also gives true volumetric scattering."
+    },
+    "christensen-burley-sss": {
+      "level": "builtin",
+      "how": "Subsurface Profile asset > Burley Normalized; Material > Shading Model = Subsurface Profile",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/subsurface-profile-shading-model-in-unreal-engine",
+          "match": "Burley"
+        }
+      ]
+    },
+    "separable-sss": {
+      "level": "builtin",
+      "how": "Subsurface Profile asset > Separable; Material > Shading Model = Subsurface Profile",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/subsurface-profile-shading-model-in-unreal-engine",
+          "match": "Separable"
+        }
+      ]
+    },
+    "clearcoat-layer": {
+      "level": "builtin",
+      "how": "Material > Shading Model = Clear Coat (or Substrate Slab Haziness/second specular)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine",
+          "match": "Clear Coat"
+        }
+      ]
+    },
+    "anisotropic-ggx": {
+      "level": "builtin",
+      "how": "Substrate material: Slab > Anisotropy input (Project Settings > Rendering > Substrate)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-substrate-materials-in-unreal-engine",
+          "match": "Anisotropy"
+        }
+      ]
+    },
+    "thin-film-iridescence": {
+      "level": "builtin",
+      "how": "Substrate Slab > Thin Film / Substrate Thin-Film material function",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-substrate-materials-in-unreal-engine",
+          "match": "Thin Film"
+        }
+      ],
+      "note": "Substrate materials only."
+    },
+    "real-time-glints": {
+      "level": "builtin",
+      "how": "Substrate Slab > Glint Density / Glint UVs; requires r.Substrate.Glints=1",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-substrate-materials-in-unreal-engine",
+          "match": "Glint Density"
+        }
+      ],
+      "note": "Substrate materials only; off unless console variable is set."
+    },
+    "dlss": {
+      "level": "plugin",
+      "how": "NVIDIA DLSS plugin (third-party, distributed by NVIDIA); plugs into the temporal upscaler interface",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-upscalers-in-unreal-engine",
+          "match": "DLSS"
+        }
+      ],
+      "note": "Docs list DLSS as a third-party distributed plugin."
+    },
+    "fidelityfx-super-resolution": {
+      "level": "plugin",
+      "how": "AMD FSR plugin (third-party); plugs into the temporal upscaler interface",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-upscalers-in-unreal-engine",
+          "match": "FSR"
+        }
+      ],
+      "note": "Docs list FSR 2.0+ as a third-party distributed plugin."
+    },
+    "auto-exposure-histogram": {
+      "level": "builtin",
+      "how": "Post Process Volume > Exposure > Metering Mode = Auto Exposure Histogram",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine",
+          "match": "Histogram"
+        }
+      ]
+    },
+    "lut-color-grading": {
+      "level": "builtin",
+      "how": "Post Process Volume > Color Grading > Misc > Color Grading LUT",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "LUT"
+        }
+      ]
+    },
+    "aces-tonemapping": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Default Settings > Use Filmic Tonemapper (ACES-based filmic tonemapper); Post Process Volume > Film",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine",
+          "match": "academy color encoding system"
+        }
+      ],
+      "note": "Filmic tonemapper matches the ACES standard."
+    },
+    "chromatic-aberration": {
+      "level": "builtin",
+      "how": "Post Process Volume > Lens > Chromatic Aberration > Intensity",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Chromatic Aberration"
+        }
+      ]
+    },
+    "film-grain-synthesis": {
+      "level": "builtin",
+      "how": "Post Process Volume > Film Grain",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Film Grain"
+        }
+      ]
+    },
+    "lens-flare": {
+      "level": "builtin",
+      "how": "Post Process Volume > Lens > Lens Flares",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Lens Flare"
+        }
+      ]
+    },
+    "per-object-motion-blur": {
+      "level": "builtin",
+      "how": "Post Process Volume > Lens > Motion Blur",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine",
+          "match": "Motion Blur"
+        }
+      ]
+    },
+    "motion-matching": {
+      "level": "official",
+      "how": "Enable the Pose Search plugin; Animation Blueprint > Motion Matching node with a Pose Search Database",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine",
+          "match": "Pose Search"
+        }
+      ]
+    },
+    "gerstner-waves": {
+      "level": "official",
+      "how": "Enable the Water plugin; Water Body Ocean/Lake/River with a Water Waves asset (default uses Gerstner waves)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/simulating-waves-using-the-water-waves-asset-in-unreal-engine",
+          "match": "Gerstner"
+        }
+      ]
+    },
+    "shallow-water-equations": {
+      "level": "official",
+      "how": "Enable Niagara Fluids plugin; Niagara system from the Shallow Water template",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-fluids-reference-in-unreal-engine",
+          "match": "Shallow Water"
+        }
+      ]
+    },
+    "thermal-erosion": {
+      "level": "builtin",
+      "how": "Landscape Mode > Sculpt > Erosion tool",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-erosion-tool-in-unreal-engine",
+          "match": "thermal erosion"
+        }
+      ]
+    },
+    "cga-shape-grammar": {
+      "level": "official",
+      "how": "Enable the PCG plugin; PCG graph shape grammar nodes",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/using-shape-grammar-with-pcg-in-unreal-engine",
+          "match": "Shape Grammar"
+        }
+      ]
+    },
+    "xpbd": {
+      "level": "builtin",
+      "how": "Cloth Panel Node Editor: add XPBD constraints to a Chaos Cloth asset",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/panel-cloth-editor-overview",
+          "match": "XPBD"
+        }
+      ],
+      "note": "Chaos Cloth; optional XPBD constraint types in the panel cloth editor."
+    },
+    "xatlas": {
+      "level": "official",
+      "how": "Geometry Script plugin: Auto Generate X Atlas Mesh UVs",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/geometry-scripting-reference-in-unreal-engine",
+          "match": "xatlas"
+        }
+      ],
+      "note": "Geometry Script is an engine plugin."
+    },
+    "catmull-clark-subdivision": {
+      "level": "official",
+      "how": "Geometry Script plugin: Apply PolyGroup Catmull Clark Subd",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/geometry-scripting-reference-in-unreal-engine",
+          "match": "catmull clark"
+        }
+      ]
+    },
+    "lightmap-baking": {
+      "level": "official",
+      "how": "Enable the GPU Lightmass plugin; World Settings > Lightmass; build lighting with GPU Lightmass (or built-in CPU Lightmass)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/gpu-lightmass-global-illumination-in-unreal-engine",
+          "match": "GPU Lightmass"
+        }
+      ]
+    },
+    "irradiance-volumes": {
+      "level": "builtin",
+      "how": "Volumetric Lightmaps built by Lightmass (World Settings > Lightmass > Volume Lighting Sample Placement Scale)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-lightmaps-in-unreal-engine",
+          "match": "Volumetric Lightmap"
+        }
+      ],
+      "note": "Precomputed SH volumetric lightmap."
+    },
+    "spherical-harmonics-lighting": {
+      "level": "builtin",
+      "how": "Sky Light and Volumetric Lightmaps store diffuse lighting as spherical harmonics",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-lights-in-unreal-engine",
+          "match": "spherical harmonic"
+        }
+      ]
+    },
+    "volume-ray-marching": {
+      "level": "builtin",
+      "how": "Heterogeneous Volume component (volumetric material ray marched); also Volumetric Cloud",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/heterogeneous-volumes-in-unreal-engine",
+          "match": "ray march"
+        }
+      ]
+    },
+    "openvdb": {
+      "level": "builtin",
+      "how": "Import .vdb files as Sparse Volume Textures; render with Heterogeneous Volume",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sparse-volume-textures-in-unreal-engine",
+          "match": "OpenVDB"
+        }
+      ]
+    },
+    "materialx": {
+      "level": "official",
+      "how": "Import .mtlx via Interchange (Project Settings > Interchange > MaterialX)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-materialx-files-in-unreal-engine",
+          "match": "MaterialX"
+        }
+      ]
+    },
+    "openpbr-surface": {
+      "level": "builtin",
+      "how": "Interchange MaterialX import: Project Settings > Interchange > MaterialX > OpenPBR Surface (maps to Substrate)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-materialx-files-in-unreal-engine",
+          "match": "OpenPBR Surface"
+        }
+      ],
+      "note": "Supported as a MaterialX surface shader on import, not as a native shading model."
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "builtin",
+      "how": "Console variable r.HZBOcclusion=1",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/visibility-and-occlusion-culling-in-unreal-engine",
+          "match": "r.hzbocclusion=1"
+        }
+      ]
+    },
+    "triplanar-mapping": {
+      "level": "builtin",
+      "how": "Material function WorldAlignedTexture (Texturing material functions)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/texturing-material-functions-in-unreal-engine",
+          "match": "WorldAlignedTexture"
+        }
+      ]
+    },
+    "simplex-noise": {
+      "level": "builtin",
+      "how": "Material Noise expression > Function = Simplex (texture based)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine",
+          "match": "function simplex"
+        }
+      ]
+    },
+    "perlin-noise": {
+      "level": "builtin",
+      "how": "Material Noise expression > Function = Gradient (texture based)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine",
+          "match": "formerly labeled as perlin noise"
+        }
+      ],
+      "note": "Gradient noise, formerly labeled Perlin."
+    },
+    "worley-noise": {
+      "level": "builtin",
+      "how": "Material Noise expression > Function = Voronoi (Worley/cellular)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine",
+          "match": "also know as worley"
+        }
+      ]
+    },
+    "fractal-brownian-motion": {
+      "level": "builtin",
+      "how": "Material Noise expression > Levels (octaves) with optional Turbulence",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine",
+          "match": "how many different levels of noise"
+        }
+      ],
+      "note": "Octave summation via Levels, Output Min/Max and Level Scale."
+    },
+    "parallax-occlusion-mapping": {
+      "level": "builtin",
+      "how": "Material Parallax Occlusion Mapping expression (ParallaxOcclusionMapping)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/contact-shadows-in-unreal-engine",
+          "match": "parallax occlusion mapping"
+        }
+      ]
+    },
+    "bent-normals": {
+      "level": "builtin",
+      "how": "Material > Bent Normal Custom Output / bent normal maps",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/bent-normal-maps-in-unreal-engine",
+          "match": "Bent Normal"
+        }
+      ]
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "plugin",
+      "how": "Unreal Robotics Lab plugin integrating MuJoCo",
+      "evidence": [
+        {
+          "url": "https://github.com/URLab-Sim/UnrealRoboticsLab",
+          "match": "MuJoCo"
+        }
+      ]
+    },
+    "gaussian-splatting-3dgs": {
+      "level": "plugin",
+      "how": "Gaussian Splatting for Unreal Engine plugin (third-party)",
+      "evidence": [
+        {
+          "url": "https://github.com/Italink/GaussianSplattingForUnrealEngine",
+          "match": "Gaussian"
+        }
+      ]
+    },
+    "preetham-sky": {
+      "level": "none"
+    },
+    "hosek-wilkie-sky": {
+      "level": "none"
+    },
+    "moment-shadow-maps": {
+      "level": "none"
+    },
+    "exponential-variance-shadow-maps": {
+      "level": "none"
+    },
+    "variance-shadow-maps": {
+      "level": "none"
+    },
+    "shadow-volumes": {
+      "level": "none"
+    },
+    "light-propagation-volumes": {
+      "level": "none"
+    },
+    "reflective-shadow-maps": {
+      "level": "none"
+    },
+    "photon-mapping": {
+      "level": "none"
+    },
+    "progressive-photon-mapping": {
+      "level": "none"
+    },
+    "metropolis-light-transport": {
+      "level": "none"
+    },
+    "bidirectional-path-tracing": {
+      "level": "none"
+    },
+    "vertex-connection-and-merging": {
+      "level": "none"
+    },
+    "hunyuan3d-2": {
+      "level": "none"
+    },
+    "hunyuan3d-2-1": {
+      "level": "none"
+    },
+    "hunyuan3d-paint": {
+      "level": "none"
+    },
+    "trellis": {
+      "level": "none"
+    },
+    "trellis-2": {
+      "level": "none"
+    },
+    "triposr": {
+      "level": "none"
+    },
+    "instantmesh": {
+      "level": "none"
+    },
+    "shap-e": {
+      "level": "none"
+    },
+    "point-e": {
+      "level": "none"
+    },
+    "meshgpt": {
+      "level": "none"
+    },
+    "meshanything": {
+      "level": "none"
+    },
+    "zero-1-to-3": {
+      "level": "none"
+    },
+    "dust3r": {
+      "level": "none"
+    },
+    "mast3r": {
+      "level": "none"
+    },
+    "vggt": {
+      "level": "none"
+    },
+    "moge": {
+      "level": "none"
+    },
+    "depth-anything-v2": {
+      "level": "none"
+    },
+    "depth-pro": {
+      "level": "none"
+    },
+    "sam2": {
+      "level": "none"
+    },
+    "segment-anything": {
+      "level": "none"
+    },
+    "sam-3d-objects": {
+      "level": "none"
+    },
+    "genie-world-models": {
+      "level": "none"
+    },
+    "marble-world-model": {
+      "level": "none"
+    },
+    "neuralangelo": {
+      "level": "none"
+    },
+    "neus": {
+      "level": "none"
+    },
+    "large-reconstruction-model": {
+      "level": "none"
+    },
+    "score-distillation-sampling": {
+      "level": "none"
+    },
+    "text2tex": {
+      "level": "none"
+    },
+    "texfusion": {
+      "level": "none"
+    },
+    "paint3d": {
+      "level": "none"
+    },
+    "syncmvd": {
+      "level": "none"
+    }
+  }
+}

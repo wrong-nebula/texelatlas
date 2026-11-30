@@ -1,0 +1,68 @@
+{
+  "id": "dlss",
+  "title": "NVIDIA DLSS",
+  "aliases": [
+    "Deep Learning Super Sampling"
+  ],
+  "domain": "post",
+  "subdomain": "upscaling",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "ldr-image",
+    "depth",
+    "gbuffer"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "NVIDIA's proprietary neural upscaler and denoiser running on RTX tensor cores. It consumes low-resolution colour, depth, motion vectors and jitter and outputs a temporally stable high-resolution frame.",
+  "how_it_works": "DLSS Super Resolution is a learned temporal reconstruction. The engine renders at reduced resolution with sub-pixel jitter and hands the SDK colour, depth, motion vectors, exposure and camera data. A network trained offline on high-quality references decides per pixel how to combine the reprojected history and the new samples, replacing the hand-written heuristics of TAA. Later generations add Ray Reconstruction, which denoises path-traced lighting inside the same network, and Frame Generation, which synthesises intermediate frames using optical flow. Integration is through the NVIDIA SDK or the Streamline layer, and it needs an RTX GPU.",
+  "when_to_use": "Choose it when the target is RTX hardware and you want the best upscaling image quality per millisecond, especially with ray tracing.\n\nPrefer `fidelityfx-super-resolution` when you need cross-vendor coverage. Prefer `temporal-anti-aliasing` when shipping to non-RTX hardware or WebGL, since this SDK is native only.",
+  "cost": {
+    "class": "medium",
+    "notes": "Fixed per-frame network cost that scales with output resolution; a net win versus native when the scale factor is 2x or more. Qualitative."
+  },
+  "failure_modes": [
+    "Ghosting or smearing on objects with wrong or missing motion vectors",
+    "Proprietary closed-source model, locked to NVIDIA hardware",
+    "Particle and transparent effects flicker without reactive masks",
+    "Occasional hallucinated detail on thin repeating patterns"
+  ],
+  "sources": [
+    {
+      "key": "gh:nvidia/dlss",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidia-rtx/streamline",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fidelityfx-super-resolution",
+    "temporal-anti-aliasing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "contrast-adaptive-sharpening",
+      "why": "Optional post-sharpen after upscaling."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/dlss.json"
+  }
+}

@@ -1,0 +1,1049 @@
+{
+  "engine": "godot",
+  "engine_version": "4.7 (checked against 4.7.2-stable; since-tags 4.0+)",
+  "checked": "2026-11-29",
+  "cells": {
+    "aces-tonemapping": {
+      "level": "builtin",
+      "how": "Environment.tonemap_mode = Environment.TONE_MAPPER_ACES",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "TONE_MAPPER_ACES"
+        }
+      ],
+      "since": "4.0"
+    },
+    "agx-tonemapping": {
+      "level": "builtin",
+      "how": "Environment.tonemap_mode = Environment.TONE_MAPPER_AGX",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "TONE_MAPPER_AGX"
+        }
+      ],
+      "since": "4.4"
+    },
+    "reinhard-tonemapping": {
+      "level": "builtin",
+      "how": "Environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "TONE_MAPPER_REINHARDT"
+        }
+      ],
+      "since": "4.0"
+    },
+    "ssao": {
+      "level": "builtin",
+      "how": "Environment.ssao_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "ssao_enabled"
+        }
+      ],
+      "since": "4.0",
+      "note": "Forward+ and Mobile renderers only."
+    },
+    "screen-space-gi": {
+      "level": "builtin",
+      "how": "Environment.ssil_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "ssil_enabled"
+        }
+      ],
+      "since": "4.0",
+      "note": "SSIL; Forward+ only."
+    },
+    "screen-space-reflections": {
+      "level": "builtin",
+      "how": "Environment.ssr_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "ssr_enabled"
+        }
+      ],
+      "since": "4.0",
+      "note": "Forward+ only."
+    },
+    "voxel-cone-tracing": {
+      "level": "builtin",
+      "how": "Add a VoxelGI node and bake it (VoxelGI.bake())",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/VoxelGI.xml",
+          "match": "VoxelGI"
+        }
+      ],
+      "since": "4.0",
+      "note": "Forward+ and Mobile."
+    },
+    "lightmap-baking": {
+      "level": "builtin",
+      "how": "Add a LightmapGI node and bake (LightmapGI.bake())",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/LightmapGI.xml",
+          "match": "LightmapGI"
+        }
+      ],
+      "since": "4.0",
+      "note": "GPU lightmapper (LightmapperRD) bakes lightmaps with denoising."
+    },
+    "irradiance-volumes": {
+      "level": "builtin",
+      "how": "Add LightmapProbe nodes under a baked LightmapGI for dynamic objects",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/LightmapProbe.xml",
+          "match": "LightmapProbe"
+        }
+      ],
+      "since": "4.0"
+    },
+    "lumen-gi": {
+      "level": "none",
+      "note": "Godot SDFGI (Environment.sdfgi_enabled) is cascaded SDF probe GI, not Lumen-style surface-cache tracing."
+    },
+    "cascaded-shadow-maps": {
+      "level": "builtin",
+      "how": "DirectionalLight3D.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/DirectionalLight3D.xml",
+          "match": "SHADOW_PARALLEL_4_SPLITS"
+        }
+      ],
+      "since": "3.0"
+    },
+    "shadow-mapping": {
+      "level": "builtin",
+      "how": "Light3D.shadow_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Light3D.xml",
+          "match": "shadow_enabled"
+        }
+      ],
+      "since": "3.0"
+    },
+    "percentage-closer-filtering": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Lights And Shadows > Positional Shadow > Soft Shadow Filter Quality (and Directional Shadow equivalent)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "soft_shadow_filter_quality"
+        }
+      ],
+      "since": "4.0"
+    },
+    "percentage-closer-soft-shadows": {
+      "level": "builtin",
+      "how": "Light3D.light_size (omni/spot) or Light3D.light_angular_distance (directional)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Light3D.xml",
+          "match": "PCSS"
+        }
+      ],
+      "since": "4.0",
+      "note": "Light size drives PCSS penumbra width; see also AreaLight3D in 4.7."
+    },
+    "ltc-area-lights": {
+      "level": "builtin",
+      "how": "Add an AreaLight3D node",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/AreaLight3D.xml",
+          "match": "AreaLight3D"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/shaders/area_lights_inc.glsl",
+          "match": "ltc"
+        }
+      ],
+      "since": "4.7",
+      "note": "Forward+ full support; limited on Mobile and Compatibility."
+    },
+    "exponential-height-fog": {
+      "level": "builtin",
+      "how": "Environment.fog_enabled = true; Environment.fog_height / fog_height_density",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "fog_height_density"
+        }
+      ],
+      "since": "4.0"
+    },
+    "froxel-volumetric-fog": {
+      "level": "builtin",
+      "how": "Environment.volumetric_fog_enabled = true (plus FogVolume nodes)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "volumetric_fog_enabled"
+        }
+      ],
+      "since": "4.0",
+      "note": "Forward+ only."
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "builtin",
+      "how": "Sky.sky_material = PhysicalSkyMaterial (rayleigh_coefficient, mie_coefficient)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/PhysicalSkyMaterial.xml",
+          "match": "rayleigh_coefficient"
+        }
+      ],
+      "since": "4.0",
+      "note": "Analytic sky shader with Rayleigh and Mie terms."
+    },
+    "split-sum-ibl": {
+      "level": "builtin",
+      "how": "Environment.background_mode = Sky; Sky.radiance_size",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Sky.xml",
+          "match": "radiance_size"
+        }
+      ],
+      "since": "4.0",
+      "note": "Sky radiance cubemap is prefiltered for specular IBL."
+    },
+    "lut-color-grading": {
+      "level": "builtin",
+      "how": "Environment.adjustment_color_correction (Texture2D or Texture3D LUT)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "adjustment_color_correction"
+        }
+      ],
+      "since": "4.0"
+    },
+    "fxaa": {
+      "level": "builtin",
+      "how": "Viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Viewport.xml",
+          "match": "SCREEN_SPACE_AA_FXAA"
+        }
+      ],
+      "since": "4.0"
+    },
+    "smaa": {
+      "level": "builtin",
+      "how": "Viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Viewport.xml",
+          "match": "SCREEN_SPACE_AA_SMAA"
+        }
+      ],
+      "since": "4.5"
+    },
+    "temporal-anti-aliasing": {
+      "level": "builtin",
+      "how": "Viewport.use_taa = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Viewport.xml",
+          "match": "use_taa"
+        }
+      ],
+      "since": "4.0",
+      "note": "Forward+ and Mobile."
+    },
+    "fidelityfx-super-resolution": {
+      "level": "builtin",
+      "how": "Viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 (or SCALING_3D_MODE_FSR for FSR 1)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Viewport.xml",
+          "match": "SCALING_3D_MODE_FSR2"
+        }
+      ],
+      "since": "4.0",
+      "note": "FSR 1 in 4.0, FSR 2.2 in 4.2; Forward+ and Mobile."
+    },
+    "dlss": {
+      "level": "none"
+    },
+    "contact-shadows": {
+      "level": "none"
+    },
+    "virtual-shadow-maps": {
+      "level": "none"
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "none",
+      "note": "OccluderInstance3D (Viewport.use_occlusion_culling) is CPU software-raster occlusion, not a Hi-Z depth pyramid."
+    },
+    "clustered-forward-shading": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Renderer > Rendering Method = forward_plus",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot-docs/blob/master/tutorials/rendering/renderers.rst",
+          "match": "Clustered forward"
+        }
+      ],
+      "since": "4.0"
+    },
+    "clearcoat-layer": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.clearcoat_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "clearcoat_enabled"
+        }
+      ],
+      "since": "3.0"
+    },
+    "anisotropic-ggx": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.anisotropy_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "anisotropy_enabled"
+        }
+      ],
+      "since": "3.0"
+    },
+    "separable-sss": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.subsurf_scatter_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "subsurf_scatter_enabled"
+        }
+      ],
+      "since": "4.0",
+      "note": "Screen-space SSS; Forward+ and Mobile."
+    },
+    "triplanar-mapping": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.uv1_triplanar = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "uv1_triplanar"
+        }
+      ],
+      "since": "3.0"
+    },
+    "parallax-occlusion-mapping": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.heightmap_enabled = true (heightmap_deep_parallax for deep parallax)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "heightmap_deep_parallax"
+        }
+      ],
+      "since": "3.0"
+    },
+    "toon-shading": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.diffuse_mode = DIFFUSE_TOON; specular_mode = SPECULAR_TOON",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "DIFFUSE_TOON"
+        }
+      ],
+      "since": "3.0",
+      "note": "Single hard cutoff, no custom ramp texture without a shader."
+    },
+    "inverted-hull-outline": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.grow = true on a next_pass material with cull_mode = CULL_FRONT",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "CULL_FRONT"
+        }
+      ],
+      "since": "3.0"
+    },
+    "normal-distribution-filtering": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Anti Aliasing > Screen Space Roughness Limiter > Enabled",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "screen_space_roughness_limiter"
+        }
+      ],
+      "since": "4.0",
+      "note": "Screen-space roughness limiter for specular aliasing."
+    },
+    "block-texture-compression": {
+      "level": "builtin",
+      "how": "Project import: Compress > Mode = VRAM Compressed (BPTC/S3TC/ETC2/ASTC); Image.compress()",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Image.xml",
+          "match": "COMPRESS_ASTC"
+        }
+      ],
+      "since": "3.0"
+    },
+    "meshoptimizer": {
+      "level": "builtin",
+      "how": "ImporterMesh.generate_lods(); scene import option Meshes > Generate LODs",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ImporterMesh.xml",
+          "match": "generate_lods"
+        }
+      ],
+      "since": "4.0",
+      "note": "Godot bundles meshoptimizer for LOD generation."
+    },
+    "qem-mesh-simplification": {
+      "level": "builtin",
+      "how": "ImporterMesh.generate_lods(); scene import option Meshes > Generate LODs",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ImporterMesh.xml",
+          "match": "generate_lods"
+        }
+      ],
+      "since": "4.0",
+      "note": "Simplification via bundled meshoptimizer."
+    },
+    "xatlas": {
+      "level": "builtin",
+      "how": "ArrayMesh.lightmap_unwrap(); scene import option Meshes > Light Baking = Static Lightmaps",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ArrayMesh.xml",
+          "match": "lightmap_unwrap"
+        }
+      ],
+      "since": "3.0",
+      "note": "Godot bundles xatlas for lightmap UV unwrapping."
+    },
+    "mesh-boolean-manifold": {
+      "level": "builtin",
+      "how": "Add CSGShape3D nodes (CSGCombiner3D, CSGBox3D...) and set operation",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/csg/csg_shape.cpp",
+          "match": "manifold"
+        }
+      ],
+      "since": "4.5",
+      "note": "CSG meshes are combined with the bundled Manifold library."
+    },
+    "fabrik-ik": {
+      "level": "builtin",
+      "how": "Add FABRIK3D (IKModifier3D) under a Skeleton3D",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/FABRIK3D.xml",
+          "match": "FABRIK3D"
+        }
+      ],
+      "since": "4.6",
+      "note": "Legacy SkeletonIK3D also solves with FABRIK."
+    },
+    "linear-blend-skinning": {
+      "level": "builtin",
+      "how": "MeshInstance3D.skeleton / skin with a Skeleton3D",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Skeleton3D.xml",
+          "match": "Skeleton3D"
+        }
+      ],
+      "since": "3.0"
+    },
+    "perlin-noise": {
+      "level": "builtin",
+      "how": "FastNoiseLite.noise_type = FastNoiseLite.TYPE_PERLIN",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "TYPE_PERLIN"
+        }
+      ],
+      "since": "4.0"
+    },
+    "simplex-noise": {
+      "level": "builtin",
+      "how": "FastNoiseLite.noise_type = FastNoiseLite.TYPE_SIMPLEX",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "TYPE_SIMPLEX"
+        }
+      ],
+      "since": "4.0"
+    },
+    "worley-noise": {
+      "level": "builtin",
+      "how": "FastNoiseLite.noise_type = FastNoiseLite.TYPE_CELLULAR",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "TYPE_CELLULAR"
+        }
+      ],
+      "since": "4.0"
+    },
+    "fractal-brownian-motion": {
+      "level": "builtin",
+      "how": "FastNoiseLite.fractal_type = FastNoiseLite.FRACTAL_FBM",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "FRACTAL_FBM"
+        }
+      ],
+      "since": "4.0"
+    },
+    "domain-warping": {
+      "level": "builtin",
+      "how": "FastNoiseLite.domain_warp_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/FastNoiseLite.xml",
+          "match": "domain_warp_enabled"
+        }
+      ],
+      "since": "4.0"
+    },
+    "procedural-noise-texturing": {
+      "level": "builtin",
+      "how": "NoiseTexture2D.noise = FastNoiseLite",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/noise/doc_classes/NoiseTexture2D.xml",
+          "match": "NoiseTexture2D"
+        }
+      ],
+      "since": "4.0"
+    },
+    "gaussian-splatting-3dgs": {
+      "level": "plugin",
+      "how": "Install the gdgs addon (ReconWorldLab/godot-gaussian-splatting)",
+      "evidence": [
+        {
+          "url": "https://github.com/ReconWorldLab/godot-gaussian-splatting",
+          "match": "Gaussian Splatting"
+        }
+      ],
+      "note": "Third-party compute-based 3DGS renderer."
+    },
+    "3dgut": {
+      "level": "none"
+    },
+    "2d-gaussian-splatting": {
+      "level": "none"
+    },
+    "bidirectional-path-tracing": {
+      "level": "none"
+    },
+    "ddgi": {
+      "level": "none"
+    },
+    "delta-tracking": {
+      "level": "none"
+    },
+    "instant-radiosity": {
+      "level": "none"
+    },
+    "irradiance-caching": {
+      "level": "none"
+    },
+    "light-bvh-many-lights": {
+      "level": "none"
+    },
+    "light-propagation-volumes": {
+      "level": "none"
+    },
+    "lightcuts": {
+      "level": "none"
+    },
+    "metropolis-light-transport": {
+      "level": "none"
+    },
+    "multiple-importance-sampling": {
+      "level": "none"
+    },
+    "neural-radiance-caching": {
+      "level": "none"
+    },
+    "path-guiding": {
+      "level": "none"
+    },
+    "path-tracing": {
+      "level": "none"
+    },
+    "photon-mapping": {
+      "level": "none"
+    },
+    "precomputed-radiance-transfer": {
+      "level": "none"
+    },
+    "progressive-photon-mapping": {
+      "level": "none"
+    },
+    "radiance-cascades": {
+      "level": "none"
+    },
+    "radiosity": {
+      "level": "none"
+    },
+    "reflective-shadow-maps": {
+      "level": "none"
+    },
+    "restir-di": {
+      "level": "none"
+    },
+    "restir-gi": {
+      "level": "none"
+    },
+    "restir-pt": {
+      "level": "none"
+    },
+    "sharc": {
+      "level": "none"
+    },
+    "surfel-gi": {
+      "level": "none"
+    },
+    "vertex-connection-and-merging": {
+      "level": "none"
+    },
+    "wavelet-all-frequency-relighting": {
+      "level": "none"
+    },
+    "ray-traced-ambient-occlusion": {
+      "level": "none"
+    },
+    "ray-traced-shadows": {
+      "level": "none"
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "none"
+    },
+    "hbao": {
+      "level": "none"
+    },
+    "visibility-bitmask-ssao": {
+      "level": "none"
+    },
+    "multi-bounce-ambient-occlusion": {
+      "level": "none"
+    },
+    "sdf-ambient-occlusion": {
+      "level": "none"
+    },
+    "sdf-soft-shadows": {
+      "level": "none"
+    },
+    "exponential-variance-shadow-maps": {
+      "level": "none"
+    },
+    "variance-shadow-maps": {
+      "level": "none"
+    },
+    "moment-shadow-maps": {
+      "level": "none"
+    },
+    "shadow-volumes": {
+      "level": "none"
+    },
+    "thin-film-iridescence": {
+      "level": "none"
+    },
+    "oren-nayar": {
+      "level": "none"
+    },
+    "charlie-sheen": {
+      "level": "none"
+    },
+    "hex-tiling": {
+      "level": "none"
+    },
+    "histogram-preserving-blending": {
+      "level": "none"
+    },
+    "openpbr-surface": {
+      "level": "none"
+    },
+    "materialx": {
+      "level": "none"
+    },
+    "neural-texture-compression": {
+      "level": "none"
+    },
+    "real-time-glints": {
+      "level": "none"
+    },
+    "leadr-mapping": {
+      "level": "none"
+    },
+    "relaxed-cone-step-mapping": {
+      "level": "none"
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "none"
+    },
+    "hosek-wilkie-sky": {
+      "level": "none"
+    },
+    "preetham-sky": {
+      "level": "none"
+    },
+    "precomputed-atmospheric-scattering": {
+      "level": "none"
+    },
+    "nubis-volumetric-clouds": {
+      "level": "none"
+    },
+    "fft-ocean": {
+      "level": "none"
+    },
+    "gerstner-waves": {
+      "level": "none"
+    },
+    "jonswap-spectrum": {
+      "level": "none"
+    },
+    "multiple-scattering-octaves": {
+      "level": "none"
+    },
+    "openvdb": {
+      "level": "none"
+    },
+    "nanovdb": {
+      "level": "none"
+    },
+    "water-caustics-realtime": {
+      "level": "none"
+    },
+    "nanite-virtualized-geometry": {
+      "level": "none"
+    },
+    "meshlets": {
+      "level": "none"
+    },
+    "mesh-shaders": {
+      "level": "none"
+    },
+    "gpu-driven-rendering": {
+      "level": "none"
+    },
+    "tiled-deferred-shading": {
+      "level": "none"
+    },
+    "octahedral-impostors": {
+      "level": "none"
+    },
+    "draco-mesh-compression": {
+      "level": "none"
+    },
+    "dual-quaternion-skinning": {
+      "level": "none"
+    },
+    "motion-matching": {
+      "level": "none"
+    },
+    "flip-pic-fluids": {
+      "level": "none"
+    },
+    "sph-fluids": {
+      "level": "none"
+    },
+    "stable-fluids": {
+      "level": "none"
+    },
+    "lattice-boltzmann-fluids": {
+      "level": "none"
+    },
+    "position-based-fluids": {
+      "level": "none"
+    },
+    "shallow-water-equations": {
+      "level": "none"
+    },
+    "marching-cubes": {
+      "level": "none"
+    },
+    "marching-tetrahedra": {
+      "level": "none"
+    },
+    "dual-contouring": {
+      "level": "none"
+    },
+    "manifold-dual-contouring": {
+      "level": "none"
+    },
+    "surface-nets": {
+      "level": "none"
+    },
+    "catmull-clark-subdivision": {
+      "level": "none"
+    },
+    "loop-subdivision": {
+      "level": "none"
+    },
+    "wave-function-collapse": {
+      "level": "none"
+    },
+    "l-systems": {
+      "level": "none"
+    },
+    "wang-tiles": {
+      "level": "none"
+    },
+    "poisson-disk-sampling": {
+      "level": "none"
+    },
+    "bilateral-normal-integration": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "blenderalchemy": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "blendergym": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "clay": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "cloth-simulation-filter": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "depth-anything-v2": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "depth-pro": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "dust3r": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "genie-world-models": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "gsplat": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "hunyuan3d-2-1": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "hunyuan3d-2": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "hunyuan3d-paint": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "instant-ngp": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "instantmesh": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "large-reconstruction-model": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "light-stage-reflectance-capture": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "ll3m": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "marble-world-model": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "mast3r": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "mesh-neural-cellular-automata": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "meshanything": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "meshflow": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "meshgpt": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "mip-nerf-360": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "mip-splatting": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "moge": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "multi-view-stereo-patchmatch": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "nerf": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "neural-cellular-automata-textures": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "neuralangelo": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "neus": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "paint3d": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "photometric-stereo": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "point-e": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "procgen-kit-llm-harness": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "sam-3d-objects": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "sam2": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "score-distillation-sampling": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "segment-anything": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "shap-e": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "shapelib": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "stopthepop": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "structure-from-motion-colmap": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "syncmvd": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "texfusion": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "text2tex": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "trellis-2": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "trellis": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "triposr": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "universal-photometric-stereo": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "vggt": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "view-projected-texture-painting": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "visual-hull": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "web-gaussian-splat-viewers": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "worldgen": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    },
+    "zero-1-to-3": {
+      "level": "n/a",
+      "note": "Offline reconstruction/generative method, not an engine feature."
+    }
+  }
+}

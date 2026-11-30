@@ -1,0 +1,65 @@
+{
+  "id": "boids",
+  "title": "Boids flocking",
+  "aliases": [],
+  "domain": "simulation",
+  "subdomain": "crowds & agents",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Emergent flocking from three local steering rules per agent: separation, alignment and cohesion, computed from neighbours within a view radius.",
+  "how_it_works": "Each agent looks at neighbours within a radius and field of view. Separation steers away from nearby neighbours, alignment steers toward their average heading, and cohesion steers toward their centre. The three steering vectors are weighted, summed and clamped to a maximum acceleration, then integrated into velocity and position with a speed limit. Obstacle avoidance, goal seeking and predator flee are extra steering terms. Neighbour lookups use a spatial hash or grid; on the GPU the algorithm maps to one thread per boid with a sorted-cell neighbour search. Orientation is set from velocity with a banking term for believable flight.",
+  "when_to_use": "Choose it for birds, fish, swarms and crowds where plausible group motion matters more than individual intent. Prefer `physarum-transport-networks` when agents should leave trails and form networks, `verlet-integration-constraints` for physically linked groups, and navmesh/path planning libraries when individuals need to reach distinct goals.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap with spatial hashing; naive O(n^2) breaks past a few thousand agents."
+  },
+  "failure_modes": [
+    "O(n^2) neighbour search unless a grid or hash is used",
+    "Flocks split or collapse into a ball with badly balanced weights",
+    "Jitter and oscillation when separation and cohesion fight at fixed radius",
+    "Agents pass through concave obstacles unless explicit avoidance is added"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/37402.37406",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.red3d.com/cwr/boids",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "physarum-transport-networks",
+    "verlet-integration-constraints",
+    "chaotic-attractor-density-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/boids.json"
+  }
+}

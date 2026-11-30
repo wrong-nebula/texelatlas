@@ -1,0 +1,98 @@
+{
+  "id": "geodesic-weathering-sources",
+  "title": "Weathering that creeps along the surface",
+  "techniques": [
+    "heat-method-geodesics",
+    "weathering-simulation"
+  ],
+  "pipeline": [
+    "heat-method-geodesics",
+    "weathering-simulation"
+  ],
+  "edges": [
+    {
+      "from": "heat-method-geodesics",
+      "to": "weathering-simulation",
+      "type": "texture"
+    }
+  ],
+  "premise": "Rust that spreads from bolt holes, moss from damp bases, dirt from ledges, measured along the surface so it turns corners and follows grooves instead of jumping gaps. Re-sourcing is almost instant, so artists paint sources and iterate.",
+  "dataflow": "[[heat-method-geodesics]] takes the mesh and artist-painted source points and outputs a texture of geodesic distance from those sources. [[weathering-simulation]] consumes the mesh and that texture: distance sets where weathering agents are emitted and how strongly (an exponential falloff), and the simulation's own flow and deposition then add gravity streaks and pooling. It outputs a texture and material-params (albedo, roughness and height masks) that follow both surface distance and water flow, which neither distance nor flow gives alone.",
+  "how": "Python with a geometry-processing library that implements the heat method, factoring the Laplacian once per mesh so each new source set costs only two solves. Bake distance per vertex, then to UV texels. Use it as the emission density for a gamma-ton style particle weathering pass in Houdini or Python, with separate agent types for rust, moss and dust. Combine the resulting masks in a layered material: rust albedo with higher roughness, moss with a [[charlie-sheen]] layer, dust as a desaturating layer. Keep source points as an editable layer in the DCC so changes re-run in seconds.",
+  "risks": [
+    "Needle triangles degrade the cotan Laplacian and give wobbly distance contours.",
+    "Geodesic spread is isotropic, so downhill streaking must come from the flow step.",
+    "Baking to UV leaves seams where charts split a gradient.",
+    "Non-manifold meshes need the intrinsic or tufted Laplacian variants."
+  ],
+  "budget": "Offline; seconds per re-source after factorisation, minutes for the weathering pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "weathering",
+      "geodesic distance"
+    ],
+    [
+      "heat method",
+      "texture"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"weathering\" AND all:\"geodesic distance\" → 1 result",
+      "GitHub repos: weathering \"geodesic distance\" → 1 result",
+      "arXiv: all:\"heat method\" AND all:\"texture\" → 0 results",
+      "GitHub repos: \"heat method\" texture → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"weathering\" AND all:\"geodesic distance\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22weathering%22%20AND%20all%3A%22geodesic%20distance%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2609.08055",
+            "title": "Bayesian Matrix-Valued Graphs for Context-Dependent Multivariate Relationships",
+            "authors": [
+              "Papri Dey"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2609.08055"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: weathering \"geodesic distance\"",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "ronchaudhuri1998/Food_Delivery_ETA_Prediction",
+            "title": "ronchaudhuri1998/Food_Delivery_ETA_Prediction",
+            "description": "A machine learning pipeline that predicts food delivery times using engineered features (geodesic distance, weather, traffic, and cyclical order timestamps). Multiple regression models—including KNN, Decision Tree, Random Forest, XGBoost, SVR, and MLP",
+            "url": "https://github.com/ronchaudhuri1998/Food_Delivery_ETA_Prediction",
+            "stars": 1,
+            "updated": "2026-01-04",
+            "license": null
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"heat method\" AND all:\"texture\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22heat%20method%22%20AND%20all%3A%22texture%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"heat method\" texture",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

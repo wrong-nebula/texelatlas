@@ -1,0 +1,72 @@
+{
+  "id": "catmull-clark-subdivision",
+  "title": "Catmull-Clark Subdivision",
+  "aliases": [
+    "CC subdivision",
+    "subdiv"
+  ],
+  "domain": "geometry",
+  "subdomain": "subdivision surfaces",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "blender",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 1978,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Refines a quad-dominant control cage by inserting face, edge and vertex points each level, converging to a bicubic B-spline surface almost everywhere. The standard smooth-surface representation in film and modelling tools.",
+  "how_it_works": "Each step adds a point at every face centroid and a point on every edge (average of the two end points and the two adjacent face points), then moves each original vertex using a weighted blend of its old position, the average of adjacent face points and the average of adjacent edge midpoints, with weights depending on valence. Every face is replaced by quads, so after the first step the mesh is all quads. Regular regions (valence 4) become uniform bicubic B-spline patches; extraordinary vertices remain, with C1 continuity only. Production systems avoid explicit refinement: they evaluate patches directly with feature-adaptive subdivision, isolating extraordinary vertices over a few levels and drawing B-spline patches via tessellation hardware.",
+  "when_to_use": "Choose it for authored characters and hard-surface models where a coarse cage drives a smooth limit surface and you want subdivision-friendly edge flow. Prefer `loop-subdivision` for pure triangle meshes, `semi-sharp-creases` as an add-on when only some edges must stay crisp, and `qem-mesh-simplification` plus normal maps when you need a game-ready low-poly rather than a smooth limit.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost grows 4x in faces per level. Real-time engines evaluate the limit surface in tessellation or compute with adaptive patch counts."
+  },
+  "failure_modes": [
+    "Pinching and curvature spikes at extraordinary vertices, particularly valence 3 and 5 with poor edge flow",
+    "Shrinkage: the limit surface sits inside the cage, so tight features need extra loops",
+    "Non-quad inputs produce triangles that make extraordinary points on the first step",
+    "UV seams need dedicated face-varying rules or texture stretching and cracks appear on boundaries"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1016/0010-4485(78)90110-0",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pixaranimationstudios/opensubdiv",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "loop-subdivision",
+    "semi-sharp-creases",
+    "qem-mesh-simplification"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "semi-sharp-creases",
+      "why": "Crease sharpness tags per edge guide the subdivision rules for hard edges."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/catmull-clark-subdivision.json"
+  }
+}

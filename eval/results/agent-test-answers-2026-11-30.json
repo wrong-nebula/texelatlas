@@ -1,0 +1,176 @@
+[
+ {
+  "n": 1,
+  "technique_title": "Voxel Cone Tracing",
+  "technique_id": "voxel-cone-tracing",
+  "why": "Choose it for fully dynamic GI and glossy reflections on GPUs without hardware ray tracing, in bounded scenes where a voxel volume around the camera is enough. The site lists no DDGI, Lumen-style or radiance-cascades support in three.js (level none); VXGI is the only official GI path.",
+  "citation": "Cyril Crassin, Fabrice Neyret, Miguel Sainz, Simon Green, Elmar Eisemann (2011) Interactive Indirect Illumination Using Voxel Cone Tracing. Computer Graphics Forum. https://doi.org/10.1111/j.1467-8659.2011.02063.x",
+  "engine_level": "official (three.js)",
+  "engine_how": "import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js' (note: WebGPURenderer with WebGPU backend only.)",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/voxel-cone-tracing.md",
+   "http://127.0.0.1:4319/t/ddgi.md"
+  ]
+ },
+ {
+  "n": 2,
+  "technique_title": "Voxel Cone Tracing",
+  "technique_id": "voxel-cone-tracing",
+  "why": "Choose it for fully dynamic GI and glossy reflections on GPUs without hardware ray tracing, in bounded scenes. CAVEAT: the site's Godot how-string says to bake the VoxelGI, so it is not bake-free. The other built-in is Screen-Space GI (id screen-space-gi, level builtin, how 'Environment.ssil_enabled = true', Forward+ only), which needs no bake but is only a contact-scale gather. The site has no SDFGI entry; it mentions Godot SDFGI (Environment.sdfgi_enabled) only as a note on the lumen-gi cell.",
+  "citation": "Cyril Crassin, Fabrice Neyret, Miguel Sainz, Simon Green, Elmar Eisemann (2011) Interactive Indirect Illumination Using Voxel Cone Tracing. Computer Graphics Forum. https://doi.org/10.1111/j.1467-8659.2011.02063.x",
+  "engine_level": "builtin (Godot)",
+  "engine_how": "Add a VoxelGI node and bake it (VoxelGI.bake()) [since 4.0; Forward+ and Mobile]. Also builtin: screen-space-gi -> Environment.ssil_enabled = true [SSIL; Forward+ only]",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/voxel-cone-tracing.md",
+   "http://127.0.0.1:4319/t/screen-space-gi.md",
+   "http://127.0.0.1:4319/t/lumen-gi.md"
+  ]
+ },
+ {
+  "n": 3,
+  "technique_title": "SDF-Based Software Ray Tracing GI (Lumen-style)",
+  "technique_id": "lumen-gi",
+  "why": "Choose the approach (not necessarily the engine) when you need fully dynamic, large-scale GI and reflections across scalable hardware, and your content is mesh-based so SDFs can be generated.",
+  "citation": "Daniel Wright et al. Lumen: Real-time Global Illumination in Unreal Engine 5. SIGGRAPH 2022 Advances in Real-Time Rendering. https://advances.realtimerendering.com/s2022/index.html",
+  "engine_level": "builtin (Unreal Engine, since 5.0)",
+  "engine_how": "Project Settings > Rendering > Global Illumination > Dynamic Global Illumination Method = Lumen (also per Post Process Volume)",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/lumen-gi.md"
+  ]
+ },
+ {
+  "n": 4,
+  "technique_title": "Screen-Space Ambient Occlusion",
+  "technique_id": "ssao",
+  "why": "Choose it as the cheapest scene-wide AO that needs only a depth buffer, for forward or deferred renderers. (If you want higher quality, the site points to Ground-Truth AO, id ground-truth-ambient-occlusion, also official in three.js via GTAONode.)",
+  "citation": "Martin Mittring (2007) Finding next gen. ACM SIGGRAPH 2007 courses. https://doi.org/10.1145/1281500.1281671",
+  "engine_level": "official (three.js)",
+  "engine_how": "import { ssao } from 'three/addons/tsl/display/SSAONode.js' (WebGL: SSAOPass)",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/ssao.md",
+   "http://127.0.0.1:4319/t/ground-truth-ambient-occlusion.md",
+   "http://127.0.0.1:4319/t/n8ao.md"
+  ]
+ },
+ {
+  "n": 5,
+  "technique_title": "Cook-Torrance microfacet BRDF",
+  "technique_id": "cook-torrance-brdf",
+  "why": "Choose it as the conceptual template when you write or debug any microfacet shader. For production use GGX / Trowbridge-Reitz (id ggx-trowbridge-reitz) for D and Smith masking-shadowing for G; the entry says later work swapped in Schlick for F. Primary source for GGX: Walter, Marschner, Li, Torrance (2007) Microfacet Models for Refraction through Rough Surfaces. Rendering Techniques.",
+  "citation": "R. L. Cook, K. E. Torrance (1982) A Reflectance Model for Computer Graphics. ACM Transactions on Graphics. https://doi.org/10.1145/357290.357293",
+  "engine_level": null,
+  "engine_how": null,
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/cook-torrance-brdf.md",
+   "http://127.0.0.1:4319/t/ggx-trowbridge-reitz.md",
+   "http://127.0.0.1:4319/t/smith-masking-shadowing.md"
+  ]
+ },
+ {
+  "n": 6,
+  "technique_title": "Toon / cel shading with lighting ramps",
+  "technique_id": "toon-shading",
+  "why": "Choose it when you want a flat-colour animated or comic look that still responds to a light direction. For the inked outline, the site's outline entry is Inverted-hull outlines (id inverted-hull-outline): for characters and props in real-time games where you want controllable per-vertex line width and no post-process (primary source Raskar & Cohen 1999, Image precision silhouette edges, doi 10.1145/300523.300539).",
+  "citation": "Amy Gooch, Bruce Gooch, Peter Shirley, Elaine Cohen (1998) A non-photorealistic lighting model for automatic technical illustration. SIGGRAPH '98. https://doi.org/10.1145/280814.280950",
+  "engine_level": "official (Unity; URP and HDRP)",
+  "engine_how": "toon-shading: Package Manager > Unity Toon Shader (com.unity.toonshader) > Universal Render Pipeline/Toon; inverted-hull-outline: Unity Toon Shader > Outline > Outline Mode = Normal Direction",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/toon-shading.md",
+   "http://127.0.0.1:4319/t/inverted-hull-outline.md"
+  ]
+ },
+ {
+  "n": 7,
+  "technique_title": "Stream-Power Erosion (Fluvial Terrain Uplift)",
+  "technique_id": "stream-power-erosion",
+  "why": "Choose it for continental or mountain-range scale terrain where drainage consistency matters, and when artists need to paint uplift rather than tune droplet counts. The site says plain fBm terrain (id fractal-brownian-motion) lacks drainage networks and recommends this or hydraulic erosion on top of it.",
+  "citation": "Guillaume Cordonnier, Jean Braun, Marie-Paule Cani, Bedrich Benes, Eric Galin, Adrien Peytavie, Eric Guerin (2016) Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion. Computer Graphics Forum. https://doi.org/10.1111/cgf.12820",
+  "engine_level": null,
+  "engine_how": null,
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/stream-power-erosion.md",
+   "http://127.0.0.1:4319/t/fractal-brownian-motion.md",
+   "http://127.0.0.1:4319/t/hydrology-terrain-synthesis.md"
+  ]
+ },
+ {
+  "n": 8,
+  "technique_title": "3D Gaussian Splatting",
+  "technique_id": "gaussian-splatting-3dgs",
+  "why": "Choose it for real-time novel-view viewing of captured scenes. (Needs photos plus camera poses; the site lists COLMAP structure-from-motion for poses. Question names no engine, but the site shows three.js official: import { GaussianSplat } from 'three/addons/objects/GaussianSplat.js', WebGPURenderer.)",
+  "citation": "Bernhard Kerbl, Georgios Kopanas, Thomas Leimkuehler, George Drettakis (2023) 3D Gaussian Splatting for Real-Time Radiance Field Rendering. ACM Transactions on Graphics. https://doi.org/10.1145/3592433",
+  "engine_level": null,
+  "engine_how": null,
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/gaussian-splatting-3dgs.md",
+   "http://127.0.0.1:4319/t/web-gaussian-splat-viewers.md"
+  ]
+ },
+ {
+  "n": 9,
+  "technique_title": "Position Based Dynamics",
+  "technique_id": "position-based-dynamics",
+  "why": "Choose it when you need unconditionally stable, controllable cloth/rope/soft-body in a game or interactive tool and exact material response does not matter. The site prefers XPBD (id xpbd) when stiffness must be independent of iteration count and timestep.",
+  "citation": "Matthias Muller, Bruno Heidelberger, Marcus Hennix, John Ratcliff (2007) Position based dynamics. Journal of Visual Communication and Image Representation. https://doi.org/10.1016/j.jvcir.2007.01.005",
+  "engine_level": null,
+  "engine_how": null,
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/position-based-dynamics.md",
+   "http://127.0.0.1:4319/t/xpbd.md",
+   "http://127.0.0.1:4319/t/vertex-block-descent.md"
+  ]
+ },
+ {
+  "n": 10,
+  "technique_title": "ACES filmic tonemapping",
+  "technique_id": "aces-tonemapping",
+  "why": "Choose it when you want a punchy, contrasty cinematic look and compatibility with film or VFX pipelines that use ACES. (Site alternative: AgX, id agx-tonemapping, builtin in three.js via THREE.AgXToneMapping, for neutral highlights.)",
+  "citation": "aces-aswf (2011) aces-aswf/aces-core. https://github.com/aces-aswf/aces-core (Apache-2.0). The site lists only this repository as primary source; it gives no paper.",
+  "engine_level": "builtin (three.js)",
+  "engine_how": "renderer.toneMapping = THREE.ACESFilmicToneMapping",
+  "urls": [
+   "http://127.0.0.1:4319/llms.txt",
+   "http://127.0.0.1:4319/for-agents/",
+   "http://127.0.0.1:4319/api/v1/support.json",
+   "http://127.0.0.1:4319/api/v1/choose.json",
+   "http://127.0.0.1:4319/t/aces-tonemapping.md",
+   "http://127.0.0.1:4319/t/agx-tonemapping.md"
+  ]
+ }
+]

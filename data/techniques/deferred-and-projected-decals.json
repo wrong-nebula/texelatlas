@@ -1,0 +1,83 @@
+{
+  "id": "deferred-and-projected-decals",
+  "title": "Deferred and projected decals",
+  "aliases": [
+    "box decals",
+    "screen-space decals",
+    "decal volumes"
+  ],
+  "domain": "materials",
+  "subdomain": "detail overlay",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2010,
+  "inputs": [
+    "depth",
+    "gbuffer",
+    "texture"
+  ],
+  "outputs": [
+    "gbuffer"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Stamps textures such as bullet holes, grime and road markings onto existing surfaces by rendering a box volume and reprojecting scene depth into the box's local space, without generating extra mesh.",
+  "how_it_works": "A decal is an oriented box with a transform, a texture set and a blend mode. The box is rasterised (back faces or front faces with depth test off) so every covered screen pixel runs a shader. That shader reads the depth buffer, reconstructs the world position, transforms it into decal space and uses the xy of the result as UVs; pixels whose local position falls outside the box are discarded. Albedo, normal, roughness or emissive are then blended into the G-buffer (deferred) or accumulated into a decal buffer applied in the forward pass. Tangent frames can come from the decal or from screen-space derivatives of the reconstructed position. An angle fade using the surface normal against the projection axis prevents stretching on perpendicular surfaces, and a layer or stencil mask restricts which meshes receive decals.",
+  "when_to_use": "Choose it for dynamic details placed by gameplay or tooling: impacts, blood, tyre tracks, dirt and signage on arbitrary geometry. Prefer baked texture detail or `lightmap-baking` for static, authored detail. Prefer mesh decals when a surface needs real depth or the platform cannot afford a depth read. Use `triplanar-mapping` for terrain-style blending without a box. Works naturally with `tiled-deferred-shading`, and in forward renderers with `clustered-forward-shading` through a decal buffer.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with overdraw of decal volumes and G-buffer bandwidth; culling by cluster or tile keeps it manageable."
+  },
+  "failure_modes": [
+    "Stretching on surfaces nearly parallel to the projection direction unless an angle fade is used",
+    "Decals bleed onto objects behind or in front of the intended surface because the box depth range is too thick",
+    "Projected normals blend incorrectly with the underlying normal map, producing flat or inverted lighting",
+    "Moving or skinned meshes smear the stamp because the projection is in world space",
+    "Transparent surfaces and particles have no depth entry, so decals appear on the surface behind them",
+    "Texture mips sample wrong levels when derivatives are reconstructed from a projected UV on depth discontinuities"
+  ],
+  "sources": [
+    {
+      "key": "url:https://docs.godotengine.org/en/stable/tutorials/3d/using_decals.html",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@14.0/manual/renderer-feature-decal.html",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "tiled-deferred-shading",
+    "clustered-forward-shading",
+    "triplanar-mapping",
+    "normal-mapping-mikktspace",
+    "reoriented-normal-mapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "reoriented-normal-mapping",
+      "why": "Decal normals are blended over the existing surface normal with reoriented blending to keep detail intact."
+    },
+    {
+      "id": "clustered-forward-shading",
+      "why": "Clusters let a forward renderer look up only the decals overlapping each pixel."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/deferred-and-projected-decals.json"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "id": "perlin-noise",
+  "title": "Perlin Noise (gradient lattice noise)",
+  "aliases": [
+    "classic Perlin noise",
+    "gradient noise"
+  ],
+  "domain": "procgen",
+  "subdomain": "noise functions",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "blender",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 1985,
+  "inputs": [],
+  "outputs": [
+    "texture",
+    "heightfield",
+    "volume-density"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A smooth, band-limited pseudo-random scalar field built by placing random gradient vectors on an integer lattice and blending their dot products. The original building block for procedural textures and terrain.",
+  "how_it_works": "Space is divided into unit cells. Each lattice corner gets a pseudo-random gradient vector, chosen by hashing the integer coordinates through a permutation table, so the field is a pure function of position with no stored data. For a sample point you take the offset vector to each corner of its cell, dot it with that corner's gradient, and blend the results with a smooth interpolant. Because every corner contributes exactly zero at its own location, the field passes through zero at lattice points and has a characteristic feature size of about one cell, which makes it band-limited and a good octave for spectral synthesis. Original 1985 noise used a cubic Hermite blend (3t^2-2t^3), which leaves visible second-derivative discontinuities; that flaw is what the 2002 revision fixes. Cost scales as 2^n corners in n dimensions.",
+  "when_to_use": "Choose it when you need a cheap, repeatable, seedable smooth field for clouds, marble, bump maps or heightfields, and axis-aligned artifacts are tolerable. Prefer `improved-perlin-noise` for anything you will differentiate or use as a normal map, `simplex-noise` for 4D or higher dimensions or less grid bias, and `worley-noise` when you want cell or crack structures rather than blobs.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A handful of hash lookups and multiplies per octave; qualitative only. Dominated by octave count when summed as fBm."
+  },
+  "failure_modes": [
+    "Axis-aligned grid bias: features and zero-crossings line up with lattice axes, visible as faint squares at low frequency",
+    "Cubic Hermite fade gives second-derivative discontinuities, visible as creases in bump-mapped or lit surfaces",
+    "Output is zero at every integer lattice point, so unrotated stacked octaves reinforce the same lattice pattern",
+    "Range is not exactly [-1,1]; real amplitude is smaller and varies by dimension, which breaks naive thresholding"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/325334.325247",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://thebookofshaders.com/11",
+      "role": "tutorial"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/gradientnoise",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "perlin-noise-specimen",
+      "title": "Classic Perlin gradient noise with lattice gradients shown, 3 octaves",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 5,
+        "OCTAVES": 3
+      },
+      "code": "// Classic 2D Perlin gradient noise: lattice with random unit gradients (white ticks), value mapped to terrain-like colours, 3 octaves.\nconst float SCALE = 5.0;\nconst int OCTAVES = 3;\nvec2 grad(vec2 i) {\n    float a = 6.2831853 * fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);\n    return vec2(cos(a), sin(a));\n}\nfloat noise(vec2 p) {\n    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);\n    return mix(mix(dot(grad(i), f), dot(grad(i + vec2(1, 0)), f - vec2(1, 0)), u.x),\n               mix(dot(grad(i + vec2(0, 1)), f - vec2(0, 1)), dot(grad(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y);\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv * SCALE;\n    float h = 0.0, amp = 0.5, fr = 1.0;\n    for (int o = 0; o < OCTAVES; o++) { h += amp * noise(p * fr); amp *= 0.5; fr *= 2.0; }\n    h = h * 1.6 + 0.5;\n    vec3 col = h < 0.45 ? mix(vec3(0.05, 0.15, 0.4), vec3(0.2, 0.5, 0.7), h / 0.45)\n             : h < 0.75 ? mix(vec3(0.25, 0.5, 0.2), vec3(0.6, 0.55, 0.3), (h - 0.45) / 0.3)\n             : mix(vec3(0.5, 0.45, 0.4), vec3(1.0), clamp((h - 0.75) * 3.0, 0.0, 1.0));\n    col *= 0.85 + 0.15 * sin(h * 60.0);\n    // lattice and first-octave gradients\n    vec2 id = floor(p + 0.5);\n    float g = segd(p, id, id + grad(id) * 0.3);\n    vec2 f = abs(fract(p) - 0.5);\n    col = mix(col, vec3(0.0), smoothstep(0.02, 0.0, min(f.x, f.y) - 0.48) * 0.35);\n    col = mix(col, vec3(1.0), smoothstep(0.02, 0.01, g));\n    col = mix(col, vec3(1.0), smoothstep(0.06, 0.04, length(p - id)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "improved-perlin-noise",
+    "simplex-noise",
+    "worley-noise",
+    "fractal-brownian-motion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fractal-brownian-motion",
+      "why": "Summing octaves of this noise yields the natural-looking spectrum fBm needs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/perlin-noise.json"
+  }
+}

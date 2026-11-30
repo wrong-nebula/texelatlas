@@ -1,0 +1,86 @@
+{
+ "reflection-probes-parallax-corrected-cubemaps": [
+  "reflections on a floor slide when the camera moves",
+  "cubemap reflections look pasted on instead of in the room",
+  "need cheap local specular reflections for interiors",
+  "reflections of walls float at infinity on glossy floors"
+ ],
+ "environment-mapping-cubemaps": [
+  "need a skybox or hdri background behind the scene",
+  "want cheap fake reflections of the surroundings on shiny objects",
+  "metal looks dull without anything to reflect",
+  "how to store light from all directions in a texture"
+ ],
+ "physical-light-units-and-exposure": [
+  "sun and lamps have inconsistent relative brightness",
+  "want camera-like aperture shutter and iso controls",
+  "scene is blown out or black after changing lights",
+  "how to set light intensity in real world units"
+ ],
+ "next-event-estimation": [
+  "path tracer is extremely noisy with small lights",
+  "fireflies from tiny bright emitters",
+  "direct lighting converges too slowly",
+  "light only found when random bounces hit it"
+ ],
+ "owen-scrambled-sobol-sampling": [
+  "want faster convergence with few samples per pixel",
+  "sampling pattern shows structured artifacts across pixels",
+  "need a random sampler that works well on gpu without tables",
+  "noise in path tracer is clumpy at low sample counts"
+ ],
+ "blue-noise-screen-space-sampler": [
+  "one sample per pixel noise looks ugly and clumpy",
+  "denoiser struggles with white noise from ray tracing",
+  "want noise that is easy to blur away in screen space",
+  "stochastic shadows or ao look grainy at low ray counts"
+ ],
+ "ray-offsetting-self-intersection": [
+  "shadow acne speckles in my ray traced scene",
+  "rays hit the surface they started from",
+  "fixed ray epsilon leaks light at corners",
+  "black dots appear on surfaces in path tracing"
+ ],
+ "hybrid-ray-traced-reflections": [
+  "screen space reflections are missing off screen content",
+  "want high quality glossy reflections on rtx hardware",
+  "reflections need to fall back gracefully when rays miss",
+  "probes reflections are too coarse for mirror like floors"
+ ],
+ "planar-reflections-oblique-clipping": [
+  "need exact mirror or water reflections on a flat plane",
+  "objects below the water show up in the reflection",
+  "reflection render includes geometry behind the mirror",
+  "want a cheap clean reflection for a polished floor"
+ ],
+ "matcap-shading": [
+  "want shading without any lights in the scene",
+  "need a quick clay or sculpt viewport look",
+  "artist wants to paint the lighting on a sphere",
+  "cheap stylized material for mobile with one texture fetch"
+ ],
+ "xdog-stylization": [
+  "want pencil sketch or ink lines from a rendered frame",
+  "comic book line art filter that is tunable",
+  "need soft thresholded edges from an image",
+  "turn a photo into a stylized drawing in one pass"
+ ],
+ "screen-space-fluid-rendering": [
+  "rendering thousands of fluid particles without meshing",
+  "particles look like beads instead of a smooth liquid",
+  "need a real time water look for sph particles",
+  "want refraction and thickness absorption on particle fluid"
+ ],
+ "flow-map-water": [
+  "river water should flow along a bend",
+  "water texture stretches and smears when scrolled",
+  "want cheap flowing water without a simulation",
+  "pulsing visible when looping flowing normal maps"
+ ],
+ "deep-shadow-maps": [
+  "hair and fur shadows look hard or aliased",
+  "smoke needs soft self shadowing in an offline render",
+  "shadow map cannot handle semi transparent fuzzy objects",
+  "partial occlusion from fibres or clouds is missing"
+ ]
+}

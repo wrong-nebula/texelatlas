@@ -1,0 +1,66 @@
+{
+  "id": "lightcuts",
+  "title": "Lightcuts",
+  "aliases": [
+    "multidimensional lightcuts"
+  ],
+  "domain": "gi",
+  "subdomain": "many-light sampling",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 2005,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Clusters many point lights into a hierarchy and, per shading point, picks a cut through it that bounds the error, so the cost grows sublinearly with light count and error stays below a perceptual threshold.",
+  "how_it_works": "Given thousands to millions of point lights (real lights, virtual lights from [instant-radiosity](instant-radiosity), environment map samples), lightcuts builds a **light tree** where each node represents a cluster by a single representative light and an intensity sum.\n\nFor a shading point, the renderer starts with a **cut** consisting of the root. It evaluates the cluster's contribution using the representative, and a cheap upper bound on the error of that approximation (bounds on the geometric, material and visibility terms, with visibility conservatively taken as 1). If the bound exceeds a threshold of about 2 percent of the current total, the cluster with the largest bound is replaced by its children. This repeats until every cluster is below the threshold. The error bound is perceptually motivated (Weber's law), so brighter points allow larger absolute errors.\n\n**Multidimensional lightcuts** extends the tree to cover other integrals (pixel area, motion blur, depth of field, participating media) by clustering the product of lights and gather points, so the same cut mechanism handles all these effects.",
+  "when_to_use": "Choose it when you have many fixed point lights or need deterministic error-bounded convergence for a many-light approximation, such as VPL-based GI or HDR environment illumination with thousands of directional lights.\n\nPrefer [light-bvh-many-lights](light-bvh-many-lights) when you want a stochastic, unbiased sampler inside a path tracer. Prefer [restir-di](restir-di) for real-time dynamic lights. Prefer [path-tracing](path-tracing) when the number of emitters is small.",
+  "cost": {
+    "class": "offline",
+    "notes": "Cuts are typically a few hundred nodes per shading point, regardless of the total light count."
+  },
+  "failure_modes": [
+    "Conservative visibility bound (assume visible) causes oversized cuts in heavily shadowed regions",
+    "Bias from representative-light substitution: clustering can create visible banding when the error threshold is loose",
+    "Singularities at near-field VPLs still require clamping that darkens corners",
+    "Light tree must be rebuilt when emitters move, so animated lights lose the amortization"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1073204.1073318",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1141911.1141997",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "instant-radiosity",
+    "light-bvh-many-lights",
+    "restir-di"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "instant-radiosity",
+      "why": "Lightcuts gathers the thousands of virtual point lights that instant radiosity generates."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/lightcuts.json"
+  }
+}

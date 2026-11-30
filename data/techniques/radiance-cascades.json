@@ -1,0 +1,75 @@
+{
+  "id": "radiance-cascades",
+  "title": "Radiance Cascades",
+  "aliases": [
+    "RC",
+    "holographic radiance cascades"
+  ],
+  "domain": "gi",
+  "subdomain": "probe-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "sdf",
+    "gbuffer",
+    "radiance"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "A hierarchical set of probe grids where coarse probes have many angular samples but long ray intervals, and fine probes have few angles but short intervals. Merging them gives noise-free, penumbra-correct GI at fixed cost.",
+  "how_it_works": "Radiance cascades exploit the way visual detail trades between space and angle. A small light source needs fine angular resolution but only coarse spatial resolution, because it is far away; a nearby occluder needs fine spatial resolution but little angular detail. Cascade 0 holds a dense grid of probes, each with few directions, tracing only a short **ray interval** (say, the first few pixels). Cascade 1 has a grid four times sparser, each probe with four times as many directions, tracing the *next* interval beyond cascade 0's range, and so on.\n\nThe cascades are evaluated independently, then **merged from coarsest to finest**. A cascade `n` probe's interval radiance is combined with the already-merged radiance from cascade `n+1`: if the ray was blocked, its own result is used; if it reached the interval's end without hitting, the coarser cascade's interpolated radiance is continued. The finest cascade then holds the full radiance field at each pixel.\n\nThe dimension of the work is constant per cascade, so cost is linear in pixels with a fixed angular budget, and penumbrae come out correct and noise-free instead of being sampled stochastically. 3D versions add a fourth dimension of directions and are active research.",
+  "when_to_use": "Choose it for 2D games and screen-space or SDF-based 3D GI where you want sharp, noise-free, fully dynamic indirect light with predictable cost.\n\nPrefer [ddgi](ddgi) when you have a hardware ray tracer and a 3D scene with probes on a world grid. Prefer [screen-space-gi](screen-space-gi) when you only need a cheap gather of nearby bounce light in a deferred pipeline. Prefer [lumen-gi](lumen-gi) when you need a production 3D solution. Prefer [light-propagation-volumes](light-propagation-volumes) when you can accept very coarse 3D propagation.",
+  "cost": {
+    "class": "medium",
+    "notes": "Fixed per-pixel work for a given number of cascades; 2D implementations run comfortably in a few milliseconds at 1080p on desktop GPUs, 3D variants are much heavier."
+  },
+  "failure_modes": [
+    "Ringing or banding where probes in neighbouring cascades disagree, especially with visible seams between interval boundaries",
+    "Needs a scene representation that can be ray-marched quickly (SDF or screen depth), which limits where it works",
+    "Light leaking at thin occluders where an interval ends inside a wall",
+    "3D extension is memory- and bandwidth-hungry because directions grow with the cascade level"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2505.02041",
+      "role": "primary"
+    },
+    {
+      "key": "arxiv:2408.14425",
+      "role": "primary"
+    },
+    {
+      "key": "gh:raikiri/radiancecascadespaper",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ddgi",
+    "screen-space-gi",
+    "lumen-gi",
+    "voxel-cone-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-gi",
+      "why": "Screen-space depth and color provide the fast ray-marchable scene that cascades trace through."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/radiance-cascades.json"
+  }
+}

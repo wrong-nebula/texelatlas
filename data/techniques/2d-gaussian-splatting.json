@@ -1,0 +1,68 @@
+{
+  "id": "2d-gaussian-splatting",
+  "title": "2D Gaussian Splatting",
+  "aliases": [
+    "2DGS"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians",
+    "mesh",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Replaces 3D ellipsoids with oriented flat 2D Gaussian discs, ray-splat intersection and depth/normal regularisers so that splats form a thin, view-consistent surface that can be meshed.",
+  "how_it_works": "Each primitive is an elliptical disc with a well-defined normal, so the field is a collection of surfels instead of volumetric blobs. Rendering intersects each pixel's ray with the disc plane to compute exact local coordinates and evaluate the Gaussian there, avoiding the perspective approximation of 3DGS and giving view-consistent depth. Two regularisers shape geometry: a depth distortion loss pulls overlapping splats along a ray together, and a normal consistency loss aligns each splat's normal with the gradient of the rendered depth. Rendered depth maps from training views are fused with truncated signed distance integration and meshed with marching cubes, yielding surfaces far faster than neural SDF methods.",
+  "when_to_use": "Choose it when you need a mesh or accurate depth from a photo capture in minutes. Prefer `gaussian-splatting-3dgs` when pure view synthesis suffices, `neuralangelo` for maximum detail if hours of training are acceptable, and `3dgut` when you need fisheye or secondary rays with a similar Gaussian pipeline.",
+  "cost": {
+    "class": "medium",
+    "notes": "Training in tens of minutes on one GPU; slightly slower than 3DGS due to the regularisers."
+  },
+  "failure_modes": [
+    "Slightly lower novel-view PSNR than 3DGS due to the surface constraints",
+    "Reflective and transparent materials still produce holes or spurious sheets",
+    "Thin features like wires can be lost to the regularisers",
+    "TSDF fusion adds voxel-resolution smoothing to the final mesh"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2403.17888",
+      "role": "primary"
+    },
+    {
+      "key": "gh:hbb1/2d-gaussian-splatting",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "neus",
+    "neuralangelo",
+    "multi-view-stereo-patchmatch"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/2d-gaussian-splatting.json"
+  }
+}

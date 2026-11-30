@@ -1,0 +1,81 @@
+{
+  "id": "strand-based-real-time-hair",
+  "title": "Strand-based real-time hair (TressFX style)",
+  "aliases": [
+    "TressFX",
+    "strand hair",
+    "NVIDIA HairWorks style"
+  ],
+  "domain": "materials",
+  "subdomain": "hair and fur",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity",
+    "webgpu"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "curves",
+    "skeleton",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Renders and simulates tens of thousands of individual hair strands on the GPU: guide strands run a position-based simulation, are interpolated into many render strands, expanded to camera-facing ribbons, then shaded and blended with an order-independent technique.",
+  "how_it_works": "Authoring supplies guide hairs as polylines. A compute pass simulates them with a few constraints (length, local shape against the head's rest pose, global shape, wind) integrated by Verlet-style steps, and collides them with proxy capsules. A second pass interpolates guides to many follower strands and applies clumping and tessellation. Rendering expands each segment into a thin camera-facing quad (or tube), often one or two pixels wide, and shades it with a strand tangent lobe such as Kajiya-Kay or a Marschner approximation. Transparency is the hard part: TressFX stores per-pixel linked lists of fragments and sorts and blends them, while others use alpha-to-coverage or a k-buffer. Self-shadowing is approximated with deep shadow-like opacity maps or a density volume. Antialiasing relies on coverage-based thin-line handling plus temporal methods.",
+  "when_to_use": "Choose it for hero characters on desktop and console where individual strands matter for silhouette and motion. Prefer `shell-fur-rendering` for short fur and `kajiya-kay-hair-shading` on cards for crowds or mobile. Use `marschner-hair-scattering` or `disney-hair-bsdf` for the shading model instead of Kajiya-Kay if path-traced fidelity is the goal. The simulation part uses ideas from `position-based-dynamics` and `xpbd`.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Hair is one of the costliest character features; cost scales with strand count, transparency method and shadows."
+  },
+  "failure_modes": [
+    "Per-pixel linked-list transparency overflows its memory budget in dense close-ups",
+    "Strands collide poorly with shoulders and clothing when only head proxies exist",
+    "Aliasing and shimmering of one-pixel strands needs temporal accumulation, causing ghosting",
+    "Strand count LOD pops without careful width compensation",
+    "Self-shadowing is approximate, so hair looks flat or overly bright without it",
+    "Stiff constraints under low frame rate or large time steps make hair explode or jitter"
+  ],
+  "sources": [
+    {
+      "key": "gh:gpuopen-effects/tressfx",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.cemyuksel.com/courses/conferences/siggraph2010-hair",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "kajiya-kay-hair-shading",
+    "marschner-hair-scattering",
+    "shell-fur-rendering",
+    "position-based-dynamics",
+    "xpbd",
+    "temporal-anti-aliasing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "xpbd",
+      "why": "Guide strands use distance and shape constraints solved position-based each frame."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Resolves the sub-pixel strand coverage that single-frame antialiasing cannot."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/strand-based-real-time-hair.json"
+  }
+}

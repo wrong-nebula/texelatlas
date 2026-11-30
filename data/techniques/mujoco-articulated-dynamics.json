@@ -1,0 +1,67 @@
+{
+  "id": "mujoco-articulated-dynamics",
+  "title": "MuJoCo articulated-body dynamics with convex contacts",
+  "aliases": [
+    "MuJoCo"
+  ],
+  "domain": "simulation",
+  "subdomain": "rigid body",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "skeleton"
+  ],
+  "outputs": [
+    "animation",
+    "skeleton"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Physics engine for robotics and biomechanics that simulates articulated bodies in generalised coordinates with a convex, smooth contact model suited to optimisation.",
+  "how_it_works": "MuJoCo represents a system as a tree of joints in generalised coordinates and computes forward and inverse dynamics with articulated-body algorithms, so there is no joint drift. Contacts are not rigid: the contact problem is posed as a convex optimisation with soft constraints, whose smoothness gives well-defined gradients and makes trajectory optimisation and control feasible. Actuators, tendons, muscles and sensors are first class. The same model drives forward simulation, finite-difference derivatives, and, in newer versions, GPU/JAX batch rollouts.",
+  "when_to_use": "Choose it for robot control, reinforcement learning and biomechanical or character-control research where determinism, speed and derivatives matter. Prefer `sequential-impulses` or `soft-step-solver` for visually plausible game physics with many bodies, and `fabrik-ik` for kinematic pose solving without dynamics.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Hundreds of thousands of steps per second on CPU for small models."
+  },
+  "failure_modes": [
+    "Soft contacts mean visible penetration and 'sliding' unless parameters are tuned",
+    "Fidelity of friction cone approximations (pyramidal vs elliptic) trades speed and accuracy",
+    "Not designed for thousands of dynamic rigid bodies or destructible scenes",
+    "Model files are engineering-heavy; visual quality is secondary"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/iros.2012.6386109",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/icra.2014.6907751",
+      "role": "primary"
+    },
+    {
+      "key": "gh:google-deepmind/mujoco",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sequential-impulses",
+    "soft-step-solver",
+    "fabrik-ik",
+    "motion-matching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/mujoco-articulated-dynamics.json"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "sample-distribution-shadow-maps",
+  "title": "Sample Distribution Shadow Maps (SDSM)",
+  "aliases": [
+    "SDSM"
+  ],
+  "domain": "visibility",
+  "subdomain": "shadow map fitting",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2011,
+  "inputs": [
+    "depth",
+    "mesh"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Analyses the depth buffer each frame to fit cascade split positions and light-space bounds tightly around the pixels that will actually sample the shadow map.",
+  "how_it_works": "Classic cascaded shadow maps place split planes with a fixed scheme and fit each cascade to the whole sub-frustum, wasting texels on empty space. SDSM first renders the scene depth and runs a GPU reduction to find the minimum and maximum visible view depth. It can then (a) set split planes from a logarithmic partition of that real range, or from a depth histogram, so cascades follow where pixels exist, and (b) for each cascade compute the tight light-space bounding box of just the visible samples, using min/max reductions of the projected positions. The resulting orthographic projections are read back or consumed by indirect dispatch, then used to render the maps. Snapping extents to texel increments keeps shadows stable under camera motion, and conservative expansion handles reduction latency.",
+  "when_to_use": "Choose it when `cascaded-shadow-maps` waste resolution because the visible depth range varies a lot, as in outdoor scenes that alternate between looking at a wall and looking at the horizon. Prefer `virtual-shadow-maps` when geometry density and uniform quality matter more than fitting, and keep plain stabilised CSM for mobile where an extra depth reduction is too costly. Pair with normal-offset bias from `shadow-map-bias-slope-scale-normal-offset` per cascade.",
+  "cost": {
+    "class": "medium",
+    "notes": "Adds a depth prepass and a compute reduction; the savings come from rendering smaller, tighter shadow maps. Cost is qualitative and scene dependent."
+  },
+  "failure_modes": [
+    "Shadow shimmering when cascade bounds change every frame without stabilisation or hysteresis",
+    "One-frame latency in bounds when reductions are read back, causing pop at fast camera turns",
+    "Tight fit excludes off-screen casters unless the near plane is extended toward the light",
+    "Depth outliers (sky, tiny particles) must be masked or the reduction loosens again"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1944745.1944761",
+      "role": "primary"
+    },
+    {
+      "key": "gh:therealmjp/shadows",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cascaded-shadow-maps",
+    "virtual-shadow-maps",
+    "shadow-mapping",
+    "percentage-closer-filtering"
+  ],
+  "extends": [
+    "cascaded-shadow-maps"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "The depth pyramid built for culling can provide the min/max depth the SDSM reduction needs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/sample-distribution-shadow-maps.json"
+  }
+}

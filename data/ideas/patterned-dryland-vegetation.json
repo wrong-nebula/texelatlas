@@ -1,0 +1,193 @@
+{
+  "id": "patterned-dryland-vegetation",
+  "title": "Tiger-bush drylands",
+  "techniques": [
+    "gray-scott-reaction-diffusion",
+    "ecosystem-plant-distribution"
+  ],
+  "pipeline": [
+    "gray-scott-reaction-diffusion",
+    "ecosystem-plant-distribution"
+  ],
+  "edges": [
+    {
+      "from": "gray-scott-reaction-diffusion",
+      "to": "ecosystem-plant-distribution",
+      "type": "texture"
+    }
+  ],
+  "premise": "Semi-arid biomes with the banded, spotted and maze-like vegetation patterns real drylands show. A reaction-diffusion field with a downhill drift decides where plants can survive, and an ecosystem simulation fills those patches with individual species.",
+  "dataflow": "[[gray-scott-reaction-diffusion]] runs on the terrain grid and outputs a texture of the B concentration, read here as vegetation biomass. An added advection term along the downhill gradient of the heightfield stretches spots into bands lying across the slope, the way pattern-forming vegetation models of this family behave on hillsides. [[ecosystem-plant-distribution]] consumes the heightfield and that texture as a suitability map: seeding and survival follow the pattern, while competition picks species and sizes within each patch, and it outputs a point-cloud of plants and a layout.",
+  "how": "Python or a GPU shader. Run Gray-Scott on the heightfield grid with feed and kill rates mapped from an aridity parameter (spots in the driest areas, labyrinths in wetter ones), plus an upwind advection term scaled by slope. Calibrate the grid scale so band spacing matches the intended real-world spacing. Export the field as a 16-bit texture. Run the ecosystem simulation with the field as moisture and shrub and grass species tuned to it. Scatter instances in Houdini or the engine, and reuse the field to blend ground textures between bare soil and litter.",
+  "risks": [
+    "Plain Gray-Scott has no slope coupling; without the advection term, bands do not align with the terrain.",
+    "The useful parameter window is narrow and many settings give a dead field.",
+    "Pattern scale is tied to grid resolution.",
+    "A pattern with hard edges makes the ecosystem simulation produce hard-edged patches."
+  ],
+  "budget": "Offline: seconds for the field, minutes for the ecosystem pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "vegetation patterns",
+      "reaction-diffusion"
+    ],
+    [
+      "procedural vegetation",
+      "Turing pattern"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"vegetation patterns\" AND all:\"reaction-diffusion\" → 17 results",
+      "GitHub repos: \"vegetation patterns\" reaction-diffusion → 2 results",
+      "arXiv: all:\"procedural vegetation\" AND all:\"Turing pattern\" → 0 results",
+      "GitHub repos: \"procedural vegetation\" \"Turing pattern\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"vegetation patterns\" AND all:\"reaction-diffusion\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22vegetation%20patterns%22%20AND%20all%3A%22reaction-diffusion%22&max_results=6&sortBy=relevance",
+        "total": 17,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "1802.04622",
+            "title": "Advection and autocatalysis as organizing principles for banded vegetation patterns",
+            "authors": [
+              "Arnd Scheel",
+              "Jasper Weinburd"
+            ],
+            "year": 2018,
+            "url": "https://arxiv.org/abs/1802.04622"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2112.14851",
+            "title": "A Pulsed-Precipitation Model of Dryland Vegetation Pattern Formation",
+            "authors": [
+              "Punit Gandhi",
+              "Lily Liu",
+              "Mary Silber"
+            ],
+            "year": 2021,
+            "url": "https://arxiv.org/abs/2112.14851"
+          },
+          {
+            "source": "arXiv API",
+            "id": "1911.11022",
+            "title": "Metastability as a coexistence mechanism in a model for dryland vegetation patterns",
+            "authors": [
+              "Lukas Eigentler",
+              "Jonathan A. Sherratt"
+            ],
+            "year": 2019,
+            "url": "https://arxiv.org/abs/1911.11022"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2001.11804",
+            "title": "The existence of localized vegetation patterns in a systematically reduced model for dryland vegetation",
+            "authors": [
+              "Olfa Jaibi",
+              "Arjen Doelman",
+              "Martina Chirilus-Bruckner",
+              "Ehud Meron"
+            ],
+            "year": 2020,
+            "url": "https://arxiv.org/abs/2001.11804"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2512.00254",
+            "title": "Self-organized vegetation patterns promote persistence of plant-pollinator mutualisms under environmental stress",
+            "authors": [
+              "Matheus Bongestab",
+              "David Pinto-Ramos",
+              "Ricardo Martinez-Garcia"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2512.00254"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2207.05128",
+            "title": "Criteria for the (in)stability of planar interfaces in singularly perturbed 2-component reaction-diffusion equations",
+            "authors": [
+              "Paul Carter",
+              "Arjen Doelman",
+              "Kaitlynn Lilly",
+              "Erin Obermayer",
+              "Shreyas Rao"
+            ],
+            "year": 2022,
+            "url": "https://arxiv.org/abs/2207.05128"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"vegetation patterns\" reaction-diffusion",
+        "total": 2,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "oliturek/Reaction-Diffusion-Simulations-2026",
+            "title": "oliturek/Reaction-Diffusion-Simulations-2026",
+            "description": "This repository contains a mathematical and numerical study of a reaction–diffusion model in theoretical ecology, namely the Klausmeier–Gray–Scott model for vegetation patterns in semi-arid ecosystems.",
+            "url": "https://github.com/oliturek/Reaction-Diffusion-Simulations-2026",
+            "stars": 0,
+            "updated": "2026-02-15",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "oliturek/Model_Klausmeier-Gray-Scott",
+            "title": "oliturek/Model_Klausmeier-Gray-Scott",
+            "description": "Mathematical and numerical study of a reaction–diffusion model in theoretical ecology, namely the Klausmeier–Gray–Scott model for vegetation patterns in semi-arid ecosystems.",
+            "url": "https://github.com/oliturek/Model_Klausmeier-Gray-Scott",
+            "stars": 1,
+            "updated": "2026-04-30",
+            "license": "mit"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"procedural vegetation\" AND all:\"Turing pattern\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22procedural%20vegetation%22%20AND%20all%3A%22Turing%20pattern%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"procedural vegetation\" \"Turing pattern\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Advection and autocatalysis as organizing principles for banded vegetation patterns",
+      "url": "https://arxiv.org/abs/1802.04622",
+      "authors": [
+        "Arnd Scheel",
+        "Jasper Weinburd"
+      ],
+      "year": 2018,
+      "found_via": "arXiv API",
+      "relation": "Uses A for B's subject in another field: an ecological model where advection plus an autocatalytic reaction produces banded vegetation, the basis for the slope-advection term rather than a graphics pipeline."
+    },
+    {
+      "title": "oliturek/Model_Klausmeier-Gray-Scott",
+      "url": "https://github.com/oliturek/Model_Klausmeier-Gray-Scott",
+      "authors": [
+        "oliturek"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Uses A for B's subject in another field: numerical study of a Gray-Scott-type vegetation pattern model from theoretical ecology (per its description), with no plant placement for rendering."
+    }
+  ]
+}

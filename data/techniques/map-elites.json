@@ -1,0 +1,69 @@
+{
+  "id": "map-elites",
+  "title": "MAP-Elites (Quality-Diversity Search)",
+  "aliases": [
+    "illumination algorithm",
+    "quality-diversity"
+  ],
+  "domain": "procgen",
+  "subdomain": "search-based generation",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "layout"
+  ],
+  "outputs": [
+    "layout",
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "An evolutionary algorithm that fills a grid defined by chosen behaviour descriptors with the best-performing solution found for each cell, producing a diverse archive of high-quality content instead of a single optimum.",
+  "how_it_works": "The designer picks a fitness function (how good is this content) and a few behaviour descriptors (such as room count, symmetry, height, density) that discretise into a grid, the 'map'. Initialise the map with random candidates. Then repeat: pick a random occupied cell, mutate or recombine its elite to create a child, evaluate fitness and descriptors, and place the child in the matching cell if that cell is empty or the child has higher fitness. After many iterations the map shows, for each descriptor combination, the best content found, and the designer can browse it to choose levels, terrains or models along each axis. Variants (CVT-MAP-Elites, CMA-ME) handle higher descriptor dimensions and better exploration.",
+  "when_to_use": "Choose it for content generation where you want a diverse set of valid, high-scoring variants along interpretable axes (dungeons of different sizes and difficulty, terrain styles, parametric shapes). Prefer a single-objective optimiser when you need exactly one optimum, and a constraint solver like `wave-function-collapse` when the aim is satisfying local rules rather than scoring.",
+  "cost": {
+    "class": "offline",
+    "notes": "Thousands to millions of evaluations; cost is dominated by the evaluation function (often a simulation or render)."
+  },
+  "failure_modes": [
+    "Descriptors that do not correlate with meaningful variation fill the map with near-duplicates",
+    "Descriptor grid dimension explodes: more than about 3 axes needs CVT-style tessellation",
+    "Fitness landscape deception: elites in one cell are only reachable through low-fitness cells, so coverage stalls",
+    "Heavy dependence on mutation operator design; bad operators fill the map with invalid content"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:1504.04909",
+      "role": "primary"
+    },
+    {
+      "key": "gh:resibots/pymap_elites",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "wave-function-collapse",
+    "infinigen",
+    "bsp-dungeon-generation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "bsp-dungeon-generation",
+      "why": "Dungeon parameters are evolved and the map archives layouts by descriptors like room count and loop count."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/map-elites.json"
+  }
+}

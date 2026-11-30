@@ -1,0 +1,1686 @@
+{
+  "engine": "threejs",
+  "engine_version": "r187",
+  "checked": "2026-11-30",
+  "cells": {
+    "2d-gaussian-splatting": {
+      "level": "none"
+    },
+    "3dgut": {
+      "level": "none"
+    },
+    "aces-tonemapping": {
+      "level": "builtin",
+      "how": "renderer.toneMapping = THREE.ACESFilmicToneMapping",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "ACESFilmicToneMapping"
+        }
+      ]
+    },
+    "agx-tonemapping": {
+      "level": "builtin",
+      "how": "renderer.toneMapping = THREE.AgXToneMapping",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "AgXToneMapping"
+        }
+      ]
+    },
+    "anisotropic-ggx": {
+      "level": "builtin",
+      "how": "material.anisotropy = 1 (MeshPhysicalMaterial)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshPhysicalMaterial.js",
+          "match": "anisotropy"
+        }
+      ]
+    },
+    "anisotropic-kuwahara": {
+      "level": "none"
+    },
+    "ascii-rendering": {
+      "level": "official",
+      "how": "import { AsciiEffect } from 'three/addons/effects/AsciiEffect.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/effects/AsciiEffect.js",
+          "match": "AsciiEffect"
+        }
+      ]
+    },
+    "auto-exposure-histogram": {
+      "level": "none"
+    },
+    "basis-universal-ktx2": {
+      "level": "official",
+      "how": "import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/loaders/KTX2Loader.js",
+          "match": "KTX2Loader"
+        }
+      ]
+    },
+    "bent-normals": {
+      "level": "none"
+    },
+    "bidirectional-path-tracing": {
+      "level": "none"
+    },
+    "bilateral-normal-integration": {
+      "level": "none"
+    },
+    "blenderalchemy": {
+      "level": "n/a",
+      "note": "Blender-specific LLM agent; not applicable to three.js."
+    },
+    "blendergym": {
+      "level": "n/a",
+      "note": "Blender-specific benchmark; not applicable to three.js."
+    },
+    "block-texture-compression": {
+      "level": "builtin",
+      "how": "new THREE.CompressedTexture(...) with RGBA_ASTC_4x4_Format / RGBA_BPTC_Format",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "RGBA_BPTC_Format"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "RGBA_ASTC_4x4_Format"
+        }
+      ],
+      "note": "Transcode via KTX2Loader."
+    },
+    "blue-noise-dithering": {
+      "level": "none"
+    },
+    "boids": {
+      "level": "official",
+      "how": "examples/webgpu_compute_birds.html",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgpu_compute_birds.html",
+          "match": "birds"
+        }
+      ],
+      "note": "Official GPU flocking example; not a library."
+    },
+    "bsp-dungeon-generation": {
+      "level": "none"
+    },
+    "cascaded-shadow-maps": {
+      "level": "official",
+      "how": "import { CSM } from 'three/addons/csm/CSM.js' (WebGPU: CSMShadowNode)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/csm/CSM.js",
+          "match": "CSM"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/csm/CSMShadowNode.js",
+          "match": "CSMShadowNode"
+        }
+      ]
+    },
+    "catmull-clark-subdivision": {
+      "level": "none"
+    },
+    "cga-shape-grammar": {
+      "level": "none"
+    },
+    "chaotic-attractor-density-rendering": {
+      "level": "none"
+    },
+    "charlie-sheen": {
+      "level": "builtin",
+      "how": "material.sheen = 1; material.sheenRoughness (MeshPhysicalMaterial)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshPhysicalMaterial.js",
+          "match": "sheenRoughness"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/BRDF_Sheen.js",
+          "match": "D_Charlie"
+        }
+      ]
+    },
+    "christensen-burley-sss": {
+      "level": "none"
+    },
+    "chromatic-aberration": {
+      "level": "official",
+      "how": "import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/ChromaticAberrationNode.js",
+          "match": "chromaticAberration"
+        }
+      ]
+    },
+    "clay": {
+      "level": "none"
+    },
+    "clearcoat-layer": {
+      "level": "builtin",
+      "how": "material.clearcoat = 1 (MeshPhysicalMaterial)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshPhysicalMaterial.js",
+          "match": "clearcoatRoughness"
+        }
+      ]
+    },
+    "climbing-plants-simulation": {
+      "level": "none"
+    },
+    "cloth-simulation-filter": {
+      "level": "none"
+    },
+    "clustered-forward-shading": {
+      "level": "official",
+      "how": "import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lighting/ClusteredLighting.js",
+          "match": "ClusteredLighting"
+        }
+      ],
+      "note": "WebGPURenderer."
+    },
+    "coacd-convex-decomposition": {
+      "level": "none"
+    },
+    "contact-shadows": {
+      "level": "official",
+      "how": "import { sss } from 'three/addons/tsl/display/SSSNode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SSSNode.js",
+          "match": "export const sss"
+        }
+      ],
+      "note": "WebGPURenderer / TSL post-processing."
+    },
+    "contrast-adaptive-sharpening": {
+      "level": "official",
+      "how": "import { sharpen } from 'three/addons/tsl/display/SharpenNode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SharpenNode.js",
+          "match": "contrast-adaptive sharpening"
+        }
+      ],
+      "note": "Implements RCAS, the FidelityFX CAS derivative."
+    },
+    "cook-torrance-brdf": {
+      "level": "builtin",
+      "how": "MeshStandardMaterial / MeshPhysicalMaterial",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/BRDF_GGX.js",
+          "match": "BRDF_GGX"
+        }
+      ]
+    },
+    "cube-sphere-mapping": {
+      "level": "none"
+    },
+    "ddgi": {
+      "level": "none"
+    },
+    "delta-tracking": {
+      "level": "none"
+    },
+    "depth-anything-v2": {
+      "level": "none"
+    },
+    "depth-of-field-scatter-as-gather": {
+      "level": "official",
+      "how": "import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/DepthOfFieldNode.js",
+          "match": "export const dof"
+        }
+      ]
+    },
+    "depth-pro": {
+      "level": "none"
+    },
+    "disney-principled-brdf": {
+      "level": "none"
+    },
+    "dlss": {
+      "level": "none"
+    },
+    "domain-warping": {
+      "level": "none"
+    },
+    "draco-mesh-compression": {
+      "level": "official",
+      "how": "import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/loaders/DRACOLoader.js",
+          "match": "DRACOLoader"
+        }
+      ]
+    },
+    "dual-contouring": {
+      "level": "none"
+    },
+    "dual-filter-bloom": {
+      "level": "official",
+      "how": "import { bloom } from 'three/addons/tsl/display/BloomNode.js' (WebGL: UnrealBloomPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/BloomNode.js",
+          "match": "export const bloom"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/UnrealBloomPass.js",
+          "match": "UnrealBloomPass"
+        }
+      ],
+      "note": "Mip-chain blur bloom (BloomNode/UnrealBloomPass)."
+    },
+    "dual-quaternion-skinning": {
+      "level": "none"
+    },
+    "dust3r": {
+      "level": "none"
+    },
+    "ecosystem-plant-distribution": {
+      "level": "none"
+    },
+    "enhanced-sphere-tracing": {
+      "level": "none"
+    },
+    "error-diffusion-dithering": {
+      "level": "none"
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none"
+    },
+    "exponential-height-fog": {
+      "level": "builtin",
+      "how": "import { exponentialHeightFogFactor } from 'three/tsl'; scene.fogNode = ...",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/fog/Fog.js",
+          "match": "exponentialHeightFogFactor"
+        }
+      ],
+      "note": "TSL / WebGPURenderer node."
+    },
+    "exponential-variance-shadow-maps": {
+      "level": "none"
+    },
+    "fabrik-ik": {
+      "level": "none"
+    },
+    "fft-ocean": {
+      "level": "none"
+    },
+    "fidelityfx-super-resolution": {
+      "level": "official",
+      "how": "import { fsr1 } from 'three/addons/tsl/display/FSR1Node.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/FSR1Node.js",
+          "match": "export const fsr1"
+        }
+      ],
+      "note": "FSR 1 spatial upscaler."
+    },
+    "film-emulation": {
+      "level": "none"
+    },
+    "film-grain-synthesis": {
+      "level": "official",
+      "how": "import { film } from 'three/addons/tsl/display/FilmNode.js' (WebGL: FilmPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/FilmNode.js",
+          "match": "export const film"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/FilmPass.js",
+          "match": "FilmPass"
+        }
+      ],
+      "note": "Simple noise grain, not physically based synthesis."
+    },
+    "flip-pic-fluids": {
+      "level": "none"
+    },
+    "fractal-brownian-motion": {
+      "level": "builtin",
+      "how": "import { mx_fractal_noise_float } from 'three/tsl'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/materialx/MaterialXNodes.js",
+          "match": "mx_fractal_noise_float"
+        }
+      ],
+      "note": "TSL node."
+    },
+    "frostbite-pbr": {
+      "level": "none"
+    },
+    "froxel-volumetric-fog": {
+      "level": "none"
+    },
+    "fxaa": {
+      "level": "official",
+      "how": "import { fxaa } from 'three/addons/tsl/display/FXAANode.js' (WebGL: FXAAPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/FXAANode.js",
+          "match": "export const fxaa"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/FXAAPass.js",
+          "match": "FXAAPass"
+        }
+      ]
+    },
+    "gaussian-splatting-3dgs": {
+      "level": "official",
+      "how": "import { GaussianSplat } from 'three/addons/objects/GaussianSplat.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/objects/GaussianSplat.js",
+          "match": "GaussianSplat"
+        }
+      ],
+      "note": "WebGPURenderer."
+    },
+    "genie-world-models": {
+      "level": "none"
+    },
+    "geometry-images": {
+      "level": "none"
+    },
+    "gerstner-waves": {
+      "level": "none"
+    },
+    "ggx-trowbridge-reitz": {
+      "level": "builtin",
+      "how": "MeshStandardMaterial / MeshPhysicalMaterial",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/D_GGX.js",
+          "match": "D_GGX"
+        }
+      ]
+    },
+    "gooch-shading": {
+      "level": "none"
+    },
+    "gpu-driven-rendering": {
+      "level": "none"
+    },
+    "gpu-pipe-model-erosion": {
+      "level": "none"
+    },
+    "gray-scott-reaction-diffusion": {
+      "level": "none"
+    },
+    "greebling": {
+      "level": "none"
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "official",
+      "how": "import { ao } from 'three/addons/tsl/display/GTAONode.js' (WebGL: GTAOPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/GTAONode.js",
+          "match": "export const ao"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/GTAOPass.js",
+          "match": "GTAOPass"
+        }
+      ]
+    },
+    "ground-truth-specular-occlusion": {
+      "level": "none"
+    },
+    "gsplat": {
+      "level": "n/a",
+      "note": "CUDA/PyTorch training library, not a runtime renderer."
+    },
+    "guilty-gear-xrd-shading": {
+      "level": "none"
+    },
+    "hable-filmic-tonemapping": {
+      "level": "none"
+    },
+    "halftone-screen": {
+      "level": "official",
+      "how": "import { HalftonePass } from 'three/addons/postprocessing/HalftonePass.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/HalftonePass.js",
+          "match": "HalftonePass"
+        }
+      ]
+    },
+    "hardware-hatching-tone-control": {
+      "level": "none"
+    },
+    "hbao": {
+      "level": "none"
+    },
+    "heat-method-geodesics": {
+      "level": "none"
+    },
+    "henyey-greenstein-phase-function": {
+      "level": "none"
+    },
+    "hex-tiling": {
+      "level": "official",
+      "how": "MaterialXLoader hextile node (examples/jsm/loaders/materialx/MaterialXHextile.js)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/loaders/materialx/MaterialXHextile.js",
+          "match": "hextile"
+        }
+      ],
+      "note": "Via MaterialX hextile; not a general material option."
+    },
+    "hierarchical-z-occlusion-culling": {
+      "level": "none"
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "none"
+    },
+    "histogram-preserving-blending": {
+      "level": "none"
+    },
+    "hosek-wilkie-sky": {
+      "level": "none"
+    },
+    "hunyuan3d-2-1": {
+      "level": "none"
+    },
+    "hunyuan3d-2": {
+      "level": "none"
+    },
+    "hunyuan3d-paint": {
+      "level": "none"
+    },
+    "hydraulic-erosion-stava": {
+      "level": "none"
+    },
+    "hydrology-terrain-synthesis": {
+      "level": "none"
+    },
+    "image-quilting": {
+      "level": "none"
+    },
+    "implicit-cloth-integration": {
+      "level": "none"
+    },
+    "improved-perlin-noise": {
+      "level": "official",
+      "how": "import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/math/ImprovedNoise.js",
+          "match": "ImprovedNoise"
+        }
+      ]
+    },
+    "infinigen": {
+      "level": "none"
+    },
+    "instant-meshes": {
+      "level": "none"
+    },
+    "instant-ngp": {
+      "level": "none"
+    },
+    "instant-radiosity": {
+      "level": "none"
+    },
+    "instantmesh": {
+      "level": "none"
+    },
+    "intrinsic-delaunay-triangulation": {
+      "level": "none"
+    },
+    "inverted-hull-outline": {
+      "level": "official",
+      "how": "import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/effects/OutlineEffect.js",
+          "match": "OutlineEffect"
+        }
+      ]
+    },
+    "irradiance-caching": {
+      "level": "none"
+    },
+    "irradiance-volumes": {
+      "level": "official",
+      "how": "import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lighting/LightProbeGrid.js",
+          "match": "LightProbeGrid"
+        }
+      ]
+    },
+    "isotropic-remeshing": {
+      "level": "none"
+    },
+    "jonswap-spectrum": {
+      "level": "none"
+    },
+    "jump-flood-outline": {
+      "level": "none"
+    },
+    "jump-flooding-algorithm": {
+      "level": "none"
+    },
+    "khronos-pbr-neutral": {
+      "level": "builtin",
+      "how": "renderer.toneMapping = THREE.NeutralToneMapping",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "NeutralToneMapping"
+        }
+      ]
+    },
+    "kulla-conty-multiscatter": {
+      "level": "builtin",
+      "how": "MeshStandardMaterial / MeshPhysicalMaterial (automatic)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/PhysicalLightingModel.js",
+          "match": "multiScatteringCompensation"
+        }
+      ],
+      "note": "Uses Fdez-Aguera multiple-scattering compensation with a DFG LUT."
+    },
+    "kuwahara-filter": {
+      "level": "none"
+    },
+    "l-systems": {
+      "level": "none"
+    },
+    "large-reconstruction-model": {
+      "level": "none"
+    },
+    "lattice-boltzmann-fluids": {
+      "level": "none"
+    },
+    "leadr-mapping": {
+      "level": "none"
+    },
+    "lens-flare": {
+      "level": "official",
+      "how": "import { lensflare } from 'three/addons/tsl/display/LensflareNode.js' (WebGL: Lensflare object)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/LensflareNode.js",
+          "match": "export const lensflare"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/objects/Lensflare.js",
+          "match": "Lensflare"
+        }
+      ]
+    },
+    "light-bvh-many-lights": {
+      "level": "none"
+    },
+    "light-propagation-volumes": {
+      "level": "none"
+    },
+    "light-stage-reflectance-capture": {
+      "level": "none"
+    },
+    "lightcuts": {
+      "level": "none"
+    },
+    "lightmap-baking": {
+      "level": "official",
+      "how": "import { LightMapper } from 'three/addons/lighting/LightMapper.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lighting/LightMapper.js",
+          "match": "LightMapper"
+        }
+      ],
+      "note": "WebGPURenderer only."
+    },
+    "ligne-claire-moebius-shading": {
+      "level": "none"
+    },
+    "linear-blend-skinning": {
+      "level": "builtin",
+      "how": "new THREE.SkinnedMesh(geometry, material); mesh.bind(skeleton)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/objects/SkinnedMesh.js",
+          "match": "SkinnedMesh"
+        }
+      ]
+    },
+    "ll3m": {
+      "level": "none"
+    },
+    "loop-subdivision": {
+      "level": "plugin",
+      "how": "npm i three-subdivide",
+      "evidence": [
+        {
+          "url": "https://github.com/stevinz/three-subdivide",
+          "match": "LoopSubdivision"
+        }
+      ]
+    },
+    "lscm-uv-unwrapping": {
+      "level": "none"
+    },
+    "ltc-area-lights": {
+      "level": "builtin",
+      "how": "new THREE.RectAreaLight(color, intensity, w, h); RectAreaLightUniformsLib.init() on WebGLRenderer",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/lights/RectAreaLight.js",
+          "match": "RectAreaLight"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lights/RectAreaLightUniformsLib.js",
+          "match": "RectAreaLightUniformsLib"
+        }
+      ]
+    },
+    "lumen-gi": {
+      "level": "none"
+    },
+    "lut-color-grading": {
+      "level": "official",
+      "how": "import { lut3D } from 'three/addons/tsl/display/Lut3DNode.js' (WebGL: LUTPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/Lut3DNode.js",
+          "match": "export const lut3D"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/LUTPass.js",
+          "match": "LUTPass"
+        }
+      ]
+    },
+    "manifold-dual-contouring": {
+      "level": "none"
+    },
+    "map-elites": {
+      "level": "none"
+    },
+    "marble-world-model": {
+      "level": "none"
+    },
+    "marching-cubes": {
+      "level": "official",
+      "how": "import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/objects/MarchingCubes.js",
+          "match": "MarchingCubes"
+        }
+      ]
+    },
+    "marching-tetrahedra": {
+      "level": "none"
+    },
+    "markov-junior-rewrite-rules": {
+      "level": "none"
+    },
+    "mast3r": {
+      "level": "none"
+    },
+    "materialx": {
+      "level": "official",
+      "how": "import { MaterialXLoader } from 'three/addons/loaders/MaterialXLoader.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/loaders/MaterialXLoader.js",
+          "match": "MaterialXLoader"
+        }
+      ]
+    },
+    "mesh-boolean-manifold": {
+      "level": "none"
+    },
+    "mesh-neural-cellular-automata": {
+      "level": "none"
+    },
+    "mesh-shaders": {
+      "level": "n/a",
+      "note": "three.js targets WebGL/WebGPU; neither API exposes mesh shaders (see meshlets for the compute-based approach)."
+    },
+    "meshanything": {
+      "level": "none"
+    },
+    "meshflow": {
+      "level": "none"
+    },
+    "meshgpt": {
+      "level": "none"
+    },
+    "meshlets": {
+      "level": "official",
+      "how": "import { createMeshlets } from 'three/addons/utils/MeshletGeometryUtils.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/utils/MeshletGeometryUtils.js",
+          "match": "createMeshlets"
+        }
+      ],
+      "note": "WebGPU meshlet examples built on meshoptimizer."
+    },
+    "meshoptimizer": {
+      "level": "official",
+      "how": "import { createMeshlets } from 'three/addons/utils/MeshletGeometryUtils.js' (uses MeshoptClusterizer, MeshoptSimplifier)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/utils/MeshletGeometryUtils.js",
+          "match": "MeshoptSimplifier"
+        }
+      ],
+      "note": "Official addons consume meshoptimizer; no general mesh-optimize pass."
+    },
+    "metropolis-light-transport": {
+      "level": "none"
+    },
+    "mip-nerf-360": {
+      "level": "none"
+    },
+    "mip-splatting": {
+      "level": "none"
+    },
+    "model-synthesis": {
+      "level": "none"
+    },
+    "moge": {
+      "level": "none"
+    },
+    "moment-shadow-maps": {
+      "level": "none"
+    },
+    "motion-matching": {
+      "level": "none"
+    },
+    "mpm-snow": {
+      "level": "official",
+      "how": "examples/webgpu_compute_particles_fluid.html",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgpu_compute_particles_fluid.html",
+          "match": "MLS-MPM"
+        }
+      ],
+      "note": "MLS-MPM fluid compute example, not a snow constitutive model."
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "none"
+    },
+    "multi-bounce-ambient-occlusion": {
+      "level": "none"
+    },
+    "multi-view-stereo-patchmatch": {
+      "level": "none"
+    },
+    "multiple-importance-sampling": {
+      "level": "none"
+    },
+    "multiple-scattering-octaves": {
+      "level": "none"
+    },
+    "n8ao": {
+      "level": "plugin",
+      "how": "npm i n8ao",
+      "evidence": [
+        {
+          "url": "https://github.com/N8python/n8ao",
+          "match": "N8AO"
+        }
+      ]
+    },
+    "nanite-virtualized-geometry": {
+      "level": "none"
+    },
+    "nanovdb": {
+      "level": "none"
+    },
+    "nerf": {
+      "level": "none"
+    },
+    "neural-cellular-automata-textures": {
+      "level": "none"
+    },
+    "neural-radiance-caching": {
+      "level": "none"
+    },
+    "neural-texture-compression": {
+      "level": "none"
+    },
+    "neuralangelo": {
+      "level": "none"
+    },
+    "neus": {
+      "level": "none"
+    },
+    "normal-distribution-filtering": {
+      "level": "none"
+    },
+    "normal-mapping-mikktspace": {
+      "level": "official",
+      "how": "import { computeMikkTSpaceTangents } from 'three/addons/utils/BufferGeometryUtils.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/utils/BufferGeometryUtils.js",
+          "match": "computeMikkTSpaceTangents"
+        }
+      ]
+    },
+    "nubis-volumetric-clouds": {
+      "level": "none"
+    },
+    "obra-dinn-1bit-dithered-3d": {
+      "level": "none"
+    },
+    "octahedral-impostors": {
+      "level": "none"
+    },
+    "oklab-palette-quantization": {
+      "level": "none"
+    },
+    "oklab": {
+      "level": "none"
+    },
+    "openpbr-surface": {
+      "level": "none"
+    },
+    "openvdb": {
+      "level": "none"
+    },
+    "ordered-dithering-bayer": {
+      "level": "official",
+      "how": "import { bayerDither } from 'three/addons/tsl/math/Bayer.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/math/Bayer.js",
+          "match": "bayerDither"
+        }
+      ]
+    },
+    "oren-nayar": {
+      "level": "builtin",
+      "how": "material.diffuseRoughness = 0.5 (MeshPhysicalMaterial)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshPhysicalMaterial.js",
+          "match": "diffuseRoughness"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/BRDF_EON.js",
+          "match": "BRDF_EON"
+        }
+      ],
+      "note": "Energy-conserving Oren-Nayar (EON)."
+    },
+    "paint3d": {
+      "level": "none"
+    },
+    "painterly-animation-meier": {
+      "level": "none"
+    },
+    "painterly-curved-brush-strokes": {
+      "level": "none"
+    },
+    "parallax-occlusion-mapping": {
+      "level": "official",
+      "how": "examples/webgpu_parallax_uv.html",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgpu_parallax_uv.html",
+          "match": "parallax"
+        }
+      ],
+      "note": "Official TSL example; not a material option."
+    },
+    "path-guiding": {
+      "level": "none"
+    },
+    "path-tracing": {
+      "level": "plugin",
+      "how": "npm i three-gpu-pathtracer",
+      "evidence": [
+        {
+          "url": "https://github.com/gkjohnson/three-gpu-pathtracer",
+          "match": "three-gpu-pathtracer"
+        }
+      ]
+    },
+    "per-object-motion-blur": {
+      "level": "official",
+      "how": "import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/MotionBlur.js",
+          "match": "motion blur"
+        }
+      ],
+      "note": "Uses velocity buffer."
+    },
+    "percentage-closer-filtering": {
+      "level": "builtin",
+      "how": "renderer.shadowMap.type = THREE.PCFShadowMap",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "PCFShadowMap"
+        }
+      ]
+    },
+    "percentage-closer-soft-shadows": {
+      "level": "official",
+      "how": "examples/webgl_shadowmap_pcss.html patches ShaderChunk.shadowmap_pars_fragment with PCSS",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgl_shadowmap_pcss.html",
+          "match": "PCSS"
+        }
+      ],
+      "note": "Official example only (WebGLRenderer); not a renderer setting."
+    },
+    "perlin-noise": {
+      "level": "official",
+      "how": "import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/math/ImprovedNoise.js",
+          "match": "ImprovedNoise"
+        }
+      ]
+    },
+    "photometric-stereo": {
+      "level": "none"
+    },
+    "photon-mapping": {
+      "level": "none"
+    },
+    "physarum-transport-networks": {
+      "level": "none"
+    },
+    "pixel-art-3d-rendering": {
+      "level": "official",
+      "how": "import { pixelationPass } from 'three/addons/tsl/display/PixelationPassNode.js' (WebGL: RenderPixelatedPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/PixelationPassNode.js",
+          "match": "pixelationPass"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/RenderPixelatedPass.js",
+          "match": "RenderPixelatedPass"
+        }
+      ]
+    },
+    "point-e": {
+      "level": "none"
+    },
+    "poisson-disk-sampling": {
+      "level": "none"
+    },
+    "poisson-surface-reconstruction": {
+      "level": "none"
+    },
+    "position-based-dynamics": {
+      "level": "none"
+    },
+    "position-based-fluids": {
+      "level": "none"
+    },
+    "posterization": {
+      "level": "builtin",
+      "how": "import { posterize } from 'three/tsl'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/display/ColorAdjustment.js",
+          "match": "posterize"
+        }
+      ],
+      "note": "TSL node."
+    },
+    "precomputed-atmospheric-scattering": {
+      "level": "plugin",
+      "how": "npm i @takram/three-atmosphere",
+      "evidence": [
+        {
+          "url": "https://github.com/takram-design-engineering/three-geospatial",
+          "match": "Precomputed Atmospheric Scattering"
+        }
+      ]
+    },
+    "precomputed-radiance-transfer": {
+      "level": "none"
+    },
+    "preetham-sky": {
+      "level": "official",
+      "how": "import { Sky } from 'three/addons/objects/Sky.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/objects/Sky.js",
+          "match": "Preetham"
+        }
+      ]
+    },
+    "procedural-city-roads": {
+      "level": "none"
+    },
+    "procedural-cross-hatching": {
+      "level": "none"
+    },
+    "procedural-kit-modeling": {
+      "level": "none"
+    },
+    "procedural-noise-texturing": {
+      "level": "builtin",
+      "how": "import { mx_noise_float, mx_fractal_noise_float } from 'three/tsl'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/materialx/MaterialXNodes.js",
+          "match": "mx_fractal_noise_float"
+        }
+      ],
+      "note": "TSL noise nodes."
+    },
+    "procgen-kit-llm-harness": {
+      "level": "none"
+    },
+    "progressive-photon-mapping": {
+      "level": "none"
+    },
+    "qem-mesh-simplification": {
+      "level": "none"
+    },
+    "quadriflow": {
+      "level": "none"
+    },
+    "radiance-cascades": {
+      "level": "none"
+    },
+    "radiosity": {
+      "level": "none"
+    },
+    "ray-traced-ambient-occlusion": {
+      "level": "none"
+    },
+    "ray-traced-shadows": {
+      "level": "none"
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "none"
+    },
+    "reaction-diffusion-textures": {
+      "level": "none"
+    },
+    "real-time-glints": {
+      "level": "none"
+    },
+    "reflective-shadow-maps": {
+      "level": "none"
+    },
+    "reinhard-tonemapping": {
+      "level": "builtin",
+      "how": "renderer.toneMapping = THREE.ReinhardToneMapping",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "ReinhardToneMapping"
+        }
+      ]
+    },
+    "relaxed-cone-step-mapping": {
+      "level": "none"
+    },
+    "relief-mapping": {
+      "level": "none"
+    },
+    "restir-di": {
+      "level": "none"
+    },
+    "restir-gi": {
+      "level": "none"
+    },
+    "restir-pt": {
+      "level": "none"
+    },
+    "rotation-minimizing-frames": {
+      "level": "builtin",
+      "how": "curve.computeFrenetFrames(segments, closed)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/extras/core/Curve.js",
+          "match": "computeFrenetFrames"
+        }
+      ],
+      "note": "Parallel-transport frames, used by TubeGeometry."
+    },
+    "sah-bvh-construction": {
+      "level": "plugin",
+      "how": "npm i three-mesh-bvh; new MeshBVH(geometry, { strategy: SAH })",
+      "evidence": [
+        {
+          "url": "https://github.com/gkjohnson/three-mesh-bvh/blob/master/API.md",
+          "match": "SAH"
+        }
+      ]
+    },
+    "sam-3d-objects": {
+      "level": "none"
+    },
+    "sam2": {
+      "level": "none"
+    },
+    "score-distillation-sampling": {
+      "level": "none"
+    },
+    "screen-space-edge-outline": {
+      "level": "official",
+      "how": "import { sobel } from 'three/addons/tsl/display/SobelOperatorNode.js' (WebGL: OutlinePass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SobelOperatorNode.js",
+          "match": "SobelOperatorNode"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/OutlinePass.js",
+          "match": "OutlinePass"
+        }
+      ]
+    },
+    "screen-space-gi": {
+      "level": "official",
+      "how": "import { ssgi } from 'three/addons/tsl/display/SSGINode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SSGINode.js",
+          "match": "SSGINode"
+        }
+      ],
+      "note": "WebGPURenderer / TSL."
+    },
+    "screen-space-reflections": {
+      "level": "official",
+      "how": "import { ssr } from 'three/addons/tsl/display/SSRNode.js' (WebGL: SSRPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SSRNode.js",
+          "match": "SSRNode"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/SSRPass.js",
+          "match": "SSRPass"
+        }
+      ]
+    },
+    "screened-poisson-surface-reconstruction": {
+      "level": "none"
+    },
+    "sdf-ambient-occlusion": {
+      "level": "none"
+    },
+    "sdf-csg-smooth-min": {
+      "level": "none"
+    },
+    "sdf-soft-shadows": {
+      "level": "none"
+    },
+    "segment-anything": {
+      "level": "none"
+    },
+    "segment-tracing": {
+      "level": "none"
+    },
+    "semi-sharp-creases": {
+      "level": "none"
+    },
+    "separable-sss": {
+      "level": "none"
+    },
+    "sequential-impulses": {
+      "level": "none"
+    },
+    "shadow-mapping": {
+      "level": "builtin",
+      "how": "renderer.shadowMap.enabled = true; light.castShadow = true",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/lights/LightShadow.js",
+          "match": "LightShadow"
+        }
+      ]
+    },
+    "shadow-volumes": {
+      "level": "none"
+    },
+    "shallow-water-equations": {
+      "level": "none"
+    },
+    "shap-e": {
+      "level": "none"
+    },
+    "shape-matching-deformation": {
+      "level": "none"
+    },
+    "shapelib": {
+      "level": "none"
+    },
+    "sharc": {
+      "level": "none"
+    },
+    "sillage-brush-splatting": {
+      "level": "none"
+    },
+    "simplex-noise": {
+      "level": "official",
+      "how": "import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/math/SimplexNoise.js",
+          "match": "SimplexNoise"
+        }
+      ]
+    },
+    "smaa": {
+      "level": "official",
+      "how": "import { smaa } from 'three/addons/tsl/display/SMAANode.js' (WebGL: SMAAPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SMAANode.js",
+          "match": "export const smaa"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/SMAAPass.js",
+          "match": "SMAAPass"
+        }
+      ]
+    },
+    "smith-masking-shadowing": {
+      "level": "builtin",
+      "how": "MeshStandardMaterial / MeshPhysicalMaterial",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/V_GGX_SmithCorrelated.js",
+          "match": "V_GGX_SmithCorrelated"
+        }
+      ],
+      "note": "Height-correlated Smith visibility."
+    },
+    "snow-terrain-deformation": {
+      "level": "none"
+    },
+    "soft-step-solver": {
+      "level": "none"
+    },
+    "space-colonization-trees": {
+      "level": "none"
+    },
+    "spectral-upsampling-sigmoid": {
+      "level": "none"
+    },
+    "sph-fluids": {
+      "level": "none"
+    },
+    "sphere-tracing": {
+      "level": "none"
+    },
+    "spherical-harmonics-lighting": {
+      "level": "builtin",
+      "how": "new THREE.LightProbe(); LightProbeGenerator.fromCubeTexture()",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/lights/LightProbe.js",
+          "match": "LightProbe"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lights/LightProbeGenerator.js",
+          "match": "LightProbeGenerator"
+        }
+      ]
+    },
+    "split-sum-ibl": {
+      "level": "builtin",
+      "how": "scene.environment = pmremGenerator.fromEquirectangular(hdr).texture",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/extras/PMREMGenerator.js",
+          "match": "PMREMGenerator"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/functions/BSDF/DFGLUT.js",
+          "match": "DFGLUT"
+        }
+      ]
+    },
+    "ssao": {
+      "level": "official",
+      "how": "import { ssao } from 'three/addons/tsl/display/SSAONode.js' (WebGL: SSAOPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/SSAONode.js",
+          "match": "export const ssao"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/SSAOPass.js",
+          "match": "SSAOPass"
+        }
+      ]
+    },
+    "stable-fluids": {
+      "level": "none"
+    },
+    "stopthepop": {
+      "level": "none"
+    },
+    "stream-power-erosion": {
+      "level": "none"
+    },
+    "stroke-based-rendering": {
+      "level": "none"
+    },
+    "structure-from-motion-colmap": {
+      "level": "none"
+    },
+    "stylized-gaussian-splatting": {
+      "level": "none"
+    },
+    "stylized-nonlinear-monte-carlo": {
+      "level": "none"
+    },
+    "suggestive-contours": {
+      "level": "none"
+    },
+    "surface-gradient-bump-mapping": {
+      "level": "builtin",
+      "how": "material.bumpMap = texture",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/display/BumpMapNode.js",
+          "match": "mm_sfgrad_bump.pdf"
+        }
+      ],
+      "note": "Derivative-based bump map after Mikkelsen's surface-gradient paper."
+    },
+    "surface-nets": {
+      "level": "none"
+    },
+    "surfel-gi": {
+      "level": "none"
+    },
+    "svbrdf-single-photo-capture": {
+      "level": "none"
+    },
+    "syncmvd": {
+      "level": "none"
+    },
+    "taubin-smoothing": {
+      "level": "none"
+    },
+    "temporal-anti-aliasing": {
+      "level": "official",
+      "how": "import { traa } from 'three/addons/tsl/display/TRAANode.js' (WebGL: TAARenderPass)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/TRAANode.js",
+          "match": "TRAANode"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/postprocessing/TAARenderPass.js",
+          "match": "TAARenderPass"
+        }
+      ]
+    },
+    "texfusion": {
+      "level": "none"
+    },
+    "text2tex": {
+      "level": "none"
+    },
+    "thermal-erosion": {
+      "level": "none"
+    },
+    "thin-film-iridescence": {
+      "level": "builtin",
+      "how": "material.iridescence = 1 (MeshPhysicalMaterial)",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshPhysicalMaterial.js",
+          "match": "iridescenceIOR"
+        }
+      ]
+    },
+    "three-mesh-bvh": {
+      "level": "plugin",
+      "how": "npm i three-mesh-bvh",
+      "evidence": [
+        {
+          "url": "https://github.com/gkjohnson/three-mesh-bvh",
+          "match": "three-mesh-bvh"
+        }
+      ]
+    },
+    "tiled-deferred-shading": {
+      "level": "none"
+    },
+    "toksvig-mipmapping": {
+      "level": "none"
+    },
+    "tonal-art-maps": {
+      "level": "none"
+    },
+    "toon-shading": {
+      "level": "builtin",
+      "how": "new THREE.MeshToonMaterial({ gradientMap })",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/materials/MeshToonMaterial.js",
+          "match": "gradientMap"
+        }
+      ]
+    },
+    "trellis-2": {
+      "level": "none"
+    },
+    "trellis": {
+      "level": "none"
+    },
+    "triplanar-mapping": {
+      "level": "builtin",
+      "how": "import { triplanarTexture } from 'three/tsl'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/utils/TriplanarTextures.js",
+          "match": "triplanarTexture"
+        }
+      ],
+      "note": "TSL / WebGPURenderer."
+    },
+    "triposr": {
+      "level": "none"
+    },
+    "tufted-laplacian": {
+      "level": "none"
+    },
+    "unified-particle-physics": {
+      "level": "none"
+    },
+    "universal-photometric-stereo": {
+      "level": "none"
+    },
+    "variance-shadow-maps": {
+      "level": "builtin",
+      "how": "renderer.shadowMap.type = THREE.VSMShadowMap",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/constants.js",
+          "match": "VSMShadowMap"
+        }
+      ]
+    },
+    "verlet-integration-constraints": {
+      "level": "official",
+      "how": "examples/webgpu_compute_cloth.html",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgpu_compute_cloth.html",
+          "match": "Verlet"
+        }
+      ],
+      "note": "Official WebGPU compute cloth example; not a library."
+    },
+    "vertex-block-descent": {
+      "level": "none"
+    },
+    "vertex-connection-and-merging": {
+      "level": "none"
+    },
+    "vggt": {
+      "level": "none"
+    },
+    "view-projected-texture-painting": {
+      "level": "none"
+    },
+    "virtual-shadow-maps": {
+      "level": "none"
+    },
+    "visual-hull": {
+      "level": "none"
+    },
+    "vndf-sampling": {
+      "level": "none"
+    },
+    "volume-ray-marching": {
+      "level": "official",
+      "how": "import { VolumeShader } from 'three/addons/shaders/VolumeShader.js'; TSL: RaymarchingBox from tsl/utils/Raymarching.js",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/shaders/VolumeShader.js",
+          "match": "VolumeShader"
+        },
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/utils/Raymarching.js",
+          "match": "RaymarchingBox"
+        }
+      ]
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "official",
+      "how": "import { godrays } from 'three/addons/tsl/display/GodraysNode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/tsl/display/GodraysNode.js",
+          "match": "export const godrays"
+        }
+      ]
+    },
+    "voronoi-island-map-generation": {
+      "level": "none"
+    },
+    "voronoi-lloyd-relaxation": {
+      "level": "none"
+    },
+    "voxel-cone-tracing": {
+      "level": "official",
+      "how": "import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/lighting/vxgi/VXGINode.js",
+          "match": "voxel cone tracing"
+        }
+      ],
+      "note": "WebGPURenderer with WebGPU backend only."
+    },
+    "wang-tiles": {
+      "level": "none"
+    },
+    "water-caustics-realtime": {
+      "level": "official",
+      "how": "examples/webgpu_caustics.html",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/webgpu_caustics.html",
+          "match": "caustics"
+        }
+      ],
+      "note": "Official example, not a setting."
+    },
+    "watercolor-bousseau-realtime": {
+      "level": "none"
+    },
+    "watercolor-rendering-curtis": {
+      "level": "none"
+    },
+    "wave-function-collapse": {
+      "level": "none"
+    },
+    "wavelet-all-frequency-relighting": {
+      "level": "none"
+    },
+    "weathering-simulation": {
+      "level": "none"
+    },
+    "web-gaussian-splat-viewers": {
+      "level": "official",
+      "how": "import { GaussianSplat } from 'three/addons/objects/GaussianSplat.js'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/examples/jsm/objects/GaussianSplat.js",
+          "match": "GaussianSplat"
+        }
+      ],
+      "note": "Third-party: GaussianSplats3D, Spark."
+    },
+    "worldgen": {
+      "level": "none"
+    },
+    "worley-noise": {
+      "level": "builtin",
+      "how": "import { mx_worley_noise_float } from 'three/tsl'",
+      "evidence": [
+        {
+          "url": "https://github.com/mrdoob/three.js/blob/r187/src/nodes/materialx/MaterialXNodes.js",
+          "match": "mx_worley_noise_float"
+        }
+      ],
+      "note": "TSL node."
+    },
+    "xatlas": {
+      "level": "none"
+    },
+    "xpbd": {
+      "level": "none"
+    },
+    "zero-1-to-3": {
+      "level": "none"
+    }
+  }
+}

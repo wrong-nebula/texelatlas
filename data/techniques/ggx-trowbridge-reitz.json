@@ -1,0 +1,99 @@
+{
+  "id": "ggx-trowbridge-reitz",
+  "title": "GGX / Trowbridge-Reitz normal distribution",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "microfacet BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "The microfacet normal distribution with a long, heavy tail, popularised for graphics by Walter et al. Its soft halo around the highlight matches measured materials well and it has closed-form visible-normal sampling, so it is the default D term in PBR.",
+  "how_it_works": "GGX describes the density of microfacet normals with an ellipsoid-derived function: D(h) = a^2 / (pi * ((n.h)^2 (a^2 - 1) + 1)^2), where a = roughness^2 in the common remapping. Compared with Beckmann it falls off polynomially rather than exponentially, giving the characteristic bright core with a faint wide glow. Walter et al. introduced it to graphics (it is the Trowbridge-Reitz distribution from 1975 optics) in the context of rough refraction, and showed how to importance-sample it. In a renderer it appears as the D factor of a Cook-Torrance BRDF; pair it with the height-correlated Smith G for consistency. The anisotropic form replaces a with two axis-aligned roughnesses ax, ay.",
+  "when_to_use": "Choose it as the D term of any real-time or offline microfacet specular lobe; it is the de facto standard in glTF, Unreal, Filament and OpenPBR. Prefer plain Beckmann only to match legacy assets. For fabric or velvet, where highlights brighten at grazing angles, prefer `charlie-sheen`. For stretched highlights use `anisotropic-ggx`.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One division and a few multiplies per light; the cost is dominated by the surrounding lighting, not D."
+  },
+  "failure_modes": [
+    "Very low roughness makes D numerically explode near the peak, so clamp roughness (about 0.03-0.045) or you get fireflies and aliased pinpoint highlights",
+    "Long tail can overpower thin dielectric looks, creating a milky halo on glossy plastics",
+    "Without specular antialiasing (toksvig-mipmapping, normal-distribution-filtering) normal-mapped surfaces shimmer",
+    "Single-scattering GGX darkens rough metals; compensate with kulla-conty-multiscatter"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/egwr/egsr07/195-206",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ggx-aluminium",
+      "title": "Aluminium, roughness 0.35",
+      "runtime": "three-material",
+      "params": {
+        "color": "#f5f6f6",
+        "roughness": 0.35,
+        "metalness": 1
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    },
+    {
+      "id": "ggx-gold-polished",
+      "title": "Polished gold",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ffe496",
+        "roughness": 0.12,
+        "metalness": 1
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    }
+  ],
+  "related": [
+    "cook-torrance-brdf",
+    "smith-masking-shadowing",
+    "anisotropic-ggx",
+    "vndf-sampling",
+    "kulla-conty-multiscatter"
+  ],
+  "extends": [
+    "cook-torrance-brdf"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/ggx-trowbridge-reitz.json"
+  }
+}

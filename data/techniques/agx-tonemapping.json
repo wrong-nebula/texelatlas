@@ -1,0 +1,83 @@
+{
+  "id": "agx-tonemapping",
+  "title": "AgX",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "tonemapping",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "blender"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A display transform by Troy Sobotka that maps scene-referred values through a log encoding and sigmoid in a rotated primaries space. Highlights roll off to white without hue skews or ACES-style saturation.",
+  "how_it_works": "AgX first applies an inset matrix that moves colours slightly toward the neutral axis so extreme values can desaturate gracefully. The result is encoded as log2 between a fixed black and white relative exposure (about minus 12 to plus 4 stops) and normalised, then a sigmoid, fitted as a polynomial, applies the contrast curve. An outset matrix restores most chroma, and an optional look adds slope, power and saturation tweaks for punchier or flatter results. The shaders in Blender and three.js are small enough to run per fragment. The result reaches white with an even desaturation, so a bright blue light does not flip to purple.",
+  "when_to_use": "Choose it when you want predictable, neutral highlights and a camera-like rendering, especially for saturated emissive content.\n\nPrefer `aces-tonemapping` when you need ACES compatibility and the punchy look. Prefer `khronos-pbr-neutral` for product viewers where albedo colours must not shift.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Two matrix multiplies and a polynomial per pixel."
+  },
+  "failure_modes": [
+    "Flat, low-contrast default look unless a contrast look is chosen",
+    "Slightly desaturated mid-tones compared with ACES or Neutral",
+    "Several incompatible implementations (Blender, three.js, Filament) differ in constants",
+    "Fully saturated primaries cannot reach display boundaries because of the inset"
+  ],
+  "sources": [
+    {
+      "key": "gh:sobotka/agx",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "three-agx-exposure-1",
+      "title": "three.js AgX tone mapping, exposure 1.0",
+      "runtime": "three-tonemap",
+      "params": {
+        "toneMapping": "AgX",
+        "exposure": 1
+      },
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "aces-tonemapping",
+    "khronos-pbr-neutral",
+    "reinhard-tonemapping"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "auto-exposure-histogram",
+      "why": "Exposure feeds the log encoding range."
+    },
+    {
+      "id": "lut-color-grading",
+      "why": "AgX is commonly followed by a LUT-based look."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/agx-tonemapping.json"
+  }
+}

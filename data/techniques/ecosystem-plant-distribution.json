@@ -1,0 +1,67 @@
+{
+  "id": "ecosystem-plant-distribution",
+  "title": "Plant Ecosystem Distribution Simulation",
+  "aliases": [
+    "ecosystem simulation for vegetation",
+    "competition-based plant placement"
+  ],
+  "domain": "procgen",
+  "subdomain": "plants and vegetation",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "houdini"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "heightfield",
+    "texture"
+  ],
+  "outputs": [
+    "point-cloud",
+    "layout"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Places thousands of plants on terrain by simulating seeding, competition for light and space, and survival across plant generations, so species cluster in ecologically plausible patterns.",
+  "how_it_works": "Deussen et al. couple a procedural plant model with a population simulation. Starting from an initial set of plants, the simulation iterates over years: plants seed new individuals nearby with dispersion depending on species, each plant's growth and survival depend on its neighbours' shading and root competition and on terrain conditions such as height and moisture, and weaker plants die. Efficiency comes from sorting plants and using only the dominant competitor near each plant. The output is a distribution of species, ages and sizes, which is then rendered with LOD, billboard clouds or geometry instancing. Variants replace the individual-based loop with density maps and procedural rules for speed.",
+  "when_to_use": "Choose it for natural-looking vegetation layouts where species mix, age distribution and clearings matter (forests, meadows). Prefer `poisson-disk-sampling` for fast, uniform blue-noise placement when ecology doesn't matter, and `map-elites` or `infinigen` pipelines if the placement is part of a larger scene-generation system.",
+  "cost": {
+    "class": "offline",
+    "notes": "Simulation over many plants and years; practical for 100k+ plants in the original work but scales superlinearly with density."
+  },
+  "failure_modes": [
+    "Parameters (competition radii, seeding distance) need ecological calibration or the simulation yields monocultures",
+    "Terrain suitability maps (moisture, sunlight) need to be provided or the species distribution is flat",
+    "Simulated output is a static snapshot: no seasonal change or disturbance unless modelled",
+    "Renderer must handle massive instance counts; the plant distribution is only half of the problem"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280898",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "poisson-disk-sampling",
+    "l-systems",
+    "space-colonization-trees",
+    "infinigen"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "space-colonization-trees",
+      "why": "The ecosystem simulation chooses which species goes where; tree generators supply the geometry."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/ecosystem-plant-distribution.json"
+  }
+}

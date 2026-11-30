@@ -1,0 +1,90 @@
+{
+  "id": "voronoi-lloyd-relaxation",
+  "title": "Voronoi Diagrams and Lloyd Relaxation",
+  "aliases": [
+    "centroidal Voronoi tessellation",
+    "CVT",
+    "Lloyd's algorithm"
+  ],
+  "domain": "procgen",
+  "subdomain": "point distributions",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "python",
+    "webgl2",
+    "houdini",
+    "blender",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1982,
+  "inputs": [
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh",
+    "graph",
+    "layout"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Partition space by nearest seed (Voronoi), then repeatedly move each seed to the centroid of its cell. The cells become evenly sized and well-shaped, ideal for regions, provinces and tessellations.",
+  "how_it_works": "Given seeds, the Voronoi diagram gives each seed the region of points closer to it than to any other; its dual is the Delaunay triangulation, computable in O(n log n) with Fortune's sweep or incremental Delaunay. Lloyd's iteration computes each cell's centroid (area-weighted, optionally with a density function) and moves the seed there, then recomputes the diagram. Each step reduces a quantisation energy and the process converges to a centroidal Voronoi tessellation (CVT) with hexagon-like cells in 2D. A few iterations (2 to 5) suffice for visually even cells without losing all randomness. Clipping the diagram to a boundary needs care at the border.",
+  "when_to_use": "Choose it for map regions, cracks and fragment shapes, cell-based terrain and mesh point distributions where regular but irregular-looking cells are wanted. Prefer `poisson-disk-sampling` when you only need points, `worley-noise` for a per-pixel Voronoi texture with no explicit mesh, and `wang-tiles` for aperiodic tilings with stored tiles.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One diagram construction per iteration; n log n each."
+  },
+  "failure_modes": [
+    "Too many iterations converge to a uniform hex grid that looks artificial; stop early",
+    "Cells at domain boundaries are unbounded or clipped asymmetrically, so seeds drift outward",
+    "Degenerate configurations (co-circular points) create zero-length edges and numerical instabilities",
+    "Density-weighted CVT needs numeric integration, which is slow and noisy for sharp density changes"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/tit.1982.1056489",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1137/s0036144599352836",
+      "role": "primary"
+    },
+    {
+      "key": "gh:d3/d3-delaunay",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "voronoi-lloyd-relaxation-specimen",
+      "title": "Voronoi cells of random sites (left) vs one Lloyd relaxation step (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "CELLS": 7,
+        "SAMP": 6
+      },
+      "code": "// Voronoi of jittered sites: left = raw random sites, right = after one Lloyd step (sites moved to their cell centroids, sampled).\nconst float CELLS = 7.0;\nconst int SAMP = 6;\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nvec2 site0(vec2 c) { return c + 0.08 + 0.84 * hash2(c); }\nvec2 relaxed(vec2 c) {\n    vec2 s = site0(c), sum = vec2(0.0); float n = 0.0;\n    for (int j = 0; j < SAMP; j++) for (int i = 0; i < SAMP; i++) {\n        vec2 q = s + (vec2(float(i), float(j)) + 0.5) / float(SAMP) * 2.4 - 1.2;\n        vec2 qc = floor(q);\n        float bd = 1e9; vec2 bs = vec2(0);\n        for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {\n            vec2 sc = site0(qc + vec2(a, b));\n            float d = distance(q, sc);\n            if (d < bd) { bd = d; bs = sc; }\n        }\n        if (distance(bs, s) < 1e-4) { sum += q; n += 1.0; }\n    }\n    return n > 0.0 ? sum / n : s;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    bool R = uv.x > 0.5;\n    vec2 p = uv * CELLS, ip = floor(p);\n    float d1 = 1e9, d2 = 1e9; vec2 best = vec2(0); vec2 bc = vec2(0);\n    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {\n        vec2 c = ip + vec2(i, j);\n        vec2 s = R ? relaxed(c) : site0(c);\n        float d = distance(p, s);\n        if (d < d1) { d2 = d1; d1 = d; best = s; bc = c; } else if (d < d2) d2 = d;\n    }\n    vec3 col = 0.45 + 0.4 * cos(6.2831 * (hash2(bc).x + vec3(0.0, 0.33, 0.67)));\n    col *= 0.8 + 0.2 * smoothstep(0.0, 0.1, d2 - d1);\n    col = mix(col, vec3(0.05), smoothstep(0.05, 0.0, d2 - d1) * 0.8);\n    col = mix(col, vec3(0.05), smoothstep(0.1, 0.07, d1));\n    col = mix(col, vec3(1.0), smoothstep(0.004, 0.0, abs(uv.x - 0.5)));\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "poisson-disk-sampling",
+    "worley-noise",
+    "voronoi-island-map-generation",
+    "wang-tiles",
+    "procedural-city-roads"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/voronoi-lloyd-relaxation.json"
+  }
+}

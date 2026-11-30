@@ -1,0 +1,68 @@
+{
+  "id": "intrinsic-delaunay-triangulation",
+  "title": "Intrinsic Delaunay Triangulation",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "intrinsic geometry",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Re-triangulates a mesh purely through its edge lengths, flipping edges until the Delaunay condition holds, without moving vertices. Gives a high-quality Laplacian and robust geometry processing on bad triangulations.",
+  "how_it_works": "An intrinsic triangulation is defined by edge lengths and combinatorics, not by embedded positions; every triangle is a flat triangle with those lengths, glued to its neighbours. An edge flip replaces the shared diagonal of two triangles with the other diagonal. The new length is computed from the unfolded quad in the plane, and the geometry of the surface is unchanged because the new edge is a geodesic across the old triangles. Flip edges that violate the Delaunay condition (opposite angle sum greater than pi) until none remain; the process terminates and the resulting cotan Laplacian has non-negative weights. A signpost or normal-coordinate data structure tracks how the new edges cross the original mesh, so functions can be mapped between the two triangulations.",
+  "when_to_use": "Choose it before solving a Laplace, Poisson or heat problem on a mesh with skinny triangles (scans, marching-cubes output, CAD tessellations) to get stable weights and better interpolation. Prefer `isotropic-remeshing` when you also want a new embedded mesh, and `tufted-laplacian` when the mesh is non-manifold or has holes and disconnected parts.",
+  "cost": {
+    "class": "interactive",
+    "notes": "Linear-time flipping in practice; additional bookkeeping for the mapping to the original mesh."
+  },
+  "failure_modes": [
+    "Does not change the embedded geometry, so rendering still sees bad triangles",
+    "Edge flips can create paths that wind through many original faces, which slows later queries",
+    "Requires manifold, oriented surfaces",
+    "Implementation needs careful treatment of numerical robustness in the unfolding"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3306346.3322979",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nmwsharp/geometry-central",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:markgillespie/intrinsic-triangulations-demo",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "heat-method-geodesics",
+    "tufted-laplacian",
+    "isotropic-remeshing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "heat-method-geodesics",
+      "why": "Better Laplacian yields more accurate heat-method distances."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/intrinsic-delaunay-triangulation.json"
+  }
+}

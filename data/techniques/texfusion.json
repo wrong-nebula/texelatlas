@@ -1,0 +1,58 @@
+{
+  "id": "texfusion",
+  "title": "TexFusion",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "3D-consistent texture diffusion",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "mesh",
+    "text-prompt"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Textures a mesh by running a 2D diffusion model in several views at once while denoising a shared latent texture map, so no per-asset optimisation or distillation is needed.",
+  "how_it_works": "A latent diffusion model is sampled in several camera views at every denoising step. At each step, the predicted clean latents from the views are back-projected into a shared latent texture, merged, and then re-rendered to become the next-step input, which forces agreement across views. A final decode gives a texture in the model's latent space turned into pixel space. The method uses an unmodified image model, avoids the long optimisation of distillation, and finishes in about a minute per asset according to its authors.",
+  "when_to_use": "Choose it for prompt-driven texturing of a fixed UV-mapped mesh without training. Prefer `syncmvd` for a runnable open-source implementation of a similar synchronised-view idea, `text2tex` when iterative inpainting from many views is acceptable, and `paint3d` for lighting-free albedo.",
+  "cost": {
+    "class": "heavy",
+    "notes": "About a minute per object reported by the authors on a single GPU; qualitative here."
+  },
+  "failure_modes": [
+    "Latent-space merging blurs high-frequency detail",
+    "Features appear shifted near silhouettes and occlusion boundaries",
+    "Shading and highlights from the 2D model get baked into colour",
+    "No official public code found, so reproduction is hard"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2310.13772",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "syncmvd",
+    "text2tex",
+    "paint3d",
+    "hunyuan3d-paint"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/texfusion.json"
+  }
+}

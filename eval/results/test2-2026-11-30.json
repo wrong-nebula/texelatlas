@@ -1,0 +1,492 @@
+{
+  "k": 5,
+  "n": 40,
+  "recall": {
+    "bm25": 0.775,
+    "vector": 0.75,
+    "hybrid": 0.975
+  },
+  "coverage_miss": 0,
+  "rows": [
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "shadow-map-bias-slope-scale-normal-offset",
+        "reflective-shadow-maps",
+        "shadow-mapping"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "next-event-estimation",
+        "open-image-denoise",
+        "path-tracing"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "mipmapping-anisotropic-filtering",
+        "procedural-noise-texturing",
+        "leadr-mapping"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "deferred-shading",
+        "tiled-deferred-shading",
+        "deferred-and-projected-decals"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "implicit-cloth-integration",
+        "position-based-dynamics",
+        "vertex-block-descent"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "linear-blend-skinning",
+        "dual-quaternion-skinning",
+        "blend-shapes-morph-targets"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "cdlod-terrain",
+        "geometry-clipmaps-terrain",
+        "fractal-brownian-motion"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "rayleigh-mie-single-scattering",
+        "hosek-wilkie-sky",
+        "nubis-volumetric-clouds"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "ground-truth-ambient-occlusion",
+        "ssao",
+        "alchemy-ambient-obscurance"
+      ]
+    },
+    {
+      "style": "problem",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "neuralangelo",
+        "visual-hull",
+        "neus"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "gpu-driven-rendering",
+        "deferred-shading",
+        "visibility-buffer"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "restir-di",
+        "restir-pt",
+        "lightcuts"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": false,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "mip-splatting",
+        "2d-gaussian-splatting",
+        "gsplat"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "xpbd",
+        "position-based-dynamics",
+        "fixed-timestep-integration"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "nanite-virtualized-geometry",
+        "clustered-forward-shading",
+        "mesh-shaders"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "sphere-tracing",
+        "sdf-soft-shadows",
+        "lumen-gi"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "fidelityfx-super-resolution",
+        "dlss",
+        "intel-xess"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "dual-contouring",
+        "manifold-dual-contouring",
+        "marching-cubes"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "cook-torrance-brdf",
+        "smith-masking-shadowing",
+        "vndf-sampling"
+      ]
+    },
+    {
+      "style": "named",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "svgf",
+        "nvidia-nrd-relax-reblur",
+        "atrous-wavelet-filter"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "percentage-closer-soft-shadows",
+        "percentage-closer-filtering",
+        "shadow-mapping"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "lightmap-baking",
+        "irradiance-volumes",
+        "multi-bounce-ambient-occlusion"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "fft-ocean",
+        "water-caustics-realtime",
+        "shallow-water-equations"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "linear-blend-skinning",
+        "particle-systems",
+        "gpu-driven-rendering"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "normal-mapping-mikktspace",
+        "toksvig-mipmapping",
+        "mipmapping-anisotropic-filtering"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "alchemy-ambient-obscurance",
+        "multi-bounce-ambient-occlusion",
+        "ground-truth-ambient-occlusion"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "geometry-clipmaps-terrain",
+        "virtual-texturing",
+        "cdlod-terrain"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "exponential-height-fog",
+        "froxel-volumetric-fog",
+        "volume-ray-marching"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "hybrid-ray-traced-reflections",
+        "voxel-cone-tracing",
+        "screen-space-reflections"
+      ]
+    },
+    {
+      "style": "constraint",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": false,
+      "top": [
+        "strand-based-real-time-hair",
+        "kajiya-kay-hair-shading",
+        "shell-fur-rendering"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "watercolor-rendering-curtis",
+        "watercolor-bousseau-realtime",
+        "kuwahara-filter"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "pre-integrated-skin-shading",
+        "separable-sss",
+        "physical-light-units-and-exposure"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "instantmesh",
+        "large-reconstruction-model",
+        "sam-3d-objects"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": false,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "infinigen",
+        "fractal-brownian-motion",
+        "stream-power-erosion"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "inverted-hull-outline",
+        "screen-space-edge-outline",
+        "ligne-claire-moebius-shading"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "nubis-volumetric-clouds",
+        "precomputed-atmospheric-scattering",
+        "volume-ray-marching"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "sph-fluids",
+        "flip-pic-fluids",
+        "particle-systems"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": true,
+      "hybrid": true,
+      "top": [
+        "aces-tonemapping",
+        "hable-filmic-tonemapping",
+        "hdr-display-output-pq"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": true,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "meshanything",
+        "taubin-smoothing",
+        "neuralangelo"
+      ]
+    },
+    {
+      "style": "goal",
+      "covered": true,
+      "bm25": false,
+      "vector": false,
+      "hybrid": true,
+      "top": [
+        "light-stage-reflectance-capture",
+        "precomputed-radiance-transfer",
+        "nerf"
+      ]
+    }
+  ]
+}

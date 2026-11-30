@@ -1,0 +1,71 @@
+{
+  "id": "poisson-surface-reconstruction",
+  "title": "Poisson Surface Reconstruction",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "surface reconstruction",
+  "stage": "geometry",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "point-cloud",
+    "normals"
+  ],
+  "outputs": [
+    "mesh",
+    "sdf"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Fits a smooth indicator function whose gradient matches an oriented point cloud's normals by solving a Poisson equation on an adaptive octree, then extracts the zero level set. Watertight meshes from noisy scans.",
+  "how_it_works": "Treat the oriented points as samples of the gradient of the model's indicator function (1 inside, 0 outside). Splat the normals into a smooth vector field, then solve for the scalar function whose gradient best matches that field, which is a Poisson problem: the Laplacian of the function equals the divergence of the field. The function is discretised over an adaptive octree with compactly supported basis functions, so the linear system is sparse and resolution concentrates near points. Finally, the surface is extracted at the iso-value equal to the average of the indicator at the sample positions, using an octree-aware marching-cubes variant. Because the solution is global, the method fills holes smoothly and tolerates noise and misregistration.",
+  "when_to_use": "Choose it for watertight reconstruction from MVS or LiDAR point clouds with reliable normals, and as the default meshing step after photogrammetry. Prefer `screened-poisson-surface-reconstruction` which fixes the oversmoothing and adds point interpolation, and `marching-cubes` on a pre-built SDF when you already have a distance field.",
+  "cost": {
+    "class": "offline",
+    "notes": "Octree depth controls cost and memory; typical scans take seconds to minutes on CPU."
+  },
+  "failure_modes": [
+    "Oversmoothed fine detail and rounded corners compared with the screened variant",
+    "Hallucinated closed surface that bridges across holes or bulges into missing regions",
+    "Bad or inconsistently oriented normals produce blobs and inverted regions",
+    "Sheet-like geometry (leaves, cloth) turns into inflated thick shells"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.2312/sgp/sgp06/061-070",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.cs.jhu.edu/~misha/MyPapers/SGP06.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mkazhdan/poissonrecon",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "screened-poisson-surface-reconstruction",
+    "marching-cubes",
+    "heat-method-geodesics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "marching-cubes",
+      "why": "The indicator volume is contoured with an octree marching-cubes pass."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/poisson-surface-reconstruction.json"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "guilty-gear-xrd-shading",
+  "title": "Guilty Gear Xrd anime-style 3D shading",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "anime shading",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "mesh",
+    "normals",
+    "texture"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "A production recipe that makes 3D characters look hand-drawn through artist-edited normals and vertex data, a threshold texture on shading, and custom outlines, animated at a lowered frame rate.",
+  "how_it_works": "Characters are rendered with a simple toon shader whose light term is thresholded, but the key is how it is controlled: artists edit vertex normals so shadow terminators fall in drawn-looking shapes; a vertex-colour channel biases the threshold per area, and a texture channel adds ink-style lines inside the surface. Outlines combine inverted-hull shells with vertex-colour-driven thickness, plus separate strokes for interior lines. The characters are animated on limited key poses and with hand-adjusted camera angles to mimic 2D animation. The talk lays out these choices and the workflow around them.",
+  "when_to_use": "Choose it when you want hand-controllable, anime-grade stills and animation from 3D, and can afford artist time. Prefer `toon-shading` with a standard ramp for generic stylization, and `ligne-claire-moebius-shading` when you want a sparse, European comics look.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap shading, plus a hull outline pass; the real cost is authoring."
+  },
+  "failure_modes": [
+    "Depends on heavy manual normal and vertex-data authoring per character",
+    "Looks break when lighting changes or the model is re-posed beyond tuned ranges",
+    "Edited normals conflict with standard skinning or LOD pipelines",
+    "Low-framerate animation can read as stutter in a smooth game engine"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "toon-shading",
+    "inverted-hull-outline"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "inverted-hull-outline",
+      "why": "Vertex-colour-controlled hull gives the varying line weight of the hand-drawn look."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/guilty-gear-xrd-shading.json"
+  }
+}

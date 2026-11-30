@@ -1,0 +1,72 @@
+{
+  "id": "photon-mapping",
+  "title": "Photon Mapping",
+  "aliases": [
+    "PM"
+  ],
+  "domain": "gi",
+  "subdomain": "Density-estimation light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Shoots photons from lights into the scene, stores where they land, then estimates indirect and caustic radiance at shading points by looking at nearby photons. Biased but smooth and excellent for caustics.",
+  "how_it_works": "Photon mapping splits rendering into two passes. In the **photon pass**, packets of flux are emitted from light sources and scattered through the scene by Russian roulette; each time a photon lands on a diffuse surface, its position, incoming direction and power are stored in a spatial structure (a kd-tree or a hash grid). A dedicated **caustic map** holds photons that went through specular bounces; a coarser **global map** holds the rest.\n\nIn the **render pass**, rays from the camera hit surfaces. At a hit, the renderer gathers the `k` nearest photons (or those within a radius), and divides their summed flux by the area of the search disk. That is a kernel density estimate of irradiance, multiplied by the BSDF. Caustics are read directly from the caustic map. Indirect diffuse is usually evaluated at one extra bounce (**final gathering**) so the photon map's low-frequency noise does not appear on screen.\n\nThe estimate is biased: radius blurs detail, and error only vanishes in the limit.",
+  "when_to_use": "Choose it for caustics, light concentrated by glass or water, and smooth diffuse interreflection, especially where unbiased methods show intense noise.\n\nPrefer [progressive-photon-mapping](progressive-photon-mapping) when memory or fixed photon counts are a problem and you want convergence to the right answer. Prefer [path-tracing](path-tracing) for general scenes where a reference is needed. Prefer [vertex-connection-and-merging](vertex-connection-and-merging) when you want photon-style merging inside an MIS framework. Prefer [instant-radiosity](instant-radiosity) when only diffuse GI at interactive rates is needed.",
+  "cost": {
+    "class": "offline",
+    "notes": "Photon tracing is cheap; the cost is in nearest-neighbour gathering and final gathering. GPU variants use grid hashing."
+  },
+  "failure_modes": [
+    "Blotchy low-frequency noise and light leaking across thin walls or at corners because the search disk crosses geometry",
+    "Fixed photon count fails to resolve fine caustic detail; sharp caustic edges are blurred",
+    "Memory grows with photon count, and a map has to be rebuilt for any moving light or object",
+    "Specular surfaces seen directly require explicit ray tracing; the map only represents diffuse reflectors"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-7091-7484-5_3",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/3ed-2018/Light_Transport_III_Bidirectional_Methods/Stochastic_Progressive_Photon_Mapping",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mmp/pbrt-v3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "progressive-photon-mapping",
+    "vertex-connection-and-merging",
+    "instant-radiosity",
+    "path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "The camera pass uses ordinary path tracing for direct light and final gathering on the photon map."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/photon-mapping.json"
+  }
+}

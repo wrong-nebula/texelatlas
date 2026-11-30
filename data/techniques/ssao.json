@@ -1,0 +1,84 @@
+{
+  "id": "ssao",
+  "title": "Screen-Space Ambient Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2007,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Approximates how much of the hemisphere above each pixel is blocked by nearby geometry by sampling the depth buffer around it, darkening creases and contacts.",
+  "how_it_works": "For each pixel, reconstruct its view-space position from depth, scatter a handful of sample points in a sphere or normal-oriented hemisphere, project each back to the screen and compare its depth with the stored depth there. Samples that fall behind the stored surface (within a range check that rejects distant occluders) count as occlusion; the average gives an occlusion factor. A per-pixel random rotation of the sample pattern trades banding for noise, which a depth-aware blur or temporal accumulation removes. The original Crytek formulation is sphere-based and cheap but ignores orientation, producing grey, flat-surface haze that normal-oriented variants reduce.",
+  "when_to_use": "Choose it as the cheapest scene-wide AO that needs only a depth buffer, for forward or deferred renderers. Prefer `hbao` or `ground-truth-ambient-occlusion` when you want more accurate horizon-based occlusion, `ray-traced-ambient-occlusion` or `sdf-ambient-occlusion` when you need off-screen occluders, and `visibility-bitmask-ssao` for thickness-aware results.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Roughly eight to sixteen depth taps per pixel plus a blur; usually computed at half resolution."
+  },
+  "failure_modes": [
+    "Haloing around objects from missing depth-range check",
+    "Noise or banding from low sample counts",
+    "Dark halos or flat-surface grey haze when the sample sphere is not normal-oriented",
+    "View-dependent: occluders off-screen or behind other geometry are ignored"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1281500.1281671",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://learnopengl.com/Advanced-Lighting/SSAO",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ssao-specimen",
+      "title": "Left: flat ambient. Right: SSAO from 24 hemisphere depth-buffer samples with a range check",
+      "runtime": "glsl-fragment",
+      "params": {
+        "INT": 1.3,
+        "NS": 24,
+        "RAD": 0.55,
+        "BIAS": 0.05
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.3; // P\nconst int NS=24; // P\nconst float RAD=0.55; // P\nconst float BIAS=0.05; // P\nfloat ssao(vec3 P,vec3 N,vec2 uv){\n  float occ=0.;float zp=P.z-RO.z;\n  for(int i=0;i<NS;i++){float fi=float(i);\n    vec2 a=rnd2(uv,fi),b=rnd2(uv,fi+40.);\n    vec3 s=normalize(vec3(a-.5,b.x-.5));s*=sign(dot(s,N));\n    vec3 q=P+s*RAD*(.2+.8*b.y);vec3 v=q-RO;if(v.z<.1)continue;\n    float zs=zbuf(proj(v));\n    occ+=(zs<v.z-BIAS?1.:0.)*smoothstep(0.,1.,RAD/abs(zp-zs));}\n  return 1.-occ/float(NS);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-ssao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "hbao",
+    "ground-truth-ambient-occlusion",
+    "n8ao"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/ssao.json"
+  }
+}

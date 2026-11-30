@@ -1,0 +1,84 @@
+{
+  "id": "christensen-burley-sss",
+  "title": "Christensen-Burley diffusion profile",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "subsurface scattering",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "material-params",
+    "mesh"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A cheap analytic reflectance profile that approximates Monte Carlo subsurface scattering, used with a per-channel scattering distance in Pixar's RenderMan and Disney's Hyperion. Importance-samples nicely and replaces expensive dipole or multipole models.",
+  "how_it_works": "Subsurface scattering needs a diffusion profile R(r): how much light entering at one surface point exits at distance r. Christensen and Burley fit a sum of two exponentials, which is the shape produced by Monte Carlo reference with albedo-inversion and is easy to normalise and sample analytically. The profile depends on a shape parameter and a scattering distance d per colour channel; an artist-friendly mapping from surface albedo to d keeps the final albedo matched. Rendering uses either point-cloud/diffusion integration or probabilistic sampling of nearby surface points (disk sampling around the shading point projected on geometry). The approach is far cheaper than dipoles for production and more faithful to Monte Carlo ground truth, particularly at short mean free paths.",
+  "when_to_use": "Choose it for offline or high-fidelity skin, wax, marble and jade where a path tracer or ray-traced sample gather is available. Prefer `separable-sss` for real-time screen-space SSS on characters. For a quick glass-like approximation use a transmission preset.",
+  "cost": {
+    "class": "offline",
+    "notes": "Production path-traced use; real-time ports need screen-space approximation."
+  },
+  "failure_modes": [
+    "Sampling points on the geometry fails for thin features like ears where light passes through, unless thin-slab transmission is added",
+    "Approximate profile deviates at very long scattering distances compared to a full volumetric simulation",
+    "Red channel's long scattering distance can bleed across geometry seams",
+    "Requires a ray or surface-sampling query, which a rasterizer lacks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2775280.2792555",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://graphics.pixar.com/library/ApproxBSSRDF",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "sss-marble",
+      "title": "Marble (colour and IOR only)",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ebe6e1",
+        "roughness": 0.25,
+        "metalness": 0,
+        "ior": 1.5
+      },
+      "basis": 2,
+      "license_note": "written for this index; marble colour and IOR from physicallybased.info (CC0), roughness chosen here; the dataset's subsurface radius has no MeshPhysicalMaterial equivalent so it is not applied"
+    }
+  ],
+  "related": [
+    "separable-sss",
+    "openpbr-surface",
+    "disney-principled-brdf"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/christensen-burley-sss.json"
+  }
+}

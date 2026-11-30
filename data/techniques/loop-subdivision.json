@@ -1,0 +1,71 @@
+{
+  "id": "loop-subdivision",
+  "title": "Loop Subdivision",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "subdivision surfaces",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "blender"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Splits each triangle into four and repositions vertices with a valence-dependent weighted average, converging to a C2 quartic box-spline surface away from irregular points. The triangle-mesh counterpart of Catmull-Clark.",
+  "how_it_works": "For each edge, create a new vertex at 3/8 of each end vertex plus 1/8 of the two opposite vertices of the neighbouring triangles. For each old vertex, replace its position by a blend of itself and the average of its ring neighbours, with a weight depending on valence (Loop's beta). Then connect old and new vertices into four triangles per original face. Boundaries use separate rules that reduce to cubic B-spline curves. Vertices of valence 6 are regular; others are extraordinary and give C1 limit surfaces. Because it only needs a triangle mesh, it is the simplest approximating subdivision to implement and to run in compute shaders.",
+  "when_to_use": "Choose it for triangle meshes from scans, simulation or generators where you need a smooth upsampling. Prefer `catmull-clark-subdivision` for quad cage modelling, `isotropic-remeshing` when triangle quality matters more than smoothness, and interpolating schemes (not covered here) when original vertices must not move.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Four times the triangles per level; each vertex update is local and parallel."
+  },
+  "failure_modes": [
+    "Shrinks the surface; thin shapes collapse and sharp features disappear unless creases are tagged",
+    "Visible artifacts around vertices with valence far from 6",
+    "Triangles from low-quality input propagate and give poor shading at high levels",
+    "Boundary rules differ between libraries and give mismatched silhouettes"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.microsoft.com/en-us/research/publication/smooth-subdivision-surfaces-based-on-triangles",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/192161.192233",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pixaranimationstudios/opensubdiv",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "catmull-clark-subdivision",
+    "semi-sharp-creases",
+    "isotropic-remeshing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "qem-mesh-simplification",
+      "why": "Subdivide a base mesh then reproject; or simplify first and subdivide for LOD."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/loop-subdivision.json"
+  }
+}

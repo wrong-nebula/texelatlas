@@ -1,0 +1,71 @@
+{
+  "id": "ltc-area-lights",
+  "title": "Linearly Transformed Cosines for Area Lights",
+  "aliases": [
+    "LTC"
+  ],
+  "domain": "gi",
+  "subdomain": "analytic direct lighting",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "gbuffer",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Fits a BRDF lobe with a clamped cosine transformed by a 3x3 matrix. Since the integral of a cosine over a polygon has a closed form, polygonal area lights are shaded exactly without sampling, noise or shadow rays.",
+  "how_it_works": "A clamped cosine distribution over the sphere can be integrated against a polygon in closed form (it reduces to summing edge contributions). The trick is that a **linear transform** of a cosine lobe is still a normalized distribution: if `D(w) = cos_clamped(M^-1 w) * |det(M^-1)| / |M^-1 w|^3`, then the polygon integral of `D` equals the cosine integral of the polygon *transformed by `M^-1`*.\n\nSo the BRDF (GGX for a given roughness and view angle) is fitted offline with a matrix `M` and magnitude/Fresnel terms. Fits across the 2D parameter space of roughness and view angle are stored in two small 64x64 lookup textures. At runtime a pixel samples the textures for its `M^-1`, transforms the light polygon's vertices into the cosine-lobe space, clips against the horizon, and evaluates the closed-form edge sum.\n\nDiffuse shading uses `M = I`. Textured area lights (a TV screen) are supported by filtering the texture with a lookup based on the solid angle of the polygon.",
+  "when_to_use": "Choose it for noise-free rectangular, disc or polygonal area lights with GGX materials in forward or deferred shading, where you want soft highlights from fluorescent tubes and windows at a few ALU ops per light.\n\nPrefer [restir-di](restir-di) or sampling with [light-bvh-many-lights](light-bvh-many-lights) when many emitters or shadowing must be handled, since LTC gives unshadowed lighting. Prefer [split-sum-ibl](split-sum-ibl) for distant environment lighting. Prefer [path-tracing](path-tracing) offline for accurate shadows and multi-bounce.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Per-light cost is two LUT fetches plus a small polygon integral; performance scales with vertex count of each light."
+  },
+  "failure_modes": [
+    "No shadows: occlusion must be added separately (shadow maps, ray-traced shadows), and unshadowed light leaks under a table",
+    "Fit error: the LTC approximation is not exact for grazing angles or very rough/anisotropic materials",
+    "Polygon must be clipped to the horizon, and lights that straddle the surface plane need careful handling to avoid discontinuities",
+    "Textured light filtering is approximate, with blurring of high-frequency texture detail"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2897824.2925895",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://eheitzresearch.wordpress.com/415-2",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "split-sum-ibl",
+    "restir-di",
+    "light-bvh-many-lights",
+    "path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "split-sum-ibl",
+      "why": "LTC lights the surface from local area emitters while the split-sum term adds the distant environment."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/ltc-area-lights.json"
+  }
+}

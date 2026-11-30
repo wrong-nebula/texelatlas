@@ -1,0 +1,244 @@
+{
+  "id": "world-model-walkthrough-to-splats",
+  "title": "Freeze a generated world into splats",
+  "techniques": [
+    "genie-world-models",
+    "vggt",
+    "gaussian-splatting-3dgs"
+  ],
+  "pipeline": [
+    "genie-world-models",
+    "vggt",
+    "gaussian-splatting-3dgs"
+  ],
+  "edges": [
+    {
+      "from": "genie-world-models",
+      "to": "vggt",
+      "type": "composite"
+    },
+    {
+      "from": "vggt",
+      "to": "gaussian-splatting-3dgs",
+      "type": "camera-poses"
+    }
+  ],
+  "premise": "World models generate explorable places but keep no 3D state. Record a walkthrough, recover cameras and points in one feed-forward pass, and train splats, turning a transient generated world into a persistent asset you can revisit and edit.",
+  "dataflow": "[[genie-world-models]] produces ldr-image frames conditioned on actions. Using those frames as photos is a composite hop: the generator never promises multi-view consistency, so later stages must tolerate drift. [[vggt]] takes the frame set and returns camera-poses, depth and a point-cloud in one pass, with no pairwise matching or global alignment. [[gaussian-splatting-3dgs]] consumes the frames, camera-poses and point-cloud as its usual inputs (photos, poses and an SfM-style initialisation) and optimises gaussians that any splat renderer can display.",
+  "how": "Genie models are not public, so prototype with an open camera- or action-controllable video generator and treat Genie as the target. Record a short, slow walkthrough that loops back to its start, and keep the clip within the frame count VGGT handles in one pass. Run VGGT, keep its per-pixel confidence, and drop low-confidence points before initialising. Train with gsplat or the reference 3DGS code, add a per-image appearance embedding to absorb exposure drift, and use VGGT depth as a weak depth loss. Optionally refine poses with a short bundle adjustment. Export to a web splat viewer. Compare looped and non-looped paths to measure how much the world drifts.",
+  "risks": [
+    "Generated layouts drift when a place is revisited, so splats double up or smear between versions.",
+    "Moving content such as water, foliage or characters violates the static-scene assumption.",
+    "Compression and generation artifacts get baked into splat colours.",
+    "The target model has no public weights, so results depend on the stand-in generator."
+  ],
+  "budget": "Offline, minutes per clip on one GPU (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "video generation",
+      "gaussian splatting",
+      "VGGT"
+    ],
+    [
+      "world model",
+      "3D gaussian splatting"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"video generation\" AND all:\"gaussian splatting\" AND all:\"VGGT\" → 0 results",
+      "GitHub repos: \"video generation\" \"gaussian splatting\" VGGT → 0 results",
+      "arXiv: all:\"world model\" AND all:\"3D gaussian splatting\" → 30 results",
+      "GitHub repos: \"world model\" \"3D gaussian splatting\" → 6 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"video generation\" AND all:\"gaussian splatting\" AND all:\"VGGT\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22video%20generation%22%20AND%20all%3A%22gaussian%20splatting%22%20AND%20all%3A%22VGGT%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"video generation\" \"gaussian splatting\" VGGT",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"world model\" AND all:\"3D gaussian splatting\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22world%20model%22%20AND%20all%3A%223D%20gaussian%20splatting%22&max_results=6&sortBy=relevance",
+        "total": 30,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2411.14322",
+            "title": "SplatR : Experience Goal Visual Rearrangement with 3D Gaussian Splatting and Dense Feature Matching",
+            "authors": [
+              "Arjun P S",
+              "Andrew Melnik",
+              "Gora Chand Nandi"
+            ],
+            "year": 2024,
+            "url": "https://arxiv.org/abs/2411.14322"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2604.01605",
+            "title": "F3DGS: Federated 3D Gaussian Splatting for Decentralized Multi-Agent World Modeling",
+            "authors": [
+              "Morui Zhu",
+              "Mohammad Dehghani Tezerjani",
+              "Mátyás Szántó",
+              "Márton Vaitkus",
+              "Song Fu",
+              "Qing Yang"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2604.01605"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2503.07819",
+            "title": "POp-GS: Next Best View in 3D-Gaussian Splatting with P-Optimality",
+            "authors": [
+              "Joey Wilson",
+              "Marcelino Almeida",
+              "Sachit Mahajan",
+              "Martin Labrie",
+              "Maani Ghaffari",
+              "Omid Ghasemalizadeh"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2503.07819"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2611.13528",
+            "title": "GEMOR-GS: Global Extrinsic-calibration-refined Mapping and Online Relocalization for 3D Gaussian-Splatting SLAM",
+            "authors": [
+              "Yuchen Yang",
+              "Ming Ding",
+              "Xinyu Wu",
+              "Hesheng Wang"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2611.13528"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2611.12319",
+            "title": "Mitigating SM-Level Load Imbalance in 3D Gaussian Splatting on GPUs",
+            "authors": [
+              "Junha Ryu",
+              "Hoi-Jun Yoo"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2611.12319"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2607.15536",
+            "title": "E3DGS: Unified Geometric-Photometric Equivariance for 3D Gaussian Splatting via Color-as-Geometry Embedding",
+            "authors": [
+              "Chankyo Kim",
+              "Maani Ghaffari"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2607.15536"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"world model\" \"3D gaussian splatting\"",
+        "total": 6,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "q760440238/vulkan-world-models",
+            "title": "q760440238/vulkan-world-models",
+            "description": "Vulkan/wgpu ports: LingBot-World, HunyuanWorld-Mirror, 3D Gaussian Splatting (AMD Windows, no CUDA)",
+            "url": "https://github.com/q760440238/vulkan-world-models",
+            "stars": 1,
+            "updated": "2026-10-30",
+            "license": "other"
+          },
+          {
+            "source": "GitHub search",
+            "id": "Zhuo-Han-challenger/Zhuo-Han-challenger.github.io",
+            "title": "Zhuo-Han-challenger/Zhuo-Han-challenger.github.io",
+            "description": "Zhuo Han — Research Scientist at Huawei | 3D Gaussian Splatting and world models",
+            "url": "https://github.com/Zhuo-Han-challenger/Zhuo-Han-challenger.github.io",
+            "stars": 0,
+            "updated": "2026-11-03",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "Zhuo-Han-challenger/zhuo-han",
+            "title": "Zhuo-Han-challenger/zhuo-han",
+            "description": "Zhuo Han — Research Scientist at Huawei | 3D Gaussian Splatting and world models",
+            "url": "https://github.com/Zhuo-Han-challenger/zhuo-han",
+            "stars": 0,
+            "updated": "2026-11-03",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "skr3178/humanoid-twin-world-model",
+            "title": "skr3178/humanoid-twin-world-model",
+            "description": "A digital twin of Unitree G1 humanoid in a 3d Gaussian Splatting scene. The humanoid is controlled by arrows. It used world model API/ sample cobbepath files",
+            "url": "https://github.com/skr3178/humanoid-twin-world-model",
+            "stars": 0,
+            "updated": "2026-03-11",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "12turtleships/3dgs-storyboard-automation",
+            "title": "12turtleships/3dgs-storyboard-automation",
+            "description": "An automated machine learning pipeline that converts 2D cinematic storyboards into navigable 3D Gaussian Splat environments using Large World Models.",
+            "url": "https://github.com/12turtleships/3dgs-storyboard-automation",
+            "stars": 1,
+            "updated": "2026-05-18",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "WolfRescom/SplatMind",
+            "title": "WolfRescom/SplatMind",
+            "description": "Official teaser repository for our NeurIPS 2026 submission. We introduce a novel Video World Model integrating 3D Gaussian Splatting (3DGS) as explicit, differentiable memory. Achieved high-quality memory and video-generation even for long range video generation. ",
+            "url": "https://github.com/WolfRescom/SplatMind",
+            "stars": 2,
+            "updated": "2026-07-16",
+            "license": "mit"
+          }
+        ]
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "12turtleships/3dgs-storyboard-automation",
+      "url": "https://github.com/12turtleships/3dgs-storyboard-automation",
+      "authors": [
+        "12turtleships"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Partial: produces persistent Gaussian-splat environments and collision meshes from world models (per its README), using models that emit splats directly rather than reconstructing generated frames."
+    },
+    {
+      "title": "WolfRescom/SplatMind",
+      "url": "https://github.com/WolfRescom/SplatMind",
+      "authors": [
+        "WolfRescom"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Uses A with B for another goal: keeps a 3DGS map as explicit memory inside a video world model to improve long-range consistency (per its README)."
+    }
+  ]
+}

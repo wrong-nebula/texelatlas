@@ -1,0 +1,64 @@
+{
+  "id": "neus",
+  "title": "NeuS",
+  "aliases": [
+    "NeuS: neural implicit surfaces"
+  ],
+  "domain": "capture",
+  "subdomain": "neural surface reconstruction",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "sdf",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Reconstructs surfaces as the zero level set of a signed distance network trained with an unbiased, occlusion-aware volume rendering formulation, giving cleaner geometry than density-based NeRF.",
+  "how_it_works": "A network represents a signed distance function and a second network gives colour. For rendering, the SDF is converted to a volume weight along each ray through a logistic density of the signed distance, whose sharpness is a learned parameter. The key observation is that naive conversions bias the rendered surface away from the zero crossing; NeuS derives weights whose peak lies exactly at the first zero crossing and which respect occlusion. Training minimises photometric loss, optional mask loss and an Eikonal regulariser that keeps the field a true distance function. The mesh is extracted afterwards with marching cubes. The sharpness parameter anneals so early training is smooth and later training concentrates on the surface.",
+  "when_to_use": "Choose it for watertight object-scale surfaces from posed photos, particularly thin or textureless parts that photo-consistency matching misses. Prefer `neuralangelo` for large scenes and fine detail, `2d-gaussian-splatting` for far faster optimisation, and `multi-view-stereo-patchmatch` when fast classical reconstruction suffices.",
+  "cost": {
+    "class": "offline",
+    "notes": "Hours of training per object on one GPU in the reference implementation."
+  },
+  "failure_modes": [
+    "Smooth over-regularised geometry loses fine detail",
+    "Struggles with unbounded backgrounds unless a separate background model or masks are used",
+    "Specular surfaces confuse the colour network and distort SDF",
+    "Needs good masks or foreground priors to avoid spurious surfaces"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2106.10689",
+      "role": "primary"
+    },
+    {
+      "key": "gh:totoro97/neus",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "neuralangelo",
+    "nerf",
+    "multi-view-stereo-patchmatch",
+    "2d-gaussian-splatting"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/neus.json"
+  }
+}

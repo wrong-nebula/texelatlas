@@ -1,0 +1,67 @@
+{
+  "id": "universal-photometric-stereo",
+  "title": "Universal Photometric Stereo (SDM-UniPS)",
+  "aliases": [
+    "SDM-UniPS",
+    "UniPS"
+  ],
+  "domain": "capture",
+  "subdomain": "shape from shading",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A neural network that predicts high-resolution surface normals from multi-light photos with unknown, arbitrary illumination and no object mask, including highly specular materials.",
+  "how_it_works": "Instead of calibrating light directions, the network encodes global lighting context across all input images with a transformer-style aggregation, so each pixel can reason about illumination implicitly. A scale-invariant spatial-and-directional design lets it process high-resolution images by working on sampled patches and recombining them, which keeps fine detail without a mask. Training uses synthetic renders with diverse shapes, SVBRDFs and lighting including near and environment lights. At inference you feed N images taken with fixed camera and varying lighting and obtain a normal map. It trades the physical guarantees of classic least squares for robustness to unknown light and complex materials.",
+  "when_to_use": "Choose it when lighting is unknown, mixed or environment-based, or the material is glossy and classic `photometric-stereo` fails. Prefer `photometric-stereo` when you control calibrated lights and want a transparent, reproducible solve. Run `bilateral-normal-integration` afterwards if you need a height field.",
+  "cost": {
+    "class": "offline",
+    "notes": "Network inference on GPU; seconds to minutes per scene depending on resolution."
+  },
+  "failure_modes": [
+    "Out-of-distribution materials or lighting can yield plausible but wrong normals without any uncertainty signal",
+    "Image sets with too little lighting variation leave normals ambiguous (bas-relief style ambiguity)",
+    "Needs a very still camera and object; any motion corrupts the per-pixel observations",
+    "Training-data licence and weights restrictions apply, check the repo"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/cvpr52729.2023.01268",
+      "role": "primary"
+    },
+    {
+      "key": "arxiv:2303.15724",
+      "role": "primary"
+    },
+    {
+      "key": "gh:satoshi-ikehata/sdm-unips-cvpr2023",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photometric-stereo",
+    "bilateral-normal-integration"
+  ],
+  "extends": [
+    "photometric-stereo"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/universal-photometric-stereo.json"
+  }
+}

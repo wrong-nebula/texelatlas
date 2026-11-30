@@ -1,0 +1,67 @@
+{
+  "id": "relaxed-cone-step-mapping",
+  "title": "Relaxed cone step mapping",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "displacement illusion",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "texture",
+    "normals",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "texture",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Relief mapping accelerated by a precomputed cone map storing, per texel, how wide a cone of empty space rises above the height field. The ray advances safely by cone distance, then a short binary search finds the hit.",
+  "how_it_works": "For every texel of the height map, a preprocess computes a cone with apex at the texel's surface point such that the cone's interior never intersects the height field, and stores its ratio (width over height) in a second channel. At render time the ray steps along the safe distance given by the cone at its current location, instead of fixed increments, so empty space is crossed in a few big steps and near-surface regions in small ones. 'Relaxed' cones are allowed to overlap the surface slightly, which makes them wider and faster; a binary search resolves the hit and the guarantee of no missed features is relaxed to rare tiny errors. The approach avoids the missed-thin-feature artifact of linear-search relief mapping while keeping the iteration count to roughly 15 steps.",
+  "when_to_use": "Choose it when thin features, steep walls or grazing views show missed intersections in `relief-mapping`, and you can afford a cone-map generation step. Prefer `parallax-occlusion-mapping` for very low-end targets. For real silhouettes, use displaced geometry.",
+  "cost": {
+    "class": "medium",
+    "notes": "Around 10-20 height fetches per pixel with a precomputed cone texture."
+  },
+  "failure_modes": [
+    "Cone-map precompute for large textures is slow; needs regeneration when height changes, so unsuitable for animated heights",
+    "Relaxed cones can very occasionally overshoot thin spikes",
+    "Same flat-silhouette limitation as other parallax methods",
+    "Tiled textures need cones computed with wrap-around"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-18-relaxed-cone-stepping-relief-mapping",
+      "role": "tutorial"
+    },
+    {
+      "key": "doi:10.1145/1053427.1053453",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "relief-mapping",
+    "parallax-occlusion-mapping",
+    "normal-mapping-mikktspace"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/relaxed-cone-step-mapping.json"
+  }
+}

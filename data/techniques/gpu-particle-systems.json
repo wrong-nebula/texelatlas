@@ -1,0 +1,90 @@
+{
+  "id": "gpu-particle-systems",
+  "title": "GPU particle systems",
+  "aliases": [
+    "compute particles",
+    "GPU-resident particles"
+  ],
+  "domain": "simulation",
+  "subdomain": "particles & VFX",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "particles",
+    "depth"
+  ],
+  "outputs": [
+    "particles"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Keep particle state in GPU buffers or textures and run spawn, update, collision and sort on the GPU so millions of particles cost no CPU time or bus traffic.",
+  "how_it_works": "State such as position, velocity, age and seed lives in float textures (ping-pong render targets in WebGL2) or storage buffers (compute shaders in WebGPU and desktop APIs). Each frame an update pass reads the previous state and writes the next: apply forces, integrate, kill expired particles. Dead slots are tracked in a free list; on compute hardware an atomic counter and an append/consume buffer let emitters claim slots without CPU readback, and an indirect draw call consumes the live count. Collision with the scene is done against the depth buffer or a signed distance field by reflecting velocity at the first penetration. Rendering instances a quad per particle with positions fetched in the vertex stage. Sorting for alpha blending uses a GPU radix or bitonic sort on view depth, and is skipped for additive effects.",
+  "when_to_use": "Choose it when particle counts reach tens of thousands and above, or when particles must react to scene depth or a field the GPU already owns. Prefer `particle-systems` for the plain model and for small counts where CPU authoring and callbacks are easier. Prefer `sph-fluids` or `unified-particle-physics` when particles need neighbour interaction, which needs a spatial grid pass on top of this. Combine with `curl-noise-flow` for cheap turbulence and `soft-particles` for depth-faded sprites.",
+  "cost": {
+    "class": "medium",
+    "notes": "Update is cheap; sort and overdraw dominate. Cost scales with particle count and sprite coverage."
+  },
+  "failure_modes": [
+    "Unbounded slot allocation when the free list runs dry makes new emitters silently drop particles",
+    "Depth-buffer collision only sees visible surfaces, so particles leak behind occluders and through thin walls",
+    "Texture-based state in WebGL2 loses precision with half floats, causing visible drift or snapping",
+    "Readback of the live count stalls the pipeline; it must stay on the GPU via indirect draw",
+    "Per-frame sort cost can exceed the simulation cost for translucent effects"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1058129.1058146",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-23-high-speed-screen-particles",
+      "role": "tutorial"
+    },
+    {
+      "key": "url:https://github.com/mrdoob/three.js/blob/dev/examples/webgl_gpgpu_birds.html",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:unity-technologies/graphics",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "particle-systems",
+    "soft-particles",
+    "curl-noise-flow",
+    "sph-fluids",
+    "unified-particle-physics",
+    "gpu-driven-rendering"
+  ],
+  "extends": [
+    "particle-systems"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "curl-noise-flow",
+      "why": "The update shader samples a curl field per particle to get turbulence with no neighbour search."
+    },
+    {
+      "id": "soft-particles",
+      "why": "Instanced particle quads fade against the depth buffer in the fragment shader."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/gpu-particle-systems.json"
+  }
+}

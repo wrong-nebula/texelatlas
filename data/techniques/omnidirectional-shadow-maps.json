@@ -1,0 +1,81 @@
+{
+  "id": "omnidirectional-shadow-maps",
+  "title": "Omnidirectional (cube) shadow maps for point lights",
+  "aliases": [
+    "cube shadow maps",
+    "point light shadows",
+    "omni shadows"
+  ],
+  "domain": "visibility",
+  "subdomain": "point-light shadow maps",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Renders scene depth from a point light into six perspective views (a cube map) and looks up shadows with the world-space direction from the light to the shaded point.",
+  "how_it_works": "A point light radiates in all directions, so a single planar map is not enough. The scene is rendered six times from the light position with 90-degree perspective frusta aligned to the cube axes, storing either hardware depth or linear distance (distance from light divided by light range) in each face. During shading the vector from light to fragment is used to sample the cube; its dominant axis picks the face, and the stored distance is compared with the fragment's. Storing linear distance avoids perspective non-linearity so one bias works across the range. Filtering needs care at face edges: kernels must stay seamless, which cube sampling handles in hardware or via small offsets with PCF. Optimisations include culling casters per face, skipping static lights, rendering all six faces in one pass with layered targets or instancing, using an atlas of faces for engines without cube arrays, and resolution tiers by light importance.",
+  "when_to_use": "Choose it for dynamic point and omnidirectional lights (lamps, explosions, spotlights wider than ~120 degrees). Prefer a single perspective `shadow-mapping` map for narrow spotlights, `cascaded-shadow-maps` for the sun, `shadow-volumes` when exact hard edges matter, and `ray-traced-shadows` or `contact-shadows` when many small lights cannot afford six passes each. Tame cost with `clustered-forward-shading` so only lights touching visible clusters get maps.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Up to six geometry passes per light; cost scales with light count, caster count and resolution, mitigated by culling, caching of static lights and per-light update rates."
+  },
+  "failure_modes": [
+    "Visible seams or filtering discontinuities along cube-face boundaries with wide PCF kernels",
+    "Large per-light cost: geometry is processed up to six times, which limits light count",
+    "Resolution waste at face corners and low texel density at distance, producing blocky edges",
+    "Bias tuned for one face direction leaks or acnes on others when depth is not linearised",
+    "Shadows pop when culling casters outside the light radius or when a cached face goes stale"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems/part-ii-lighting-and-shadows/chapter-12-omnidirectional-shadow-mapping",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "shadow-mapping",
+    "cascaded-shadow-maps",
+    "shadow-map-bias-slope-scale-normal-offset",
+    "percentage-closer-filtering",
+    "percentage-closer-soft-shadows",
+    "clustered-forward-shading",
+    "virtual-shadow-maps"
+  ],
+  "extends": [
+    "shadow-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "clustered-forward-shading",
+      "why": "Cluster light lists identify which point lights affect visible pixels, so only those need cube maps this frame."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/omnidirectional-shadow-maps.json"
+  }
+}

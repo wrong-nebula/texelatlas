@@ -1,0 +1,68 @@
+{
+  "id": "motion-matching",
+  "title": "Motion matching",
+  "aliases": [],
+  "domain": "simulation",
+  "subdomain": "character animation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "animation",
+    "skeleton"
+  ],
+  "outputs": [
+    "animation",
+    "skeleton"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Chooses the next animation pose by searching a mocap database for the clip frame whose pose, velocity and predicted trajectory best match the current state and desired motion.",
+  "how_it_works": "Offline, an animation database is built from mocap: every frame gets a feature vector (joint positions and velocities, root velocity, future trajectory samples). At runtime a query vector is built from the character's current pose and the controller's desired trajectory. The nearest database frame under a weighted distance is found (brute force, KD-tree or accelerated search), and playback jumps to it if it is better than continuing the current clip by some margin. Inertialisation blends away the transition. Feature weights and search frequency are tuning knobs. Learned motion matching replaces the database search with neural networks to cut memory.",
+  "when_to_use": "Choose it for responsive, natural locomotion and action animation with little authoring of state machines. Prefer authored state machines or blend trees when you need guaranteed timing and exact poses, `fabrik-ik` for adding foot/hand IK corrections on top, and physics-based control (`mujoco-articulated-dynamics`) when the character must react to forces.",
+  "cost": {
+    "class": "medium",
+    "notes": "Search cost scales with database size; usually sub-millisecond per character with acceleration."
+  },
+  "failure_modes": [
+    "Missing transitions in the data show up as foot sliding or 'teleporting' poses",
+    "Large databases need memory and careful curation",
+    "Feature weights are fiddly; poor tuning gives twitchy switching",
+    "Data-driven: cannot produce motion absent from the mocap"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.gdcvault.com/play/1023280/Motion-Matching-and-The-Road",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3386569.3392440",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "fabrik-ik",
+    "linear-blend-skinning",
+    "mujoco-articulated-dynamics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fabrik-ik",
+      "why": "Motion matching outputs the base pose; IK adjusts feet and hands to terrain and targets"
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/motion-matching.json"
+  }
+}

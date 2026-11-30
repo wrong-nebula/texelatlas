@@ -1,0 +1,77 @@
+{
+  "id": "lightmap-baking",
+  "title": "Lightmap Baking",
+  "aliases": [
+    "baked GI",
+    "precomputed lighting",
+    "lightmapping"
+  ],
+  "domain": "gi",
+  "subdomain": "precomputed GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "mesh",
+    "uv-atlas",
+    "material-params"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Precomputes the lighting of static surfaces offline into textures addressed by a second, non-overlapping UV set, then samples them at runtime for essentially free GI.",
+  "how_it_works": "Every static mesh gets a **lightmap UV atlas**: a unique, non-overlapping unwrap with padding between charts so bilinear filtering does not bleed. Texels of the atlas are mapped back to world positions and normals. A baker then computes the irradiance (or directional radiance) at each texel with an offline integrator, typically [path-tracing](path-tracing) with many samples, and writes the results into a texture. Storage formats include RGB irradiance, plus a dominant light direction or low-order spherical-harmonic or spherical-Gaussian coefficients so normal maps still respond to the light.\n\nAfter baking, a **denoiser** cleans the noisy output and a **dilation** pass fills texels outside the charts to avoid seams. At runtime the shader multiplies albedo by the sampled lightmap value, optionally combined with real-time direct light and [irradiance-volumes](irradiance-volumes) probes for dynamic objects.\n\nThe baker is the offline system; the runtime cost is one texture fetch per pixel.",
+  "when_to_use": "Choose it for static scenes, mobile and web targets, and anything with a tight frame budget where high-quality interreflection and soft shadows must be paid for once.\n\nPrefer [irradiance-volumes](irradiance-volumes) for dynamic objects and for volumes without UVs. Prefer [ddgi](ddgi), [lumen-gi](lumen-gi) or [surfel-gi](surfel-gi) when lights or geometry move at runtime. Prefer [precomputed-radiance-transfer](precomputed-radiance-transfer) when the light changes but the geometry is rigid.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime cost is a texture fetch; bake time ranges from minutes to hours depending on resolution and sample count. Memory grows with atlas resolution."
+  },
+  "failure_modes": [
+    "Seams along chart borders from missing padding or inconsistent texel density between adjacent charts",
+    "Light and shadow bleeding where thin walls share texels from both sides",
+    "Static only: moving lights or doors leave baked shadows behind, requiring a hybrid with dynamic direct light",
+    "Atlas packing waste and long iteration times: any geometry or light edit requires a rebake"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2504459.2504484",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ands/lightmapper",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "irradiance-volumes",
+    "radiosity",
+    "spherical-harmonics-lighting",
+    "path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "irradiance-volumes",
+      "why": "Volume probes baked in the same pass light dynamic objects consistently with the static lightmap."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/lightmap-baking.json"
+  }
+}

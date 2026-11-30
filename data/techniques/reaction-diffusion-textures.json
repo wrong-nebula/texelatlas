@@ -1,0 +1,85 @@
+{
+  "id": "reaction-diffusion-textures",
+  "title": "Reaction-Diffusion Textures (Turk)",
+  "aliases": [
+    "Gray-Scott",
+    "Turing patterns",
+    "reaction-diffusion"
+  ],
+  "domain": "procgen",
+  "subdomain": "pattern synthesis",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "python",
+    "houdini",
+    "blender"
+  ],
+  "year_introduced": 1991,
+  "inputs": [
+    "mesh",
+    "texture"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Simulate two interacting chemicals that diffuse at different rates to produce spots, stripes, labyrinths and other organic patterns, either in texture space or directly over a mesh surface.",
+  "how_it_works": "Two scalar fields A and B evolve by dA/dt = Da*laplacian(A) - A*B^2 + f(1-A) and dB/dt = Db*laplacian(B) + A*B^2 - (k+f)B (Gray-Scott), where diffusion rates differ and feed f and kill k select the pattern regime: spots, worms, mazes, solitons. Turk's contribution is running the simulation on arbitrary surfaces: generate a uniform point mesh over the surface, compute Laplacians in that mesh, and render the chemical concentration as a texture, so patterns follow the geometry without UV distortion. Alternatively, the simulation runs on a 2D grid in texture space, as ping-pong render targets in a fragment shader. Anisotropic diffusion or spatially varying f and k create stripes oriented along a direction field or patterns that change across a surface.",
+  "when_to_use": "Choose it for animal-coat patterns, corals, organic bump or colour maps and growth effects that should feel emergent. Prefer `domain-warping` for cheaper swirled textures without simulation, `perlin-noise` family for stateless patterns, and `wang-tiles` when you need tileable texture synthesis from a source.",
+  "cost": {
+    "class": "medium",
+    "notes": "A few texture passes per simulation step; thousands of steps required for patterns to emerge, so interactive on GPU but seeded offline for bakes."
+  },
+  "failure_modes": [
+    "Pattern depends on seed and parameters in a narrow regime: slightly off f,k values die out to a flat field or blow up",
+    "Texture-space simulation shows distortion and seams on UV-mapped meshes",
+    "Time step too large makes explicit Euler integration unstable (checkerboard or NaNs)",
+    "Result is not tileable unless the grid wraps",
+    "Mesh-based versions need uniformly sampled vertices; irregular meshes produce directional artifacts"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/122718.122749",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.karlsims.com/rd.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "reaction-diffusion-textures-specimen",
+      "title": "Toy Turing-pattern look (plane-wave approximation, not a simulation)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "WAVES": 6,
+        "WAVELENGTH": 0.07,
+        "BLEND": 0.6
+      },
+      "code": "// Toy: Turing-style spots/stripes/labyrinth via superposed plane waves at one wavelength (the linear-regime look of reaction-diffusion), not a simulation.\nconst int WAVES = 6;\nconst float WAVELENGTH = 0.07;\nconst float BLEND = 0.6;   // 0 = spots-like, 1 = labyrinth-like threshold shift\nfloat h(float n) { return fract(sin(n * 91.345) * 43758.5453); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 p = uv + 0.03 * vec2(sin(uv.y * 9.0 + iTime * 0.2), cos(uv.x * 8.0));\n    float s = 0.0;\n    for (int i = 0; i < WAVES; i++) {\n        float a = 3.14159 * (float(i) + 0.3 * h(float(i))) / float(WAVES);\n        vec2 k = vec2(cos(a), sin(a)) * 6.2831 / WAVELENGTH;\n        s += cos(dot(k, p) + 6.2831 * h(float(i) + 3.0));\n    }\n    s /= float(WAVES) * 0.5;\n    // regime sweep: top of the image has spots (offset threshold), bottom has stripes/labyrinth\n    float thr = mix(0.9, 0.0, smoothstep(0.1, 0.9, uv.y) * BLEND + (1.0 - BLEND) * 0.0 + 0.4 * smoothstep(0.1, 0.9, uv.y));\n    float u = smoothstep(thr - 0.12, thr + 0.12, s);\n    vec3 col = mix(vec3(0.95, 0.9, 0.75), vec3(0.12, 0.1, 0.3), u);\n    col = mix(col, vec3(0.8, 0.3, 0.2), smoothstep(0.15, 0.0, abs(s - thr)) * 0.5);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "domain-warping",
+    "perlin-noise",
+    "wang-tiles"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/reaction-diffusion-textures.json"
+  }
+}

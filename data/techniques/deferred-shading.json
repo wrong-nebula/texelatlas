@@ -1,0 +1,85 @@
+{
+  "id": "deferred-shading",
+  "title": "Deferred shading (G-buffer)",
+  "aliases": [
+    "deferred rendering",
+    "G-buffer rendering"
+  ],
+  "domain": "performance",
+  "subdomain": "shading architecture",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1988,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "gbuffer",
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Rasterize geometry once into several screen-sized attribute targets, then run lighting as a separate screen-space pass so shading cost scales with pixels and lights, not with overdraw.",
+  "how_it_works": "Pass one renders every opaque mesh into a set of render targets, the G-buffer, storing per-pixel what lighting later needs: depth, a packed normal, albedo, roughness, metalness, sometimes emissive and a material id. No lighting is evaluated here, so overdraw only costs attribute writes.\n\nPass two reads those targets and evaluates lighting per pixel. Each light is drawn as a proxy (full-screen quad, sphere, cone) or batched by tiles, and its contribution is accumulated additively into an HDR target, with position reconstructed from depth. Because each visible pixel is shaded once per light, hundreds of small lights become affordable.\n\nTransparent surfaces, which have no single attribute set per pixel, are handled in a separate forward pass afterwards.",
+  "when_to_use": "Choose it when a scene has many dynamic lights and mostly opaque surfaces, and you want screen-space effects (SSAO, SSR, decals) that need normals and depth anyway. Prefer `clustered-forward-shading` when you need MSAA, many transparents, or tight bandwidth on mobile. Prefer `tiled-deferred-shading` as the scaling step once the light count makes per-light proxies expensive. Prefer `visibility-buffer` when G-buffer bandwidth or material-count fragmentation is the bottleneck.",
+  "cost": {
+    "class": "medium",
+    "notes": "Dominated by G-buffer bandwidth (4-6 targets at full resolution) rather than ALU; qualitative, no source-specific numbers."
+  },
+  "failure_modes": [
+    "Hardware MSAA is awkward: multisampled G-buffers multiply bandwidth, so engines fall back to post-process AA and get shimmering sub-pixel edges",
+    "Transparency, hair and foliage with alpha need a second forward path with different lighting, so the two look slightly different",
+    "Packing normals and material data into few channels causes banding in smooth gradients and limits material variety (one BRDF per pass)",
+    "Bandwidth blows up on tile-based mobile GPUs unless the G-buffer stays in on-chip memory",
+    "Light proxy overdraw becomes the new bottleneck with large overlapping lights"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/97879.97901",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/54852.378468",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.nvidia.com/docs/IO/8228/GDC2004_DeferredShading.pdf",
+      "role": "talk"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "tiled-deferred-shading",
+    "clustered-forward-shading",
+    "visibility-buffer",
+    "ssao",
+    "screen-space-reflections"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "tiled-deferred-shading",
+      "why": "Deferred's G-buffer is exactly what the tile light-culling pass reads depth from before accumulating lights."
+    },
+    {
+      "id": "ssao",
+      "why": "The depth and normal targets written by the geometry pass feed screen-space AO with no extra rendering."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/deferred-shading.json"
+  }
+}

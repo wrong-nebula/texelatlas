@@ -1,0 +1,142 @@
+{
+  "id": "sdf-ambient-occlusion",
+  "title": "SDF Ambient Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "distance field AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "sdf",
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Estimates AO by sampling a (often baked) signed distance field along the normal and comparing distance to expected distance, giving cheap, view-independent occlusion.",
+  "how_it_works": "At a surface point, take a few samples along the normal at increasing distances h. In free space the field value at distance h equals h; geometry nearby shrinks it, so the deficit (h minus the field value) weighted by a decaying factor accumulates into an occlusion estimate. A volumetric SDF baked from the static scene makes this a few texture lookups per pixel with no screen-space limits, and the same field supports soft shadows and bent normals. Quality depends on field resolution, and moving objects require a separate analytic or cascaded field. The public Fast-SDF-AO project applies this with temporally accumulated ray schedules, multi-bounce colour correction and specular occlusion, offered in four quality tiers.",
+  "when_to_use": "Choose it for web or mobile scenes with static architecture where you want artifact-free AO without depth buffer limits. Prefer `ground-truth-ambient-occlusion` when scenes are fully dynamic, `ray-traced-ambient-occlusion` when hardware RT is present, and `ssao` when no field is available.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few 3D texture taps per pixel (and optional temporal accumulation); memory scales with the volume resolution."
+  },
+  "failure_modes": [
+    "Blocky or blurry occlusion from low-resolution fields",
+    "Light leaking through thin walls thinner than a voxel",
+    "Does not follow dynamic objects unless the field is updated",
+    "Banding when few samples are used without noise or accumulation"
+  ],
+  "sources": [
+    {
+      "key": "gh:wrong-nebula/fast-sdf-ao",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/rmshadows",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "fast-sdf-ao-quality-tiers",
+      "title": "Fast-SDF-AO quality tiers (low / medium / high / ultra)",
+      "runtime": "json-params",
+      "params": {
+        "low": {
+          "aoScale": 0.5,
+          "contactMode": 1,
+          "aoRaySchedule": [
+            2,
+            1,
+            1
+          ],
+          "settleFrames": 32,
+          "sunShadowSteps": 52,
+          "orbShadowSteps": 28,
+          "shadowRefine": 0
+        },
+        "medium": {
+          "aoScale": 0.5,
+          "contactMode": 0,
+          "aoRaySchedule": [
+            2,
+            2,
+            1
+          ],
+          "settleFrames": 48,
+          "sunShadowSteps": 48,
+          "orbShadowSteps": 28,
+          "shadowRefine": 1
+        },
+        "high": {
+          "aoScale": 0.5,
+          "contactMode": 0,
+          "aoRaySchedule": [
+            4,
+            3,
+            2
+          ],
+          "settleFrames": 64,
+          "sunShadowSteps": 68,
+          "orbShadowSteps": 36,
+          "shadowRefine": 1
+        },
+        "ultra": {
+          "aoScale": 0.5,
+          "contactMode": 0,
+          "aoRaySchedule": [
+            4,
+            3,
+            2
+          ],
+          "settleFrames": 64,
+          "sunShadowSteps": 68,
+          "orbShadowSteps": 36,
+          "shadowRefine": 2
+        }
+      },
+      "basis": "0",
+      "license_note": "MIT, wrong-nebula/Fast-SDF-AO"
+    },
+    {
+      "id": "sdf-ambient-occlusion-specimen",
+      "title": "Left: flat ambient. Right: SDF AO, five distance-field taps along the normal",
+      "runtime": "glsl-fragment",
+      "params": {
+        "INT": 1,
+        "STEP": 0.14,
+        "K": 0.9
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.0; // P\nconst float STEP=0.14; // P\nconst float K=0.9; // P\nfloat sao(vec3 P,vec3 N){float occ=0.,sca=1.;\n  for(int i=0;i<5;i++){float h=.02+STEP*float(i);occ+=(h-sdf(P+N*h))*sca;sca*=.75;}\n  return clamp(1.-K*occ,0.,1.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-sao(P,n)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "sdf-soft-shadows",
+    "bent-normals",
+    "multi-bounce-ambient-occlusion",
+    "ground-truth-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/sdf-ambient-occlusion.json"
+  }
+}

@@ -1,0 +1,877 @@
+{
+  "engine": "babylonjs",
+  "engine_version": "9.38.0",
+  "checked": "2026-11-29",
+  "cells": {
+    "shadow-mapping": {
+      "level": "builtin",
+      "how": "new BABYLON.ShadowGenerator(1024, light); shadowGenerator.getShadowMap().renderList.push(mesh)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts",
+          "match": "class ShadowGenerator"
+        }
+      ]
+    },
+    "cascaded-shadow-maps": {
+      "level": "builtin",
+      "how": "new BABYLON.CascadedShadowGenerator(1024, directionalLight); csm.numCascades = 4",
+      "note": "DirectionalLight only.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/Shadows/cascadedShadowGenerator.pure.ts",
+          "match": "numCascades"
+        }
+      ]
+    },
+    "percentage-closer-filtering": {
+      "level": "builtin",
+      "how": "shadowGenerator.usePercentageCloserFiltering = true (or usePoissonSampling)",
+      "note": "WebGL2/WebGPU; falls back to Poisson on WebGL1.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts",
+          "match": "usePercentageCloserFiltering"
+        }
+      ]
+    },
+    "percentage-closer-soft-shadows": {
+      "level": "builtin",
+      "how": "shadowGenerator.useContactHardeningShadow = true (PCSS)",
+      "note": "WebGL2/WebGPU only.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts",
+          "match": "useContactHardeningShadow"
+        }
+      ]
+    },
+    "variance-shadow-maps": {
+      "level": "none"
+    },
+    "exponential-variance-shadow-maps": {
+      "level": "none"
+    },
+    "moment-shadow-maps": {
+      "level": "none"
+    },
+    "virtual-shadow-maps": {
+      "level": "none"
+    },
+    "shadow-volumes": {
+      "level": "none"
+    },
+    "ssao": {
+      "level": "builtin",
+      "how": "new BABYLON.SSAO2RenderingPipeline('ssao', scene, ratio, cameras)",
+      "note": "SSAORenderingPipeline is the older variant.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.pure.ts",
+          "match": "SSAO2RenderingPipeline"
+        }
+      ]
+    },
+    "screen-space-reflections": {
+      "level": "builtin",
+      "how": "new BABYLON.SSRRenderingPipeline('ssr', scene, cameras)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline.pure.ts",
+          "match": "SSRRenderingPipeline"
+        }
+      ]
+    },
+    "temporal-anti-aliasing": {
+      "level": "builtin",
+      "how": "new BABYLON.TAARenderingPipeline('taa', scene, cameras)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/taaRenderingPipeline.pure.ts",
+          "match": "TAARenderingPipeline"
+        }
+      ]
+    },
+    "fxaa": {
+      "level": "builtin",
+      "how": "pipeline.fxaaEnabled = true (DefaultRenderingPipeline) or new BABYLON.FxaaPostProcess",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts",
+          "match": "fxaaEnabled"
+        }
+      ]
+    },
+    "smaa": {
+      "level": "none"
+    },
+    "fidelityfx-super-resolution": {
+      "level": "builtin",
+      "how": "new BABYLON.FSR1RenderingPipeline('fsr', scene, camera)",
+      "note": "FSR 1 spatial upscaler only.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/fsr1RenderingPipeline.ts",
+          "match": "FSR1RenderingPipeline"
+        }
+      ]
+    },
+    "dlss": {
+      "level": "none"
+    },
+    "per-object-motion-blur": {
+      "level": "builtin",
+      "how": "new BABYLON.MotionBlurPostProcess('mb', scene, 1.0, camera); isObjectBased = true",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/motionBlurPostProcess.ts",
+          "match": "MotionBlurPostProcess"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/thinMotionBlurPostProcess.ts",
+          "match": "isObjectBased"
+        }
+      ]
+    },
+    "chromatic-aberration": {
+      "level": "builtin",
+      "how": "pipeline.chromaticAberrationEnabled = true; imageProcessing.vignetteEnabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts",
+          "match": "chromaticAberrationEnabled"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/imageProcessingConfiguration.pure.ts",
+          "match": "vignetteEnabled"
+        }
+      ]
+    },
+    "film-grain-synthesis": {
+      "level": "builtin",
+      "how": "pipeline.grainEnabled = true (GrainPostProcess)",
+      "note": "Simple noise grain, not spectral synthesis.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts",
+          "match": "grainEnabled"
+        }
+      ]
+    },
+    "lens-flare": {
+      "level": "builtin",
+      "how": "new BABYLON.LensFlareSystem('lf', emitter, scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/LensFlares/lensFlareSystem.ts",
+          "match": "LensFlareSystem"
+        }
+      ]
+    },
+    "aces-tonemapping": {
+      "level": "builtin",
+      "how": "scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/imageProcessingConfiguration.pure.ts",
+          "match": "TONEMAPPING_ACES"
+        }
+      ]
+    },
+    "khronos-pbr-neutral": {
+      "level": "builtin",
+      "how": "imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/imageProcessingConfiguration.pure.ts",
+          "match": "TONEMAPPING_KHR_PBR_NEUTRAL"
+        }
+      ]
+    },
+    "reinhard-tonemapping": {
+      "level": "builtin",
+      "how": "new BABYLON.TonemapPostProcess('t', BABYLON.TonemappingOperator.Reinhard, exposure, camera)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/thinTonemapPostProcess.ts",
+          "match": "Reinhard"
+        }
+      ]
+    },
+    "hable-filmic-tonemapping": {
+      "level": "builtin",
+      "how": "new BABYLON.TonemapPostProcess('t', BABYLON.TonemappingOperator.Hable, exposure, camera)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/thinTonemapPostProcess.ts",
+          "match": "Hable"
+        }
+      ]
+    },
+    "agx-tonemapping": {
+      "level": "none"
+    },
+    "lut-color-grading": {
+      "level": "builtin",
+      "how": "imageProcessingConfiguration.colorGradingEnabled = true; colorGradingTexture = new BABYLON.ColorGradingTexture('x.3dl', scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Textures/colorGradingTexture.ts",
+          "match": "ColorGradingTexture"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/imageProcessingConfiguration.pure.ts",
+          "match": "colorGradingEnabled"
+        }
+      ]
+    },
+    "cook-torrance-brdf": {
+      "level": "builtin",
+      "how": "new BABYLON.PBRMaterial('m', scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBaseMaterial.pure.ts",
+          "match": "class PBRBaseMaterial"
+        }
+      ]
+    },
+    "ggx-trowbridge-reitz": {
+      "level": "builtin",
+      "how": "BABYLON.PBRMaterial (GGX NDF is the default microfacet distribution)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/pbrBRDFFunctions.fx",
+          "match": "Trowbridge"
+        }
+      ]
+    },
+    "smith-masking-shadowing": {
+      "level": "builtin",
+      "how": "pbrMaterial.brdf.useSmithVisibilityHeightCorrelated = true",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBRDFConfiguration.ts",
+          "match": "useSmithVisibilityHeightCorrelated"
+        }
+      ]
+    },
+    "kulla-conty-multiscatter": {
+      "level": "builtin",
+      "how": "pbrMaterial.brdf.useEnergyConservation = true",
+      "note": "Multiple-scattering energy compensation via MS BRDF LUT.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBRDFConfiguration.ts",
+          "match": "useEnergyConservation"
+        }
+      ]
+    },
+    "charlie-sheen": {
+      "level": "builtin",
+      "how": "pbrMaterial.sheen.isEnabled = true (PBRSheenConfiguration)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrSheenConfiguration.ts",
+          "match": "PBRSheenConfiguration"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/pbrBRDFFunctions.fx",
+          "match": "Charlie"
+        }
+      ]
+    },
+    "anisotropic-ggx": {
+      "level": "builtin",
+      "how": "pbrMaterial.anisotropy.isEnabled = true (PBRAnisotropicConfiguration)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrAnisotropicConfiguration.ts",
+          "match": "PBRAnisotropicConfiguration"
+        }
+      ]
+    },
+    "clearcoat-layer": {
+      "level": "builtin",
+      "how": "pbrMaterial.clearCoat.isEnabled = true (PBRClearCoatConfiguration)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrClearCoatConfiguration.ts",
+          "match": "PBRClearCoatConfiguration"
+        }
+      ]
+    },
+    "thin-film-iridescence": {
+      "level": "builtin",
+      "how": "pbrMaterial.iridescence.isEnabled = true (PBRIridescenceConfiguration)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrIridescenceConfiguration.ts",
+          "match": "PBRIridescenceConfiguration"
+        }
+      ]
+    },
+    "oren-nayar": {
+      "level": "builtin",
+      "how": "pbrMaterial.brdf.baseDiffuseModel = BABYLON.Constants.MATERIAL_DIFFUSE_MODEL_E_OREN_NAYAR",
+      "note": "Also Burley and Lambert diffuse models.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBRDFConfiguration.ts",
+          "match": "MATERIAL_DIFFUSE_MODEL_E_OREN_NAYAR"
+        }
+      ]
+    },
+    "openpbr-surface": {
+      "level": "builtin",
+      "how": "new BABYLON.OpenPBRMaterial('m', scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/openpbrMaterial.pure.ts",
+          "match": "class OpenPBRMaterial"
+        }
+      ]
+    },
+    "christensen-burley-sss": {
+      "level": "builtin",
+      "how": "pbrMaterial.subSurface.isScatteringEnabled = true; scene.enableSubSurfaceForPrePass()",
+      "note": "Screen-space normalized Burley diffusion profile.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrSubSurfaceConfiguration.ts",
+          "match": "isScatteringEnabled"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/subSurfaceScattering.fragment.fx",
+          "match": "SampleBurleyDiffusionProfile"
+        }
+      ]
+    },
+    "ltc-area-lights": {
+      "level": "builtin",
+      "how": "new BABYLON.RectAreaLight('l', position, width, height, scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/rectAreaLight.ts",
+          "match": "RectAreaLight"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Shaders/ShadersInclude/ltcHelperFunctions.fx",
+          "match": "LTCUv"
+        }
+      ]
+    },
+    "split-sum-ibl": {
+      "level": "builtin",
+      "how": "scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(url, scene) (PBR uses BRDF LUT)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Misc/brdfTextureTools.ts",
+          "match": "GetEnvironmentBRDFTexture"
+        }
+      ]
+    },
+    "spherical-harmonics-lighting": {
+      "level": "builtin",
+      "how": "pbrMaterial.brdf.useSphericalHarmonics = true (SH irradiance from the environment texture)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBRDFConfiguration.ts",
+          "match": "useSphericalHarmonics"
+        }
+      ]
+    },
+    "parallax-occlusion-mapping": {
+      "level": "builtin",
+      "how": "material.useParallax = true; material.useParallaxOcclusion = true",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBaseMaterial.pure.ts",
+          "match": "useParallaxOcclusion"
+        }
+      ]
+    },
+    "hex-tiling": {
+      "level": "builtin",
+      "how": "pbrMaterial.textureRepetitionMode (hex tiling mode) + textureRepetitionHexTilingParams",
+      "note": "WebGL2/WebGPU only.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/PBR/pbrBaseMaterial.pure.ts",
+          "match": "textureRepetitionHexTilingParams"
+        }
+      ]
+    },
+    "triplanar-mapping": {
+      "level": "official",
+      "how": "new BABYLON.TriPlanarMaterial('m', scene) from @babylonjs/materials",
+      "note": "Also TriPlanarBlock in Node Material.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/materials/src/triPlanar/triPlanarMaterial.ts",
+          "match": "class TriPlanarMaterial"
+        }
+      ]
+    },
+    "toon-shading": {
+      "level": "official",
+      "how": "new BABYLON.CellMaterial('m', scene) from @babylonjs/materials",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/materials/src/cell/cellMaterial.ts",
+          "match": "class CellMaterial"
+        }
+      ]
+    },
+    "inverted-hull-outline": {
+      "level": "builtin",
+      "how": "mesh.renderOutline = true; mesh.outlineWidth / outlineColor",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Rendering/outlineRenderer.ts",
+          "match": "OutlineRenderer"
+        }
+      ]
+    },
+    "screen-space-edge-outline": {
+      "level": "official",
+      "how": "new BABYLON.EdgeDetectionPostProcess('edge', scene, 1.0, camera) from @babylonjs/post-processes",
+      "note": "Core also has EdgesRenderer (mesh edge lines).",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/postProcesses/src/edgeDetection/edgeDetectionPostProcess.ts",
+          "match": "class EdgeDetectionPostProcess"
+        }
+      ]
+    },
+    "ascii-rendering": {
+      "level": "official",
+      "how": "new BABYLON.AsciiArtPostProcess('a', camera, {font:'40px Monospace'}) from @babylonjs/post-processes",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/postProcesses/src/asciiArt/asciiArtPostProcess.ts",
+          "match": "class AsciiArtPostProcess"
+        }
+      ]
+    },
+    "gaussian-splatting-3dgs": {
+      "level": "builtin",
+      "how": "BABYLON.GaussianSplattingMesh (loads .splat/.ply/.spz via SceneLoader)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/GaussianSplatting/gaussianSplattingMesh.pure.ts",
+          "match": "class GaussianSplattingMesh"
+        }
+      ]
+    },
+    "draco-mesh-compression": {
+      "level": "builtin",
+      "how": "BABYLON.DracoCompression (used automatically by glTF KHR_draco_mesh_compression)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/Compression/dracoCompression.ts",
+          "match": "class DracoCompression"
+        }
+      ]
+    },
+    "basis-universal-ktx2": {
+      "level": "builtin",
+      "how": "KhronosTextureContainer2 / KHR_texture_basisu loader (KTX2 Basis transcoding)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Misc/khronosTextureContainer2.ts",
+          "match": "KhronosTextureContainer2"
+        }
+      ]
+    },
+    "qem-mesh-simplification": {
+      "level": "builtin",
+      "how": "mesh.simplify([{distance, quality}]) (QuadraticErrorSimplification)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/meshSimplification.ts",
+          "match": "QuadraticErrorSimplification"
+        }
+      ]
+    },
+    "mesh-boolean-manifold": {
+      "level": "builtin",
+      "how": "BABYLON.CSG2 (Manifold-based; await InitializeCSG2Async())",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Meshes/csg2.ts",
+          "match": "Manifold"
+        }
+      ]
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "builtin",
+      "how": "new BABYLON.VolumetricLightScatteringPostProcess('vls', 1.0, camera, mesh, 100, ..., engine)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/PostProcesses/volumetricLightScatteringPostProcess.ts",
+          "match": "VolumetricLightScatteringPostProcess"
+        }
+      ]
+    },
+    "hillaire-sky-atmosphere": {
+      "level": "official",
+      "how": "import { Atmosphere } from '@babylonjs/addons/atmosphere'",
+      "note": "Sky-view LUT, aerial perspective, multiple scattering.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/addons/src/atmosphere/atmosphere.ts",
+          "match": "class Atmosphere"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/addons/src/atmosphere/atmosphere.ts",
+          "match": "SkyView"
+        }
+      ]
+    },
+    "reflective-shadow-maps": {
+      "level": "builtin",
+      "how": "BABYLON.GIRSM / GIRSMManager with ReflectiveShadowMap",
+      "note": "Experimental one-bounce GI.",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Rendering/reflectiveShadowMap.ts",
+          "match": "ReflectiveShadowMap"
+        },
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Rendering/GlobalIllumination/giRSM.ts",
+          "match": "GIRSM"
+        }
+      ]
+    },
+    "clustered-forward-shading": {
+      "level": "builtin",
+      "how": "new BABYLON.ClusteredLightContainer('c', lights, scene)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Lights/Clustered/clusteredLightContainer.ts",
+          "match": "ClusteredLightContainer"
+        }
+      ]
+    },
+    "linear-blend-skinning": {
+      "level": "builtin",
+      "how": "BABYLON.Skeleton + mesh.skeleton (GPU bone matrices)",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Bones/skeleton.ts",
+          "match": "class Skeleton"
+        }
+      ]
+    },
+    "perlin-noise": {
+      "level": "official",
+      "how": "new BABYLON.PerlinNoiseProceduralTexture('n', size, scene) from @babylonjs/procedural-textures",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/proceduralTextures/src/perlinNoise/perlinNoiseProceduralTexture.ts",
+          "match": "class PerlinNoiseProceduralTexture"
+        }
+      ]
+    },
+    "worley-noise": {
+      "level": "builtin",
+      "how": "WorleyNoise3DBlock in Node Material Editor",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Node/Blocks/worleyNoise3DBlock.ts",
+          "match": "WorleyNoise3DBlock"
+        }
+      ]
+    },
+    "simplex-noise": {
+      "level": "builtin",
+      "how": "SimplexPerlin3DBlock in Node Material Editor",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Node/Blocks/simplexPerlin3DBlock.ts",
+          "match": "SimplexPerlin3DBlock"
+        }
+      ]
+    },
+    "posterization": {
+      "level": "builtin",
+      "how": "PosterizeBlock in Node Material Editor",
+      "evidence": [
+        {
+          "url": "https://github.com/BabylonJS/Babylon.js/blob/9.38.0/packages/dev/core/src/Materials/Node/Blocks/posterizeBlock.ts",
+          "match": "PosterizeBlock"
+        }
+      ]
+    },
+    "ground-truth-ambient-occlusion": {
+      "level": "none"
+    },
+    "hbao": {
+      "level": "none"
+    },
+    "visibility-bitmask-ssao": {
+      "level": "none"
+    },
+    "multi-bounce-ambient-occlusion": {
+      "level": "none"
+    },
+    "screen-space-gi": {
+      "level": "none"
+    },
+    "ray-traced-ambient-occlusion": {
+      "level": "none"
+    },
+    "ray-traced-shadows": {
+      "level": "none"
+    },
+    "path-tracing": {
+      "level": "none"
+    },
+    "bidirectional-path-tracing": {
+      "level": "none"
+    },
+    "metropolis-light-transport": {
+      "level": "none"
+    },
+    "photon-mapping": {
+      "level": "none"
+    },
+    "progressive-photon-mapping": {
+      "level": "none"
+    },
+    "vertex-connection-and-merging": {
+      "level": "none"
+    },
+    "restir-di": {
+      "level": "none"
+    },
+    "restir-gi": {
+      "level": "none"
+    },
+    "restir-pt": {
+      "level": "none"
+    },
+    "lightcuts": {
+      "level": "none"
+    },
+    "light-bvh-many-lights": {
+      "level": "none"
+    },
+    "radiosity": {
+      "level": "none"
+    },
+    "instant-radiosity": {
+      "level": "none"
+    },
+    "irradiance-caching": {
+      "level": "none"
+    },
+    "precomputed-radiance-transfer": {
+      "level": "none"
+    },
+    "light-propagation-volumes": {
+      "level": "none"
+    },
+    "ddgi": {
+      "level": "none"
+    },
+    "radiance-cascades": {
+      "level": "none"
+    },
+    "voxel-cone-tracing": {
+      "level": "none"
+    },
+    "surfel-gi": {
+      "level": "none"
+    },
+    "lumen-gi": {
+      "level": "none"
+    },
+    "sharc": {
+      "level": "none"
+    },
+    "neural-radiance-caching": {
+      "level": "none"
+    },
+    "irradiance-volumes": {
+      "level": "none"
+    },
+    "sdf-ambient-occlusion": {
+      "level": "none"
+    },
+    "sdf-soft-shadows": {
+      "level": "none"
+    },
+    "sdf-csg-smooth-min": {
+      "level": "none"
+    },
+    "sphere-tracing": {
+      "level": "none"
+    },
+    "enhanced-sphere-tracing": {
+      "level": "none"
+    },
+    "segment-tracing": {
+      "level": "none"
+    },
+    "delta-tracking": {
+      "level": "none"
+    },
+    "nubis-volumetric-clouds": {
+      "level": "none"
+    },
+    "froxel-volumetric-fog": {
+      "level": "none"
+    },
+    "exponential-height-fog": {
+      "level": "none"
+    },
+    "hosek-wilkie-sky": {
+      "level": "none"
+    },
+    "fft-ocean": {
+      "level": "none"
+    },
+    "gerstner-waves": {
+      "level": "none"
+    },
+    "jonswap-spectrum": {
+      "level": "none"
+    },
+    "lightmap-baking": {
+      "level": "none"
+    },
+    "gpu-driven-rendering": {
+      "level": "none"
+    },
+    "meshlets": {
+      "level": "none"
+    },
+    "nanite-virtualized-geometry": {
+      "level": "none"
+    },
+    "tiled-deferred-shading": {
+      "level": "none"
+    },
+    "fabrik-ik": {
+      "level": "none"
+    },
+    "dual-quaternion-skinning": {
+      "level": "none"
+    },
+    "l-systems": {
+      "level": "none"
+    },
+    "boids": {
+      "level": "none"
+    },
+    "wave-function-collapse": {
+      "level": "none"
+    },
+    "catmull-clark-subdivision": {
+      "level": "none"
+    },
+    "loop-subdivision": {
+      "level": "none"
+    },
+    "taubin-smoothing": {
+      "level": "none"
+    },
+    "isotropic-remeshing": {
+      "level": "none"
+    },
+    "xatlas": {
+      "level": "none"
+    },
+    "kuwahara-filter": {
+      "level": "none"
+    },
+    "anisotropic-kuwahara": {
+      "level": "none"
+    },
+    "halftone-screen": {
+      "level": "none"
+    },
+    "gooch-shading": {
+      "level": "none"
+    },
+    "jump-flooding-algorithm": {
+      "level": "none"
+    },
+    "jump-flood-outline": {
+      "level": "none"
+    },
+    "position-based-dynamics": {
+      "level": "none"
+    },
+    "xpbd": {
+      "level": "none"
+    },
+    "position-based-fluids": {
+      "level": "none"
+    },
+    "sph-fluids": {
+      "level": "none"
+    },
+    "flip-pic-fluids": {
+      "level": "none"
+    },
+    "stable-fluids": {
+      "level": "none"
+    },
+    "vertex-block-descent": {
+      "level": "none"
+    },
+    "marching-cubes": {
+      "level": "none"
+    },
+    "dual-contouring": {
+      "level": "none"
+    },
+    "surface-nets": {
+      "level": "none"
+    },
+    "poisson-surface-reconstruction": {
+      "level": "none"
+    },
+    "bent-normals": {
+      "level": "none"
+    },
+    "relief-mapping": {
+      "level": "none"
+    },
+    "relaxed-cone-step-mapping": {
+      "level": "none"
+    },
+    "histogram-preserving-blending": {
+      "level": "none"
+    },
+    "poisson-disk-sampling": {
+      "level": "none"
+    },
+    "voronoi-lloyd-relaxation": {
+      "level": "none"
+    },
+    "hydraulic-erosion-stava": {
+      "level": "none"
+    },
+    "thermal-erosion": {
+      "level": "none"
+    },
+    "stream-power-erosion": {
+      "level": "none"
+    },
+    "gray-scott-reaction-diffusion": {
+      "level": "none"
+    },
+    "space-colonization-trees": {
+      "level": "none"
+    },
+    "motion-matching": {
+      "level": "none"
+    },
+    "real-time-glints": {
+      "level": "none"
+    }
+  }
+}

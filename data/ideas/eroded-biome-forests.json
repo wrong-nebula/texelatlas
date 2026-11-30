@@ -1,0 +1,85 @@
+{
+  "id": "eroded-biome-forests",
+  "title": "Forests that grow into the gaps",
+  "techniques": [
+    "hydraulic-erosion-stava",
+    "ecosystem-plant-distribution",
+    "space-colonization-trees"
+  ],
+  "pipeline": [
+    "hydraulic-erosion-stava",
+    "ecosystem-plant-distribution",
+    "space-colonization-trees"
+  ],
+  "edges": [
+    {
+      "from": "hydraulic-erosion-stava",
+      "to": "ecosystem-plant-distribution",
+      "type": "heightfield"
+    },
+    {
+      "from": "ecosystem-plant-distribution",
+      "to": "space-colonization-trees",
+      "type": "point-cloud"
+    }
+  ],
+  "premise": "Biomes where terrain, plant placement and each tree's shape are linked. Erosion supplies wet valleys and dry ridges, an ecosystem simulation places species by moisture and competition, and every crown grows only into space its neighbours left free.",
+  "dataflow": "[[hydraulic-erosion-stava]] outputs an eroded heightfield, and its water and sediment layers are exported beside it as a moisture texture. [[ecosystem-plant-distribution]] consumes the heightfield and moisture texture and runs seeding, shading and competition over simulated years, producing a point-cloud of plants with species, age and size, plus a layout. [[space-colonization-trees]] takes a point-cloud of attractors: for each surviving plant, attractors fill a species envelope and are then removed where they fall inside neighbouring crowns or below the terrain, so the branch graph, curves and mesh it grows lean toward light gaps and open slopes.",
+  "how": "Houdini or Python. Erode a large heightfield with a GPU grid erosion and write accumulated water flux as a moisture map. Run a Deussen-style individual-based simulation for a few dozen virtual years with per-species moisture and slope preferences. Growing every tree individually is too costly for big areas, so compute a competition signature per plant (direction and distance of the nearest dominant neighbours, plus slope aspect) and grow a library of trees per species over a small grid of signatures. Instance the nearest library entry per plant with matching rotation. Skin skeletons into tubes with [[rotation-minimizing-frames]] and scatter leaves. Export instances to the engine and use impostors for far LOD.",
+  "risks": [
+    "Flux maps overstate wetness in pits and flat basins and fill them with wetland species.",
+    "Signature binning can make neighbouring trees visibly identical.",
+    "Crowns from separate growth runs still intersect without a final collision pass.",
+    "Ecological parameters need tuning or the simulation converges to monocultures."
+  ],
+  "budget": "Offline, minutes to hours per square kilometre depending on library size (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "terrain erosion",
+      "plant ecosystem",
+      "tree modeling"
+    ],
+    [
+      "space colonization",
+      "ecosystem",
+      "terrain"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"terrain erosion\" AND all:\"plant ecosystem\" AND all:\"tree modeling\" → 0 results",
+      "GitHub repos: \"terrain erosion\" \"plant ecosystem\" \"tree modeling\" → 0 results",
+      "arXiv: all:\"space colonization\" AND all:\"ecosystem\" AND all:\"terrain\" → 0 results",
+      "GitHub repos: \"space colonization\" ecosystem terrain → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"terrain erosion\" AND all:\"plant ecosystem\" AND all:\"tree modeling\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22terrain%20erosion%22%20AND%20all%3A%22plant%20ecosystem%22%20AND%20all%3A%22tree%20modeling%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"terrain erosion\" \"plant ecosystem\" \"tree modeling\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"space colonization\" AND all:\"ecosystem\" AND all:\"terrain\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22space%20colonization%22%20AND%20all%3A%22ecosystem%22%20AND%20all%3A%22terrain%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"space colonization\" ecosystem terrain",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

@@ -1,0 +1,91 @@
+{
+  "id": "linear-blend-skinning",
+  "title": "Linear blend skinning",
+  "aliases": [
+    "LBS",
+    "skeletal subspace deformation",
+    "matrix palette skinning"
+  ],
+  "domain": "simulation",
+  "subdomain": "skeletal animation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1988,
+  "inputs": [
+    "mesh",
+    "skeleton"
+  ],
+  "outputs": [
+    "mesh",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Deforms a mesh by blending each vertex's position under several bone transforms with per-vertex weights: the default skinning method in real-time engines.",
+  "how_it_works": "Each vertex stores up to four bone indices and weights summing to one. At runtime, every bone has a skinning matrix `M_j = pose_j * inverse_bind_j`, and the deformed position is `sum_j w_j M_j v`. Normals use the same blend. The matrices are uploaded as uniforms or a texture/buffer and the sum is done in the vertex shader, or in a compute pass that writes skinned vertices for later passes. Blend shapes (morph targets) are added before skinning for facial detail. Pose-space corrective shapes can fix artefacts. It is cheap, linear, and invertible, which is why exporters, formats like glTF and tooling all assume it.",
+  "when_to_use": "Choose it as the baseline character deformation: fast, standard, supported everywhere. Prefer `dual-quaternion-skinning` when twisting or bending joints collapse (candy-wrapper, elbow volume loss), `shape-matching-deformation` or `xpbd` for secondary jiggle and soft tissue layered on top, and `fabrik-ik` to drive the skeleton's pose from targets.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheap: a few matrix-vector products per vertex."
+  },
+  "failure_modes": [
+    "Candy-wrapper collapse when a joint twists 180 degrees",
+    "Volume loss at bent elbows and knees",
+    "Bulging at shoulders",
+    "Weights painted poorly give 'rubber' or tearing around joints"
+  ],
+  "sources": [
+    {
+      "key": "url:https://skinning.org/",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/344779.344862",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "linear-blend-skinning-specimen",
+      "title": "Toy side view of linear blend skinning candy-wrapper collapse under a 170 degree twist",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TWIST": 3,
+        "RADIUS": 0.11
+      },
+      "code": "// Toy side view of a twisted tube skinned with LBS (top, candy-wrapper collapse) vs a volume-preserving ideal (bottom ghost).\nconst float TWIST = 3.0;   // relative bone twist (radians) about the tube axis\nconst float RADIUS = 0.11;\nfloat lbsR(float w) { return RADIUS * sqrt((1.0 - w) * (1.0 - w) + w * w + 2.0 * w * (1.0 - w) * cos(TWIST)); }\nvec3 tube(vec2 p, float cy, float rad, vec3 base) {\n    float y = (p.y - cy) / max(rad, 1e-4);\n    vec3 c = vec3(0.04, 0.05, 0.07);\n    if (abs(y) < 1.0) {\n        float z = sqrt(1.0 - y * y);\n        float band = 0.5 + 0.5 * sin(p.x * 60.0 + TWIST * smoothstep(0.1, 0.9, p.x) * 0.0);\n        c = base * (0.25 + 0.8 * z * z) * (0.8 + 0.2 * band);\n        c += 0.25 * pow(z, 8.0);\n    }\n    return c;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 p = fragCoord / iResolution.xy;\n    float w = clamp((p.x - 0.1) / 0.8, 0.0, 1.0);\n    bool in_x = p.x > 0.1 && p.x < 0.9;\n    vec3 col = vec3(0.07, 0.08, 0.1);\n    if (in_x) {\n        col = tube(p, 0.7, lbsR(w), vec3(0.95, 0.45, 0.3));\n        col = max(col, tube(p, 0.3, RADIUS, vec3(0.4, 0.65, 0.95)) * step(abs(p.y - 0.3), RADIUS));\n        float d = abs(abs(p.y - 0.7) - RADIUS);\n        col = mix(col, vec3(0.9), smoothstep(0.004, 0.0, d) * 0.25);\n    }\n    // bones\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.006, 0.0, abs(p.y - 0.5) - 0.001) * 0.0);\n    float joint = min(abs(p.x - 0.1), abs(p.x - 0.9));\n    col = mix(col, vec3(1.0, 0.9, 0.3), smoothstep(0.004, 0.0, joint) * 0.8);\n    fragColor = vec4(pow(col, vec3(0.6)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "dual-quaternion-skinning",
+    "fabrik-ik",
+    "motion-matching",
+    "shape-matching-deformation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fabrik-ik",
+      "why": "IK produces joint transforms that skinning then applies to the mesh"
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/linear-blend-skinning.json"
+  }
+}

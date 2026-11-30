@@ -1,0 +1,23 @@
+{
+  "name": "3d-technique-index",
+  "private": true,
+  "type": "module",
+  "description": "A verified, LLM-readable index of 3D graphics techniques. Static site built by scripts/build.mjs (zero runtime deps).",
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "referee": "node scripts/verify-submission.mjs --prove --write",
+    "build": "node scripts/build.mjs",
+    "prove": "node scripts/prove-presets.mjs",
+    "lineage": "node scripts/lineage.mjs",
+    "embed": "node scripts/embed.mjs",
+    "eval": "node scripts/eval-retrieval.mjs",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "mcp": "node mcp/texel-mcp.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "playwright": "^1.58.0",
+    "three": "^0.187.0"
+  }
+}

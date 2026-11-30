@@ -1,0 +1,65 @@
+{
+  "id": "mpm-snow",
+  "title": "Material Point Method (snow)",
+  "aliases": [
+    "MPM"
+  ],
+  "domain": "simulation",
+  "subdomain": "hybrid particle-grid solids",
+  "stage": "simulation",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "python",
+    "houdini"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "particles",
+    "voxels"
+  ],
+  "outputs": [
+    "particles"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Particle/grid hybrid that simulates snow, sand and other elastoplastic continua, with a yield-based plasticity model that gives fracture, packing and clumping.",
+  "how_it_works": "Particles carry mass, velocity, a deformation gradient and plastic state. Each step: scatter mass and momentum from particles to a background grid (quadratic B-spline weights), compute grid forces from the elastic energy gradient, update velocities and apply collision boundaries, then gather velocities back and update each particle's deformation gradient. Snow plasticity clamps the singular values of the elastic part of the deformation gradient to a critical compression/stretch range and stores the excess as plastic deformation, with hardening that depends on the compressed volume. Because the grid handles contact and self-collision implicitly, snow can pile, break and fall without explicit collision handling.",
+  "when_to_use": "Choose it when you need snow, sand, mud, foam or other history-dependent solids that interact with themselves and with rigid colliders. Prefer `flip-pic-fluids` for pure liquids, `snow-terrain-deformation` for cheap heightfield footprints in games, and `position-based-dynamics` or `unified-particle-physics` for realtime solids.",
+  "cost": {
+    "class": "offline",
+    "notes": "Heavy per-particle and per-grid-node work; offline at film quality, interactive on GPU at tens to hundreds of thousands of particles."
+  },
+  "failure_modes": [
+    "Numerical fracture: separating chunks 'melt' back together across grid-cell gaps",
+    "Explicit time step limits can be tight for stiff materials",
+    "Cell crossing noise with linear shape functions (hence quadratic B-splines)",
+    "Particles can numerically stick to colliders and each other"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2461912.2461948",
+      "role": "primary"
+    },
+    {
+      "key": "gh:taichi-dev/taichi_elements",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "flip-pic-fluids",
+    "sph-fluids",
+    "snow-terrain-deformation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/mpm-snow.json"
+  }
+}

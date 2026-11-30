@@ -1,0 +1,75 @@
+{
+  "id": "froxel-volumetric-fog",
+  "title": "Froxel Volumetric Fog",
+  "aliases": [
+    "frustum-aligned voxel fog",
+    "volumetric fog"
+  ],
+  "domain": "volumes",
+  "subdomain": "fog",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "depth",
+    "volume-density",
+    "visibility-mask"
+  ],
+  "outputs": [
+    "radiance",
+    "volume-density"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Scatter light into a low-resolution 3D grid that follows the camera frustum, then integrate front to back to get in-scattering and transmittance for each pixel from a single texture fetch.",
+  "how_it_works": "The view frustum is cut into a 3D texture (typically 160x90x64 or similar) with exponentially spaced depth slices, so each cell is a froxel. A compute pass writes extinction and albedo per froxel from fog volumes, height falloff and particle density. A second pass loops over lights, evaluating each light's contribution at the froxel centre with its shadow map or cascades and a phase function, and temporally jitters the sample position and blends with the previous frame to hide the low resolution. A final pass integrates along depth, storing accumulated scattered light and transmittance per slice. Opaque and transparent surfaces then fetch the volume at their view depth and apply scattered plus transmittance times surface colour. Because lighting is separated from integration, many lights and shadows are cheap.",
+  "when_to_use": "Choose it for dense, local, light-reactive fog and god-ray effects in a deferred or forward+ engine where you need shadowed light shafts from many lights, particles contributing density, and consistent fog on transparents.\n\nPrefer `exponential-height-fog` when only an analytic haze is needed. Prefer `volumetric-light-scattering-god-rays` for a single sun with a screen-space trick. Prefer `volume-ray-marching` per pixel for a few hero volumes where froxel resolution is insufficient.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with grid size and number of shadowed lights; the paper's grid is small and tuned for console budgets."
+  },
+  "failure_modes": [
+    "Temporal ghosting trailing behind moving lights and density",
+    "Blocky or flickering light shafts when the froxel resolution is too low for thin shadow casters",
+    "Depth-slice banding near the camera with linear slices, or loss of detail far away with exponential slices",
+    "Fog leaks across thin geometry because the froxel integrates across the full cell",
+    "Edge halos on foreground objects when applied at low resolution without depth-aware upsampling"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf",
+      "role": "primary",
+      "promoted_from": "talk"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "exponential-height-fog",
+    "volume-ray-marching",
+    "volumetric-light-scattering-god-rays",
+    "hillaire-sky-atmosphere"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hillaire-sky-atmosphere",
+      "why": "Aerial perspective volume and fog froxels can share one front-to-back integration."
+    },
+    {
+      "id": "henyey-greenstein-phase-function",
+      "why": "Phase function applied when each light is scattered into a froxel."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/froxel-volumetric-fog.json"
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "exponential-height-fog": [
+    {
+      "id": "exponential-height-fog-specimen",
+      "title": "Analytic exponential height fog: no fog (left) vs fog (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "FOG_DENSITY": 0.06,
+        "FOG_FALLOFF": 0.35
+      },
+      "code": "// Exponential height fog: density(y) = D0 * exp(-FALLOFF * y), integrated analytically along each ray.\n// Left half: no fog.  Right half: fog.\nconst float FOG_DENSITY = 0.06;\nconst float FOG_FALLOFF = 0.35;\n\nvec3 sky(vec3 rd, vec3 sd) {\n  vec3 c = mix(vec3(0.75, 0.82, 0.9), vec3(0.2, 0.4, 0.8), pow(clamp(rd.y, 0.0, 1.0), 0.5));\n  return c + vec3(1.0, 0.8, 0.5) * pow(max(dot(rd, sd), 0.0), 64.0) * 2.0;\n}\nbool sph(vec3 ro, vec3 rd, vec3 c, float r, out float t) {\n  vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - dot(oc, oc) + r * r;\n  if (h < 0.0) return false;\n  t = -b - sqrt(h); return t > 0.0;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 sd = normalize(vec3(-0.5, 0.12, -0.8));\n  vec3 ro = vec3(0.0, 1.3, 2.0);\n  vec3 rd = normalize(vec3(uv.x, uv.y - 0.08, -1.1));\n  float t = 1e4; vec3 col = sky(rd, sd);\n  if (rd.y < -1e-3) {\n    t = -ro.y / rd.y; vec3 p = ro + rd * t;\n    float chk = mod(floor(p.x * 0.5) + floor(p.z * 0.5), 2.0);\n    col = mix(vec3(0.22, 0.3, 0.18), vec3(0.5, 0.55, 0.4), chk);\n  }\n  for (int i = 0; i < 5; i++) {\n    float k = float(i);\n    vec3 c = vec3(sin(k * 2.3) * 3.5, 1.0, -6.0 - k * 7.0);\n    float ts;\n    if (sph(ro, rd, c, 1.0, ts) && ts < t) {\n      t = ts; vec3 n = normalize(ro + rd * ts - c);\n      col = vec3(0.8, 0.35, 0.25) * (0.25 + 0.8 * max(dot(n, sd + vec3(0.0, 0.5, 0.0)), 0.0));\n    }\n  }\n  if (fragCoord.x > 0.5 * iResolution.x) {\n    float tf = min(t, 300.0);\n    float k = FOG_FALLOFF * rd.y;\n    float integ = abs(k) < 1e-4 ? tf : (1.0 - exp(-k * tf)) / k;\n    float tau = FOG_DENSITY * exp(-FOG_FALLOFF * ro.y) * integ;\n    vec3 fc = mix(vec3(0.6, 0.7, 0.8), vec3(1.0, 0.8, 0.55), pow(max(dot(rd, sd), 0.0), 6.0));\n    col = mix(fc, col, exp(-tau));\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "jonswap-spectrum": [
+    {
+      "id": "jonswap-spectrum-specimen",
+      "title": "Ocean waves synthesized from a JONSWAP spectrum (sum-of-cosines toy, not FFT)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "N_WAVES": 28,
+        "PEAK_W": 1.1,
+        "ALPHA": 0.0081,
+        "GAMMA": 3.3
+      },
+      "code": "// Ocean surface synthesized from a JONSWAP frequency spectrum: each wave component has\n// amplitude sqrt(2 S(w) dw), wavenumber k = w^2/g (deep-water dispersion), random phase and direction.\nconst int N_WAVES = 28;\nconst float GRAV = 9.81;\nconst float PEAK_W = 1.1;\nconst float ALPHA = 0.0081;\nconst float GAMMA = 3.3;\n\nfloat hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }\nfloat jonswap(float w) {\n  float sg = w <= PEAK_W ? 0.07 : 0.09;\n  float r = exp(-(w - PEAK_W) * (w - PEAK_W) / (2.0 * sg * sg * PEAK_W * PEAK_W));\n  return ALPHA * GRAV * GRAV / pow(w, 5.0) * exp(-1.25 * pow(PEAK_W / w, 4.0)) * pow(GAMMA, r);\n}\nfloat height(vec2 p, float t) {\n  float h = 0.0; float dw = 2.6 / float(N_WAVES);\n  for (int i = 0; i < N_WAVES; i++) {\n    float fi = float(i);\n    float w = 0.6 + (fi + hash(fi)) * dw;\n    float a = sqrt(2.0 * jonswap(w) * dw);\n    float k = w * w / GRAV;\n    float th = (hash(fi * 3.7 + 1.0) - 0.5) * 2.2;\n    h += a * cos(k * dot(vec2(cos(th), sin(th)), p) - w * t + 6.2832 * hash(fi * 7.3 + 2.0));\n  }\n  return h;\n}\nvec3 sky(vec3 d) {\n  vec3 sd = normalize(vec3(0.3, 0.25, -1.0));\n  vec3 c = mix(vec3(0.8, 0.85, 0.9), vec3(0.2, 0.4, 0.75), pow(clamp(d.y, 0.0, 1.0), 0.45));\n  return c + vec3(1.0, 0.85, 0.6) * pow(max(dot(d, sd), 0.0), 200.0) * 6.0;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 4.0, 0.0);\n  vec3 rd = normalize(vec3(uv.x, uv.y - 0.1, -1.0));\n  vec3 col = sky(rd);\n  if (rd.y < -0.002) {\n    float t = (ro.y - 2.5) / -rd.y; float dt = 0.4; float tp = t;\n    bool hit = false;\n    for (int i = 0; i < 90; i++) {\n      vec3 p = ro + rd * t;\n      if (p.y < height(p.xz, iTime)) { hit = true; break; }\n      tp = t; dt = max(0.4, t * 0.05); t += dt;\n    }\n    if (hit) {\n      float a = tp, b = t;\n      for (int i = 0; i < 6; i++) {\n        float m = 0.5 * (a + b); vec3 p = ro + rd * m;\n        if (p.y < height(p.xz, iTime)) b = m; else a = m;\n      }\n      t = b; vec3 p = ro + rd * t; float e = 0.05 + 0.01 * t;\n      float h0 = height(p.xz, iTime);\n      vec3 n = normalize(vec3(h0 - height(p.xz + vec2(e, 0.0), iTime), e, h0 - height(p.xz + vec2(0.0, e), iTime)));\n      float f = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);\n      vec3 water = vec3(0.01, 0.07, 0.1) + vec3(0.04, 0.12, 0.1) * clamp(p.y * 0.5 + 0.5, 0.0, 1.0);\n      col = mix(water, sky(reflect(rd, n)), f);\n      col = mix(col, sky(vec3(rd.x, 0.02, rd.z)), 1.0 - exp(-t * 0.004));\n    }\n  }\n  col = 1.0 - exp(-col * 1.3);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "frostbite-pbr": [
+    {
+      "id": "frostbite-pbr-specimen",
+      "title": "Frostbite PBR spheres: dielectric and gold, roughness sweep",
+      "runtime": "glsl-fragment",
+      "params": {
+        "ROUGH_MIN": 0.08
+      },
+      "code": "// Frostbite-style PBR: GGX + height-correlated Smith visibility + Burley diffuse with the energy-conserving\n// bias/factor. Top row dielectric, bottom row gold metal, roughness 0.08 -> 1.0 left to right.\nconst float ROUGH_MIN = 0.08;\nconst vec3 ALBEDO = vec3(0.75, 0.12, 0.1);\nconst vec3 METAL_F0 = vec3(1.0, 0.77, 0.34);\nconst vec3 L_DIR = vec3(0.5, 0.7, 0.6);\n\nvec3 env(vec3 d) {\n  vec3 c = mix(vec3(0.12, 0.1, 0.1), vec3(0.4, 0.55, 0.85), smoothstep(-0.3, 0.8, d.y));\n  return c + vec3(3.0) * pow(max(dot(d, normalize(L_DIR)), 0.0), 50.0);\n}\nfloat visSmith(float nl, float nv, float a) {\n  float a2 = a * a;\n  float gv = nl * sqrt((-nv * a2 + nv) * nv + a2);\n  float gl = nv * sqrt((-nl * a2 + nl) * nl + a2);\n  return 0.5 / max(gv + gl, 1e-4);\n}\nvec3 shade(vec3 n, vec3 v, float rough, float metal) {\n  vec3 l = normalize(L_DIR); vec3 h = normalize(v + l);\n  float nl = clamp(dot(n, l), 1e-3, 1.0), nv = max(dot(n, v), 1e-3);\n  float nh = clamp(dot(n, h), 0.0, 1.0), lh = clamp(dot(l, h), 0.0, 1.0);\n  float a = rough * rough; float d = nh * nh * (a * a - 1.0) + 1.0;\n  float D = a * a / (3.14159 * d * d);\n  vec3 f0 = mix(vec3(0.04), METAL_F0, metal);\n  vec3 F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);\n  vec3 spec = D * visSmith(nl, nv, a) * F;\n  float eb = mix(0.0, 0.5, rough), ef = mix(1.0, 1.0 / 1.51, rough);\n  float fd90 = eb + 2.0 * lh * lh * rough;\n  float fd = (1.0 + (fd90 - 1.0) * pow(1.0 - nl, 5.0)) * (1.0 + (fd90 - 1.0) * pow(1.0 - nv, 5.0)) * ef;\n  vec3 diff = (1.0 - metal) * ALBEDO * fd / 3.14159;\n  vec3 amb = env(n) * ALBEDO * (1.0 - metal) * 0.5;\n  vec3 fr = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);\n  amb += env(reflect(-v, n)) * fr * (1.0 - 0.5 * rough);\n  return (diff + spec) * nl * 3.14159 * 1.4 + amb;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -1.6));\n  vec3 col = env(rd) * 0.35; float best = 1e9;\n  for (int j = 0; j < 2; j++) for (int i = 0; i < 5; i++) {\n    vec3 c = vec3((float(i) - 2.0) * 0.5, j == 0 ? 0.28 : -0.28, 0.0);\n    vec3 oc = ro - c; float b = dot(oc, rd); float hh = b * b - dot(oc, oc) + 0.23 * 0.23;\n    if (hh < 0.0) continue;\n    float t = -b - sqrt(hh);\n    if (t > 0.0 && t < best) {\n      best = t; vec3 n = normalize(ro + rd * t - c);\n      col = shade(n, -rd, mix(ROUGH_MIN, 1.0, float(i) / 4.0), j == 0 ? 0.0 : 1.0);\n    }\n  }\n  col = col / (1.0 + col);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "henyey-greenstein-phase-function": [
+    {
+      "id": "henyey-greenstein-phase-function-specimen",
+      "title": "Henyey-Greenstein anisotropy g = -0.6, 0, 0.8 on a backlit medium",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SIGMA": 3.5,
+        "RAD": 0.72,
+        "LIGHT": 14
+      },
+      "code": "// A uniform-density sphere of scattering medium, lit from behind, single scattering only.\n// Three panels differ ONLY in the Henyey-Greenstein anisotropy g: -0.6 (back), 0 (isotropic), +0.8 (forward).\nconst float SIGMA = 3.5;\nconst float RAD = 0.72;\nconst float LIGHT = 14.0;\n\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566371 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  float pw = iResolution.x / 3.0;\n  int panel = int(floor(fragCoord.x / pw));\n  float g = panel == 0 ? -0.6 : (panel == 1 ? 0.0 : 0.8);\n  vec2 uv = (fragCoord - vec2((float(panel) + 0.5) * pw, 0.5 * iResolution.y)) / (0.5 * pw);\n  vec3 col = vec3(0.015, 0.02, 0.03) + 0.02 * (uv.y * 0.5 + 0.5);\n  vec3 ro = vec3(uv, 3.0), rd = vec3(0.0, 0.0, -1.0);\n  vec3 L = normalize(vec3(0.25, 0.15, -1.0));\n  float b = dot(ro, rd); float h = b * b - dot(ro, ro) + RAD * RAD;\n  if (h > 0.0) {\n    float t0 = -b - sqrt(h), t1 = -b + sqrt(h);\n    float ds = (t1 - t0) / 24.0; vec3 acc = vec3(0.0); \n    for (int i = 0; i < 24; i++) {\n      float s = (float(i) + 0.5) * ds; vec3 p = ro + rd * (t0 + s);\n      float bl = dot(p, L); float tl = -bl + sqrt(max(bl * bl - dot(p, p) + RAD * RAD, 0.0));\n      acc += vec3(1.0, 0.95, 0.85) * SIGMA * ds * exp(-SIGMA * s) * exp(-SIGMA * tl) * hg(dot(L, rd), g) * LIGHT;\n    }\n    col += acc;\n  }\n  float edge = fract(fragCoord.x / pw);\n  if (edge < 0.004 || edge > 0.996) col = vec3(0.3);\n  col = 1.0 - exp(-col * 1.5);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "hex-tiling": [
+    {
+      "id": "hex-tiling-specimen",
+      "title": "Repeating tiles (left) vs stochastic hex-grid tiling (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "TILES": 6,
+        "BLEND_POW": 7
+      },
+      "code": "// Stochastic hex-grid tiling: a triangle grid picks 3 random offsets per fragment and blends them\n// with contrast-sharpened barycentric weights. Left: ordinary repeating tiles. Right: hex tiling.\nconst float TILES = 6.0;\nconst float BLEND_POW = 7.0;\n\nvec3 tex(vec2 uv) {\n  vec2 f = fract(uv);\n  vec3 c = vec3(0.5 + 0.18 * sin(6.2832 * f.x + 1.0) * sin(12.566 * f.y));\n  c *= vec3(0.9, 0.8, 0.65);\n  c = mix(c, vec3(0.08, 0.06, 0.05), smoothstep(0.17, 0.1, length(f - vec2(0.3, 0.65))));\n  c = mix(c, vec3(0.9, 0.85, 0.7), smoothstep(0.02, 0.0, abs(length(f - vec2(0.72, 0.3)) - 0.12)));\n  c = mix(c, vec3(0.7, 0.2, 0.15), smoothstep(0.025, 0.0, abs(f.x - f.y * 0.5 - 0.4)));\n  return c;\n}\nvec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nvec3 hexTex(vec2 uv) {\n  vec2 sk = mat2(1.0, -0.57735027, 0.0, 1.15470054) * (uv * 3.4641016);\n  vec2 base = floor(sk); vec2 tt = fract(sk);\n  vec3 bary = vec3(tt, 1.0 - tt.x - tt.y);\n  vec2 v1, v2, v3; vec3 w;\n  if (bary.z > 0.0) { v1 = base; v2 = base + vec2(0.0, 1.0); v3 = base + vec2(1.0, 0.0); w = vec3(bary.z, bary.y, bary.x); }\n  else { v1 = base + vec2(1.0, 1.0); v2 = base + vec2(1.0, 0.0); v3 = base + vec2(0.0, 1.0); w = vec3(-bary.z, 1.0 - bary.y, 1.0 - bary.x); }\n  w = pow(w, vec3(BLEND_POW)); w /= (w.x + w.y + w.z);\n  return tex(uv + h2(v1)) * w.x + tex(uv + h2(v2)) * w.y + tex(uv + h2(v3)) * w.z;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = fragCoord / iResolution.xy * TILES;\n  vec3 col = fragCoord.x < 0.5 * iResolution.x ? tex(uv) : hexTex(uv);\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "hillaire-sky-atmosphere": [
+    {
+      "id": "hillaire-sky-atmosphere-specimen",
+      "title": "Toy ray-marched single-scattering atmosphere with Hillaire coefficients at sunset",
+      "runtime": "glsl-fragment",
+      "params": {
+        "R_PLANET": 6360,
+        "R_ATMOS": 6460,
+        "SUN_I": 22
+      },
+      "code": "// Toy single-scattering atmosphere ray-march using the Hillaire (2020) coefficient set:\n// Rayleigh + Mie + ozone absorption, planet shadow, ground bounce. Real-time version bakes this into LUTs.\nconst float R_PLANET = 6360.0;\nconst float R_ATMOS = 6460.0;\nconst vec3 BETA_R = vec3(5.802, 13.558, 33.1) * 1e-3;\nconst float BETA_M_S = 3.996e-3;\nconst float BETA_M_E = 4.44e-3;\nconst vec3 BETA_O = vec3(0.65, 1.881, 0.085) * 1e-3;\nconst float SUN_I = 22.0;\n\nvec2 raySph(vec3 ro, vec3 rd, float r) {\n  float b = dot(ro, rd), c = dot(ro, ro) - r * r, h = b * b - c;\n  if (h < 0.0) return vec2(-1.0);\n  h = sqrt(h); return vec2(-b - h, -b + h);\n}\nvec3 densities(vec3 p) {\n  float h = length(p) - R_PLANET;\n  return vec3(exp(-h / 8.0), exp(-h / 1.2), max(0.0, 1.0 - abs(h - 25.0) / 15.0));\n}\nvec3 ext(vec3 d) { return BETA_R * d.x + BETA_M_E * d.y + BETA_O * d.z; }\nvec3 sunTrans(vec3 p, vec3 sd) {\n  if (raySph(p, sd, R_PLANET).x > 0.0) return vec3(0.0);\n  float len = raySph(p, sd, R_ATMOS).y; float ds = len / 6.0; vec3 od = vec3(0.0);\n  for (int i = 0; i < 6; i++) od += ext(densities(p + sd * (float(i) + 0.5) * ds)) * ds;\n  return exp(-od);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, R_PLANET + 0.3, 0.0);\n  vec3 rd = normalize(vec3(uv.x * 1.3, uv.y * 1.3 + 0.14, -1.0));\n  vec3 sd = normalize(vec3(0.25, 0.07, -1.0));\n  vec2 pg = raySph(ro, rd, R_PLANET);\n  float tmax = pg.x > 0.0 ? pg.x : raySph(ro, rd, R_ATMOS).y;\n  float cs = dot(rd, sd);\n  float phR = 3.0 / (16.0 * 3.14159) * (1.0 + cs * cs);\n  float g = 0.8; float phM = (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * cs, 1.5));\n  vec3 od = vec3(0.0), L = vec3(0.0);\n  for (int i = 0; i < 24; i++) {\n    float t0 = tmax * pow(float(i) / 24.0, 2.0), t1 = tmax * pow(float(i + 1) / 24.0, 2.0);\n    float ds = t1 - t0; vec3 p = ro + rd * (0.5 * (t0 + t1));\n    vec3 d = densities(p); od += ext(d) * ds;\n    L += exp(-od) * sunTrans(p, sd) * (BETA_R * d.x * phR + BETA_M_S * d.y * phM) * ds * SUN_I;\n  }\n  if (pg.x > 0.0) {\n    vec3 hp = ro + rd * pg.x; vec3 n = normalize(hp);\n    L += exp(-od) * vec3(0.12, 0.1, 0.08) * sunTrans(hp, sd) * max(dot(n, sd), 0.0) * SUN_I;\n  } else if (cs > 0.99995) L += exp(-od) * SUN_I * 8.0;\n  L = 1.0 - exp(-L * 0.9);\n  fragColor = vec4(pow(L, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "preetham-sky": [
+    {
+      "id": "preetham-sky-specimen",
+      "title": "Preetham analytic sky: turbidity 2 (left) vs 8 (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "turbidity_left": 2,
+        "turbidity_right": 8
+      },
+      "code": "// Preetham analytic daylight sky (Perez luminance distribution in xyY, turbidity-driven coefficients).\n// Same view and sun in both halves; only turbidity changes: left T=2 (clear), right T=8 (hazy).\nvec3 preetham(vec3 rd, vec3 sd, float T) {\n  float ts = acos(clamp(sd.y, -1.0, 1.0));\n  float ct = max(rd.y, 0.02);\n  float gam = acos(clamp(dot(rd, sd), -1.0, 1.0));\n  vec3 cA = vec3(0.1787 * T - 1.4630, -0.0193 * T - 0.2592, -0.0167 * T - 0.2608);\n  vec3 cB = vec3(-0.3554 * T + 0.4275, -0.0665 * T + 0.0008, -0.0950 * T + 0.0092);\n  vec3 cC = vec3(-0.0227 * T + 5.3251, -0.0004 * T + 0.2125, -0.0079 * T + 0.2102);\n  vec3 cD = vec3(0.1206 * T - 2.5771, -0.0641 * T - 0.8989, -0.0441 * T - 1.6537);\n  vec3 cE = vec3(-0.0670 * T + 0.3703, -0.0033 * T + 0.0452, -0.0109 * T + 0.0529);\n  float chi = (4.0 / 9.0 - T / 120.0) * (3.14159 - 2.0 * ts);\n  float Yz = (4.0453 * T - 4.9710) * tan(chi) - 0.2155 * T + 2.4192;\n  float t2 = ts * ts, t3 = t2 * ts;\n  float xz = T * T * (0.00166 * t3 - 0.00375 * t2 + 0.00209 * ts) + T * (-0.02903 * t3 + 0.06377 * t2 - 0.03202 * ts + 0.00394) + (0.11693 * t3 - 0.21196 * t2 + 0.06052 * ts + 0.25886);\n  float yz = T * T * (0.00275 * t3 - 0.00610 * t2 + 0.00317 * ts) + T * (-0.04214 * t3 + 0.08970 * t2 - 0.04153 * ts + 0.00516) + (0.15346 * t3 - 0.26756 * t2 + 0.06669 * ts + 0.26688);\n  vec3 zen = vec3(Yz, xz, yz);\n  vec3 F = (1.0 + cA * exp(cB / ct)) * (1.0 + cC * exp(cD * gam) + cE * cos(gam) * cos(gam));\n  vec3 F0 = (1.0 + cA * exp(cB)) * (1.0 + cC * exp(cD * ts) + cE * cos(ts) * cos(ts));\n  vec3 xyY = zen * F / F0;\n  float X = xyY.y / xyY.z * xyY.x, Z = (1.0 - xyY.y - xyY.z) / xyY.z * xyY.x;\n  return vec3(3.2406 * X - 1.5372 * xyY.x - 0.4986 * Z, -0.9689 * X + 1.8758 * xyY.x + 0.0415 * Z, 0.0557 * X - 0.2040 * xyY.x + 1.0570 * Z);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 rd = normalize(vec3(uv.x * 1.4, uv.y * 1.4 + 0.5, -1.0));\n  vec3 sd = normalize(vec3(0.35, 0.55, -0.75));\n  float T = fragCoord.x < 0.5 * iResolution.x ? 2.0 : 8.0;\n  vec3 col = max(preetham(rd, sd, T), 0.0) * 0.07;\n  if (rd.y < 0.0) col = mix(col, vec3(0.04, 0.045, 0.04) * (1.0 + 0.1 * T), smoothstep(0.0, -0.03, rd.y));\n  col = 1.0 - exp(-col * 1.4);\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "kulla-conty-multiscatter": [
+    {
+      "id": "kulla-conty-multiscatter-specimen",
+      "title": "White furnace test: single-scatter GGX (top) vs multiscatter-compensated (bottom)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "BG": 0.55
+      },
+      "code": "// White-furnace test (uniform environment, radiance 0.55) of gold GGX spheres, roughness 0.35 / 0.65 / 1.0.\n// Top row: single-scattering GGX loses energy as roughness rises. Bottom row: Kulla-Conty style\n// compensation (1 + F0 (1/E - 1)) with E(mu) integrated in-shader.\nconst vec3 F0 = vec3(1.0, 0.77, 0.34);\nconst float BG = 0.55;\n\nfloat radical(int i) { float f = 0.5, r = 0.0; for (int b = 0; b < 6; b++) { r += f * float(i & 1); i >>= 1; f *= 0.5; } return r; }\nfloat g1(float n, float a) { return 2.0 * n / (n + sqrt(a * a + (1.0 - a * a) * n * n)); }\nfloat dirAlbedo(float mu, float rough) {\n  float a = rough * rough; vec3 V = vec3(sqrt(1.0 - mu * mu), 0.0, mu); float sum = 0.0;\n  for (int i = 0; i < 64; i++) {\n    float u1 = (float(i) + 0.5) / 64.0, u2 = radical(i);\n    float phi = 6.2832 * u1, ct = sqrt((1.0 - u2) / (1.0 + (a * a - 1.0) * u2)), st = sqrt(1.0 - ct * ct);\n    vec3 H = vec3(st * cos(phi), st * sin(phi), ct); vec3 L = 2.0 * dot(V, H) * H - V;\n    if (L.z > 0.0 && dot(V, H) > 0.0) sum += g1(L.z, a) * g1(mu, a) * dot(V, H) / (ct * mu);\n  }\n  return sum / 64.0;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -1.7));\n  vec3 col = vec3(BG);\n  for (int j = 0; j < 2; j++) for (int i = 0; i < 3; i++) {\n    vec3 c = vec3((float(i) - 1.0) * 0.62, j == 0 ? 0.3 : -0.3, 0.0);\n    vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - dot(oc, oc) + 0.27 * 0.27;\n    if (h < 0.0) continue;\n    float t = -b - sqrt(h); if (t < 0.0) continue;\n    vec3 n = normalize(ro + rd * t - c);\n    float mu = clamp(dot(n, -rd), 0.04, 1.0);\n    float E = dirAlbedo(mu, 0.35 + 0.325 * float(i));\n    vec3 lo = F0 * E;\n    if (j == 1) lo *= 1.0 + F0 * (1.0 / E - 1.0);\n    col = lo * BG;\n  }\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "multiple-scattering-octaves": [
+    {
+      "id": "multiple-scattering-octaves-specimen",
+      "title": "Backlit cloud: 1 scattering octave (left) vs 6 octaves (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SIGMA": 6,
+        "OCT_A": 0.5,
+        "OCT_B": 0.5,
+        "OCT_C": 0.5,
+        "G_ANISO": 0.6
+      },
+      "code": "// Backlit cloud with the multiple-scattering octave approximation (Wrenninge):\n// sum_n a^n * exp(-tau_light * b^n) * HG(cos, g * c^n).  Left half: 1 octave (single scattering).\n// Right half: 6 octaves.  Same cloud, same light.\nconst float SIGMA = 6.0;\nconst float OCT_A = 0.5;\nconst float OCT_B = 0.5;\nconst float OCT_C = 0.5;\nconst float G_ANISO = 0.6;\n\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn(vec3 x) {\n  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),\n             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);\n}\nfloat dens(vec3 p) {\n  float shape = 1.0 - length(p / vec3(1.1, 0.75, 1.1));\n  float n = 0.5 * vn(p * 2.5) + 0.25 * vn(p * 5.0) + 0.125 * vn(p * 10.0);\n  return clamp((shape + (n - 0.4) * 0.9) * 2.5, 0.0, 1.0) * SIGMA;\n}\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.2, 3.6), rd = normalize(vec3(uv, -1.8));\n  vec3 L = normalize(vec3(0.4, 0.5, -0.7));\n  int octs = fragCoord.x < 0.5 * iResolution.x ? 1 : 6;\n  vec3 bg = vec3(0.3, 0.5, 0.85) * (0.75 + 0.5 * uv.y);\n  float b = dot(ro, rd); float hh = b * b - dot(ro, ro) + 2.25;\n  vec3 col = bg;\n  if (hh > 0.0) {\n    float t0 = -b - sqrt(hh), t1 = -b + sqrt(hh); float ds = (t1 - t0) / 48.0;\n    float T = 1.0; vec3 S = vec3(0.0); float cs = dot(L, rd);\n    for (int i = 0; i < 48; i++) {\n      vec3 p = ro + rd * (t0 + (float(i) + 0.5) * ds); float d = dens(p);\n      if (d < 0.01) continue;\n      float tau = 0.0;\n      for (int k = 1; k <= 6; k++) tau += dens(p + L * float(k) * 0.2) * 0.2;\n      float li = 0.0;\n      for (int n = 0; n < 6; n++) {\n        if (n >= octs) break;\n        float fn = float(n);\n        li += pow(OCT_A, fn) * exp(-tau * pow(OCT_B, fn)) * hg(cs, G_ANISO * pow(OCT_C, fn));\n      }\n      vec3 amb = vec3(0.35, 0.5, 0.8) * 0.06 * (0.6 + 0.4 * p.y);\n      S += T * (vec3(1.0, 0.95, 0.85) * li * 9.0 + amb) * d * ds;\n      T *= exp(-d * ds);\n    }\n    col = bg * T + S;\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  col = 1.0 - exp(-col * 1.4);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "nubis-volumetric-clouds": [
+    {
+      "id": "nubis-volumetric-clouds-specimen",
+      "title": "Toy Nubis-style cloud layer with height gradient, coverage and detail erosion",
+      "runtime": "glsl-fragment",
+      "params": {
+        "LAYER_LO": 1.2,
+        "LAYER_HI": 3.2,
+        "COVERAGE": 0.55,
+        "DENSITY": 14
+      },
+      "code": "// Toy Nubis-style cloud layer: height-fraction gradient shapes the noise, coverage threshold carves\n// cumulus-like cells, detail noise erodes edges; lit by a short light-march with Beer + powder terms.\nconst float LAYER_LO = 1.2;\nconst float LAYER_HI = 3.2;\nconst float COVERAGE = 0.55;\nconst float DENSITY = 14.0;\n\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn(vec3 x) {\n  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),\n             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);\n}\nfloat fbm(vec3 p) { return 0.5 * vn(p) + 0.25 * vn(p * 2.0) + 0.125 * vn(p * 4.0) + 0.0625 * vn(p * 8.0); }\nfloat dens(vec3 p) {\n  float hf = clamp((p.y - LAYER_LO) / (LAYER_HI - LAYER_LO), 0.0, 1.0);\n  float grad = clamp(hf / 0.12, 0.0, 1.0) * clamp((0.85 - hf) / 0.45, 0.0, 1.0);\n  vec3 q = p * 0.6 + vec3(iTime * 0.05, 0.0, 0.0);\n  float shape = fbm(q * vec3(1.0, 1.4, 1.0)) * 1.9 * grad;\n  float d = shape - (1.0 - COVERAGE) * 0.9;\n  d -= 0.22 * (1.0 - hf) * fbm(q * 5.0 + 7.0);\n  return max(d, 0.0) * DENSITY;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.05, 0.0);\n  vec3 rd = normalize(vec3(uv.x, uv.y * 0.9 + 0.22, -1.0));\n  vec3 L = normalize(vec3(0.5, 0.4, -0.6));\n  vec3 skyc = mix(vec3(0.75, 0.82, 0.92), vec3(0.2, 0.42, 0.8), clamp(rd.y * 2.2, 0.0, 1.0));\n  skyc += vec3(1.0, 0.9, 0.7) * pow(max(dot(rd, L), 0.0), 100.0) * 2.0;\n  vec3 col = skyc;\n  if (rd.y > 0.01) {\n    float t0 = (LAYER_LO - ro.y) / rd.y, t1 = min((LAYER_HI - ro.y) / rd.y, t0 + 14.0);\n    float ds = (t1 - t0) / 56.0; float T = 1.0; vec3 S = vec3(0.0);\n    float cs = dot(rd, L);\n    float ph = 0.7 * (1.0 - 0.5) / (12.566 * pow(1.25 - 0.9 * cs, 1.5)) + 0.3 * 0.0796;\n    for (int i = 0; i < 56; i++) {\n      vec3 p = ro + rd * (t0 + (float(i) + 0.5) * ds); float d = dens(p);\n      if (d < 0.01) continue;\n      float tau = 0.0;\n      for (int k = 1; k <= 4; k++) tau += dens(p + L * float(k) * 0.18) * 0.18;\n      float hf = clamp((p.y - LAYER_LO) / (LAYER_HI - LAYER_LO), 0.0, 1.0);\n      float light = (exp(-tau) + 0.35 * exp(-tau * 0.25)) * (1.0 - exp(-2.0 * d * 0.2));\n      vec3 amb = mix(vec3(0.25, 0.3, 0.4), vec3(0.6, 0.7, 0.9), hf) * 0.5;\n      S += T * (vec3(1.0, 0.93, 0.8) * light * ph * 10.0 + amb) * d * ds;\n      T *= exp(-d * ds);\n    }\n    float fade = exp(-t0 * 0.03);\n    col = mix(skyc, skyc * T + S, fade);\n  }\n  col = 1.0 - exp(-col * 1.3);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "oren-nayar": [
+    {
+      "id": "oren-nayar-specimen",
+      "title": "Lambert (left) vs Oren-Nayar (right) rough diffuse spheres",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SIGMA": 0.9
+      },
+      "code": "// Rough diffuse surfaces: Lambert (left) vs Oren-Nayar (right), identical albedo, light and view.\n// Oren-Nayar adds retro-reflection so the rough sphere looks flatter and brighter toward the terminator.\nconst float SIGMA = 0.9;\nconst vec3 ALBEDO = vec3(0.8, 0.72, 0.62);\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -2.2));\n  vec3 l = normalize(vec3(0.7, 0.25, 0.65));\n  vec3 col = vec3(0.04) + 0.03 * uv.y;\n  for (int i = 0; i < 2; i++) {\n    vec3 c = vec3(i == 0 ? -0.5 : 0.5, 0.0, 0.0);\n    vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - dot(oc, oc) + 0.46 * 0.46;\n    if (h < 0.0) continue;\n    float t = -b - sqrt(h); vec3 n = normalize(ro + rd * t - c); vec3 v = -rd;\n    float nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3);\n    float f = nl;\n    if (i == 1) {\n      float s2 = SIGMA * SIGMA;\n      float A = 1.0 - 0.5 * s2 / (s2 + 0.33), B = 0.45 * s2 / (s2 + 0.09);\n      float ti = acos(clamp(nl, 0.0, 1.0)), tr = acos(clamp(nv, 0.0, 1.0));\n      float al = max(ti, tr), be = min(ti, tr);\n      vec3 lp = l - n * dot(n, l), vp = v - n * dot(n, v);\n      float cp = max(dot(normalize(lp + 1e-5), normalize(vp + 1e-5)), 0.0);\n      f = nl * (A + B * cp * sin(al) * tan(be));\n    }\n    col = ALBEDO * f * 1.4 + ALBEDO * 0.03;\n  }\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "parallax-occlusion-mapping": [
+    {
+      "id": "parallax-occlusion-mapping-specimen",
+      "title": "Brick heightfield: flat lookup (left) vs parallax occlusion mapping (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DEPTH": 0.16,
+        "LAYERS": 24
+      },
+      "code": "// Parallax occlusion mapping on a brick heightfield seen at grazing angle.\n// Left: flat texture lookup (no parallax). Right: layered height-field ray march in uv space, with linear\n// interpolation between the last two layers.\nconst float DEPTH = 0.16;\nconst int LAYERS = 24;\n\nfloat hgt(vec2 uv) {\n  float row = floor(uv.y / 0.5);\n  vec2 c = vec2(fract((uv.x + 0.5 * mod(row, 2.0)) / 1.0), fract(uv.y / 0.5));\n  float e = min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y) * 0.5);\n  return smoothstep(0.02, 0.07, e);\n}\nvec3 brick(vec2 uv) {\n  float row = floor(uv.y / 0.5); float id = floor(uv.x + 0.5 * mod(row, 2.0));\n  float r = fract(sin(dot(vec2(id, row), vec2(12.9898, 78.233))) * 43758.5453);\n  return mix(vec3(0.5, 0.18, 0.12), vec3(0.7, 0.35, 0.2), r);\n}\nvec3 shadeAt(vec2 uv, float t) {\n  float e = 0.01; float h = hgt(uv);\n  vec3 n = normalize(vec3(-(hgt(uv + vec2(e, 0.0)) - h) / e * 0.12, 1.0, -(hgt(uv + vec2(0.0, e)) - h) / e * 0.12));\n  vec3 alb = mix(vec3(0.35), brick(uv), h);\n  vec3 c = alb * (0.2 + 0.9 * max(dot(n, normalize(vec3(0.4, 0.8, 0.4))), 0.0)) * mix(0.45, 1.0, h);\n  return mix(vec3(0.7, 0.78, 0.88), c, exp(-t * 0.03));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 1.0, 0.0), rd = normalize(vec3(uv.x, uv.y - 0.32, -1.0));\n  vec3 col = mix(vec3(0.7, 0.78, 0.88), vec3(0.35, 0.55, 0.85), clamp(rd.y * 3.0, 0.0, 1.0));\n  if (rd.y < -0.001) {\n    float t = -ro.y / rd.y; vec2 p0 = (ro + rd * t).xz * 0.9;\n    if (fragCoord.x < 0.5 * iResolution.x) col = shadeAt(p0, t);\n    else {\n      vec2 dxz = rd.xz / (-rd.y) * DEPTH * 0.9;\n      float dPrev = 0.0, hPrev = 1.0 - hgt(p0), dCur = 0.0; vec2 uvh = p0;\n      for (int i = 1; i <= LAYERS; i++) {\n        float d = float(i) / float(LAYERS);\n        vec2 q = p0 + dxz * d; float sd = 1.0 - hgt(q);\n        if (d >= sd) {\n          float a0 = d - sd, a1 = hPrev - dPrev;\n          float w = a0 / max(a0 - (dPrev - hPrev) , 1e-4);\n          float dd = mix(d, dPrev, clamp(w, 0.0, 1.0)); uvh = p0 + dxz * dd; break;\n        }\n        dPrev = d; hPrev = sd; uvh = q;\n      }\n      col = shadeAt(uvh, t);\n    }\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "relief-mapping": [
+    {
+      "id": "relief-mapping-specimen",
+      "title": "Relief mapping: linear search only (left) vs linear + binary refinement (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DEPTH": 0.16,
+        "LINEAR_STEPS": 10,
+        "BINARY_STEPS": 7
+      },
+      "code": "// Relief mapping: linear search along the view ray through a brick heightfield, then binary-search refinement.\n// Left: 10 linear steps only (stair-stepping at grazing angles). Right: same 10 steps + 7 binary refinements.\nconst float DEPTH = 0.16;\nconst int LINEAR_STEPS = 10;\nconst int BINARY_STEPS = 7;\n\nfloat hgt(vec2 uv) {\n  float row = floor(uv.y / 0.5);\n  vec2 c = vec2(fract((uv.x + 0.5 * mod(row, 2.0)) / 1.0), fract(uv.y / 0.5));\n  float e = min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y) * 0.5);\n  return smoothstep(0.02, 0.07, e);\n}\nvec3 brick(vec2 uv) {\n  float row = floor(uv.y / 0.5); float id = floor(uv.x + 0.5 * mod(row, 2.0));\n  float r = fract(sin(dot(vec2(id, row), vec2(12.9898, 78.233))) * 43758.5453);\n  return mix(vec3(0.5, 0.18, 0.12), vec3(0.7, 0.35, 0.2), r);\n}\nvec3 shadeAt(vec2 uv, float t) {\n  float e = 0.01; float h = hgt(uv);\n  vec3 n = normalize(vec3(-(hgt(uv + vec2(e, 0.0)) - h) / e * 0.12, 1.0, -(hgt(uv + vec2(0.0, e)) - h) / e * 0.12));\n  vec3 c = mix(vec3(0.35), brick(uv), h) * (0.2 + 0.9 * max(dot(n, normalize(vec3(0.4, 0.8, 0.4))), 0.0)) * mix(0.45, 1.0, h);\n  return mix(vec3(0.7, 0.78, 0.88), c, exp(-t * 0.03));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 1.0, 0.0), rd = normalize(vec3(uv.x, uv.y - 0.32, -1.0));\n  vec3 col = mix(vec3(0.7, 0.78, 0.88), vec3(0.35, 0.55, 0.85), clamp(rd.y * 3.0, 0.0, 1.0));\n  if (rd.y < -0.001) {\n    float t = -ro.y / rd.y; vec2 p0 = (ro + rd * t).xz * 0.9;\n    vec2 dxz = rd.xz / (-rd.y) * DEPTH * 0.9;\n    float lo = 0.0, hi = 1.0; float step0 = 1.0 / float(LINEAR_STEPS);\n    for (int i = 1; i <= LINEAR_STEPS; i++) {\n      float d = float(i) * step0;\n      if (d >= 1.0 - hgt(p0 + dxz * d)) { hi = d; lo = d - step0; break; }\n      lo = d; hi = 1.0;\n    }\n    float dsel = hi;\n    if (fragCoord.x > 0.5 * iResolution.x) {\n      for (int i = 0; i < BINARY_STEPS; i++) {\n        float m = 0.5 * (lo + hi);\n        if (m >= 1.0 - hgt(p0 + dxz * m)) hi = m; else lo = m;\n      }\n      dsel = hi;\n    }\n    col = shadeAt(p0 + dxz * dsel, t);\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "restir-di": [
+    {
+      "id": "restir-di-specimen",
+      "title": "Toy ReSTIR-DI core: uniform pick vs RIS reservoir vs reference (48 lights, 1 spp, no reuse)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "NL": 48,
+        "M": 12
+      },
+      "code": "// Toy ReSTIR-DI core: resampled importance sampling (RIS) with a streaming reservoir, no temporal/spatial reuse.\n// 48 coloured point lights over a plane, unshadowed, 1 shading sample per pixel.\n// Left: uniform light pick.  Middle: RIS, 12 candidates, target pdf = luminance of the unshadowed contribution.\n// Right: reference (all 48 lights).\nconst int NL = 48;\nconst int M = 12;\nconst float GAIN = 0.012;\n\nvec2 h2(float n) { return fract(sin(vec2(n * 127.1, n * 311.7 + 17.0)) * 43758.5453); }\nvec3 lightPos(int i) { vec2 r = h2(float(i) + 1.0); return vec3((r - 0.5) * 2.3, 0.25); }\nvec3 lightCol(int i) {\n  float r = h2(float(i) + 40.0).x;\n  return (0.5 + 0.5 * cos(6.2832 * (r + vec3(0.0, 0.33, 0.67)))) * (0.15 + 2.5 * r * r * r);\n}\nvec3 contrib(int i, vec3 p) {\n  vec3 l = lightPos(i) - p; float d2 = dot(l, l);\n  return lightCol(i) * (l.z / sqrt(d2)) / d2 * GAIN;\n}\nfloat lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }\nfloat rnd(inout float s) { s += 1.0; return fract(sin(s * 91.3458) * 47453.5453); }\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 p = vec3(uv * 2.2, 0.0);\n  float seed = dot(fragCoord, vec2(12.9898, 78.233));\n  float x3 = fragCoord.x / iResolution.x * 3.0;\n  vec3 col = vec3(0.0);\n  if (x3 < 1.0) {\n    int i = int(floor(rnd(seed) * float(NL)));\n    col = contrib(min(i, NL - 1), p) * float(NL);\n  } else if (x3 < 2.0) {\n    float wsum = 0.0; int sel = 0; float selL = 0.0;\n    for (int m = 0; m < M; m++) {\n      int i = min(int(floor(rnd(seed) * float(NL))), NL - 1);\n      float pl = lum(contrib(i, p)); float w = pl * float(NL);\n      wsum += w;\n      if (rnd(seed) * wsum < w) { sel = i; selL = pl; }\n    }\n    col = selL > 0.0 ? contrib(sel, p) * (wsum / (float(M) * selL)) : vec3(0.0);\n  } else {\n    for (int i = 0; i < NL; i++) col += contrib(i, p);\n  }\n  for (int i = 0; i < NL; i++) if (length(p.xy - lightPos(i).xy) < 0.012) col = lightCol(i) * 0.5 + 0.5;\n  col = col / (1.0 + col);\n  if (fract(x3) < 0.004 || fract(x3) > 0.996) col = vec3(1.0);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "smith-masking-shadowing": [
+    {
+      "id": "smith-masking-shadowing-specimen",
+      "title": "GGX specular without (left) vs with (right) Smith masking-shadowing",
+      "runtime": "glsl-fragment",
+      "params": {
+        "ROUGH": 0.45
+      },
+      "code": "// GGX specular with and without the Smith masking-shadowing term G (roughness 0.45), rim-lit from behind.\n// Left: G = 1, specular D*F/(4 NL NV) blows up at grazing angles. Right: height-correlated Smith G.\nconst float ROUGH = 0.45;\n\nfloat D_ggx(float nh, float a) { float a2 = a * a; float d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }\nfloat G_smith(float nl, float nv, float a) {\n  float a2 = a * a;\n  float gv = nl * sqrt((-nv * a2 + nv) * nv + a2), gl = nv * sqrt((-nl * a2 + nl) * nl + a2);\n  return 2.0 * nl * nv / max(gv + gl, 1e-5);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -2.4));\n  vec3 col = vec3(0.02) + 0.02 * uv.y;\n  for (int i = 0; i < 2; i++) {\n    vec3 c = vec3(i == 0 ? -0.5 : 0.5, 0.0, 0.0);\n    vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - dot(oc, oc) + 0.46 * 0.46;\n    if (h < 0.0) continue;\n    float t = -b - sqrt(h); vec3 n = normalize(ro + rd * t - c); vec3 v = -rd;\n    vec3 tot = vec3(0.02, 0.03, 0.05);\n    for (int k = 0; k < 2; k++) {\n      vec3 l = k == 0 ? normalize(vec3(-0.3, 0.6, -0.75)) : normalize(vec3(0.2, 0.2, 1.0));\n      float nl = dot(n, l); if (nl <= 0.0) continue;\n      float nv = max(dot(n, v), 1e-3); vec3 hv = normalize(l + v);\n      float a = ROUGH * ROUGH; float F = 0.04 + 0.96 * pow(1.0 - max(dot(l, hv), 0.0), 5.0);\n      float G = i == 0 ? 1.0 : G_smith(nl, nv, a);\n      float spec = D_ggx(max(dot(n, hv), 0.0), a) * F * G / (4.0 * nl * nv);\n      tot += (k == 0 ? 2.5 : 1.2) * (spec + vec3(0.06, 0.09, 0.15) / 3.14159) * nl;\n    }\n    col = tot;\n  }\n  col = col / (1.0 + col);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "toksvig-mipmapping": [
+    {
+      "id": "toksvig-mipmapping-specimen",
+      "title": "Toksvig filtering of a sub-pixel bump normal field: aliased (left) vs filtered (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SHININESS": 90,
+        "BUMP_FREQ": 420,
+        "BUMP_AMP": 0.55
+      },
+      "code": "// Toksvig specular antialiasing. A sphere with a very high-frequency bump normal field (sub-pixel period).\n// Left: Blinn-Phong on the single pixel-centre normal: highlights sparkle/alias.\n// Right: the 4x4 footprint average normal (what a mip would store) is shorter than 1; Toksvig\n// ft = |N| / (|N| + s (1 - |N|)) shrinks the exponent so the highlight blurs instead of sparkling.\nconst float SHININESS = 90.0;\nconst float BUMP_FREQ = 420.0;\nconst float BUMP_AMP = 0.55;\n\nvec3 bumpNormal(vec2 fc, out bool hit) {\n  vec2 uv = (fc - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -2.4));\n  float b = dot(ro, rd); float h = b * b - dot(ro, ro) + 0.64;\n  hit = h > 0.0; if (!hit) return vec3(0.0, 0.0, 1.0);\n  vec3 p = ro + rd * (-b - sqrt(h)); vec3 n = normalize(p);\n  vec3 t1 = normalize(cross(n, vec3(0.0, 1.0, 0.2))), t2 = cross(n, t1);\n  return normalize(n + BUMP_AMP * (sin(BUMP_FREQ * p.x + 3.0 * p.y) * t1 + sin(BUMP_FREQ * 1.3 * p.y - 2.0 * p.x) * t2));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec3 v = vec3(0.0, 0.0, 1.0);\n  vec3 l = normalize(vec3(-0.4, 0.5, 0.8));\n  vec3 hv = normalize(l + v);\n  bool hit; vec3 n0 = bumpNormal(fragCoord, hit);\n  vec3 col = vec3(0.03) + 0.04 * (fragCoord.y / iResolution.y);\n  if (hit) {\n    vec3 avg = vec3(0.0);\n    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {\n      bool hh; avg += bumpNormal(fragCoord + (vec2(float(i), float(j)) - 1.5) * 0.25 * 4.0 / 1.0 * 0.5, hh);\n    }\n    avg /= 16.0; float len = length(avg);\n    bool left = fragCoord.x < 0.5 * iResolution.x;\n    vec3 n = left ? n0 : normalize(avg);\n    float s = left ? SHININESS : SHININESS * len / (len + SHININESS * (1.0 - len));\n    float norm = (s + 8.0) / 25.13;\n    float nl = max(dot(n, l), 0.0);\n    col = vec3(0.35, 0.12, 0.1) * nl + vec3(1.0) * norm * pow(max(dot(n, hv), 0.0), s) * nl * 0.9;\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  col = col / (1.0 + col);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "normal-mapping-mikktspace": [
+    {
+      "id": "normal-mapping-mikktspace-specimen",
+      "title": "Tangent-space normal mapping on a sphere: geometric (left) vs mapped (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "STRENGTH": 2.2
+      },
+      "code": "// Tangent-space normal mapping with a per-pixel TBN frame built from the sphere's (longitude, latitude)\n// parametrisation. Left half: geometric normals. Right half: dimple normal map perturbs the shading normal.\nconst float STRENGTH = 2.2;\nconst vec2 CELLS = vec2(16.0, 8.0);\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -2.6));\n  vec3 col = vec3(0.05) + 0.05 * uv.y;\n  float b = dot(ro, rd); float h = b * b - dot(ro, ro) + 0.81;\n  if (h > 0.0) {\n    vec3 p = ro + rd * (-b - sqrt(h)); vec3 n = normalize(p);\n    float lon = atan(n.x, n.z), lat = asin(clamp(n.y, -1.0, 1.0));\n    if (fragCoord.x > 0.5 * iResolution.x) {\n      vec2 g = vec2(lon / 6.2832, lat / 3.14159) * CELLS * 6.2832;\n      // height = cos(u) * cos(v); analytic derivatives w.r.t. u and v\n      vec2 dh = vec2(-sin(g.x) * cos(g.y), -cos(g.x) * sin(g.y));\n      vec3 nts = normalize(vec3(-dh * STRENGTH * 0.25, 1.0));\n      vec3 T = vec3(cos(lon), 0.0, -sin(lon));\n      vec3 B = cross(n, T);\n      n = normalize(T * nts.x + B * nts.y + n * nts.z);\n    }\n    vec3 l = normalize(vec3(0.6, 0.5, 0.7)), v = -rd, hv = normalize(l + v);\n    float nl = max(dot(n, l), 0.0);\n    col = vec3(0.55, 0.38, 0.3) * (nl + 0.08) + vec3(0.8) * pow(max(dot(n, hv), 0.0), 40.0) * nl;\n  }\n  if (abs(fragCoord.x - 0.5 * iResolution.x) < 1.0) col = vec3(1.0);\n  col = col / (1.0 + col * 0.6);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "triplanar-mapping": [
+    {
+      "id": "triplanar-mapping-specimen",
+      "title": "Planar projection (left) vs triplanar projection (right)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SCALE": 3,
+        "SHARPNESS": 4
+      },
+      "code": "// Texturing without UVs. Left sphere: a single planar projection along z stretches the texture toward the\n// silhouette. Right sphere: triplanar projection blends three axis-aligned lookups by |normal|^4.\nconst float SCALE = 3.0;\nconst float SHARPNESS = 4.0;\n\nvec3 tex(vec2 uv) {\n  vec2 f = fract(uv);\n  vec3 c = mix(vec3(0.9, 0.55, 0.2), vec3(0.2, 0.3, 0.55), mod(floor(uv.x) + floor(uv.y), 2.0));\n  return mix(c, vec3(1.0), smoothstep(0.03, 0.0, abs(length(f - 0.5) - 0.3)));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 4.0), rd = normalize(vec3(uv, -2.3));\n  vec3 col = vec3(0.08) + 0.06 * uv.y;\n  mat3 rot = mat3(0.87, 0.0, -0.5, 0.0, 1.0, 0.0, 0.5, 0.0, 0.87);\n  for (int i = 0; i < 2; i++) {\n    vec3 c = vec3(i == 0 ? -0.5 : 0.5, 0.0, 0.0);\n    vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - dot(oc, oc) + 0.46 * 0.46;\n    if (h < 0.0) continue;\n    vec3 n = normalize(ro + rd * (-b - sqrt(h)) - c);\n    vec3 q = rot * n * 0.46;\n    vec3 alb;\n    if (i == 0) alb = tex(q.xy * SCALE * 2.2);\n    else {\n      vec3 w = pow(abs(rot * n), vec3(SHARPNESS)); w /= w.x + w.y + w.z;\n      alb = tex(q.yz * SCALE * 2.2) * w.x + tex(q.zx * SCALE * 2.2) * w.y + tex(q.xy * SCALE * 2.2) * w.z;\n    }\n    col = alb * (0.2 + 0.9 * max(dot(n, normalize(vec3(0.5, 0.6, 0.7))), 0.0));\n  }\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "volume-ray-marching": [
+    {
+      "id": "volume-ray-marching-specimen",
+      "title": "Emission-absorption volume ray marching of a noisy fireball",
+      "runtime": "glsl-fragment",
+      "params": {
+        "STEPS": 64,
+        "SIGMA_T": 5
+      },
+      "code": "// Emission-absorption volume ray marching: front-to-back accumulation with Beer-Lambert transmittance,\n// 64 fixed steps through a noise-modulated density ball with a hot emissive core.\nconst int STEPS = 64;\nconst float SIGMA_T = 5.0;\n\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn(vec3 x) {\n  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),\n             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.0, 3.5), rd = normalize(vec3(uv, -1.8));\n  vec3 bg = mix(vec3(0.02, 0.02, 0.04), vec3(0.08, 0.1, 0.16), uv.y + 0.5);\n  float b = dot(ro, rd); float hh = b * b - dot(ro, ro) + 1.44;\n  vec3 col = bg;\n  if (hh > 0.0) {\n    float t0 = -b - sqrt(hh), t1 = -b + sqrt(hh); float ds = (t1 - t0) / float(STEPS);\n    float T = 1.0; vec3 L = vec3(0.0);\n    for (int i = 0; i < STEPS; i++) {\n      vec3 p = ro + rd * (t0 + (float(i) + 0.5) * ds);\n      float r = length(p);\n      vec3 q = p * 2.2 + vec3(0.0, -iTime * 0.6, 0.0);\n      float n = 0.55 * vn(q) + 0.3 * vn(q * 2.1) + 0.15 * vn(q * 4.3);\n      float d = clamp((1.0 - r / 1.2) * 1.6 + (n - 0.5) * 1.2, 0.0, 1.0) * SIGMA_T;\n      float heat = clamp(1.0 - r / 0.8, 0.0, 1.0) * n * 2.0;\n      vec3 em = mix(vec3(0.15, 0.1, 0.09), vec3(2.2, 0.9, 0.25), heat) * d;\n      L += T * em * ds;\n      T *= exp(-d * ds);\n    }\n    col = bg * T + L;\n  }\n  col = 1.0 - exp(-col * 1.6);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "volumetric-light-scattering-god-rays": [
+    {
+      "id": "volumetric-light-scattering-god-rays-specimen",
+      "title": "Ray-marched fog light shafts through a slotted wall",
+      "runtime": "glsl-fragment",
+      "params": {
+        "STEPS": 72,
+        "SIGMA": 0.45
+      },
+      "code": "// Light shafts by ray-marching homogeneous fog: at each sample a shadow test against a slotted wall decides\n// whether the point-light behind it is visible. In-scattering is weighted by the Henyey-Greenstein phase\n// and view transmittance. The shafts also land on the floor.\nconst int STEPS = 72;\nconst float SIGMA = 0.45;\nconst float WALL_Z = -1.0;\nconst vec3 LIGHT_POS = vec3(1.2, 2.2, -7.0);\n\nbool slit(vec3 q) { return abs(fract(q.x * 0.7 + 0.5) - 0.5) < 0.08 && q.y < 2.6 && q.y > -1.0; }\nfloat vis(vec3 p) {\n  vec3 d = LIGHT_POS - p; float t = (WALL_Z - p.z) / d.z;\n  if (t < 0.0) return 1.0;\n  return slit(p + d * t) ? 1.0 : 0.0;\n}\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec3 ro = vec3(0.0, 0.8, 4.0), rd = normalize(vec3(uv.x, uv.y - 0.06, -1.2));\n  float tw = (WALL_Z - ro.z) / rd.z;\n  float tf = rd.y < 0.0 ? (-1.0 - ro.y) / rd.y : 1e5;\n  float tend = min(tw, tf); vec3 pe = ro + rd * tend;\n  vec3 col = vec3(0.01, 0.012, 0.018);\n  if (tend == tw && slit(pe)) col = vec3(1.0, 0.9, 0.7) * 3.0;\n  if (tend == tf) col = vec3(0.03, 0.03, 0.035) + vec3(1.0, 0.9, 0.7) * 0.7 * vis(pe) * exp(-0.05 * tend);\n  float dither = fract(sin(dot(fragCoord, vec2(12.9898, 78.233))) * 43758.5453);\n  float ds = tend / float(STEPS); vec3 sc = vec3(0.0);\n  for (int i = 0; i < STEPS; i++) {\n    float t = (float(i) + dither) * ds; vec3 p = ro + rd * t;\n    float v = vis(p); if (v < 0.5) continue;\n    vec3 Ld = normalize(LIGHT_POS - p);\n    sc += vec3(1.0, 0.92, 0.75) * v * SIGMA * ds * exp(-SIGMA * t) * hg(dot(Ld, rd), 0.55) * 22.0;\n  }\n  col = col * exp(-SIGMA * tend) + sc;\n  col = 1.0 - exp(-col * 1.3);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "water-caustics-realtime": [
+    {
+      "id": "water-caustics-realtime-specimen",
+      "title": "Analytic refraction caustics on a pool floor from an animated wave field",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DEPTH": 2,
+        "AMP": 0.05
+      },
+      "code": "// Analytic water caustics on a pool floor. Rays refract through an animated wave height field\n// (Snell, eta=1/1.33); the floor point P is mapped back to its surface source by fixed-point iteration, and\n// intensity = 1 / |det(d landing / d surface)|: focusing where neighbouring rays converge.\nconst float DEPTH = 2.0;\nconst float AMP = 0.05;\n\nvec2 slope(vec2 p) {\n  vec2 g = vec2(0.0);\n  g += AMP * 6.0 * cos(dot(vec2(0.8, 0.6), p) * 6.0 + iTime * 1.3) * vec2(0.8, 0.6);\n  g += AMP * 8.0 * cos(dot(vec2(-0.5, 0.86), p) * 8.0 - iTime * 1.7) * vec2(-0.5, 0.86);\n  g += AMP * 11.0 * cos(dot(vec2(0.2, -0.98), p) * 11.0 + iTime * 2.1) * vec2(0.2, -0.98);\n  g += AMP * 14.0 * 0.6 * cos(dot(vec2(-0.9, -0.43), p) * 14.0 - iTime * 2.6) * vec2(-0.9, -0.43);\n  return g;\n}\nvec2 land(vec2 p) {\n  vec2 g = slope(p);\n  vec3 d = refract(vec3(0.0, -1.0, 0.0), normalize(vec3(-g.x, 1.0, -g.y)), 1.0 / 1.33);\n  return p + d.xz / (-d.y) * DEPTH;\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  vec2 P = uv * 3.0;\n  vec2 x = P;\n  for (int i = 0; i < 4; i++) x = P - (land(x) - x);\n  float e = 0.004;\n  vec2 fx = (land(x + vec2(e, 0.0)) - land(x - vec2(e, 0.0))) / (2.0 * e);\n  vec2 fy = (land(x + vec2(0.0, e)) - land(x - vec2(0.0, e))) / (2.0 * e);\n  float I = clamp(1.0 / max(abs(fx.x * fy.y - fx.y * fy.x), 0.12), 0.0, 6.0);\n  vec2 tile = fract(P * 0.8);\n  vec3 floorc = mix(vec3(0.08, 0.3, 0.38), vec3(0.1, 0.38, 0.45), step(0.5, fract(floor(P.x * 0.8) * 0.5 + floor(P.y * 0.8) * 0.5) * 2.0));\n  if (min(tile.x, tile.y) < 0.03) floorc *= 0.6;\n  vec3 col = floorc * (0.25 + 0.55 * I) + vec3(0.6, 0.95, 1.0) * pow(I / 6.0, 2.0) * 1.5;\n  col = col / (1.0 + 0.5 * col);\n  fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ]
+}

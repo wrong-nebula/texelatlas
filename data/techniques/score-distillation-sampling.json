@@ -1,0 +1,69 @@
+{
+  "id": "score-distillation-sampling",
+  "title": "Score Distillation Sampling (DreamFusion)",
+  "aliases": [
+    "SDS",
+    "DreamFusion"
+  ],
+  "domain": "genai",
+  "subdomain": "text-to-3D by optimisation",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "text-prompt"
+  ],
+  "outputs": [
+    "radiance-field",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Optimises a 3D representation so that its renders look plausible to a frozen 2D text-to-image diffusion model, using the denoiser residual as a gradient instead of a pixel loss.",
+  "how_it_works": "A randomly initialised NeRF (or later a mesh / Gaussian set) is rendered from a random camera. The render is noised to a random timestep, the frozen diffusion model predicts the noise given the text prompt (with a large classifier-free guidance weight), and the difference between predicted and injected noise is treated as the gradient on the render. It is back-propagated through the renderer only, skipping the denoiser Jacobian, which makes each step cheap in memory. Thousands of such steps with view-dependent prompt suffixes (\"front view\", \"back view\") sculpt geometry and colour that every viewpoint agrees on. Because no 3D training data is used, the method inherits the 2D model's vocabulary, but also its biases and its habit of mode-seeking.",
+  "when_to_use": "Choose it when you need open-vocabulary 3D from text and have GPU hours per asset to spend, or as the loss inside a larger pipeline (texturing, editing, avatar fitting). Prefer `trellis` or `hunyuan3d-2` when you want an asset in seconds from a feed-forward model trained on 3D data, and `large-reconstruction-model` when you have an input image. Prefer `zero-1-to-3` as the guidance model when conditioning on one photograph.",
+  "cost": {
+    "class": "offline",
+    "notes": "Tens of minutes to hours per asset on one GPU in public implementations; qualitative, no benchmark claimed here."
+  },
+  "failure_modes": [
+    "Janus problem: multiple faces because the 2D prior has no notion of a consistent viewpoint",
+    "Over-saturated, over-smooth colours caused by the very high guidance scale needed to make the signal strong enough",
+    "Mode-seeking collapse yields low-diversity, cartoon-like surfaces and little fine geometric detail",
+    "Floaters and noisy density in the NeRF unless regularised",
+    "Each asset needs a fresh optimisation run, so iteration is slow"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2209.14988",
+      "role": "primary"
+    },
+    {
+      "key": "gh:ashawkey/stable-dreamfusion",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "zero-1-to-3",
+    "shap-e",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "zero-1-to-3",
+      "why": "Zero-1-to-3 supplies a view-conditioned diffusion prior whose gradients SDS can back-propagate into a 3D model from a single input image."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/score-distillation-sampling.json"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "fidelityfx-super-resolution",
+  "title": "AMD FidelityFX Super Resolution",
+  "aliases": [
+    "FSR"
+  ],
+  "domain": "post",
+  "subdomain": "upscaling",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "ldr-image",
+    "depth",
+    "gbuffer"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "AMD's open upscaler family. FSR 1 is a spatial edge-adaptive upscale plus sharpen; FSR 2 and later reconstruct from jittered, motion-vector-reprojected frames like TAA and run on any GPU.",
+  "how_it_works": "FSR 1 (EASU then RCAS) is purely spatial: EASU looks at a 12-tap neighbourhood, estimates edge direction and length from gradient analysis, and applies a direction-stretched Lanczos-like kernel; RCAS then sharpens with a contrast-adaptive filter. It operates on tonemapped LDR input.\n\nFSR 2 and 3 are temporal. The renderer supplies low-resolution colour, depth, motion vectors, exposure and jitter offsets. The pass reprojects accumulated high-resolution history, validates it against depth and luminance, reconstructs thin features, locks sub-pixel detail and writes an output at display resolution. Later versions add frame generation. All variants are shaders with no vendor-specific hardware requirement.",
+  "when_to_use": "Choose it when you need a vendor-neutral upscaler that runs on consoles, integrated GPUs and mobile, or when you cannot ship an ML runtime.\n\nPrefer `dlss` on RTX hardware when you can accept the proprietary SDK for higher reconstruction quality. Prefer `temporal-anti-aliasing` at native resolution when no upscaling is needed.",
+  "cost": {
+    "class": "cheap",
+    "notes": "FSR 1 is a pair of cheap passes; the temporal versions cost more but are designed to be a net saving versus native rendering. Qualitative."
+  },
+  "failure_modes": [
+    "FSR 1 cannot recover detail absent in the input and amplifies aliasing present in it",
+    "Temporal versions ghost on objects lacking motion vectors",
+    "Thin wires and particles shimmer or disappear at low scale factors",
+    "Wrong jitter, mip bias or exposure inputs cause visible shimmer or brightness pumping"
+  ],
+  "sources": [
+    {
+      "key": "gh:gpuopen-effects/fidelityfx-fsr",
+      "role": "primary"
+    },
+    {
+      "key": "gh:gpuopen-librariesandsdks/fidelityfx-sdk",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://gpuopen.com/learn",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "dlss",
+    "temporal-anti-aliasing",
+    "contrast-adaptive-sharpening"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "contrast-adaptive-sharpening",
+      "why": "RCAS in FSR 1 is a derivative of CAS, applied after upscaling."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/fidelityfx-super-resolution.json"
+  }
+}

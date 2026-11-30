@@ -1,0 +1,82 @@
+{
+  "id": "cloth-simulation-filter",
+  "title": "Cloth Simulation Filter (CSF) for LiDAR Ground Filtering",
+  "aliases": [
+    "CSF"
+  ],
+  "domain": "capture",
+  "subdomain": "LiDAR processing",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "point-cloud"
+  ],
+  "outputs": [
+    "point-cloud",
+    "heightfield"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Separates ground from non-ground points in an airborne LiDAR cloud by inverting the cloud and draping a simulated cloth over it; points near the cloth are ground.",
+  "how_it_works": "The point cloud is flipped upside down, and a regular grid of cloth particles, connected by springs, is dropped onto it. Each particle moves under gravity until it would touch a LiDAR point beneath it, at which point it stops. Neighbouring particles are pulled toward each other by internal forces that depend on the cloth rigidness, which stops the cloth from falling into small gaps or following buildings and trees. After a fixed number of iterations the cloth approximates the terrain surface. Original points are classified as ground when their distance to the cloth is below a threshold. Only a few parameters are needed: grid resolution, rigidness, time step and the distance threshold.",
+  "when_to_use": "Choose it when you need a ground/non-ground split of airborne or terrestrial LiDAR or photogrammetric point clouds, for DTM extraction or object removal. Prefer progressive morphological or TIN-densification filters for dense, steep, urban terrain with hand-tuned parameters, and learned segmenters when labels exist.",
+  "cost": {
+    "class": "offline",
+    "notes": "Roughly linear in number of points and grid cells; runs on CPU in seconds to minutes for tiles."
+  },
+  "failure_modes": [
+    "Steep slopes and terraces get classified as non-ground if rigidness is too high",
+    "Low vegetation and cars are retained as ground when the distance threshold is too loose",
+    "Large flat roofs may be partly absorbed as ground with a soft cloth",
+    "Grid resolution too coarse smooths away small terrain features like ditches"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.3390/rs8060501",
+      "role": "primary"
+    },
+    {
+      "key": "gh:jianboqi/csf",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "csf-default-parameters",
+      "title": "CSF default parameters",
+      "runtime": "json-params",
+      "params": {
+        "cloth_resolution": 0.5,
+        "rigidness": 3,
+        "time_step": 0.65,
+        "class_threshold": 0.5,
+        "iterations": 500,
+        "slope_smooth": true
+      },
+      "basis": "original",
+      "license_note": "Parameter names follow jianboqi/CSF (Apache-2.0); values are the library's commonly used defaults, written for this index."
+    }
+  ],
+  "related": [
+    "multi-view-stereo-patchmatch",
+    "structure-from-motion-colmap"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multi-view-stereo-patchmatch",
+      "why": "Dense photogrammetric point clouds are filtered by CSF to extract a terrain model."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/cloth-simulation-filter.json"
+  }
+}

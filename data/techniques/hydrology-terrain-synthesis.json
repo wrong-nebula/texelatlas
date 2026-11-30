@@ -1,0 +1,64 @@
+{
+  "id": "hydrology-terrain-synthesis",
+  "title": "Terrain from Hydrology (River-First Terrain Synthesis)",
+  "aliases": [
+    "procedural terrain from river networks"
+  ],
+  "domain": "procgen",
+  "subdomain": "terrain generation",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu",
+    "python",
+    "houdini"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "graph"
+  ],
+  "outputs": [
+    "heightfield"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Build a river network first as a tree with drainage-area-based constraints, then synthesise a heightfield that is consistent with it by interpolating around the rivers and adding noise detail.",
+  "how_it_works": "The user (or a generator) provides a coarse drainage structure: river segments, branching topology and a few elevation constraints. The algorithm expands this into a full tree where each segment's flow grows downstream, and elevations are assigned so rivers always flow downhill. Terrain between rivers is built by interpolating from the river elevations upward with a profile that depends on distance to the nearest channel and on drainage area, then adding procedural noise as detail. Since rivers are an input rather than an outcome of simulation, results are controllable and fast to compute, and the river layout is guaranteed to be hydrologically plausible. Landscape features like valley width and ridgelines follow from the tree.",
+  "when_to_use": "Choose it when you need to control where rivers and watersheds go (game maps, scenic composition) and want terrain consistent with them without running a long erosion simulation. Prefer `stream-power-erosion` when you want the river network to emerge from uplift rather than be drawn, and `hydraulic-erosion-stava` for fine erosion detail on top.",
+  "cost": {
+    "class": "medium",
+    "notes": "Graph construction plus an interpolation pass over the grid; far cheaper than iterating full erosion."
+  },
+  "failure_modes": [
+    "Terrain between rivers is generic noise-modulated interpolation, lacking tributary gullies unless a post-erosion pass is added",
+    "Constraints that force uphill flow need explicit repair or the tree rejects them",
+    "Large drainage-area contrast gives unrealistically wide valleys for small rivers",
+    "River sketches without enough branching produce flat, featureless basins"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2461912.2461996",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "stream-power-erosion",
+    "hydraulic-erosion-stava",
+    "fractal-brownian-motion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hydraulic-erosion-stava",
+      "why": "The river-consistent heightfield gets small-scale gullies and deposits from a short erosion pass."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/hydrology-terrain-synthesis.json"
+  }
+}

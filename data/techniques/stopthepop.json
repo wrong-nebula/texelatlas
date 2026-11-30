@@ -1,0 +1,64 @@
+{
+  "id": "stopthepop",
+  "title": "StopThePop (Sorted Gaussian Splatting)",
+  "aliases": [
+    "StopThePop"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Removes the popping artefacts of 3DGS by sorting Gaussians per pixel against ray-based depths in hierarchical tiles, while culling and early-terminating for speed.",
+  "how_it_works": "3DGS sorts each Gaussian once per tile by its centre depth, and uses a view-plane depth, so adjacent Gaussians swap order as the camera rotates and the image pops. StopThePop evaluates depth along each pixel's actual ray at the point of maximum Gaussian contribution and resolves ordering per pixel. To keep this affordable it sorts hierarchically: a coarse tile sort followed by a small per-pixel local sort within a fixed-size buffer in a tiled rasteriser. Tighter tile culling uses the opacity-aware extent of each ellipse, and early termination avoids useless blends. Rendering uses the same trained scene, so it can often be applied to pretrained models, optionally with retraining to match the new rasteriser.",
+  "when_to_use": "Choose it when camera motion, VR or video makes view-inconsistent popping visible. Prefer `gaussian-splatting-3dgs` for lowest-cost viewing of static stills, and `2d-gaussian-splatting` when ordering plus accurate surface depth are needed. Combine with `mip-splatting` for alias-free sorted splats.",
+  "cost": {
+    "class": "medium",
+    "notes": "The authors report faster-than-sort-heavy variants through culling, but exact timings depend on scene and GPU; treat as comparable to 3DGS."
+  },
+  "failure_modes": [
+    "Per-pixel buffer is bounded, so extremely dense overlap can still mis-sort",
+    "Slight quality shift versus the originally trained appearance unless retrained",
+    "CUDA reference rasteriser only; web viewers rarely implement it",
+    "Does not address aliasing, floaters or geometry quality"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2402.00525",
+      "role": "primary"
+    },
+    {
+      "key": "gh:r4dl/stopthepop",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "mip-splatting",
+    "3dgut"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/stopthepop.json"
+  }
+}

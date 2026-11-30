@@ -1,0 +1,60 @@
+{
+  "id": "blendergym",
+  "title": "BlenderGym",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "benchmark for VLM 3D editing",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "blender",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt",
+    "ldr-image",
+    "graph"
+  ],
+  "outputs": [
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A benchmark that measures how well vision-language-model systems can edit a Blender scene by writing code until its render matches a target, covering geometry, materials, lighting and procedural edits.",
+  "how_it_works": "Each task gives a start scene as a Blender file (with its Python script) and a goal image rendered from an edited version. A system, typically a VLM driving a verifier loop, must produce code edits so that a render of the result matches the goal. Scoring compares renders to the target (perceptual and pixel-level metrics) rather than comparing code, and tasks are grouped by skill: object placement, procedural geometry, lighting, materials and blend-shape-like adjustments. The paper uses it to compare systems and to study how much extra inference-time compute with generator-plus-verifier loops helps.",
+  "when_to_use": "Choose it to evaluate or tune an LLM-in-Blender agent for editing tasks. Prefer `blenderalchemy` when you want a method rather than a benchmark, and `ll3m` for text-to-asset generation rather than editing. It is not a rendering technique, so use it as a measurement tool only.",
+  "cost": {
+    "class": "offline",
+    "notes": "Cost is dominated by VLM calls and Blender renders per task."
+  },
+  "failure_modes": [
+    "Image-space scoring can reward a visually similar but structurally wrong edit",
+    "Tasks are limited to the supplied scene families and Blender version",
+    "VLM spatial reasoning errors dominate results",
+    "Repository metadata lists no licence for the open-source code"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2504.01786",
+      "role": "primary"
+    },
+    {
+      "key": "gh:richard-guyunqi/blendergym-open",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "blenderalchemy",
+    "ll3m"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/blendergym.json"
+  }
+}

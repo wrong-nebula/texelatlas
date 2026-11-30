@@ -1,0 +1,62 @@
+{
+  "id": "painterly-animation-meier",
+  "title": "Painterly rendering for animation (Meier)",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "painterly rendering",
+  "stage": "material",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "mesh",
+    "particles",
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Anchors brush-stroke particles to the 3D surface so strokes move with the object, avoiding the shower-door swimming of per-frame 2D painterly filters.",
+  "how_it_works": "Particles are scattered over the 3D surfaces, in proportion to their projected area so density in screen space stays near-uniform. Each particle stores a position, colour taken from the lit surface, and stroke attributes. Every frame, the particles are projected, sorted by depth, and each is rendered as a textured, rotated and scaled brush-stroke sprite, with randomised jitter from a reference image. Because particles belong to the geometry, strokes remain consistent as objects and camera move. Stroke size, orientation, and density are controlled per-surface, and ordering along view depth makes paint layering look natural.",
+  "when_to_use": "Choose it for painterly 3D animation where frame-to-frame coherence is essential. Prefer `painterly-curved-brush-strokes` for rendering strokes from a single image with curved paths, and `anisotropic-kuwahara` for a cheap screen-space look at the cost of swimming.",
+  "cost": {
+    "class": "medium",
+    "notes": "Scales with particle count; interactive on 1990s hardware, easily real-time on a GPU with instancing."
+  },
+  "failure_modes": [
+    "Stroke popping when particle density changes with distance",
+    "Strokes of fixed size look wrong at large zoom",
+    "Needs a surface sampling strategy for non-manifold or thin geometry",
+    "Per-frame depth sorting of thousands of sprites costs overdraw"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/237170.237288",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "painterly-curved-brush-strokes",
+    "stroke-based-rendering",
+    "sillage-brush-splatting"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sillage-brush-splatting",
+      "why": "Same principle: strokes attached to a 3D representation; here they are Gaussian splats."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/painterly-animation-meier.json"
+  }
+}

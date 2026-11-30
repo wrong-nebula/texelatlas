@@ -1,0 +1,73 @@
+{
+  "id": "tufted-laplacian",
+  "title": "Tufted Cover Laplacian",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "intrinsic geometry",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A Laplacian for non-manifold, non-orientable or disconnected triangle meshes. It builds a locally manifold tufted cover and applies intrinsic Delaunay to get a well-behaved cotan operator on messy geometry.",
+  "how_it_works": "Real-world meshes often have non-manifold edges, duplicate vertices or open boundaries that break standard discrete Laplacians. The tufted cover replaces each triangle with a pair of oppositely oriented copies, and glues the copies together so that the result is a manifold, oriented surface for any input. Adjacent triangles are connected through edges even when the original was non-manifold. A small mass-matrix correction keeps the operator well-defined. On top of that, the intrinsic Delaunay flips are applied to give non-negative weights, and the resulting operator can drive heat-method distance, diffusion, smoothing and spectral algorithms. The operator reduces to the standard cotan Laplacian on clean manifold meshes.",
+  "when_to_use": "Choose it when you need Laplacian-based tools on triangle soups, polygon-soup scans or meshes you cannot repair. Prefer cleaning the mesh and the standard `intrinsic-delaunay-triangulation` pipeline when the mesh is already manifold, and `screened-poisson-surface-reconstruction` when you need a watertight replacement rather than an operator.",
+  "cost": {
+    "class": "interactive",
+    "notes": "Same as a regular cotan Laplacian solve plus a linear-time construction."
+  },
+  "failure_modes": [
+    "Results on strongly non-manifold input depend on how the tufting duplicates triangles, which can surprise",
+    "Spectral quantities relate to the doubled cover, not the original surface",
+    "Vertex coincidences without shared indices (unwelded soups) must be merged first",
+    "Not a repair tool: output geometry is unchanged"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.14069",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nmwsharp/nonmanifold-laplacian",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:nmwsharp/geometry-central",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "intrinsic-delaunay-triangulation",
+    "heat-method-geodesics",
+    "taubin-smoothing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "heat-method-geodesics",
+      "why": "Run geodesic distance on meshes that are not manifold."
+    },
+    {
+      "id": "taubin-smoothing",
+      "why": "Use the tufted Laplacian in the smoothing operator for messy input."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/tufted-laplacian.json"
+  }
+}

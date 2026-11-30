@@ -1,0 +1,76 @@
+{
+  "id": "flocking-brush-strokes",
+  "title": "Brush strokes that flock",
+  "techniques": [
+    "boids",
+    "painterly-animation-meier"
+  ],
+  "pipeline": [
+    "boids",
+    "painterly-animation-meier"
+  ],
+  "edges": [
+    {
+      "from": "boids",
+      "to": "painterly-animation-meier",
+      "type": "particles"
+    }
+  ],
+  "premise": "A painterly renderer whose strokes swarm, drift and settle like a murmuration while still describing the 3D form. Each stroke particle is a boid tethered to its surface anchor, so one slider moves the look from still painting to living paint.",
+  "dataflow": "[[boids]] takes particles and applies separation, alignment and cohesion, outputting updated particles. Here each particle starts as a surface sample from [[painterly-animation-meier]] and gets one more steering term: a spring back to its anchor on the mesh. [[painterly-animation-meier]] then consumes those particles, colours each from the lit render at its current position, and draws it as a depth-sorted brush sprite oriented along its velocity blended with the surface tangent. Transitions become possible too: release the tether and strokes migrate from one object to another.",
+  "how": "WebGPU compute in three.js. Scatter stroke particles over meshes in proportion to projected area and store their anchors in object space. Each frame, transform the anchors, run a grid-hashed boid step with the anchor spring weighted by a liveliness parameter, and write positions and velocities. Render instanced quads with a brush alpha, sorted by depth, or with order-independent blending for small strokes. Sample colour from a low-resolution lit pass. For scene transitions, reassign anchors to the next object's samples and let cohesion carry the strokes across.",
+  "risks": [
+    "High liveliness detaches strokes from surfaces until the form is unreadable.",
+    "Depth sorting many sprites each frame costs overdraw and time.",
+    "Strokes bunch at cohesion centres and leave bare canvas.",
+    "Colour sampled at drifting positions smears across silhouettes."
+  ],
+  "budget": "Cheap to medium for tens of thousands of strokes on a desktop GPU (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "painterly rendering",
+      "flocking"
+    ],
+    [
+      "brush strokes",
+      "boids"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"painterly rendering\" AND all:\"flocking\" → 0 results",
+      "GitHub repos: \"painterly rendering\" flocking → 0 results",
+      "arXiv: all:\"brush strokes\" AND all:\"boids\" → 0 results",
+      "GitHub repos: \"brush strokes\" boids → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"painterly rendering\" AND all:\"flocking\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22painterly%20rendering%22%20AND%20all%3A%22flocking%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"painterly rendering\" flocking",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"brush strokes\" AND all:\"boids\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22brush%20strokes%22%20AND%20all%3A%22boids%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"brush strokes\" boids",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

@@ -1,0 +1,68 @@
+{
+  "id": "light-propagation-volumes",
+  "title": "Light Propagation Volumes",
+  "aliases": [
+    "LPV",
+    "cascaded LPV"
+  ],
+  "domain": "gi",
+  "subdomain": "grid-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgl2",
+    "webgpu"
+  ],
+  "year_introduced": 2009,
+  "inputs": [
+    "depth",
+    "normals",
+    "gbuffer"
+  ],
+  "outputs": [
+    "irradiance-probes",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Injects virtual point lights from reflective shadow maps into a coarse 3D grid of spherical-harmonic radiance, then diffuses the light cell-to-cell for several iterations to approximate multi-bounce indirect lighting.",
+  "how_it_works": "A 3D grid (often cascaded around the camera) stores, per cell, the radiance as a low-order spherical-harmonic vector. Each frame has three stages.\n\n**Injection**: the texels of one or more reflective shadow maps become virtual point lights and splat their flux into the cell that contains them as an SH cosine lobe. Geometry from depth buffers is also injected as occluder SH to later block light.\n\n**Propagation**: light flows between neighbouring cells. Each cell sends a fraction of its SH radiance through each of its six faces, using precomputed face-flux coefficients and then re-projecting into the neighbouring cell's SH. Repeating this step (typically 8 to 16 iterations) pushes light farther through empty space. A geometry-volume occupancy term damps flux through solid cells.\n\n**Lookup**: shading points sample the grid trilinearly and evaluate the SH for the surface normal. This is entirely image/grid space and so scene complexity does not matter.",
+  "when_to_use": "Choose it as a very inexpensive dynamic GI for a single dominant light on mid-range hardware, a historical choice for 2010-era engines.\n\nPrefer [voxel-cone-tracing](voxel-cone-tracing) when higher quality glossy transport and sharper occlusion are required. Prefer [ddgi](ddgi) or [radiance-cascades](radiance-cascades) when ray tracing or SDF tracing is available. Prefer [reflective-shadow-maps](reflective-shadow-maps) alone if only a one-bounce direct gather is enough.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with cell count times propagation iterations; typically modest per cascade (32^3 per cascade is a common size)."
+  },
+  "failure_modes": [
+    "Light bleeding through walls thinner than a cell, since occlusion is only approximated",
+    "Low spatial resolution (cell size of tens of centimetres) so indirect shadows are very soft",
+    "Directional smearing and ringing from low-order SH in the propagation step",
+    "Cascade boundaries produce visible lighting discontinuities and flicker as the grid follows the camera"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1730804.1730821",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "reflective-shadow-maps",
+    "voxel-cone-tracing",
+    "ddgi",
+    "radiance-cascades"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "reflective-shadow-maps",
+      "why": "RSM texels are the virtual lights that get injected into the volume."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/light-propagation-volumes.json"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "bidirectional-path-tracing",
+  "title": "Bidirectional Path Tracing",
+  "aliases": [
+    "BDPT",
+    "BPT"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 1993,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Traces one random walk from the camera and one from a light, then connects every pair of vertices with a shadow ray. Each connection is a different path-sampling strategy, merged with multiple importance sampling.",
+  "how_it_works": "A path from a light to the eye can be built many ways: by extending from the eye, from the light, or from both and joining in the middle. BDPT does all of them in one pass. It generates an **eye subpath** and a **light subpath**, each a short random walk, and for every pair of vertices `(i, j)` it tests visibility and evaluates the connecting segment's throughput. A path of length `k` is therefore sampled by `k+1` different strategies.\n\nStrategies differ wildly in quality per path type, so contributions are combined with [multiple-importance-sampling](multiple-importance-sampling). The weights need the pdf each other strategy would have used, which is where most implementation bugs live: reversed-direction pdfs, non-symmetric BSDFs and the area measure for vertices.\n\nLight subpaths that reach the camera lens (the `t = 1` case) deposit into the image as a **light tracing** splat, so the framebuffer needs atomic or per-thread accumulation.",
+  "when_to_use": "Choose it for scenes lit mostly indirectly through small gaps, lamps enclosed in diffusers, or interiors with a lot of diffuse interreflection and hard-to-reach emitters, where the camera walk rarely finds a light.\n\nPrefer [path-tracing](path-tracing) for open scenes, outdoor lighting or when the extra complexity is not worth it; BDPT is slower per sample and does not help much there. Prefer [vertex-connection-and-merging](vertex-connection-and-merging) or [progressive-photon-mapping](progressive-photon-mapping) when specular-diffuse-specular caustics dominate, because plain connections cannot sample a specular vertex. Prefer [metropolis-light-transport](metropolis-light-transport) for very constrained light paths.",
+  "cost": {
+    "class": "offline",
+    "notes": "Roughly several times the cost per sample of unidirectional path tracing because of the connection rays and MIS weight computation; image splatting makes GPU implementations awkward."
+  },
+  "failure_modes": [
+    "Specular vertices cannot be connected, so caustics through glass still fall back to unlikely random hits",
+    "Subtle MIS pdf bugs create slightly wrong brightness that is hard to spot without a reference",
+    "Light-tracing splats outside the pixel footprint create sparse speckle and need a separate buffer or atomics",
+    "Memory and bandwidth for storing subpaths make wavefront GPU versions heavy"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-3-642-87825-1_11",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://pbr-book.org/3ed-2018/Light_Transport_III_Bidirectional_Methods/Bidirectional_Path_Tracing",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mmp/pbrt-v3",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "path-tracing",
+    "vertex-connection-and-merging",
+    "metropolis-light-transport",
+    "multiple-importance-sampling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multiple-importance-sampling",
+      "why": "Weights the k+1 strategies that can build each path."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/bidirectional-path-tracing.json"
+  }
+}

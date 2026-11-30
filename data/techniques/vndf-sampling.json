@@ -1,0 +1,59 @@
+{
+  "id": "vndf-sampling",
+  "title": "Visible normal distribution sampling (GGX VNDF)",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "microfacet BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu",
+    "blender"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Sample only the microfacet normals visible from the viewer, rather than the whole distribution, for lower variance and no wasted samples below the horizon. Heitz's ellipsoid-stretch derivation gives a compact exact sampler for GGX.",
+  "how_it_works": "Naively importance-sampling D(h)*(n.h) produces half-vectors that may be backfacing or masked, wasting samples and creating variance at grazing angles. The visible normal distribution D_v(h) = G1(v) max(0, v.h) D(h) / (n.v) is the distribution of normals a viewer actually sees. Heitz shows that for GGX it is the projection of a hemisphere of an ellipsoid, so one can transform the view vector by the roughness, sample a disk-based hemisphere in the stretched space, and transform back, avoiding any rejection. The resulting reflected direction's pdf is D_v(h)/(4 v.h), which cancels the Fresnel-masking factors and leaves weights near F*G2/G1. Later variants (spherical caps, bounded VNDF) reduce cost further and avoid below-horizon directions.",
+  "when_to_use": "Choose it for Monte Carlo evaluation of GGX in path tracers, ReSTIR-style integrators, and pre-filtering of specular IBL on the GPU. Prefer plain D(h) sampling only when matching legacy implementations. Pair with `smith-masking-shadowing` and `ggx-trowbridge-reitz` since the sampler assumes Smith masking.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A handful of arithmetic ops, one sqrt and one trigonometric pair per sample."
+  },
+  "failure_modes": [
+    "Assumes Smith masking, so any other G invalidates the pdf",
+    "Numerical precision near zero roughness causes degenerate half-vectors; clamp alpha",
+    "Backfacing shading normals need the unbiased variant",
+    "Samples reflected below the horizon still occur, so a visibility check is needed"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0007/04/01",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ggx-trowbridge-reitz",
+    "smith-masking-shadowing",
+    "kulla-conty-multiscatter"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/vndf-sampling.json"
+  }
+}

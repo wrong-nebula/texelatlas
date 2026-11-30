@@ -1,0 +1,61 @@
+{
+  "id": "vertex-connection-and-merging",
+  "title": "Vertex Connection and Merging",
+  "aliases": [
+    "VCM",
+    "UPS"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Combines bidirectional path tracing's vertex connections with photon-mapping-style vertex merging inside one MIS framework, so both diffuse paths and specular caustic paths converge well.",
+  "how_it_works": "BDPT and photon mapping each fail where the other succeeds. BDPT is strong for diffuse-heavy paths but cannot connect through specular vertices; photon mapping handles specular-diffuse-specular caustics but is biased and wasteful on easy paths. VCM treats **merging** (accepting a light vertex that lies within a radius of an eye vertex) as an additional path sampling technique, interpreting it as an unbiased-in-the-limit path sampling strategy with a computable pdf.\n\nWith that interpretation, connection and merging strategies of a given path length can be weighted together using multiple importance sampling. The merge pdf is proportional to the number of light vertices times the area of the merge disk, so the weights depend on a single radius. As in [progressive-photon-mapping](progressive-photon-mapping), the radius shrinks over iterations, which makes the estimator consistent.\n\nIn practice you run one light subpath per pixel, store all light vertices in a grid, then trace the eye path, adding connection and merge contributions with their MIS weights at each vertex.",
+  "when_to_use": "Choose it as a robust offline integrator for scenes mixing diffuse interreflection and caustic-heavy specular transport, such as jewelry, glassware or pool scenes with indirect lighting.\n\nPrefer [path-tracing](path-tracing) when scenes are simple, since VCM's bookkeeping and memory are significant. Prefer [bidirectional-path-tracing](bidirectional-path-tracing) when there are no relevant caustics. Prefer [path-guiding](path-guiding) when the problem is general noise rather than specular transport.",
+  "cost": {
+    "class": "offline",
+    "notes": "Costs more than BDPT per iteration because of a light-vertex grid and merge lookups; benefits show on caustic-heavy scenes."
+  },
+  "failure_modes": [
+    "Bias from merging (blur) at early iterations, only vanishing as the radius shrinks",
+    "Radius parameter needs tuning: too large smears caustics, too small raises noise",
+    "Substantial implementation complexity in the MIS weight recurrence, with tricky reverse-pdf bookkeeping",
+    "Memory for the light vertex store grows with image resolution"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2366145.2366211",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "bidirectional-path-tracing",
+    "progressive-photon-mapping",
+    "photon-mapping"
+  ],
+  "extends": [
+    "bidirectional-path-tracing"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/vertex-connection-and-merging.json"
+  }
+}

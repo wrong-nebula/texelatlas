@@ -1,0 +1,65 @@
+{
+  "id": "reflective-shadow-maps",
+  "title": "Reflective Shadow Maps",
+  "aliases": [
+    "RSM"
+  ],
+  "domain": "gi",
+  "subdomain": "image-space GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2005,
+  "inputs": [
+    "depth",
+    "normals",
+    "gbuffer"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Extends a shadow map with per-texel world position, normal and reflected flux, treating each lit texel as a tiny light. One-bounce indirect light is gathered by sampling nearby texels around each shaded point.",
+  "how_it_works": "A shadow map already holds every surface point that a light directly illuminates. A reflective shadow map stores, for each texel of that map, the depth (or world position), the normal and the **reflected radiant flux** (albedo times incoming light). Each texel is therefore a small secondary source that emits diffusely.\n\nTo compute indirect light at a shaded point, project it into the RSM and take a set of samples in a disc around the projection, with a larger sampling density near the centre. Each sample contributes `flux * max(0, n_pixel . (x_pixel - x_sample)) * max(0, n_sample . (x_sample - x_pixel)) / |dist|^4`. Because that gather is expensive, implementations run it at lower resolution and upsample with an edge-aware filter, or precompute a rotating sampling pattern per pixel.\n\nThe method has no visibility test for the secondary light, so indirect shadows are missing, but it needs no pre-computation and works for animated lights and geometry.",
+  "when_to_use": "Choose it for a cheap one-bounce indirect term from a single shadow-casting light (a flashlight or sun) in an engine that already renders shadow maps.\n\nPrefer [light-propagation-volumes](light-propagation-volumes) when you want to inject the RSM into a grid and get multi-bounce, no per-pixel gather. Prefer [instant-radiosity](instant-radiosity) when you need indirect shadows. Prefer [ddgi](ddgi) or [lumen-gi](lumen-gi) for modern dynamic GI.",
+  "cost": {
+    "class": "medium",
+    "notes": "Per-pixel cost is the number of RSM samples (tens to hundreds) at reduced resolution, plus shadow map generation."
+  },
+  "failure_modes": [
+    "No occlusion for indirect light: light leaks through walls and floors between the RSM and the shaded point",
+    "Only one bounce, and only light that is visible to the light's shadow camera",
+    "Undersampling gives noise or flickering unless the pattern is rotated and filtered",
+    "Wide-angle spot or sun light needs large, high-resolution RSMs to cover the visible area"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1053427.1053460",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "light-propagation-volumes",
+    "instant-radiosity",
+    "screen-space-gi"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "light-propagation-volumes",
+      "why": "The RSM's flux, normals and positions are injected as virtual point lights into the volume."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/reflective-shadow-maps.json"
+  }
+}

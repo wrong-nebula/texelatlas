@@ -1,0 +1,88 @@
+{
+  "id": "screen-space-edge-outline",
+  "title": "Depth/normal Sobel edge outlines",
+  "aliases": [
+    "Sobel outline",
+    "G-buffer edge detection"
+  ],
+  "domain": "npr",
+  "subdomain": "outlines",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1990,
+  "inputs": [
+    "depth",
+    "normals",
+    "gbuffer"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Runs an edge detector such as Sobel or Roberts cross over depth and view-space normal buffers, then draws lines where either channel jumps, giving silhouettes and creases in one full-screen pass.",
+  "how_it_works": "Saito and Takahashi's insight was that geometric buffers expose shape edges more reliably than colour does. The pass samples a 3×3 neighbourhood of linear depth and encoded normals, applies a Sobel (or cheaper Roberts-cross) kernel, and compares the magnitude against thresholds. Depth discontinuities mark silhouettes and occlusion borders; normal discontinuities mark creases. Thresholds are commonly scaled by depth or by the view angle to avoid false lines on grazing planes. The edge mask multiplies or replaces the colour buffer, and sample offsets can be widened to thicken lines. An object-ID or material-ID channel can be added to separate touching meshes with identical depth and normals.",
+  "when_to_use": "Choose it when you already have a G-buffer and want outlines on everything, including terrain and imported assets, without touching geometry. Prefer `inverted-hull-outline` for per-object line width control and cleaner thick outer lines. Prefer `jump-flood-outline` for very wide or selection-style outlines, since kernels beyond a few pixels get expensive here.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One full-screen pass with 8 to 9 taps per buffer; light, but widening the kernel scales cost quadratically."
+  },
+  "failure_modes": [
+    "Grazing-angle planes produce depth gradients that trigger false lines; scale threshold by view angle",
+    "Fixed thresholds give uneven line thickness between near and far objects",
+    "Lines appear on transparent or alpha-tested edges only if those write depth",
+    "Normal-edge detection misses creases between surfaces with equal normals but different materials unless an ID buffer is added"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/97879.97901",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "screen-space-edge-outline-specimen",
+      "title": "Left: shaded frame. Right: Roberts-cross edges on depth and normal buffers drawn as lines",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DZ": 0.12,
+        "DN": 0.5,
+        "PX": 1.5
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec4 gb(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);return t>1e8?vec4(0.,1.,0.,40.):vec4(n,min(t*rd.z,40.));}\nfloat edgeRC(vec2 uv,float px,float DZ,float DN){\n  vec4 a=gb(uv),b=gb(uv+vec2(px,px)),c=gb(uv+vec2(px,0.)),d=gb(uv+vec2(0.,px));\n  float mz=min(a.w,min(b.w,min(c.w,d.w)));float dz=(abs(a.w-b.w)+abs(c.w-d.w))/mz*step(mz,25.);\n  float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz);\n  return max(step(DZ,dz),step(DN,dn));}\n\nconst float DZ=0.12; // P\nconst float DN=0.5; // P\nconst float PX=1.5; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col=shadeBasic(uv);\n  if(R&&edgeRC(uv,PX/512.,DZ,DN)>.5)col=vec3(.03,.02,.05);\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "inverted-hull-outline",
+    "jump-flood-outline",
+    "suggestive-contours"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "toon-shading",
+      "why": "Edge pass inks lines over the flat toon colour buffer."
+    },
+    {
+      "id": "kuwahara-filter",
+      "why": "Applying edges after Kuwahara keeps lines crisp while colour becomes painterly."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/screen-space-edge-outline.json"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "progressive-meshes",
+  "title": "Progressive meshes",
+  "aliases": [
+    "PM",
+    "edge-collapse LOD streaming"
+  ],
+  "domain": "geometry",
+  "subdomain": "continuous level of detail",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 1996,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Stores a mesh as a coarse base plus an ordered list of vertex splits, so any level of detail can be reconstructed by replaying splits and the model can be streamed coarse-to-fine.",
+  "how_it_works": "Simplify the mesh by repeatedly collapsing edges, picking each collapse by an energy that weighs geometric error plus attribute and discontinuity preservation. Every collapse is invertible: record it as a vertex split holding the new vertex position, the attributes and which wedge to open. The result is the coarsest base mesh plus the splits in reverse order. To get a mesh with N faces, apply splits until you reach N; apply or undo single splits at runtime to morph smoothly between levels with no popping, because vertices can be geomorphed from their parent position. The sequence is also a natural streaming format, since a partial prefix is already a valid, lower-quality model. Selective refinement variants split only where the view needs detail, giving view-dependent LOD for terrain and large static meshes.",
+  "when_to_use": "Choose it when you need continuous, streamable or view-dependent LOD on a single large static mesh, or want the history of an edge-collapse simplifier as a data structure. Prefer `qem-mesh-simplification` when you just want a few discrete LODs baked offline, `nanite-virtualized-geometry` and `meshlets` for modern GPU-driven pipelines with clustered hierarchies, and `meshoptimizer` for production-grade simplification and vertex cache work.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime refinement is local pointer and index edits; the heavy part is the offline collapse ordering. Qualitative, no cited benchmark."
+  },
+  "failure_modes": [
+    "Per-split index edits are awkward on GPUs and with static index buffers, which is why it fell out of favour for modern hardware",
+    "Collapsing across UV seams or hard normals without wedge handling tears textures or smooths creases",
+    "Topology changes are limited; genus and thin features are not preserved at coarse levels",
+    "Dynamic or skinned meshes need extra constraints because the collapse order is baked for the rest pose"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/237170.237216",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "qem-mesh-simplification",
+    "meshoptimizer",
+    "nanite-virtualized-geometry",
+    "meshlets"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "qem-mesh-simplification",
+      "why": "Quadric error metrics supply the collapse costs and optimal vertex positions that order the progressive sequence."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/progressive-meshes.json"
+  }
+}

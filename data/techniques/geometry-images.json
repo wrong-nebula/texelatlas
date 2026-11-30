@@ -1,0 +1,63 @@
+{
+  "id": "geometry-images",
+  "title": "Geometry Images",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "surface parametrization",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Cuts a mesh into a single disc, parametrizes it onto a square, and stores x, y, z as three colour channels of an ordinary image. The geometry becomes a texture that GPUs filter, compress and tessellate naturally.",
+  "how_it_works": "Choose a cut graph that turns the surface into a topological disc, e.g. by shortest paths between handles after removing triangles until only a tree remains. Parametrize the disc onto a square so that the boundary maps to the border with matching sample points on the two sides of every seam. Then resample the surface on a regular grid in parameter space and store positions in a floating-point image, along with normals in a second one. The grid structure gives a mesh implicitly (connect neighbours), with no index buffer. Because the seams are consistent, 'zippering' the border samples makes the surface watertight. Standard image tools apply: mipmaps give levels of detail, compression gives mesh compression, and displacement-map-like editing works on the geometry directly.",
+  "when_to_use": "Choose it for regular, GPU-friendly meshes: LOD via mipmaps, streaming, compression research and neural surface representations that need a regular grid. Prefer `xatlas` or `lscm-uv-unwrapping` when you want a conventional UV atlas for texturing a retained mesh, and `qem-mesh-simplification` for LODs of an irregular mesh.",
+  "cost": {
+    "class": "interactive",
+    "notes": "Parametrization and resampling are offline; rendering is a regular grid draw call."
+  },
+  "failure_modes": [
+    "Seam artifacts and cracks where mip levels or filtering break the boundary correspondence",
+    "Stretching in the parameter domain undersamples regions of high detail",
+    "Single-chart parametrization of high-genus shapes is hard and distorts heavily",
+    "Bilinear filtering of positions mixes across seams unless borders are handled"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/566570.566589",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xatlas",
+    "lscm-uv-unwrapping",
+    "qem-mesh-simplification"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lscm-uv-unwrapping",
+      "why": "A conformal or stretch-minimising parametrization places the chart on the square."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/geometry-images.json"
+  }
+}

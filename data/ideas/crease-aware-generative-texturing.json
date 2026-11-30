@@ -1,0 +1,133 @@
+{
+  "id": "crease-aware-generative-texturing",
+  "title": "Crease sharpness steers generated wear",
+  "techniques": [
+    "semi-sharp-creases",
+    "sdf-ambient-occlusion",
+    "syncmvd"
+  ],
+  "pipeline": [
+    "semi-sharp-creases",
+    "sdf-ambient-occlusion",
+    "syncmvd"
+  ],
+  "edges": [
+    {
+      "from": "semi-sharp-creases",
+      "to": "sdf-ambient-occlusion",
+      "type": "composite"
+    },
+    {
+      "from": "sdf-ambient-occlusion",
+      "to": "syncmvd",
+      "type": "composite"
+    },
+    {
+      "from": "semi-sharp-creases",
+      "to": "syncmvd",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Sharpness values an artist sets on a subdivision cage become a control channel for a texture generator. Baked SDF occlusion and curvature tell it where grime and edge wear belong, so generated detail agrees with the geometry.",
+  "dataflow": "[[semi-sharp-creases]] evaluates the cage into a mesh whose bevels follow per-edge sharpness, and that mesh goes to [[syncmvd]] as its mesh input. In parallel the mesh is baked into a distance field (a composite hop, since mesh to sdf needs a bake), and [[sdf-ambient-occlusion]] samples it to produce occlusion (visibility-mask) and bent normals, with curvature taken from the same field. These maps are rendered from each SyncMVD camera and supplied as extra conditioning next to depth; this hop is also composite, as visibility-mask is not a SyncMVD io-type. The generator outputs a texture and uv-atlas, and AO and curvature are reused as roughness masks.",
+  "how": "Blender with OpenSubdiv: evaluate the creased cage at display level and export. Bake a narrow-band SDF on the GPU or with a BVH closest-point query, compute SDF AO per texel and curvature from the field's Laplacian, and bake both to the UV atlas. Run SyncMVD with its depth ControlNet plus a second ControlNet branch (a soft-edge or line-art model) fed with rendered curvature, and a prompt naming the wear you want. Then build PBR channels: roughness from a base value modulated by AO (grime is rougher) and curvature (worn edges are smoother), and a metal mask from the prompt's material. Iterate by changing sharpness values and re-baking rather than rewriting the prompt.",
+  "risks": [
+    "A ControlNet trained on line art may read curvature maps as outlines and draw them.",
+    "Baked shading from the 2D model fights the AO-driven roughness.",
+    "SDF resolution blurs small creases, losing their curvature signal.",
+    "Extra conditioning can over-constrain the generator and reduce detail."
+  ],
+  "budget": "Offline, minutes per asset on one GPU (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "texture generation",
+      "ambient occlusion",
+      "curvature"
+    ],
+    [
+      "multi-view diffusion",
+      "texturing",
+      "ControlNet"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"texture generation\" AND all:\"ambient occlusion\" AND all:\"curvature\" → 0 results",
+      "GitHub repos: \"texture generation\" \"ambient occlusion\" curvature → 0 results",
+      "arXiv: all:\"multi-view diffusion\" AND all:\"texturing\" AND all:\"ControlNet\" → 2 results",
+      "GitHub repos: \"multi-view diffusion\" texturing ControlNet → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"texture generation\" AND all:\"ambient occlusion\" AND all:\"curvature\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22texture%20generation%22%20AND%20all%3A%22ambient%20occlusion%22%20AND%20all%3A%22curvature%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"texture generation\" \"ambient occlusion\" curvature",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"multi-view diffusion\" AND all:\"texturing\" AND all:\"ControlNet\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22multi-view%20diffusion%22%20AND%20all%3A%22texturing%22%20AND%20all%3A%22ControlNet%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2505.12635",
+            "title": "MVPainter: Accurate and Detailed 3D Texture Generation via Multi-View Diffusion with Geometric Control",
+            "authors": [
+              "Mingqi Shao",
+              "Feng Xiong",
+              "Zhaoxu Sun",
+              "Mu Xu"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2505.12635"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2310.15110",
+            "title": "Zero123++: a Single Image to Consistent Multi-view Diffusion Base Model",
+            "authors": [
+              "Ruoxi Shi",
+              "Hansheng Chen",
+              "Zhuoyang Zhang",
+              "Minghua Liu",
+              "Chao Xu",
+              "Xinyue Wei"
+            ],
+            "year": 2023,
+            "url": "https://arxiv.org/abs/2310.15110"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"multi-view diffusion\" texturing ControlNet",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "MVPainter: Accurate and Detailed 3D Texture Generation via Multi-View Diffusion with Geometric Control",
+      "url": "https://arxiv.org/abs/2505.12635",
+      "authors": [
+        "Mingqi Shao",
+        "Feng Xiong",
+        "Zhaoxu Sun",
+        "Mu Xu"
+      ],
+      "year": 2025,
+      "found_via": "arXiv API",
+      "relation": "Partial: adds ControlNet-based geometric conditioning to multi-view texture diffusion and extracts PBR attributes, but does not condition on baked occlusion, curvature or crease sharpness."
+    }
+  ]
+}

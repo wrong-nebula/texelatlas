@@ -1,0 +1,56 @@
+{
+  "id": "watercolor-rendering-curtis",
+  "title": "Computer-generated watercolor (fluid simulation)",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "watercolor",
+  "stage": "material",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 1997,
+  "inputs": [
+    "ldr-image",
+    "texture"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Simulates pigment advection and deposition in a shallow water layer over paper, a physical model that reproduces wet-in-wet blooms, edge darkening and granulation.",
+  "how_it_works": "The model treats a painting as layers of glazes. For each layer, a shallow fluid simulation moves water over a paper height field, while pigment is carried by the water velocity, deposited onto the paper and lifted back off depending on pigment properties. Capillary action spreads water into dry paper and creates feathery backruns. Paper texture affects flow and granulation, and edge darkening arises because pigment accumulates at the boundary of wet regions. Pigments have per-colour optical properties combined with a Kubelka-Munk style composition between layers. Because it is a simulation, it handles strokes drawn interactively and automatic conversion of photographs.",
+  "when_to_use": "Choose it when physical plausibility of paint behaviour matters and runtime is acceptable offline or in an interactive paint tool. Prefer `watercolor-bousseau-realtime` for filtering 3D renders at real-time rates, and `anisotropic-kuwahara` for a cheap generic painterly look.",
+  "cost": {
+    "class": "offline",
+    "notes": "Iterative fluid simulation per layer; offline or interactive on small canvases."
+  },
+  "failure_modes": [
+    "Needs many tuned parameters per pigment and paper type",
+    "Simulation state is hard to keep coherent in animation",
+    "Compositing many glazes is slow",
+    "Reproduces 2D paintings, not 3D scenes, without extra work"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/258734.258896",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "watercolor-bousseau-realtime",
+    "anisotropic-kuwahara",
+    "stroke-based-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/watercolor-rendering-curtis.json"
+  }
+}

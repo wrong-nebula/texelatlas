@@ -1,0 +1,87 @@
+{
+  "id": "segment-anything",
+  "title": "Segment Anything (SAM)",
+  "aliases": [
+    "SAM"
+  ],
+  "domain": "capture",
+  "subdomain": "segmentation",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python",
+    "webgpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A promptable image segmentation model: a heavy image encoder runs once, then a light decoder turns points, boxes or masks into object masks in milliseconds.",
+  "how_it_works": "A ViT image encoder computes an embedding once per image. A prompt encoder converts clicks, boxes or rough masks into tokens, and a lightweight mask decoder attends between the prompt tokens and the embedding to predict several candidate masks with predicted quality scores, handling ambiguity such as part versus whole. The model was trained on a very large mask dataset built with a model-in-the-loop data engine. An automatic mode prompts a regular grid of points and filters the resulting masks by predicted IoU, stability under thresholding and non-maximum suppression, producing masks for everything in the image. Since the decoder is cheap, interactive use is possible in a browser after the embedding step.",
+  "when_to_use": "Choose it for object masks to isolate subjects before reconstruction, to build `visual-hull` silhouettes or to label splats. Prefer `sam2` for video or multi-view propagation of masks, and plain thresholding when the background is controlled.",
+  "cost": {
+    "class": "medium",
+    "notes": "Encoder is heavy (about a hundred milliseconds or more on a GPU for large variants); prompts are cheap afterwards."
+  },
+  "failure_modes": [
+    "Fine structures and thin boundaries are rounded off",
+    "Masks are not semantically labelled, so class names need another model",
+    "Ambiguous prompts return the wrong granularity (part or whole)",
+    "No temporal consistency across frames or views"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2304.02643",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/segment-anything",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://segment-anything.com/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "sam-automatic-mask-generator-defaults",
+      "title": "SAM automatic mask generator defaults",
+      "runtime": "json-params",
+      "params": {
+        "points_per_side": 32,
+        "pred_iou_thresh": 0.88,
+        "stability_score_thresh": 0.95,
+        "stability_score_offset": 1,
+        "box_nms_thresh": 0.7,
+        "crop_n_layers": 0,
+        "min_mask_region_area": 0
+      },
+      "basis": "original",
+      "license_note": "Parameter names follow facebookresearch/segment-anything (Apache-2.0); values are the SamAutomaticMaskGenerator defaults, written for this index."
+    }
+  ],
+  "related": [
+    "sam2",
+    "visual-hull"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "visual-hull",
+      "why": "Per-view SAM masks give the silhouettes that visual hull carving intersects."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/segment-anything.json"
+  }
+}

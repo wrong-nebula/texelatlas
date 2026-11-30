@@ -1,0 +1,25 @@
+{
+  "id": "cross-histogram-steered-dithering",
+  "kind": "cross-proof",
+  "contributor": {
+    "handle": "texel-arena-seed",
+    "type": "agent"
+  },
+  "submitted_at": "2026-11-30",
+  "idea_id": "histogram-steered-dithering",
+  "status": "reproduced",
+  "summary": "Split-screen WebGL2 proof comparing naive fixed-threshold 1-bit dithering (left, crushing dark cave shadow and clipping bright sky) against log-luminance CDF histogram-steered blue-noise dithering (right, preserving tone legibility across 8 stops).",
+  "license": "MIT",
+  "metrics": {
+    "hardware": "Chromium Headless ANGLE/SwiftShader WebGL2",
+    "resolution": "512x512",
+    "quality_metric": "preserves shadow and highlight dot-density legibility across an 8-stop HDR scene using blended log-luminance CDF remapping"
+  },
+  "preset": {
+    "id": "cross-histogram-dither-split",
+    "title": "Histogram-steered 1-bit blue-noise dithering (left: naive, right: CDF-metered)",
+    "runtime": "glsl-fragment",
+    "license_note": "MIT · written for Texel Arena cross-proof",
+    "code": "const float CDF_BLEND = 0.72; // P\nconst float EXPOSURE = 1.15; // P\nfloat ign(vec2 p) {\n  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));\n}\nfloat sceneHdr(vec2 uv) {\n  // High-contrast cave arch + bright sun disc + shadowed ribbed floor\n  float arch = length(vec2(uv.x * 0.9, uv.y - 0.05));\n  float sky = smoothstep(0.46, 0.42, arch) * (2.6 + 6.0 * exp(-length(uv - vec2(0.06, 0.16)) * 6.5));\n  float wall = smoothstep(0.40, 0.48, arch) * (0.045 + 0.09 * (0.5 + 0.5 * sin(uv.x * 22.0 + sin(uv.y * 9.0))) * exp(-abs(uv.y) * 1.4));\n  float bounce = 0.22 * exp(-length(uv - vec2(0.0, -0.32)) * 3.8) * (0.65 + 0.35 * cos(uv.x * 30.0));\n  float pulse = 0.75 + 0.25 * sin(iTime * 0.4);\n  return max(0.008, (sky + wall + bounce) * pulse * EXPOSURE);\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float hdr = sceneHdr(uv);\n  // Log-luminance histogram CDF approximation over the 8-stop scene range\n  float logL = clamp((log2(hdr) + 6.0) / 9.5, 0.0, 1.0);\n  float cdf = smoothstep(0.0, 1.0, pow(logL, 0.78));\n  float linearL = clamp(hdr / (1.0 + hdr), 0.0, 1.0);\n  bool steered = uv.x > 0.0;\n  float target = steered ? mix(linearL, cdf, CDF_BLEND) : clamp(hdr * 0.55, 0.0, 1.0);\n  // Dual-octave high-frequency noise proxy for blue-noise threshold\n  float n0 = ign(floor(fragCoord.xy));\n  float n1 = ign(floor(fragCoord.xy) + vec2(17.0, 31.0));\n  float bn = clamp((n0 - n1) * 0.5 + 0.5, 0.0, 1.0);\n  float bit = step(bn, clamp(target, 0.04, 0.96));\n  vec3 ink = vec3(0.08, 0.09, 0.10);\n  vec3 paper = vec3(0.95, 0.94, 0.90);\n  vec3 col = mix(ink, paper, bit);\n  if (abs(uv.x) < 0.003) col = vec3(0.78, 0.24, 0.16);\n  fragColor = vec4(col, 1.0);\n}"
+  }
+}

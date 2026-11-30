@@ -1,0 +1,78 @@
+{
+  "id": "meshoptimizer",
+  "title": "meshoptimizer mesh optimization",
+  "aliases": [
+    "meshopt",
+    "EXT_meshopt_compression"
+  ],
+  "domain": "performance",
+  "subdomain": "mesh optimization",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "An MIT library that reorders for vertex cache and fetch efficiency, simplifies meshes for LOD, builds meshlets, and encodes vertex and index buffers for fast decoding.",
+  "how_it_works": "Index buffers are reordered for post-transform cache hits, then vertices are reordered for fetch locality, and overdraw can be reduced further. Simplification collapses edges with a quadric error metric, returning a measured error that picks LOD by screen size. Buffer codecs byte-transposes and delta-codes streams so a general-purpose compressor works well, and the decoder runs at gigabytes per second using SIMD or WebAssembly.\n\nThe same library builds meshlets with bounds and cones for cluster pipelines.",
+  "when_to_use": "Choose it as the default post-process for any mesh shipped to a GPU, and for LOD chains and meshlets. Prefer `draco-mesh-compression` when size is the only goal and decode speed is irrelevant. Prefer `nanite-virtualized-geometry` when the engine builds cluster hierarchies itself.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Offline processing; runtime cost is a fast decode."
+  },
+  "failure_modes": [
+    "Aggressive simplification collapses thin features and breaks UV seams",
+    "Attribute errors are not captured unless weighted",
+    "Decoding requires matching filter and mode settings per stream",
+    "Lossy quantization visible at large object scales"
+  ],
+  "sources": [
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "meshoptimizer-meshlet-default",
+      "title": "meshoptimizer meshlet limits",
+      "runtime": "json-params",
+      "params": {
+        "max_vertices": 64,
+        "max_triangles": 126,
+        "cone_weight": 0.25
+      },
+      "basis": "0",
+      "license_note": "Defaults from the meshoptimizer README (MIT license)."
+    }
+  ],
+  "related": [
+    "meshlets",
+    "draco-mesh-compression"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshlets",
+      "why": "meshopt builds clusters and orders their indices for mesh shaders."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/meshoptimizer.json"
+  }
+}

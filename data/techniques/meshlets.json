@@ -1,0 +1,81 @@
+{
+  "id": "meshlets",
+  "title": "Meshlets (cluster rendering)",
+  "aliases": [
+    "clusters",
+    "mesh clusters"
+  ],
+  "domain": "performance",
+  "subdomain": "cluster rendering",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "desktop-gpu",
+    "unreal"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Partition a mesh into small clusters of up to a few dozen vertices and about a hundred triangles, each with bounds and a normal cone, so the GPU can cull and draw them as independent units.",
+  "how_it_works": "An offline builder walks the triangle list and greedily grows clusters that stay within a vertex and triangle limit, preferring triangles that share vertices and are spatially close. Each meshlet gets a local vertex list referencing the global buffer, a micro index buffer with byte-sized indices, a bounding sphere, and a normal cone describing the range of facing directions.\n\nAt runtime a compute or task shader tests every meshlet against the frustum, the cone against the view direction, and optionally a depth pyramid. Survivors are drawn through a mesh shader or by software expansion into an index buffer. Because clusters are small and uniform, they also serve as the unit of LOD selection and streaming.",
+  "when_to_use": "Choose it as the data layout for GPU-driven culling at sub-object granularity or as input to a cluster LOD scheme. Prefer `mesh-shaders` for the hardware path that consumes meshlets directly. Prefer whole-object culling in `gpu-driven-rendering` when meshes are small or few, since meshlet overhead then buys nothing.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Culling cost scales with meshlet count, not triangles; extra memory for bounds and micro indices."
+  },
+  "failure_modes": [
+    "Poorly sized meshlets waste lanes on some GPUs, since optimal limits differ between vendors",
+    "Normal cone culling is weak on curved or noisy meshes and can reject nothing",
+    "Rebuilt clusters of skinned or deforming meshes have stale bounds unless inflated",
+    "Thin or scattered geometry produces many tiny underfilled meshlets"
+  ],
+  "sources": [
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://zeux.io/2023/01/16/meshlet-size-tradeoffs",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "meshlets-nvidia-64-126",
+      "title": "meshoptimizer meshlet build limits",
+      "runtime": "json-params",
+      "params": {
+        "max_vertices": 64,
+        "max_triangles": 126,
+        "cone_weight": 0
+      },
+      "basis": "0",
+      "license_note": "Values from the meshoptimizer README for NVIDIA GPUs (MIT license); raise cone_weight toward 0.25 if cone culling is used."
+    }
+  ],
+  "related": [
+    "mesh-shaders",
+    "nanite-virtualized-geometry",
+    "meshoptimizer"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "hierarchical-z-occlusion-culling",
+      "why": "Per-meshlet bounding spheres are tested against the depth pyramid to skip hidden clusters before rasterization."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/meshlets.json"
+  }
+}

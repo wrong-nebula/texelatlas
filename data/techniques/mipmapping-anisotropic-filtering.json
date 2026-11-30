@@ -1,0 +1,84 @@
+{
+  "id": "mipmapping-anisotropic-filtering",
+  "title": "Mipmapping and anisotropic texture filtering",
+  "aliases": [
+    "trilinear filtering",
+    "EWA filtering",
+    "mip chain"
+  ],
+  "domain": "materials",
+  "subdomain": "texture filtering",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1983,
+  "inputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Texture minification fundamentals: a prefiltered mip pyramid chosen by screen-space derivatives (bilinear, trilinear), then anisotropic sampling that takes several taps along the footprint's long axis, with EWA as the high-quality reference.",
+  "how_it_works": "A mip chain stores the texture at half resolution repeatedly, each level a box or better prefiltered average. At shading time the hardware measures how many texels fall inside one pixel from the UV derivatives and picks level lambda = log2 of that footprint size; trilinear filtering blends the two nearest levels. The catch is that a pixel footprint on a receding floor is a long thin ellipse, while the mip level is sized for the long axis, so everything gets blurred in the short direction. Anisotropic filtering instead picks the level from the short axis and takes N taps spread along the long axis (N capped at 2x to 16x). Heckbert's elliptical weighted average fits an ellipse in texture space and sums texels with a Gaussian-like weight, the quality reference that hardware approximates. Compute-shader or ray-traced renderers must supply their own derivatives or ray differentials since implicit derivatives only exist in fragment quads.",
+  "when_to_use": "Always enable mipmaps on sampled colour textures; add 8x-16x anisotropy for ground, roads and walls seen at grazing angles. Use `block-texture-compression` or `basis-universal-ktx2` so the mip chain stays small. Prefer `toksvig-mipmapping` or `normal-distribution-filtering` for normal maps and roughness, because plain averaged normals lose specular energy. Prefer virtual texturing or manual LOD when streaming matters more than filtering. For lookups inside ray-tracing shaders, compute ray differentials explicitly.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Hardware sampler cost; anisotropy multiplies texture taps and bandwidth by up to the max ratio."
+  },
+  "failure_modes": [
+    "Textures not generated or non-power-of-two edge cases leave shimmering at distance",
+    "Premultiplied alpha or sRGB data averaged in the wrong space darkens or tints lower mips",
+    "Alpha-tested foliage fades out in higher mips unless alpha coverage is preserved",
+    "Normal maps averaged naively flatten and remove highlights, see toksvig-mipmapping",
+    "Anisotropic filtering cannot fix derivative problems such as non-uniform control flow, producing seams at discontinuities",
+    "Tiled atlases bleed neighbour tiles into lower mips without gutters"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/964967.801126",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/mcg.1986.276738",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.pbr-book.org/4ed/Textures_and_Materials/Image_Texture",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "toksvig-mipmapping",
+    "normal-distribution-filtering",
+    "block-texture-compression",
+    "basis-universal-ktx2",
+    "hex-tiling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "toksvig-mipmapping",
+      "why": "Mipped normal-map lengths shrink with distance; Toksvig converts that loss into extra roughness at each level."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/mipmapping-anisotropic-filtering.json"
+  }
+}

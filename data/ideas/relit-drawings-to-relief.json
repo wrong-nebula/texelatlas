@@ -1,0 +1,77 @@
+{
+  "id": "relit-drawings-to-relief",
+  "title": "Drawings to relief via generated relighting",
+  "techniques": [
+    "universal-photometric-stereo",
+    "bilateral-normal-integration"
+  ],
+  "pipeline": [
+    "universal-photometric-stereo",
+    "bilateral-normal-integration"
+  ],
+  "edges": [
+    {
+      "from": "universal-photometric-stereo",
+      "to": "bilateral-normal-integration",
+      "type": "normals"
+    }
+  ],
+  "premise": "Turn one drawing into a sharp-edged relief mesh. An image model repaints the same drawing under several lights, photometric stereo that needs no light calibration recovers normals, and discontinuity-aware integration keeps silhouettes as cliffs.",
+  "dataflow": "The input is a set of images of one drawing, each relit from a different direction by an image-generation or relighting model while the composition stays fixed; they stand in for the photos io-type. [[universal-photometric-stereo]] consumes that stack and outputs normals without being told where the lights are, which matters because generated lighting is never calibrated. [[bilateral-normal-integration]] takes the normals and integrates them into depth and a mesh, using bilateral weights to decide where neighbouring pixels sit across a step, so a figure's outline separates from the background instead of being smeared into a slope.",
+  "how": "Python pipeline. Generate six to twelve relit variants of the drawing with a structure-preserving method (a relighting model, or an image model with line-art or depth conditioning and a fixed seed), varying only the light direction. Register the variants to the original to remove drift. Run SDM-UniPS on the stack to get a normal map, then mask the background. Integrate with the BiNI reference code using the orthographic model, triangulate the depth grid, decimate with [[qem-mesh-simplification]], and project the original drawing back on as the texture. Expect a bas-relief rather than a full 3D shape and scale depth by hand. Smooth regions where normals disagree across variants before integrating.",
+  "risks": [
+    "The image model changes shapes between lightings, so per-pixel observations disagree and normals turn to noise.",
+    "Drawn or generated shading is not physically consistent, which photometric stereo assumes it is.",
+    "Too little lighting variety leaves the bas-relief ambiguity unresolved.",
+    "Wrong discontinuity decisions put cliffs in the wrong places."
+  ],
+  "budget": "Offline, minutes per drawing on one GPU (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "photometric stereo",
+      "generated images"
+    ],
+    [
+      "normal integration",
+      "sketch",
+      "relief"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"photometric stereo\" AND all:\"generated images\" → 0 results",
+      "GitHub repos: \"photometric stereo\" \"generated images\" → 0 results",
+      "arXiv: all:\"normal integration\" AND all:\"sketch\" AND all:\"relief\" → 0 results",
+      "GitHub repos: \"normal integration\" sketch relief → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"photometric stereo\" AND all:\"generated images\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22photometric%20stereo%22%20AND%20all%3A%22generated%20images%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"photometric stereo\" \"generated images\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"normal integration\" AND all:\"sketch\" AND all:\"relief\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22normal%20integration%22%20AND%20all%3A%22sketch%22%20AND%20all%3A%22relief%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"normal integration\" sketch relief",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

@@ -1,0 +1,64 @@
+{
+  "id": "sam-3d-objects",
+  "title": "SAM 3D Objects",
+  "aliases": [
+    "SAM 3D"
+  ],
+  "domain": "genai",
+  "subdomain": "single-image object reconstruction",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "gaussians",
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A generative model that takes a photo and an object mask and returns geometry, texture and the object's layout (pose and scale) in the scene, trained with a human-and-model-in-the-loop data engine.",
+  "how_it_works": "The user supplies an image and a mask for each object. The model predicts a coarse shape and pose first, then refines geometry and texture, so that the result sits in the camera frame with the right placement rather than in a canonical frame. Training combines synthetic pretraining with real-world alignment: annotators and models iteratively pick and correct candidate 3D shapes, textures and poses on natural images, which supplies visually grounded supervision at scale. Several masked objects from one photo can be generated and positioned together, making composed scene layouts possible.",
+  "when_to_use": "Choose it for in-the-wild photos with occlusion and clutter, where lab-style models trained on centred renders fail, and when object pose matters (AR placement, scene assembly). Prefer `triposr` or `instantmesh` for clean product shots with a plain background, and `hunyuan3d-2-1` or `trellis-2` when PBR output is needed. Prefer `marble-world-model` for whole-scene generation.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds per object on a GPU; the repo documents installation and hardware needs."
+  },
+  "failure_modes": [
+    "Needs a reasonable mask; poor segmentation leaks background into the shape",
+    "Unseen sides are plausible guesses rather than metrically correct",
+    "Metric scale is inferred, not measured",
+    "Weights carry a custom licence (SPDX NOASSERTION)"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2511.16624",
+      "role": "primary"
+    },
+    {
+      "key": "gh:facebookresearch/sam-3d-objects",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "trellis-2",
+    "hunyuan3d-2-1",
+    "triposr",
+    "marble-world-model"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/sam-3d-objects.json"
+  }
+}

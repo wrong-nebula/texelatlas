@@ -1,0 +1,307 @@
+{
+  "id": "walkable-captured-scenes",
+  "title": "Captured rooms you can bump into",
+  "techniques": [
+    "2d-gaussian-splatting",
+    "coacd-convex-decomposition",
+    "sequential-impulses"
+  ],
+  "pipeline": [
+    "2d-gaussian-splatting",
+    "coacd-convex-decomposition",
+    "sequential-impulses"
+  ],
+  "edges": [
+    {
+      "from": "2d-gaussian-splatting",
+      "to": "coacd-convex-decomposition",
+      "type": "mesh"
+    },
+    {
+      "from": "coacd-convex-decomposition",
+      "to": "sequential-impulses",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Splat captures that behave physically: walk around a real room, drop objects on its tables, knock props over. The splats keep the appearance while their extracted surface, cut into convex hulls, gives a rigid-body solver something to collide with.",
+  "dataflow": "[[2d-gaussian-splatting]] outputs gaussians for rendering plus a mesh fused from its view-consistent depth. [[coacd-convex-decomposition]] takes that mesh and outputs a set of convex hull meshes that respect thin parts such as table legs. [[sequential-impulses]] consumes those meshes as static colliders and outputs animation, the rigid-body transforms of dynamic props. Objects segmented out of the capture become dynamic bodies, and the solver's transforms move their own splats every frame, so captured appearance and simulated motion stay together.",
+  "how": "Train 2DGS, extract the TSDF mesh, remove small components and simplify with [[qem-mesh-simplification]]. Run CoACD with a part limit per room and inspect doorways, since hulls are fatter than the shape. For movable objects, segment them in the training images (for example with [[segment-anything]]), assign their splats and mesh separately, and decompose them as dynamic bodies. Load the hulls into Jolt, Rapier or Unity physics, and render splats with a viewer that supports per-object transforms. Fill the holes left behind moved objects with a quick inpainting pass, or keep a separate empty-room capture.",
+  "risks": [
+    "Reflective and transparent surfaces leave holes in the mesh, so objects fall through.",
+    "Convex hulls close doorways and narrow gaps.",
+    "Moving an object reveals unreconstructed background behind it.",
+    "Mesh scale must match physics units or the simulation feels wrong."
+  ],
+  "budget": "Offline preprocessing in minutes; runtime physics cheap (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "gaussian splatting",
+      "collision",
+      "physics"
+    ],
+    [
+      "convex decomposition",
+      "gaussian splatting"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"gaussian splatting\" AND all:\"collision\" AND all:\"physics\" → 31 results",
+      "GitHub repos: \"gaussian splatting\" collision physics → 6 results",
+      "arXiv: all:\"convex decomposition\" AND all:\"gaussian splatting\" → 2 results",
+      "GitHub repos: \"convex decomposition\" \"gaussian splatting\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"collision\" AND all:\"physics\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22collision%22%20AND%20all%3A%22physics%22&max_results=6&sortBy=relevance",
+        "total": 31,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2606.03479",
+            "title": "PersistGS: Differentiable Physics for Object Permanence in 4D Gaussian Splatting",
+            "authors": [
+              "Adrian Ramlal",
+              "John S. Zelek"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2606.03479"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2509.14421",
+            "title": "Perception-Integrated Safety Critical Control via Analytic Collision Cone Barrier Functions on 3D Gaussian Splatting",
+            "authors": [
+              "Dario Tscholl",
+              "Yashwanth Nakka",
+              "Brian Gunter"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2509.14421"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2606.21753",
+            "title": "Scene-Level Heterogeneous Physics Simulation with 3D Gaussian Splats",
+            "authors": [
+              "Xiaoyang Liu",
+              "Shangzhe Wu",
+              "Kai Han"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2606.21753"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2605.13591",
+            "title": "Real2Sim: A Physics-driven and Editable Gaussian Splatting Framework for Autonomous Driving Scenes",
+            "authors": [
+              "Kaicong Huang",
+              "Talha Azfar",
+              "Weisong Shi",
+              "Ruimin Ke"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2605.13591"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2603.15186",
+            "title": "NavGSim: High-Fidelity Gaussian Splatting Simulator for Large-Scale Navigation",
+            "authors": [
+              "Jiahang Liu",
+              "Yuanxing Duan",
+              "Jiazhao Zhang",
+              "Minghan Li",
+              "Shaoan Wang",
+              "Zhizheng Zhang"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2603.15186"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2610.26338",
+            "title": "SplatXR: A Toolkit for Multi-Layered Extended Reality via On-Headset 3D Gaussian Splatting",
+            "authors": [
+              "Cyrus Vachha",
+              "Mohamed Kari",
+              "Parastoo Abtahi"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2610.26338"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" collision physics",
+        "total": 6,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "matthewhamilton3141/gsplat-rt",
+            "title": "matthewhamilton3141/gsplat-rt",
+            "description": "Real-time pipeline turning live video into 3D Gaussian Splats + a physics-ready collision mesh, exported as OpenUSD for NVIDIA Isaac Sim and Omniverse",
+            "url": "https://github.com/matthewhamilton3141/gsplat-rt",
+            "stars": 6,
+            "updated": "2026-11-27",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "AndriiShramko/ShramkoGSFPV",
+            "title": "AndriiShramko/ShramkoGSFPV",
+            "description": "Open-source browser FPV drone simulator for 3D Gaussian Splatting scans (SuperSplat): quadcopter physics with Betaflight rates and PID, swept voxel collision with real crashes, EdgeTX radio over WebHID, gamepad or touch. WebGPU + PlayCanvas. Fly: gsfpv.flyreelstudio.eu",
+            "url": "https://github.com/AndriiShramko/ShramkoGSFPV",
+            "stars": 25,
+            "updated": "2026-11-29",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "RuyeRuye/UnitySplatCollision",
+            "title": "RuyeRuye/UnitySplatCollision",
+            "description": "A collision-only Unity package for Gaussian splatting scenes. It loads SuperSplat SVOs and performs SVO-based spatial/collision queries—independent of Unity Physics and without rendering splats—to enable walk/fly navigation, layered placement, Unity APIs, and editor previews.",
+            "url": "https://github.com/RuyeRuye/UnitySplatCollision",
+            "stars": 2,
+            "updated": "2026-11-27",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "Autarkis/chitin",
+            "title": "Autarkis/chitin",
+            "description": "Convex collision geometry extraction from meshes and Gaussian splats. Produces portable .phys colliders for Unity, Unreal, Three.js/Rapier, and USD. MIT licensed.",
+            "url": "https://github.com/Autarkis/chitin",
+            "stars": 2,
+            "updated": "2026-11-01",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "omolism/3dgs-voxelizer-Omni",
+            "title": "omolism/3dgs-voxelizer-Omni",
+            "description": "Turn 3D Gaussian Splatting scans into colored voxel blocks inside NVIDIA Omniverse. Live editing, USD PointInstancer output, optional physics collision.",
+            "url": "https://github.com/omolism/3dgs-voxelizer-Omni",
+            "stars": 1,
+            "updated": "2026-08-05",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "TingdeLiu/Image2world",
+            "title": "TingdeLiu/Image2world",
+            "description": "Turn a single photo into a navigable 3D world — Gaussian splats with collision meshes, physics, and a scene editor. Local GPU or World Labs Marble.",
+            "url": "https://github.com/TingdeLiu/Image2world",
+            "stars": 0,
+            "updated": "2026-10-25",
+            "license": "mit"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"convex decomposition\" AND all:\"gaussian splatting\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22convex%20decomposition%22%20AND%20all%3A%22gaussian%20splatting%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2603.09285",
+            "title": "Learning Convex Decomposition via Feature Fields",
+            "authors": [
+              "Yuezhi Yang",
+              "Qixing Huang",
+              "Mikaela Angelina Uy",
+              "Nicholas Sharp"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2603.09285"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2608.04842",
+            "title": "RORA: Realistic Object Reconstruction with Articulation",
+            "authors": [
+              "Hyesung Lee",
+              "Youngseon Lee",
+              "Kyutae Lee",
+              "Dongjun Lee",
+              "Yongseok Lee"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2608.04842"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"convex decomposition\" \"gaussian splatting\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Autarkis/chitin",
+      "url": "https://github.com/Autarkis/chitin",
+      "authors": [
+        "Autarkis"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Same idea: compiles meshes and Gaussian fields into convex collision hulls through CoACD, with Rapier, Three.js, Unity and Unreal integrations (per its README)."
+    },
+    {
+      "title": "matthewhamilton3141/gsplat-rt",
+      "url": "https://github.com/matthewhamilton3141/gsplat-rt",
+      "authors": [
+        "matthewhamilton3141"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Partial: turns video into Gaussian splats plus a physics-ready collision mesh exported for a robotics simulator (per its description)."
+    },
+    {
+      "title": "RORA: Realistic Object Reconstruction with Articulation",
+      "url": "https://arxiv.org/abs/2608.04842",
+      "authors": [
+        "Hyesung Lee",
+        "Youngseon Lee",
+        "Kyutae Lee",
+        "Dongjun Lee",
+        "Yongseok Lee"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Partial: reconstructs simulation-ready objects as 3DGS for rendering plus mesh geometry for physical interaction, focused on articulated objects."
+    },
+    {
+      "title": "PersistGS: Differentiable Physics for Object Permanence in 4D Gaussian Splatting",
+      "url": "https://arxiv.org/abs/2606.03479",
+      "authors": [
+        "Adrian Ramlal",
+        "John S. Zelek"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Uses A with B for another goal: couples per-object Gaussians and collision meshes with differentiable rigid-body simulation to keep occluded objects consistent in 4D reconstruction."
+    },
+    {
+      "title": "Scene-Level Heterogeneous Physics Simulation with 3D Gaussian Splats",
+      "url": "https://arxiv.org/abs/2606.21753",
+      "authors": [
+        "Xiaoyang Liu",
+        "Shangzhe Wu",
+        "Kai Han"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Partial: makes 3DGS assets take part in scene-level physics with static collision geometry, through a unified particle abstraction rather than convex hulls."
+    }
+  ]
+}

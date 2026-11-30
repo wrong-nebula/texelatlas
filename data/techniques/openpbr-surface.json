@@ -1,0 +1,112 @@
+{
+  "id": "openpbr-surface",
+  "title": "OpenPBR Surface",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "standard material model",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "An open, vendor-neutral uber-material specification from the Academy Software Foundation, combining Autodesk Standard Surface and Adobe Standard Material. It defines layered base, specular, transmission, subsurface, coat, fuzz and thin-film behaviour with reference code.",
+  "how_it_works": "OpenPBR specifies a surface as a physically motivated layer stack: a base slab (diffuse, metal, or subsurface/translucent), a dielectric specular interface on top, then optional thin-film, fuzz (sheen-like) and coat layers. Parameters have defined ranges and units, and layering rules say how light is attenuated and tinted passing through each layer, so the model is energy conserving by construction rather than by lobe addition. Normative text covers GGX with anisotropy, volumetric transmission with absorption and scattering, emission and geometry modifiers. The spec is paired with a MaterialX implementation of the model, which makes materials portable between renderers and DCCs.",
+  "when_to_use": "Choose it for authoring and interchange across DCCs, offline renderers and engines, or when you need a defensible reference for a layered material. Prefer `disney-principled-brdf` for a smaller, legacy-compatible subset, and plain glTF PBR plus extensions for runtime delivery on the web. Use `materialx` as the carrier format for OpenPBR networks.",
+  "cost": {
+    "class": "offline",
+    "notes": "Intended primarily for offline and high-end renderers; real-time engines implement approximations of subsets."
+  },
+  "failure_modes": [
+    "Full layering is expensive; real-time ports drop or approximate the thin-film, coat-on-metal and volumetric parts, so looks differ across renderers",
+    "Spec versions are still evolving (v1.x), so exported parameter sets can drift between releases",
+    "Subsurface and transmission need volumetric support that rasterizers lack",
+    "Large parameter count invites physically implausible combinations that the spec allows but does not warn about"
+  ],
+  "sources": [
+    {
+      "key": "url:https://academysoftwarefoundation.github.io/OpenPBR",
+      "role": "primary"
+    },
+    {
+      "key": "gh:academysoftwarefoundation/openpbr",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:academysoftwarefoundation/materialx",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "openpbr-clear-glass",
+      "title": "Soda-lime glass",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ffffff",
+        "roughness": 0,
+        "metalness": 0,
+        "ior": 1.52,
+        "transmission": 1,
+        "thickness": 1
+      },
+      "basis": 3,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    },
+    {
+      "id": "openpbr-water",
+      "title": "Water volume",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ffffff",
+        "roughness": 0,
+        "metalness": 0,
+        "ior": 1.3325,
+        "transmission": 1,
+        "thickness": 1
+      },
+      "basis": 3,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    }
+  ],
+  "related": [
+    "disney-principled-brdf",
+    "materialx",
+    "clearcoat-layer",
+    "thin-film-iridescence",
+    "charlie-sheen"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "materialx",
+      "why": "MaterialX node graphs carry OpenPBR parameter sets between renderers."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/openpbr-surface.json"
+  }
+}

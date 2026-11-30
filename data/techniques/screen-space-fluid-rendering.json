@@ -1,0 +1,107 @@
+{
+  "id": "screen-space-fluid-rendering",
+  "title": "Screen-space fluid rendering (curvature flow)",
+  "aliases": [
+    "particle fluid surface smoothing",
+    "screen-space surface reconstruction for fluids",
+    "curvature flow smoothing"
+  ],
+  "domain": "volumes",
+  "subdomain": "particle fluid rendering",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2009,
+  "inputs": [
+    "particles",
+    "depth"
+  ],
+  "outputs": [
+    "ldr-image",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Render particle fluids without building a mesh: splat particles as spheres into a depth image, smooth that depth with curvature flow, reconstruct normals and shade it as a refractive liquid with thickness and foam.",
+  "how_it_works": "Particles from [sph-fluids](sph-fluids), [position-based-fluids](position-based-fluids) or [flip-pic-fluids](flip-pic-fluids) are drawn as point sprites that write the depth of a sphere surface (not a flat disc) into a depth texture. The result is bumpy, one bump per particle.\n\nTo make it look like a continuous surface, the depth buffer is smoothed in screen space. Curvature flow evolves depth in the direction of mean curvature, which smooths bumps while preserving silhouettes, and it takes a few iterations. Simple alternatives are a bilateral or narrow-range blur that avoids blurring across depth discontinuities.\n\nNormals are reconstructed from the smoothed depth. A second pass accumulates particle thickness additively. Shading then uses these buffers: Fresnel reflection of the environment, refraction offset by normal, Beer–Lambert absorption from thickness, plus specular highlights and optional foam from velocity or density. Only the front surface is represented.",
+  "when_to_use": "Choose it for real-time rendering of large particle fluids in games and interactive tools, where meshing every frame is too expensive.\n\nPrefer [marching-cubes](marching-cubes) or [surface-nets](surface-nets) on a density grid when you need a real mesh for physics, caustics or offline rendering. Prefer [volume-ray-marching](volume-ray-marching) for smoke, foam-like or translucent media with interior variation. Prefer [shallow-water-equations](shallow-water-equations) or [fft-ocean](fft-ocean) for large open water surfaces rather than free particle volumes. Combine with [water-caustics-realtime](water-caustics-realtime) for light patterns.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost is dominated by the number of smoothing iterations and the splat fill rate; roughly independent of scene geometry."
+  },
+  "failure_modes": [
+    "Only the nearest surface exists, so back faces, internal bubbles and refraction of other fluid layers are missing",
+    "Blur across silhouettes makes thin streams merge or lose the gap between droplets",
+    "Over-smoothing flattens splash detail, while under-smoothing shows individual particle beads",
+    "Particle size must match spacing; large gaps produce sparse speckled surfaces",
+    "Thickness-based absorption fails for non-convex volumes where thick regions are not along the view ray",
+    "Screen-space result changes with camera distance since the filter radius is in pixels unless depth-scaled"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1507149.1507164",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.download.nvidia.com/presentations/2010/gdc/Direct3D_Effects.pdf",
+      "role": "talk"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ssfr-starting-params",
+      "title": "Screen-space fluid starting parameters",
+      "runtime": "json-params",
+      "params": {
+        "particle_radius_to_spacing": 1,
+        "smoothing_iterations": 40,
+        "curvature_flow_dt": 0.0005,
+        "depth_clamp_max_pixels": 8,
+        "thickness_absorption_rgb": [
+          0.4,
+          0.1,
+          0.05
+        ],
+        "fresnel_f0": 0.02,
+        "refraction_scale": 0.05
+      },
+      "basis": "original",
+      "license_note": "parameter preset, sensible defaults chosen for this index"
+    }
+  ],
+  "related": [
+    "sph-fluids",
+    "position-based-fluids",
+    "flip-pic-fluids",
+    "marching-cubes",
+    "water-caustics-realtime",
+    "volume-ray-marching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "position-based-fluids",
+      "why": "Particle positions from the solver are splatted as the input depth and thickness images."
+    },
+    {
+      "id": "water-caustics-realtime",
+      "why": "Reconstructed screen-space normals and thickness can drive projected caustics on receiving surfaces."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Temporal accumulation hides the flicker of per-particle depth bumps."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/screen-space-fluid-rendering.json"
+  }
+}

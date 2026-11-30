@@ -1,0 +1,98 @@
+{
+  "id": "gltf-2-0",
+  "title": "glTF 2.0 asset format",
+  "aliases": [
+    "glTF",
+    "GLB",
+    "gltf2"
+  ],
+  "domain": "performance",
+  "subdomain": "asset interchange",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender",
+    "python"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "mesh",
+    "texture",
+    "material-params",
+    "skeleton",
+    "animation"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "material-params",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A JSON-plus-binary scene format with a metallic-roughness PBR material model and extensions, designed to be uploaded to the GPU with minimal processing.",
+  "how_it_works": "A glTF asset is a JSON description of a scene graph (nodes, meshes, skins, cameras, animations) that points at binary buffers and image files. Buffers are organized as bufferViews and typed accessors that match GPU vertex attribute layouts, so data can often be copied to vertex buffers as is. The GLB container packs JSON and buffers into one file.\n\nMaterials use a metallic-roughness model (base color, metallic, roughness, normal, occlusion, emissive), so a viewer needs only one shader family. Everything beyond that core is optional, named extensions: KHR_materials_* for clearcoat, transmission, sheen, anisotropy and others, KHR_draco_mesh_compression and EXT_meshopt_compression for geometry, KHR_texture_basisu for KTX2 textures.\n\nAnimation is stored as keyframe samplers targeting node transforms or morph weights; skinning uses joints and weights per vertex.",
+  "when_to_use": "Choose it as the runtime and web interchange format between DCC tools, three.js, Babylon, engines and viewers. Prefer USD or FBX for authoring pipelines needing layering, variants or complex rigs, and `materialx` or `openpbr-surface` where full authoring-time material graphs are needed. Add `meshoptimizer` or `draco-mesh-compression` and `basis-universal-ktx2` to shrink delivery size.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Load cost is mostly decoding compressed buffers and textures; the format itself adds little overhead."
+  },
+  "failure_modes": [
+    "Core material model cannot express layered or measured BRDFs, so extensions are required and viewer support varies",
+    "Different exporters disagree on units, axis conventions and sRGB vs linear texture tagging, causing mis-scaled or washed-out assets",
+    "Compressed-geometry or Basis extensions fail silently in viewers that lack decoders",
+    "Vertex colors, KHR_materials_emissive_strength or unlit materials are interpreted differently across renderers",
+    "Large scenes in a single JSON file load slowly; there is no built-in streaming or LOD"
+  ],
+  "sources": [
+    {
+      "key": "url:https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:khronosgroup/gltf-sample-viewer",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:donmccurdy/gltf-transform",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:khronosgroup/gltf",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshoptimizer",
+    "draco-mesh-compression",
+    "basis-universal-ktx2",
+    "materialx",
+    "openpbr-surface",
+    "khronos-pbr-neutral"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshoptimizer",
+      "why": "glTF's EXT_meshopt_compression stores buffers in meshoptimizer's encoded form for smaller downloads."
+    },
+    {
+      "id": "basis-universal-ktx2",
+      "why": "KHR_texture_basisu lets glTF reference KTX2 textures that transcode to the GPU's native block format."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/gltf-2-0.json"
+  }
+}

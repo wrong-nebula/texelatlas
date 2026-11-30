@@ -1,0 +1,105 @@
+{
+  "id": "cook-torrance-brdf",
+  "title": "Cook-Torrance microfacet BRDF",
+  "aliases": [
+    "Cook-Torrance",
+    "GGX Microfacet BRDF",
+    "GGX Smith Specular"
+  ],
+  "domain": "materials",
+  "subdomain": "microfacet BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1982,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "The original microfacet specular model: reflectance as D*F*G / (4 n.l n.v), with a facet-normal distribution D, Fresnel F and a geometric shadowing/masking term G. Nearly every modern PBR shader is a variant of this skeleton.",
+  "how_it_works": "Cook and Torrance model a rough surface as a sea of tiny perfect mirrors. Only facets whose normal equals the half vector between light and view direction can reflect light from l into v, so the BRDF is proportional to the density of such facets, D(h). Fresnel F(v.h) says how much of that light each facet reflects, and G accounts for facets hiding or shadowing their neighbours. The product is divided by 4(n.l)(n.v), the Jacobian converting facet-space measure to outgoing-direction measure. The 1982 paper used a Beckmann distribution and a V-groove G; later work swapped each factor (GGX for D, Smith for G, Schlick for F) while keeping the structure. Diffuse is added separately, typically Lambert weighted by (1-F) and (1-metalness).",
+  "when_to_use": "Choose it as the conceptual template when you write or debug any microfacet shader, or when you need to reason about which factor causes an artifact. For production, use the modern factor choices: `ggx-trowbridge-reitz` for D and `smith-masking-shadowing` for G. Prefer `disney-principled-brdf` or `openpbr-surface` when you need an artist-facing parameter set rather than a bare specular lobe. Prefer `oren-nayar` when the surface is rough diffuse with no specular lobe.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few dot products, one pow/exp and one divide per light; negligible next to texture fetches."
+  },
+  "failure_modes": [
+    "Beckmann D has short tails, so highlights look too tight and lack the soft halo seen on real materials",
+    "Energy is lost at high roughness because single-scattering G ignores light that bounces between facets (see kulla-conty-multiscatter)",
+    "Division by n.l n.v blows up at grazing angles unless clamped or folded into a visibility term",
+    "Original V-groove G is not height-correlated with D, so energy conservation is only approximate"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/357290.357293",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://learnopengl.com/PBR/Theory",
+      "role": "tutorial"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "cook-torrance-gold",
+      "title": "Gold, medium-rough",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ffe496",
+        "roughness": 0.3,
+        "metalness": 1
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    },
+    {
+      "id": "cook-torrance-copper",
+      "title": "Copper, brushed-looking",
+      "runtime": "three-material",
+      "params": {
+        "color": "#f7cfbf",
+        "roughness": 0.4,
+        "metalness": 1
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    }
+  ],
+  "related": [
+    "ggx-trowbridge-reitz",
+    "smith-masking-shadowing",
+    "disney-principled-brdf",
+    "oren-nayar"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "kulla-conty-multiscatter",
+      "why": "Adds back the energy the single-scatter Cook-Torrance lobe loses at high roughness."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/cook-torrance-brdf.json"
+  }
+}

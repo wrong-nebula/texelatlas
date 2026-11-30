@@ -1,0 +1,92 @@
+{
+  "id": "disney-principled-brdf",
+  "title": "Disney principled BRDF",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "artist-friendly BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Burley's art-directable BRDF: about ten intuitive 0-1 parameters (base colour, metallic, roughness, specular, sheen, clearcoat...) layered into one model. It set the vocabulary now shared by glTF, Unreal and OpenPBR.",
+  "how_it_works": "The model keeps parameters perceptual and mostly orthogonal so artists never need to think in physical units. Metallic blends between a dielectric (diffuse plus a coloured-white specular at F0 around 0.04) and a conductor tinted by base colour. Roughness drives a GGX specular lobe and a diffuse term with retro-reflection at grazing angles that depends on roughness, replacing pure Lambert. Extra lobes are added on top: anisotropic specular, sheen with tint, a second fixed-IOR GGX clearcoat lobe, and a subsurface hack that flattens the diffuse look. Burley derived the design by fitting against measured MERL materials in a custom BRDF explorer, then pruned parameters that did not help artists. The 2015 extension added BSDF and thin-surface transmission.",
+  "when_to_use": "Choose it as a template when designing an art-facing parameter set or when importing assets authored for it. Prefer `openpbr-surface` as the current open standard with proper layering and energy conservation. Prefer the leaner glTF metallic-roughness model plus `frostbite-pbr` practices for mobile or engine-agnostic assets. Choose `cook-torrance-brdf` directly when you only need a single lobe.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Several lobes cost more ALU than a single GGX lobe, but remain far below texture and lighting cost."
+  },
+  "failure_modes": [
+    "The lobes are added, not physically layered, so energy conservation is only approximate, particularly clearcoat over a bright base",
+    "Retro-reflective diffuse can brighten edges unexpectedly when combined with image-based lighting that was baked assuming Lambert",
+    "The subsurface parameter is a diffuse hack and cannot replace real SSS for skin or wax",
+    "No Fresnel-weighted energy transfer between layers, so stacks of lobes can exceed albedo 1"
+  ],
+  "sources": [
+    {
+      "key": "url:https://disneyanimation.com/publications/physically-based-shading-at-disney",
+      "role": "primary"
+    },
+    {
+      "key": "gh:wdas/brdf",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "disney-copper-clearcoated",
+      "title": "Copper with light clearcoat",
+      "runtime": "three-material",
+      "params": {
+        "color": "#f7cfbf",
+        "roughness": 0.35,
+        "metalness": 1,
+        "clearcoat": 0.4,
+        "clearcoatRoughness": 0.1
+      },
+      "basis": 2,
+      "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    }
+  ],
+  "related": [
+    "openpbr-surface",
+    "ggx-trowbridge-reitz",
+    "clearcoat-layer",
+    "charlie-sheen",
+    "anisotropic-ggx"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "kulla-conty-multiscatter",
+      "why": "Fixes the energy loss of the principled model's single-scatter specular at high roughness."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/disney-principled-brdf.json"
+  }
+}

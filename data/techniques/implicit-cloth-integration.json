@@ -1,0 +1,63 @@
+{
+  "id": "implicit-cloth-integration",
+  "title": "Implicit cloth integration (Baraff-Witkin)",
+  "aliases": [
+    "Large steps in cloth simulation"
+  ],
+  "domain": "simulation",
+  "subdomain": "cloth",
+  "stage": "simulation",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Cloth simulation with implicit Euler on a triangle mesh with stretch/shear/bend energies, solved by modified conjugate gradient so large time steps stay stable.",
+  "how_it_works": "Cloth is a triangle mesh whose internal forces come from condition functions (stretch and shear in the UV plane, bend across edges). Rather than integrate explicitly, the method uses implicit Euler and linearises forces, so each step solves a sparse system `(M - dt df/dv - dt^2 df/dx) dv = dt (f0 + dt df/dx v0)`. The authors solve it with a conjugate gradient variant that enforces per-vertex constraints (pins, contact planes) through a filtering step. Damping forces are included in the Jacobian. Collision is handled with penalty or constraint-filtered response. The result: stable, relatively stiff cloth at time steps of the order of a frame.",
+  "when_to_use": "Choose it when you want physically grounded stiff cloth on CPU with large steps, e.g. offline garments. Prefer `position-based-dynamics` / `xpbd` for game-style cloth, `vertex-block-descent` for fast stiff cloth on GPUs, and `verlet-integration-constraints` for flags and capes where accuracy does not matter.",
+  "cost": {
+    "class": "heavy",
+    "notes": "A sparse linear solve per step; cost grows with mesh size and stiffness. Not frame-budget friendly at film resolution."
+  },
+  "failure_modes": [
+    "Implicit Euler adds numerical damping: cloth looks heavy and loses wrinkles",
+    "CG solves with few iterations give rubbery or uneven stretch",
+    "Collision handling is the weak part: cloth interpenetrates or locks",
+    "Tuning stretch vs bend stiffness ratios is unintuitive"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280821",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2508363.2508406",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-dynamics",
+    "xpbd",
+    "vertex-block-descent",
+    "verlet-integration-constraints"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/implicit-cloth-integration.json"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "virtual-texturing",
+  "title": "Sparse virtual texturing",
+  "aliases": [
+    "virtual textures",
+    "megatexture",
+    "SVT"
+  ],
+  "domain": "performance",
+  "subdomain": "texture streaming",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unity",
+    "unreal",
+    "webgpu"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "texture",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Treat a huge texture address space as virtual memory: only the tiles the camera actually samples are streamed into a small physical cache, found through a page table or indirection texture.",
+  "how_it_works": "Surfaces sample from a single enormous virtual texture, split into fixed-size pages (e.g. 128x128 texels) per mip level. A small physical texture or atlas holds the resident pages, and an indirection (page table) texture maps virtual page coordinates and mip to a location in that cache.\n\nTo know which pages are needed, a feedback pass renders the scene at low resolution writing each pixel's virtual page and mip into a target. The CPU or a compute pass reads it back, requests missing pages, loads and decodes them (often transcoding to a block compressed format), and updates the page table with an LRU eviction policy.\n\nThe shader samples the page table, computes the physical UV including border or padding handling, and falls back to a coarser resident mip while a requested page is still loading.",
+  "when_to_use": "Choose it for terrain, large worlds or unique-texel assets (decals, painted surfaces, baked lightmaps) that exceed GPU memory or would need hundreds of texture bindings. Prefer ordinary mipmapped textures with streaming of whole mip chains for modest scenes. Combine with `block-texture-compression` or `basis-universal-ktx2` for page payloads; `virtual-shadow-maps` applies the same paging idea to shadow depth.",
+  "cost": {
+    "class": "medium",
+    "notes": "Extra indirection fetch per sample plus a feedback pass and CPU/IO streaming work; qualitative."
+  },
+  "failure_modes": [
+    "Texture pop-in or blurry surfaces while pages stream in, especially on fast camera cuts",
+    "Anisotropic and trilinear filtering across page borders need padding or manual filtering, otherwise visible seams",
+    "Feedback buffer latency of a few frames lets fast motion outrun the cache",
+    "Cache thrash when the working set exceeds the physical pool causes constant reloads",
+    "Page-table lookup breaks hardware derivative-based mip selection if gradients are not passed carefully"
+  ],
+  "sources": [
+    {
+      "key": "url:https://mrelusive.com/publications/papers/Software-Virtual-Textures.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://silverspaceship.com/src/svt",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "basis-universal-ktx2",
+    "block-texture-compression",
+    "virtual-shadow-maps",
+    "nanite-virtualized-geometry",
+    "neural-texture-compression"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "basis-universal-ktx2",
+      "why": "Pages are stored in a supercompressed form and transcoded to the GPU format as they are streamed into the cache."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/virtual-texturing.json"
+  }
+}

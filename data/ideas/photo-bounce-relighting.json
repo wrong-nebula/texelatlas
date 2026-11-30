@@ -1,0 +1,77 @@
+{
+  "id": "photo-bounce-relighting",
+  "title": "Bounce light inside a photograph",
+  "techniques": [
+    "moge",
+    "screen-space-gi"
+  ],
+  "pipeline": [
+    "moge",
+    "screen-space-gi"
+  ],
+  "edges": [
+    {
+      "from": "moge",
+      "to": "screen-space-gi",
+      "type": "depth"
+    }
+  ],
+  "premise": "Drop a virtual lamp into a single photo and get coloured bounce light and occlusion from the photo's own surfaces. One network supplies the G-buffer, and the photo's pixels act as the radiance buffer that screen-space GI gathers from.",
+  "dataflow": "[[moge]] outputs a point map from one image, with depth, normals and a field of view derived from it. [[screen-space-gi]] consumes depth, normals and radiance: depth and normals come from MoGe (the depth hop), and the radiance input is the photo's linearised colour plus the virtual light's direct contribution. Gathering then treats visible photo pixels as small emitters, so a red sofa near the new lamp tints the floor and walls. The output radiance is added to the photo, and the same samples give directional occlusion around inserted objects.",
+  "how": "Python, or a WebGPU tool. Run MoGe, recover the focal length, and build view-space positions and normals at photo resolution. Linearise the photo and estimate rough albedo by dividing out a smoothed luminance, to avoid doubling existing light. Add a point or area light and shade its direct contribution with that albedo and the normals, optionally with a [[contact-shadows]] march for grounding. Run a hierarchical-depth SSGI trace over the combined radiance for one bounce, denoise spatially, and composite. Inserted 3D objects can be rasterised into the same depth buffer so they both receive and cast bounce light.",
+  "risks": [
+    "Photo colour already contains lighting, so naive gathering double-counts it.",
+    "Monocular normals are smooth and miss small creases, softening occlusion.",
+    "Screen-space gathering cannot see surfaces outside or behind the frame.",
+    "Glass and mirrors produce wrong geometry and wrong bounces."
+  ],
+  "budget": "Interactive: one network pass, then a medium screen-space pass per relight (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "monocular geometry",
+      "relighting"
+    ],
+    [
+      "single image",
+      "virtual light",
+      "global illumination"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"monocular geometry\" AND all:\"relighting\" → 0 results",
+      "GitHub repos: \"monocular geometry\" relighting → 0 results",
+      "arXiv: all:\"single image\" AND all:\"virtual light\" AND all:\"global illumination\" → 0 results",
+      "GitHub repos: \"single image\" \"virtual light\" \"global illumination\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"monocular geometry\" AND all:\"relighting\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22monocular%20geometry%22%20AND%20all%3A%22relighting%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"monocular geometry\" relighting",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"single image\" AND all:\"virtual light\" AND all:\"global illumination\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22single%20image%22%20AND%20all%3A%22virtual%20light%22%20AND%20all%3A%22global%20illumination%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"single image\" \"virtual light\" \"global illumination\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

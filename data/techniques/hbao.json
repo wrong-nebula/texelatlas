@@ -1,0 +1,82 @@
+{
+  "id": "hbao",
+  "title": "Horizon-Based Ambient Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Treats the depth buffer as a heightfield and, along several screen-space directions, finds the highest horizon angle to integrate how much of the hemisphere is blocked.",
+  "how_it_works": "HBAO marches a few steps along each of several directions around the pixel in screen space, tracking the maximum elevation angle of the sampled depth above the tangent plane of the surface. The occlusion contribution of each direction is the integral of a cosine-weighted visibility between the tangent angle and that horizon angle, evaluated analytically, with a distance falloff. Averaging across directions (jittered per pixel) gives the AO term. Because it integrates analytically over the arc rather than counting random points, it is smoother and more orientation-correct than point-sampled SSAO at similar cost, though still limited to the depth-buffer heightfield assumption.",
+  "when_to_use": "Choose it when SSAO looks too noisy or flat and you still only have a depth and normal buffer. Prefer `ground-truth-ambient-occlusion` when you want the cosine-correct formulation with multi-bounce and bent normals, `ssao` for the simplest budget option, and `visibility-bitmask-ssao` for thin-occluder handling.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Directions times steps per pixel (e.g. 4x6) plus blur; comparable to or slightly above SSAO."
+  },
+  "failure_modes": [
+    "Treats everything in the depth buffer as infinitely thick, over-darkening thin objects",
+    "Banding on large radius if step count is low",
+    "Noise requires a depth-aware blur which can leak across edges",
+    "Bias from tangent-plane angle on low-poly normals"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1401032.1401061",
+      "role": "primary"
+    },
+    {
+      "key": "gh:gametechdev/xegtao",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "hbao-specimen",
+      "title": "Left: flat ambient. Right: HBAO, 6 screen directions x 6 steps, highest horizon above the tangent plane",
+      "runtime": "glsl-fragment",
+      "params": {
+        "INT": 1.6,
+        "ND": 6,
+        "NSTEP": 6,
+        "RADS": 0.7
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.6; // P\nconst int ND=6; // P\nconst int NSTEP=6; // P\nconst float RADS=0.7; // P\nfloat hbao(vec3 P,vec3 N,vec2 uv){\n  float zp=P.z-RO.z,sum=0.;\n  for(int d=0;d<ND;d++){\n    float a=(float(d)+rnd2(uv,1.).x)*6.2831853/float(ND);vec2 dir=vec2(cos(a),sin(a));float best=0.;\n    for(int s=1;s<=NSTEP;s++){\n      vec2 u2=uv+dir*float(s)/float(NSTEP)*RADS*1.7/zp;float zs=zbuf(u2);if(zs>1e8)continue;\n      vec3 D=unproj(u2,zs)-P;float l=length(D);\n      best=max(best,dot(N,D)/l*max(1.-l*l/(RADS*RADS),0.));}\n    sum+=best;}\n  return 1.-sum/float(ND);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-hbao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "ssao",
+    "ground-truth-ambient-occlusion",
+    "visibility-bitmask-ssao"
+  ],
+  "extends": [
+    "ssao"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/hbao.json"
+  }
+}

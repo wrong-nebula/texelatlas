@@ -1,0 +1,62 @@
+{
+  "id": "sillage-brush-splatting",
+  "title": "Gaussian splats drawn as brush marks",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "stylized splatting",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": null,
+  "inputs": [
+    "gaussians",
+    "camera-poses"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Renders a Gaussian-splat scene by replacing each splat's smooth blob with a textured brush mark, so a captured or authored splat cloud reads as a painting.",
+  "how_it_works": "Standard 3D Gaussian splatting projects each anisotropic Gaussian to a screen ellipse and alpha-blends it in depth order. The brush-mark approach keeps real 3D splats (position, direction, size) but draws each one as a stroke-like mark rather than a smooth blob, so marks overlap, break edges and hold still as the camera orbits. The `sillage3D` engine is a WebGL2 renderer with several mark styles (paint, gaussian, gouache), oil and watercolour variants, baked bounce light, depth of field and ambient occlusion. Scenes are JSON documents built from primitive forms, hand-placed splats, or trained `.splat` files. It is alpha software; its licence is PolyForm Noncommercial 1.0.0 (GitHub shows NOASSERTION), so commercial use needs separate terms",
+  "when_to_use": "Choose it when you have a splat scene and want a painted look with coherent strokes in a browser. Prefer `stylized-gaussian-splatting` when you want to restyle the splat colours/geometry with a learned style transfer rather than change the footprint. Prefer `anisotropic-kuwahara` for a plain image-space filter on any frame.",
+  "cost": {
+    "class": "medium",
+    "notes": "Same order of cost as standard splat rendering, plus brush texture sampling; depends on splat count."
+  },
+  "failure_modes": [
+    "Splat count and sort cost limit scene size on integrated GPUs",
+    "Brush marks reveal the splat sampling pattern in sparse regions",
+    "Hard clean edges, lettering and fine mechanical detail do not suit the painted look",
+    "PolyForm Noncommercial licence restricts commercial reuse of the code",
+    "Alpha-stage engine; API and scene format may change"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3592433",
+      "role": "primary"
+    },
+    {
+      "key": "gh:wrong-nebula/sillage3d",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "painterly-animation-meier",
+    "stroke-based-rendering",
+    "stylized-gaussian-splatting"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/sillage-brush-splatting.json"
+  }
+}

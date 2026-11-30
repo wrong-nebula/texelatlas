@@ -1,0 +1,67 @@
+{
+  "id": "sah-bvh-construction",
+  "title": "SAH BVH construction",
+  "aliases": [
+    "SAH BVH",
+    "surface area heuristic"
+  ],
+  "domain": "performance",
+  "subdomain": "acceleration structures",
+  "stage": "performance",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "webgpu"
+  ],
+  "year_introduced": 1990,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Build a bounding volume hierarchy by choosing each split to minimise the expected ray traversal cost, estimated from child surface areas and primitive counts.",
+  "how_it_works": "A ray hits a box with probability proportional to its surface area. For a candidate split, cost is traversal overhead plus sum over children of area times primitive count, normalised by parent area. The builder tests candidate planes, often binned along each axis, and picks the lowest cost, or makes a leaf if splitting is worse.\n\nBinned SAH avoids sorting by using fixed buckets; sweeps give exact splits. The tree gives faster rays than median or object splits, at higher build cost.",
+  "when_to_use": "Choose it for static scenes where tracing speed matters. Prefer LBVH or Morton-code builders for fast per-frame rebuilds of dynamic scenes, then refit. Prefer refit alone for small deformations.",
+  "cost": {
+    "class": "offline",
+    "notes": "Build cost is higher than spatial-median builders; traversal gets cheaper."
+  },
+  "failure_modes": [
+    "Slow builds for millions of primitives",
+    "Overlapping boxes from large triangles make SAH ineffective without splitting",
+    "Cost constants assumed by SAH rarely match the real hardware",
+    "Refit degrades quality as geometry deforms"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/bf01911006",
+      "role": "primary"
+    },
+    {
+      "key": "gh:gkjohnson/three-mesh-bvh",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "three-mesh-bvh"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "three-mesh-bvh",
+      "why": "The library builds SAH or center trees and exposes raycasts and spatial queries."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/sah-bvh-construction.json"
+  }
+}

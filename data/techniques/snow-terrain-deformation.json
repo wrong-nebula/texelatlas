@@ -1,0 +1,59 @@
+{
+  "id": "snow-terrain-deformation",
+  "title": "Real-time snow and terrain deformation",
+  "aliases": [
+    "deformable snow"
+  ],
+  "domain": "simulation",
+  "subdomain": "terrain interaction",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2014,
+  "inputs": [
+    "heightfield",
+    "depth"
+  ],
+  "outputs": [
+    "heightfield",
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Game technique that renders footprints and trails by writing collider depth into a heightfield or displacement texture and displacing or tessellating the terrain from it.",
+  "how_it_works": "A top-down depth render of the moving colliders (feet, vehicles) relative to the ground height is made each frame around the player. Where the collider pushes below the snow surface, the snow height is lowered and the displaced volume is optionally pushed outward as a rim. The result is accumulated in a persistent displacement texture that is scrolled with the player and relaxed or blurred over time so trails slowly fill in or soften. The terrain shader samples this texture to displace tessellated vertices (or uses parallax occlusion), recompute normals and darken or compress the albedo in deformed areas. The Batman: Arkham Origins talk diced snow meshes at runtime for real geometry with shadows.",
+  "when_to_use": "Choose it for cheap, local and visually convincing footprints, tire tracks and wading through snow, sand or mud in games. Prefer `mpm-snow` for physically simulated snow with fracture and piling, `stable-fluids` / `sph-fluids` for liquids, and decals for static or distant interaction.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cheap to medium: a small render target plus tessellation or parallax in the terrain shader."
+  },
+  "failure_modes": [
+    "Texture is local to the player, so deformation vanishes or pops when scrolling",
+    "Tessellation cracks or silhouette artefacts at deformation edges without crack-free dicing",
+    "No volume conservation: displaced snow does not pile unless a rim is added explicitly",
+    "Network/replay consistency is hard because state lives in a GPU texture"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.gdcvault.com/play/1020177/Deformable-Snow-Rendering-in-Batman",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "mpm-snow",
+    "stable-fluids"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/snow-terrain-deformation.json"
+  }
+}

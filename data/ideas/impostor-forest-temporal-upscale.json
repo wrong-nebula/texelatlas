@@ -1,0 +1,77 @@
+{
+  "id": "impostor-forest-temporal-upscale",
+  "title": "Dithered impostor forests, temporally rebuilt",
+  "techniques": [
+    "octahedral-impostors",
+    "fidelityfx-super-resolution"
+  ],
+  "pipeline": [
+    "octahedral-impostors",
+    "fidelityfx-super-resolution"
+  ],
+  "edges": [
+    {
+      "from": "octahedral-impostors",
+      "to": "fidelityfx-super-resolution",
+      "type": "gbuffer"
+    }
+  ],
+  "premise": "Huge forests drawn as octahedral impostors at low internal resolution and rebuilt by a temporal upscaler. Instead of cross-fading three baked views per pixel, each pixel picks one view stochastically and the upscaler's history does the blending.",
+  "dataflow": "[[octahedral-impostors]] writes albedo, normal and depth for each tree quad into the gbuffer, parallax-corrected from the baked atlas, so lighting treats it like geometry. [[fidelityfx-super-resolution]] (the temporal versions) reads that gbuffer through its depth and motion-vector inputs along with jittered low-resolution colour, and reconstructs the display-resolution frame. The cross makes the gbuffer carry two things impostors usually lack: motion vectors computed from the reconstructed parallax position rather than the camera-facing quad, and a per-pixel frame choice drawn with jittered barycentric weights, which temporal accumulation averages into a smooth view blend.",
+  "how": "Unity or Godot 4 (both ship FSR) with a custom impostor shader, or Unreal with an impostor baker. Bake a hemi-octahedral atlas per species with albedo, normal and depth. At runtime, find the three nearest frames and their weights, then select one per pixel by comparing a blue-noise sample against the cumulative weights, advancing the noise with the upscaler's jitter index. Reconstruct world position from the selected frame's depth and write true motion vectors for it, so leaves do not smear. Mark alpha-tested foliage in FSR's reactive or transparency mask to limit ghosting. Keep near trees as meshes and cull instances on the GPU.",
+  "risks": [
+    "Fast camera rotation changes the selected frame faster than history accumulates, giving shimmer at silhouettes.",
+    "Motion vectors taken from the camera-facing quad ghost the whole canopy.",
+    "Thin twigs and alpha-tested leaves vanish at low internal resolution even with a reactive mask.",
+    "Wind animation still needs a separate vertex or atlas animation path."
+  ],
+  "budget": "Cheap per impostor (one frame fetched per pixel instead of three); upscaler cost fixed by output resolution (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "octahedral impostors",
+      "temporal upscaling"
+    ],
+    [
+      "impostors",
+      "temporal anti-aliasing",
+      "foliage"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"octahedral impostors\" AND all:\"temporal upscaling\" → 0 results",
+      "GitHub repos: \"octahedral impostors\" \"temporal upscaling\" → 0 results",
+      "arXiv: all:\"impostors\" AND all:\"temporal anti-aliasing\" AND all:\"foliage\" → 0 results",
+      "GitHub repos: impostors \"temporal anti-aliasing\" foliage → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"octahedral impostors\" AND all:\"temporal upscaling\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22octahedral%20impostors%22%20AND%20all%3A%22temporal%20upscaling%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"octahedral impostors\" \"temporal upscaling\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"impostors\" AND all:\"temporal anti-aliasing\" AND all:\"foliage\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22impostors%22%20AND%20all%3A%22temporal%20anti-aliasing%22%20AND%20all%3A%22foliage%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: impostors \"temporal anti-aliasing\" foliage",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

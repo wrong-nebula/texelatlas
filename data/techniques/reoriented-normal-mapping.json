@@ -1,0 +1,78 @@
+{
+  "id": "reoriented-normal-mapping",
+  "title": "Reoriented normal map blending (detail normals)",
+  "aliases": [
+    "RNM",
+    "reoriented normal blending"
+  ],
+  "domain": "materials",
+  "subdomain": "normal mapping",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "normals",
+    "texture"
+  ],
+  "outputs": [
+    "normals"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A correct way to layer a detail normal map onto a base normal map: it rotates the detail normal into the frame of the base so slopes combine as real orientations rather than averaged offsets.",
+  "how_it_works": "Blending two tangent-space normals by adding xy and renormalising treats them as height gradients and flattens detail where the base is steep. Reoriented blending instead rotates the detail normal by the rotation that carries the +Z axis to the base normal. With t = base*(2,2,2)+(-1,-1,0) and u = detail*(-2,-2,2)+(1,1,-1), the result is r = t * dot(t,u) / t.z - u, then normalised. That is the shortest-arc rotation applied to the detail vector in closed form: no trigonometry or matrix building, just a dot product and a divide. Cheaper approximations include UDN (add the detail xy to the base) and the whiteout blend (add xy, multiply z), which keep strong detail but are not exact. RNM is the reference that others are compared to; the cost difference matters only on weak hardware.",
+  "when_to_use": "Use it whenever a detail or micro normal map is layered on top of a macro normal map, or when decals and triplanar projections combine tangent-space normals. Prefer `surface-gradient-bump-mapping` for a framework that blends many bump or normal sources in one place with consistent semantics. Prefer plain UDN or whiteout when ALU is critical. Use `normal-distribution-filtering` or `toksvig-mipmapping` for how those normal maps are filtered and minified.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A dot product, a divide and a normalise per blend."
+  },
+  "failure_modes": [
+    "Uses the +Z-up unpacked convention; passing already-biased [0,1] values or OpenGL/DirectX Y-flipped maps gives wrong slopes",
+    "Division by t.z blows up when the base normal is nearly horizontal, unless clamped",
+    "Blending must happen before the TBN transform; blending in world space reintroduces the error",
+    "Not associative: blending in a different order across layers changes the result slightly",
+    "Mip-averaged detail normals shorten in length, so the blend underestimates detail at distance without length-aware filtering"
+  ],
+  "sources": [
+    {
+      "key": "url:https://blog.selfshadow.com/publications/blending-in-detail",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "normal-mapping-mikktspace",
+    "surface-gradient-bump-mapping",
+    "triplanar-mapping",
+    "normal-distribution-filtering",
+    "toksvig-mipmapping",
+    "deferred-and-projected-decals"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "triplanar-mapping",
+      "why": "The three projected tangent-space normals are combined with reoriented blending instead of a linear mix."
+    },
+    {
+      "id": "deferred-and-projected-decals",
+      "why": "Decal normals are layered over the stored surface normal using the same rotation."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/reoriented-normal-mapping.json"
+  }
+}

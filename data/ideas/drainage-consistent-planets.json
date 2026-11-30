@@ -1,0 +1,77 @@
+{
+  "id": "drainage-consistent-planets",
+  "title": "Planets with rivers across cube seams",
+  "techniques": [
+    "cube-sphere-mapping",
+    "stream-power-erosion"
+  ],
+  "pipeline": [
+    "cube-sphere-mapping",
+    "stream-power-erosion"
+  ],
+  "edges": [
+    {
+      "from": "cube-sphere-mapping",
+      "to": "stream-power-erosion",
+      "type": "heightfield"
+    }
+  ],
+  "premise": "Whole planets whose mountain ranges and river networks are drainage-consistent across all six cube faces. Stream-power erosion runs on one flow graph over the cube-sphere, so rivers cross face seams without breaking and basins span continents.",
+  "dataflow": "[[cube-sphere-mapping]] outputs six heightfield faces sampled from 3D noise on the sphere. [[stream-power-erosion]] consumes a heightfield and a flow graph; here the graph spans all faces at once, with neighbour links across seams and cell areas taken from the warped cube-to-sphere mapping, so upstream drainage area stays correct near cube corners. Uplift is painted or generated on the sphere. The eroded heightfield goes back to the six faces, which the cube-sphere quadtree renderer streams with fine noise added.",
+  "how": "C++, or Python with numba. Build an N×N grid per face with an equal-area correction and an adjacency list that stitches edges and corners. Initialise uplift from plate-like 3D noise, then run the implicit stream-power solver (steepest-descent receivers, drainage accumulation in topological order, implicit height update), filling depressions each iteration. Use a few tens of iterations at coarse resolution, upsample, and repeat at finer resolution. Export six 16-bit faces and a drainage map for river rendering. Render with a quadtree planet renderer in Unity, Godot or WebGPU, adding detail noise at close range.",
+  "risks": [
+    "Cube-corner cells have three neighbours instead of four, which biases flow direction.",
+    "Wrong cell areas distort drainage and river density near corners.",
+    "Single-direction flow carves grid-aligned rivers.",
+    "Global solves at high resolution are slow and memory-heavy."
+  ],
+  "budget": "Offline, or interactive at coarse resolution; minutes for a full planet (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "stream power",
+      "planet",
+      "terrain"
+    ],
+    [
+      "cube sphere",
+      "erosion"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"stream power\" AND all:\"planet\" AND all:\"terrain\" → 0 results",
+      "GitHub repos: \"stream power\" planet terrain → 0 results",
+      "arXiv: all:\"cube sphere\" AND all:\"erosion\" → 0 results",
+      "GitHub repos: \"cube sphere\" erosion → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"stream power\" AND all:\"planet\" AND all:\"terrain\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22stream%20power%22%20AND%20all%3A%22planet%22%20AND%20all%3A%22terrain%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"stream power\" planet terrain",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"cube sphere\" AND all:\"erosion\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22cube%20sphere%22%20AND%20all%3A%22erosion%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"cube sphere\" erosion",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

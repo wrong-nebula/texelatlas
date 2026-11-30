@@ -1,0 +1,69 @@
+{
+  "id": "gamengen",
+  "title": "GameNGen diffusion game engine",
+  "aliases": [
+    "GameNGen",
+    "Diffusion Models Are Real-Time Game Engines"
+  ],
+  "domain": "genai",
+  "subdomain": "neural game simulation",
+  "stage": "generation",
+  "realtime": "realtime",
+  "platforms": [
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "ldr-image",
+    "animation"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A diffusion model that acts as a game engine: it predicts the next frame from past frames and player actions, running interactively on one accelerator without explicit geometry, physics or game logic.",
+  "how_it_works": "Training happens in two phases. First, an RL agent plays the target game (Doom in the paper) while frames, actions and the game state are recorded as a large dataset. Second, a pretrained text-to-image latent diffusion model is fine-tuned to generate the next frame conditioned on a window of previous frames and actions; action tokens replace the text conditioning, and previous frames enter as latent channels concatenated to the noisy latent. To stop autoregressive drift over long play, the training adds noise augmentation to the context frames with the noise level provided to the model, so it learns to correct accumulated errors. At inference only a few denoising steps are used, and the decoder is fine-tuned to improve small details such as the heads-up display. The result plays like the original at interactive rates but has no persistent world state beyond its context window.",
+  "when_to_use": "Study it when exploring neural simulators and world models as an alternative to a hand-built renderer, for games that already have lots of recorded play. Prefer `genie-world-models` for learned, action-controllable environments from unlabelled video, `marble-world-model` for persistent 3D generation, and a conventional engine plus `neural-radiance-caching`-style learned shading when determinism and editing matter.",
+  "cost": {
+    "class": "heavy",
+    "notes": "The paper reports about 20 frames per second on a single TPU (an accelerator, not a consumer GPU); model size and denoising steps set the budget."
+  },
+  "failure_modes": [
+    "Loss of long-term consistency: items, enemy positions and map layout drift beyond the context window",
+    "Accumulating autoregressive error causes colour drift, blur or hallucination over long sessions",
+    "No exact game rules: health, ammo and physics are approximated visually",
+    "Training needs a large, action-labelled gameplay dataset per game",
+    "Latency and hardware requirements far above the original engine"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2408.14837",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://gamengen.github.io/",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "genie-world-models",
+    "marble-world-model",
+    "neural-radiance-caching"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "genie-world-models",
+      "why": "Latent-action models can supply control labels that a GameNGen-style next-frame diffusion model would otherwise need from game logs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/gamengen.json"
+  }
+}

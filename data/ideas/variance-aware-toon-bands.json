@@ -1,0 +1,77 @@
+{
+  "id": "variance-aware-toon-bands",
+  "title": "Toon highlights that do not sparkle",
+  "techniques": [
+    "toksvig-mipmapping",
+    "toon-shading"
+  ],
+  "pipeline": [
+    "toksvig-mipmapping",
+    "toon-shading"
+  ],
+  "edges": [
+    {
+      "from": "toksvig-mipmapping",
+      "to": "toon-shading",
+      "type": "material-params"
+    }
+  ],
+  "premise": "Toon specular blobs and band edges that stay crisp up close but stop shimmering on normal-mapped surfaces at distance. Normal variance from mip filtering widens the toon thresholds, where a PBR shader would widen its lobe.",
+  "dataflow": "[[toksvig-mipmapping]] reads the mipped normal map and outputs material-params: a variance value per texel derived from the shortened average normal. [[toon-shading]] consumes material-params alongside normals: the variance widens the smoothstep transition of each ramp threshold, and enlarges the hard specular blob while lowering its intensity so the total highlight stays similar. Up close, variance is near zero and bands stay hard; far away, the bands soften exactly where hidden bumps would otherwise alias.",
+  "how": "In a three.js material via onBeforeCompile, a Godot spatial shader or a Unity Shader Graph custom node. Store normals unnormalised in the mips, or bake per-mip variance into a spare channel when BC5 compression renormalises them. In the toon function, set band softness to the screen-space derivative term already used for antialiasing plus k times the variance. For specular, lower the N·H threshold as variance grows and scale its brightness so the blob's energy stays similar. Tune k per material and compare a slow camera pull-back with and without the term.",
+  "risks": [
+    "Compressed normal maps lose the length information unless variance is baked separately.",
+    "Too much softening makes distant toon objects look airbrushed.",
+    "Isotropic variance ignores directional grooves.",
+    "Some materials want deliberate sparkle, so the effect needs a per-material switch."
+  ],
+  "budget": "Cheap: a vector length and a few ALU operations per pixel (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "toon shading",
+      "specular aliasing"
+    ],
+    [
+      "cel shading",
+      "normal map",
+      "filtering"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"toon shading\" AND all:\"specular aliasing\" → 0 results",
+      "GitHub repos: \"toon shading\" \"specular aliasing\" → 0 results",
+      "arXiv: all:\"cel shading\" AND all:\"normal map\" AND all:\"filtering\" → 0 results",
+      "GitHub repos: \"cel shading\" \"normal map\" filtering → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"toon shading\" AND all:\"specular aliasing\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22toon%20shading%22%20AND%20all%3A%22specular%20aliasing%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"toon shading\" \"specular aliasing\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"cel shading\" AND all:\"normal map\" AND all:\"filtering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22cel%20shading%22%20AND%20all%3A%22normal%20map%22%20AND%20all%3A%22filtering%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"cel shading\" \"normal map\" filtering",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

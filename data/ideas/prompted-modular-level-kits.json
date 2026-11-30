@@ -1,0 +1,113 @@
+{
+  "id": "prompted-modular-level-kits",
+  "title": "Prompted kits, synthesised levels",
+  "techniques": [
+    "ll3m",
+    "model-synthesis"
+  ],
+  "pipeline": [
+    "ll3m",
+    "model-synthesis"
+  ],
+  "edges": [
+    {
+      "from": "ll3m",
+      "to": "model-synthesis",
+      "type": "mesh"
+    }
+  ],
+  "premise": "From a text prompt, generate a modular kit whose pieces share socket dimensions by construction, then let model synthesis assemble large consistent levels from a small example built with those pieces.",
+  "dataflow": "[[ll3m]] takes a text prompt and outputs mesh, material-params and the Blender script (graph) that made them. The prompt fixes a grid size and socket profiles as shared named parameters, so every tile's boundary faces match. [[model-synthesis]] consumes the meshes (with their grid labels) from a small hand-placed example made of those tiles, extracts which tiles may sit next to each other along each axis, and outputs a much larger mesh and voxel arrangement that contains only local configurations seen in the example.",
+  "how": "Write a kit specification (cell size, wall thickness, door socket profile) and ask LL3M's planner for one script with shared parameters and one function per tile. Run a validation script that checks each tile's bounding box and boundary faces against the sockets, and feed failures back to the coding agent. In Blender, place a small example level by hand from the tiles. Extract adjacency from it, run model synthesis in Python with chunked solving, and instance the tiles in Blender or an engine. Regenerate the kit with a new style prompt and reuse the same adjacency to restyle the level.",
+  "risks": [
+    "Generated tiles drift from the socket dimensions, leaving gaps or z-fighting.",
+    "Style varies between tiles generated from the same prompt.",
+    "A tiny example over-constrains synthesis and causes contradictions.",
+    "The original hosted LLM backend is retired, so results depend on the substitute model."
+  ],
+  "budget": "Offline, minutes per kit and per level (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "LLM",
+      "modular",
+      "level generation"
+    ],
+    [
+      "model synthesis",
+      "procedural modeling"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"LLM\" AND all:\"modular\" AND all:\"level generation\" → 2 results",
+      "GitHub repos: LLM modular \"level generation\" → 0 results",
+      "arXiv: all:\"model synthesis\" AND all:\"procedural modeling\" → 0 results",
+      "GitHub repos: \"model synthesis\" \"procedural modeling\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"LLM\" AND all:\"modular\" AND all:\"level generation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22LLM%22%20AND%20all%3A%22modular%22%20AND%20all%3A%22level%20generation%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2508.18533",
+            "title": "A Database-Driven Framework for 3D Level Generation with LLMs",
+            "authors": [
+              "Kaijie Xu",
+              "Clark Verbrugge"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2508.18533"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2510.14512",
+            "title": "Helmsman: Autonomous Synthesis of Federated Learning Systems via Collaborative LLM Agents",
+            "authors": [
+              "Haoyuan Li",
+              "Mathias Funk",
+              "Aaqib Saeed"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2510.14512"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: LLM modular \"level generation\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"model synthesis\" AND all:\"procedural modeling\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22model%20synthesis%22%20AND%20all%3A%22procedural%20modeling%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"model synthesis\" \"procedural modeling\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "A Database-Driven Framework for 3D Level Generation with LLMs",
+      "url": "https://arxiv.org/abs/2508.18533",
+      "authors": [
+        "Kaijie Xu",
+        "Clark Verbrugge"
+      ],
+      "year": 2025,
+      "found_via": "arXiv API",
+      "relation": "Partial: uses LLMs offline to build reusable databases of room and facility modules and assembles levels from them with constraint-based placement; modules are not generated as socket-matched meshes and assembly is not model synthesis."
+    }
+  ]
+}

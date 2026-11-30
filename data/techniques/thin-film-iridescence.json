@@ -1,0 +1,83 @@
+{
+  "id": "thin-film-iridescence",
+  "title": "Thin-film iridescence",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "layered BRDF",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Models soap-bubble and oil-slick colours by evaluating interference of light reflected from the top and bottom of a thin dielectric film, folded into the Fresnel term of a microfacet BRDF. Belcour and Barla give a fast, closed-form spectral approximation.",
+  "how_it_works": "Light striking a thin film of thickness d and index n reflects off both interfaces; the two waves differ by an optical path delay of 2 n d cos(theta_t) and interfere, strengthening or cancelling wavelengths depending on angle and thickness. Belcour and Barla treat the film as a replacement Fresnel F(theta, d, eta1, eta2, eta3, kappa3) inside a microfacet model, computing it per wavelength via the Airy summation, then compress the result into a Fourier-domain sensitivity-curve approximation that avoids per-wavelength loops: only a few terms per RGB channel are evaluated. The film thickness can be a texture, giving swirled colours, and the base can be dielectric or conductor. Three.js exposes iridescence, IOR and thickness range in MeshPhysicalMaterial, and glTF has KHR_materials_iridescence.",
+  "when_to_use": "Choose it for soap bubbles, oil on water, beetle shells, anodised metal, titanium oxide and coated lenses. Prefer baked colour ramps for stylised iridescence (`toon-shading`-style looks) where physical accuracy is not required. Prefer `clearcoat-layer` for colourless coatings and `openpbr-surface` thin-film layer for interchange.",
+  "cost": {
+    "class": "cheap",
+    "notes": "About two extra Fresnel evaluations with a few trig operations per pixel."
+  },
+  "failure_modes": [
+    "Hue shifts from RGB-only approximation fail to match spectral renderers for thick films",
+    "Thickness texture mip filtering averages interference colours, producing muddy greys at distance",
+    "Interaction with IBL is approximate; pre-filtered probes need an iridescence-aware Fresnel or reflections look wrong",
+    "Rapid angular variation aliases without specular antialiasing"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3072959.3073620",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "iridescence-soap-film",
+      "title": "Soap-bubble style iridescence",
+      "runtime": "three-material",
+      "params": {
+        "color": "#ffffff",
+        "roughness": 0.05,
+        "metalness": 0,
+        "iridescence": 1,
+        "iridescenceIOR": 1.3,
+        "transmission": 0.9,
+        "thickness": 0.5
+      },
+      "basis": "original",
+      "license_note": "written for this index; sensible defaults, not measured"
+    }
+  ],
+  "related": [
+    "clearcoat-layer",
+    "openpbr-surface",
+    "ggx-trowbridge-reitz"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/thin-film-iridescence.json"
+  }
+}

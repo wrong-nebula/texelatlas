@@ -1,0 +1,120 @@
+{
+  "id": "bitmask-near-field-cascades",
+  "title": "A thin-occluder cascade zero",
+  "techniques": [
+    "visibility-bitmask-ssao",
+    "radiance-cascades"
+  ],
+  "pipeline": [
+    "visibility-bitmask-ssao",
+    "radiance-cascades"
+  ],
+  "edges": [
+    {
+      "from": "visibility-bitmask-ssao",
+      "to": "radiance-cascades",
+      "type": "radiance"
+    }
+  ],
+  "premise": "Screen-space radiance cascades whose short-range interval is gathered with visibility bitmasks, so thin occluders and the gaps between them stop being treated as infinitely thick, while the coarse cascades carry distant light.",
+  "dataflow": "[[visibility-bitmask-ssao]] marches the depth buffer and marks occupied angular sectors as bits, outputting a visibility-mask and near-field radiance gathered through the unset bits. [[radiance-cascades]] takes radiance as an input: the bitmask result replaces cascade 0's interval trace, and its unoccluded fraction decides how much of the merged coarser cascade continues through. Cascades 1 and up trace and merge as normal. The merged result is per-pixel radiance with near-field contact detail from the bitmask and far-field light from the cascades.",
+  "how": "WebGPU or desktop compute, all in screen space. Run the bitmask slices with directions chosen to line up with cascade 0's angular bins, using a tuned thickness. For each cascade-0 probe direction, output the radiance gathered within the interval and a transmittance from the bitmask. Merge from coarse to fine as usual, multiplying each coarser contribution by that transmittance. Test leaking against a plain depth-marched cascade 0 on a scene with chair legs, railings and foliage, and check that temporal stability does not get worse.",
+  "risks": [
+    "Bitmask slices and cascade directions use different angular layouts; resampling between them causes ringing.",
+    "The thickness heuristic still needs tuning per scene.",
+    "Both halves are screen-space and miss off-screen light.",
+    "Noise from few slices propagates into the merged cascades."
+  ],
+  "budget": "Medium: the bitmask gather replaces cascade-0 tracing at similar cost (qualitative)",
+  "difficulty": "research",
+  "search_terms": [
+    [
+      "radiance cascades",
+      "screen space"
+    ],
+    [
+      "visibility bitmask",
+      "indirect lighting"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"radiance cascades\" AND all:\"screen space\" → 0 results",
+      "GitHub repos: \"radiance cascades\" \"screen space\" → 3 results",
+      "arXiv: all:\"visibility bitmask\" AND all:\"indirect lighting\" → 1 result",
+      "GitHub repos: \"visibility bitmask\" \"indirect lighting\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"radiance cascades\" AND all:\"screen space\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22radiance%20cascades%22%20AND%20all%3A%22screen%20space%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"radiance cascades\" \"screen space\"",
+        "total": 3,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "dequevedo/radiance-cascades-lab",
+            "title": "dequevedo/radiance-cascades-lab",
+            "description": "Radiance Cascades global illumination in Godot 4.7: screen-space and world-space prototypes with compute shaders, test scenes, a control panel and measurements.",
+            "url": "https://github.com/dequevedo/radiance-cascades-lab",
+            "stars": 3,
+            "updated": "2026-11-05",
+            "license": "mit"
+          },
+          {
+            "source": "GitHub search",
+            "id": "Phreakyx/godot47-radiance-cascades-3d",
+            "title": "Phreakyx/godot47-radiance-cascades-3d",
+            "description": "Radiance Cascades 3D GI experiment for Godot 4.7 using compute shaders and screen-space G-buffer",
+            "url": "https://github.com/Phreakyx/godot47-radiance-cascades-3d",
+            "stars": 1,
+            "updated": "2026-07-07",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "Alexander-Koutrakis/Alpha-Renderer",
+            "title": "Alexander-Koutrakis/Alpha-Renderer",
+            "description": "Alpha Renderer is a real-time Vulkan renderer exploring modern GPU-driven techniques, featuring a deferred PBR pipeline with cascaded shadows, screen-space global illumination (Radiance Cascades), and order-independent transparency.",
+            "url": "https://github.com/Alexander-Koutrakis/Alpha-Renderer",
+            "stars": 0,
+            "updated": "2026-10-16",
+            "license": "mit"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"visibility bitmask\" AND all:\"indirect lighting\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22visibility%20bitmask%22%20AND%20all%3A%22indirect%20lighting%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2301.11376",
+            "title": "Screen Space Indirect Lighting with Visibility Bitmask",
+            "authors": [
+              "Olivier Therrien",
+              "Yannick Levesque",
+              "Guillaume Gilet"
+            ],
+            "year": 2023,
+            "url": "https://arxiv.org/abs/2301.11376"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"visibility bitmask\" \"indirect lighting\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

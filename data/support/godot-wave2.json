@@ -1,0 +1,402 @@
+{
+  "engine": "godot",
+  "engine_version": "Godot 4.x stable (checked against 4.7.2-stable)",
+  "checked": "2026-11-30",
+  "cells": {
+    "blend-shapes-morph-targets": {
+      "level": "builtin",
+      "how": "MeshInstance3D.set_blend_shape_value(index, value); import via glTF/ImporterMesh",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/MeshInstance3D.xml",
+          "match": "blend_shape"
+        }
+      ]
+    },
+    "blinn-phong-reflection": {
+      "level": "none",
+      "note": "BaseMaterial3D specular is Schlick-GGX (or toon); Blinn-Phong is not offered."
+    },
+    "deferred-shading": {
+      "level": "none",
+      "note": "Renderers are Forward+, Mobile and Compatibility; no deferred G-buffer path."
+    },
+    "deferred-and-projected-decals": {
+      "level": "builtin",
+      "how": "Add a Decal node (Decal.texture_albedo, normal, ORM)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Decal.xml",
+          "match": "texture_albedo"
+        }
+      ],
+      "note": "Projected box decals; works in Forward+ and Mobile."
+    },
+    "environment-mapping-cubemaps": {
+      "level": "builtin",
+      "how": "WorldEnvironment > Environment.background_mode = BG_SKY with a Sky (PanoramaSkyMaterial for HDRI)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Environment.xml",
+          "match": "BG_SKY"
+        }
+      ]
+    },
+    "fixed-timestep-integration": {
+      "level": "builtin",
+      "how": "Node._physics_process(delta); Project Settings > Physics > Common > Physics Ticks Per Second",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "physics_ticks_per_second"
+        }
+      ],
+      "note": "Fixed-rate physics tick; physics_jitter_fix controls frame-time smoothing."
+    },
+    "fresnel-schlick-approximation": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.specular_mode = SPECULAR_SCHLICK_GGX (default)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "SPECULAR_SCHLICK_GGX"
+        }
+      ],
+      "note": "Used inside the default PBR specular model."
+    },
+    "geometry-clipmaps-terrain": {
+      "level": "plugin",
+      "how": "Install Terrain3D (GDExtension)",
+      "evidence": [
+        {
+          "url": "https://github.com/TokisanGames/Terrain3D/blob/main/doc/docs/introduction.md",
+          "match": "clipmap"
+        }
+      ],
+      "note": "Third-party Terrain3D uses a geometry clipmap mesh."
+    },
+    "gjk-epa-collision-detection": {
+      "level": "builtin",
+      "how": "Physics: default GodotPhysics3D (GJK/EPA); Jolt Physics is also bundled",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/godot_physics_3d/gjk_epa.cpp",
+          "match": "EPA"
+        }
+      ],
+      "note": "Internal to the physics engines; not a user-facing setting."
+    },
+    "gltf-2-0": {
+      "level": "builtin",
+      "how": "Import .gltf/.glb as a scene; GLTFDocument for runtime load and export",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/modules/gltf/doc_classes/GLTFDocument.xml",
+          "match": "GLTFDocument"
+        }
+      ]
+    },
+    "gpu-particle-systems": {
+      "level": "builtin",
+      "how": "Add a GPUParticles3D node with a ParticleProcessMaterial",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/GPUParticles3D.xml",
+          "match": "GPUParticles3D"
+        }
+      ]
+    },
+    "hardware-occlusion-queries": {
+      "level": "none",
+      "note": "Occlusion culling is CPU-side via OccluderInstance3D, not GPU occlusion queries."
+    },
+    "hashed-alpha-testing": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.transparency = TRANSPARENCY_ALPHA_HASH; alpha_antialiasing_mode = ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "TRANSPARENCY_ALPHA_HASH"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE"
+        }
+      ]
+    },
+    "hdr-display-output-pq": {
+      "level": "builtin",
+      "how": "Project Settings > Display > Window > HDR > Request HDR Output; Window.hdr_output_requested",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "Window.hdr_output_requested"
+        }
+      ],
+      "note": "Platform support dependent."
+    },
+    "hybrid-ray-traced-reflections": {
+      "level": "none",
+      "note": "No hardware ray tracing in the renderer; reflections use SSR, probes, SDFGI/VoxelGI."
+    },
+    "intel-xess": {
+      "level": "none",
+      "note": "Upscaling options are bilinear, FSR 1.0/2.2 (and MetalFX on Apple); XeSS is not offered."
+    },
+    "mipmapping-anisotropic-filtering": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; Project Settings > Rendering > Textures > Default Filters > Anisotropic Filtering Level",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "default_filters/anisotropic_filtering_level"
+        }
+      ]
+    },
+    "moller-trumbore-ray-triangle": {
+      "level": "builtin",
+      "how": "Geometry3D.ray_intersects_triangle(from, dir, a, b, c)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/core/math/geometry_3d.h",
+          "match": "ray_intersects_triangle"
+        }
+      ],
+      "note": "Engine source implements the Moller-Trumbore edge/determinant form."
+    },
+    "msdf-sdf-text-rendering": {
+      "level": "builtin",
+      "how": "FontFile.multichannel_signed_distance_field = true (Label3D/Label/RichTextLabel)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/FontFile.xml",
+          "match": "MSDF"
+        }
+      ],
+      "note": "Also SDF-style rendering of 3D text via Label3D."
+    },
+    "omnidirectional-shadow-maps": {
+      "level": "builtin",
+      "how": "OmniLight3D.shadow_enabled = true; omni_shadow_mode = SHADOW_CUBE",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/OmniLight3D.xml",
+          "match": "SHADOW_CUBE"
+        }
+      ]
+    },
+    "open-image-denoise": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Lightmapping > Denoising > Denoiser = OIDN; set EditorSettings oidn_denoise_path",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "OpenImageDenoise"
+        }
+      ],
+      "note": "Lightmap denoising only; needs the external OIDN executable."
+    },
+    "particle-systems": {
+      "level": "builtin",
+      "how": "GPUParticles3D or CPUParticles3D node",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/GPUParticles3D.xml",
+          "match": "GPUParticles3D"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CPUParticles3D.xml",
+          "match": "CPUParticles3D"
+        }
+      ]
+    },
+    "physical-light-units-and-exposure": {
+      "level": "builtin",
+      "how": "CameraAttributesPhysical (aperture, shutter, ISO) on Camera3D/Environment; Light3D.light_intensity_lumens/lux",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/CameraAttributesPhysical.xml",
+          "match": "exposure_aperture"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Light3D.xml",
+          "match": "light_intensity_lumens"
+        }
+      ]
+    },
+    "planar-reflections-oblique-clipping": {
+      "level": "none",
+      "note": "No planar reflection probe node; do it with a SubViewport and a custom shader."
+    },
+    "portal-pvs-culling": {
+      "level": "none",
+      "note": "Rooms/portals were removed in 4.0; use OccluderInstance3D and VisibleOnScreenNotifier3D."
+    },
+    "pre-integrated-skin-shading": {
+      "level": "none",
+      "note": "Skin uses screen-space BaseMaterial3D.subsurf_scatter_enabled, not pre-integrated LUTs."
+    },
+    "quaternion-slerp-interpolation": {
+      "level": "builtin",
+      "how": "Quaternion.slerp(to, weight); Basis.slerp",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Quaternion.xml",
+          "match": "slerp"
+        }
+      ]
+    },
+    "reflection-probes-parallax-corrected-cubemaps": {
+      "level": "builtin",
+      "how": "ReflectionProbe.box_projection = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ReflectionProbe.xml",
+          "match": "box_projection"
+        }
+      ]
+    },
+    "reverse-z-depth-buffer": {
+      "level": "builtin",
+      "how": "Always on in the RenderingDevice renderers (Forward+, Mobile)",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/ProjectSettings.xml",
+          "match": "reversed z"
+        }
+      ],
+      "since": "4.3",
+      "note": "Reversed Z since 4.3."
+    },
+    "shadow-map-bias-slope-scale-normal-offset": {
+      "level": "builtin",
+      "how": "Light3D.shadow_bias and Light3D.shadow_normal_bias",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Light3D.xml",
+          "match": "shadow_bias"
+        },
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/Light3D.xml",
+          "match": "shadow_normal_bias"
+        }
+      ],
+      "note": "Constant plus normal offset; no separate slope-scale parameter."
+    },
+    "soft-particles": {
+      "level": "builtin",
+      "how": "BaseMaterial3D.proximity_fade_enabled = true",
+      "evidence": [
+        {
+          "url": "https://github.com/godotengine/godot/blob/4.7.2-stable/doc/classes/BaseMaterial3D.xml",
+          "match": "proximity_fade_enabled"
+        }
+      ],
+      "note": "Depth-based fade against opaque geometry."
+    },
+    "sample-distribution-shadow-maps": {
+      "level": "none",
+      "note": "DirectionalLight3D uses fixed PSSM splits (directional_shadow_split_*), no SDSM depth analysis."
+    },
+    "virtual-texturing": {
+      "level": "none"
+    },
+    "visibility-buffer": {
+      "level": "none"
+    },
+    "weighted-blended-oit": {
+      "level": "none"
+    },
+    "3d-gaussian-ray-tracing": {
+      "level": "none"
+    },
+    "4d-gaussian-splatting": {
+      "level": "none"
+    },
+    "deepsdf-neural-sdf": {
+      "level": "none"
+    },
+    "dreamgaussian": {
+      "level": "none"
+    },
+    "gamengen": {
+      "level": "none"
+    },
+    "lightglue-feature-matching": {
+      "level": "none"
+    },
+    "nerfstudio": {
+      "level": "none"
+    },
+    "polygen": {
+      "level": "none"
+    },
+    "rignet-neural-rigging": {
+      "level": "none"
+    },
+    "icp-registration": {
+      "level": "none"
+    },
+    "atrous-wavelet-filter": {
+      "level": "none"
+    },
+    "svgf": {
+      "level": "none"
+    },
+    "nvidia-nrd-relax-reblur": {
+      "level": "none"
+    },
+    "cdlod-terrain": {
+      "level": "none"
+    },
+    "cellular-automata-cave-generation": {
+      "level": "none"
+    },
+    "curvature-map-baking": {
+      "level": "none"
+    },
+    "normal-map-baking": {
+      "level": "none"
+    },
+    "deep-shadow-maps": {
+      "level": "none"
+    },
+    "discrete-elastic-rods": {
+      "level": "none"
+    },
+    "disney-hair-bsdf": {
+      "level": "none"
+    },
+    "kajiya-kay-hair-shading": {
+      "level": "none"
+    },
+    "marschner-hair-scattering": {
+      "level": "none"
+    },
+    "strand-based-real-time-hair": {
+      "level": "none"
+    },
+    "shell-fur-rendering": {
+      "level": "none"
+    },
+    "masked-software-occlusion-culling": {
+      "level": "none"
+    },
+    "progressive-meshes": {
+      "level": "none"
+    },
+    "screen-space-fluid-rendering": {
+      "level": "none"
+    },
+    "weber-penn-tree-generation": {
+      "level": "none"
+    },
+    "xdog-stylization": {
+      "level": "none"
+    }
+  }
+}

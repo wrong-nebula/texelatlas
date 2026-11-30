@@ -1,0 +1,67 @@
+{
+  "id": "histogram-preserving-blending",
+  "title": "Histogram-preserving blending (stochastic texturing)",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "texture synthesis",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Heitz and Neyret's by-example noise: tile a texture stochastically on a triangular grid and blend overlapping tiles in a Gaussianised colour space so the blended result keeps the exemplar's histogram, instead of washing out to grey.",
+  "how_it_works": "Naive random blending of texture tiles averages colours, which narrows the histogram and loses contrast. The method first transforms the exemplar to a Gaussian colour space by histogram transfer and stores an inverse lookup table. A triangle grid selects three random tile offsets per pixel; the three Gaussianised samples are blended linearly with barycentric weights, which keeps Gaussian statistics, then variance is renormalised by the weights' length, and the table is inverted to return to colour space. Result: non-repeating texture with the same colour distribution as the input, evaluated with three fetches and no precomputed large texture. Works best on stochastic (non-structured) exemplars like rock, grass or dirt, and requires texture compression of the Gaussianised data to avoid quantisation.",
+  "when_to_use": "Choose it to remove tiling on stochastic textures such as terrain and large floors. Prefer `hex-tiling` when you want a cheaper, simpler hexagonal variant that works with arbitrary textures (it has weaker statistics preservation). Prefer `image-quilting` when the texture has structure that must be preserved. Combine with `triplanar-mapping` on cliffs.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Three texture fetches plus a LUT inversion per map; modest overhead over plain tiling."
+  },
+  "failure_modes": [
+    "Fails on structured textures (bricks, tiles): blending destroys edges and creates ghosting",
+    "Gaussian transform needs precomputation and extra LUT storage per texture",
+    "Compressed textures can band after the inverse LUT",
+    "Blending normals or roughness maps needs separate care, since they are not colour-histogram data"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3233304",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hex-tiling",
+    "image-quilting",
+    "triplanar-mapping",
+    "procedural-noise-texturing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "triplanar-mapping",
+      "why": "Removes visible repetition from each of the three projected fetches."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/histogram-preserving-blending.json"
+  }
+}

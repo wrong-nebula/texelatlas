@@ -1,0 +1,75 @@
+{
+  "id": "xpbd",
+  "title": "Extended Position-Based Dynamics",
+  "aliases": [
+    "Extended PBD"
+  ],
+  "domain": "simulation",
+  "subdomain": "particle/constraint solvers",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "particles",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Adds a compliance term to position-based constraint solving so stiffness is a real material parameter independent of time step and iteration count, while keeping PBD's stability.",
+  "how_it_works": "XPBD derives from implicit Euler with a constraint energy `1/2 C^T alpha^{-1} C`, where `alpha` is inverse stiffness (compliance). It keeps a Lagrange multiplier per constraint across iterations of the same step. Each iteration computes a multiplier increment `dlambda = (-C - alpha~ * lambda) / (grad C M^-1 grad C^T + alpha~)` with `alpha~ = alpha/dt^2`, then applies the position change along the gradient. When compliance is zero it reduces to plain PBD; when it is positive the constraint behaves like a spring whose force converges to the true implicit solution as iterations increase. Since the multiplier is also the constraint force (times dt^2), it can be used to read out forces for e.g. breakable joints. Combined with substepping it is the common modern realtime solver.",
+  "when_to_use": "Choose it when you want PBD's robustness but need consistent stiffness across frame rates, or need constraint forces (breaking, motors). Prefer `position-based-dynamics` only for the very simplest cases where one scalar is enough, `soft-step-solver` / substepping for rigid-body-dominant scenes, and `vertex-block-descent` when you need guaranteed convergence on stiff, high-ratio cloth.",
+  "cost": {
+    "class": "medium",
+    "notes": "Same order as PBD plus one multiplier per constraint; usually run with many substeps rather than many iterations."
+  },
+  "failure_modes": [
+    "Still not exact: very stiff constraints with few iterations remain soft",
+    "Large mass ratios converge slowly even with compliance",
+    "Damping must be added as a separate constraint-space term or motion looks overly dissipative",
+    "Multiplier history makes constraint add/remove mid-step (contacts) slightly fiddly"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2994258.2994272",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3309486.3340247",
+      "role": "primary"
+    },
+    {
+      "key": "gh:interactivecomputergraphics/positionbaseddynamics",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-dynamics",
+    "soft-step-solver",
+    "vertex-block-descent",
+    "unified-particle-physics"
+  ],
+  "extends": [
+    "position-based-dynamics"
+  ],
+  "supersedes": [
+    "position-based-dynamics"
+  ],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/xpbd.json"
+  }
+}

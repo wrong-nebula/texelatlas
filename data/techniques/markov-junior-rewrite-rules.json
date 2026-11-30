@@ -1,0 +1,64 @@
+{
+  "id": "markov-junior-rewrite-rules",
+  "title": "MarkovJunior (Rewrite-Rule Generation)",
+  "aliases": [
+    "MarkovJunior",
+    "probabilistic rewrite rules"
+  ],
+  "domain": "procgen",
+  "subdomain": "constraint-based synthesis",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "layout"
+  ],
+  "outputs": [
+    "voxels",
+    "texture",
+    "layout"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A probabilistic programming language for grid generation: sequences of pattern-rewrite rules, optionally guided by inference toward goal states, with WFC available as one of its node types.",
+  "how_it_works": "A model is a tree of nodes executed over a grid of colours. A rewrite node has an input pattern and output pattern, like 'RB -> WW'; at each step it picks a random matching location and rewrites it. Nodes are composed with sequential, Markov (repeat until nothing applies) and one-shot semantics, giving growth processes, maze carvers and flood fills. Inference nodes use constraint propagation and search to steer rewriting toward a goal state, such as a path connecting two points, rather than hoping random rewriting finds it. Also includes a WFC node and a convolution node. Models are XML descriptions running in a C# interpreter that renders 2D and 3D output.",
+  "when_to_use": "Choose it when you want to prototype grid-based generators quickly (mazes, dungeons, voxel buildings, growth patterns) with explicit, readable rules and goal inference. Prefer `wave-function-collapse` when you have an example to imitate, and `bsp-dungeon-generation` or `l-systems` when a hand-written recursive procedure is clearer than a rule database.",
+  "cost": {
+    "class": "offline",
+    "notes": "Interpreter cost scales with grid size and rule count; inference nodes add search cost. Designed for authoring, not per-frame use."
+  },
+  "failure_modes": [
+    "Rule order and node semantics are subtle: a misplaced Markov node can loop forever or terminate immediately",
+    "Inference can fail to find any solution, leaving the run in an unsolved state",
+    "Output is grid-bound; exporting to meshes needs an extra meshing step",
+    "Random rewriting without inference often misses global goals like connectivity"
+  ],
+  "sources": [
+    {
+      "key": "gh:mxgmn/markovjunior",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mxgmn/markovjunior",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "wave-function-collapse",
+    "model-synthesis",
+    "bsp-dungeon-generation",
+    "l-systems"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/markov-junior-rewrite-rules.json"
+  }
+}

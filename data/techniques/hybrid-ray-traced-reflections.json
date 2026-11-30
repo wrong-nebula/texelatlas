@@ -1,0 +1,87 @@
+{
+  "id": "hybrid-ray-traced-reflections",
+  "title": "Hybrid ray-traced reflections",
+  "aliases": [
+    "RT reflections with SSR fallback",
+    "hybrid reflections",
+    "ray-traced reflections denoised"
+  ],
+  "domain": "gi",
+  "subdomain": "specular GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "normals",
+    "irradiance-probes"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Reflections are traced against the scene only where screen-space reflections or probes would fail, with ray counts adapted to roughness and a denoiser to clean the result. It trades some tracing cost for high-quality, off-screen reflections.",
+  "how_it_works": "A hybrid pipeline mixes sources for the reflected radiance. The cheapest is screen-space marching ([screen-space-reflections](screen-space-reflections)); when the march leaves the screen or reaches hidden surfaces the pipeline falls back to hardware ray tracing against the BVH, and misses beyond that read a reflection probe ([reflection-probes-parallax-corrected-cubemaps](reflection-probes-parallax-corrected-cubemaps)) or sky.\n\nRays are generated per pixel from importance-sampled GGX normals ([vndf-sampling](vndf-sampling)), with count and tracing budget scaled by roughness. Very rough surfaces skip tracing entirely and use probes. At hit points the renderer evaluates a simplified material with probe or cached lighting rather than recursive shading, to bound cost.\n\nThe traced result is noisy, so a spatial filter guided by roughness and a temporal accumulation stage reconstruct it. Shadow rays at the hit and a reflection-to-reflection depth of one keep it within a frame budget on current GPUs.",
+  "when_to_use": "Choose it for mirror-like and glossy reflections of dynamic content on ray-tracing-capable hardware, where SSR leaves holes at screen edges and probes are too coarse.\n\nPrefer [screen-space-reflections](screen-space-reflections) alone on mid-range hardware or when off-screen reflections are unimportant. Prefer [planar-reflections-oblique-clipping](planar-reflections-oblique-clipping) for a single flat mirror where re-rendering is cheaper and exact. Prefer [path-tracing](path-tracing) or [restir-gi](restir-gi) when reflections must include multiple glossy bounces and full global illumination, and [reflection-probes-parallax-corrected-cubemaps](reflection-probes-parallax-corrected-cubemaps) when rays are unavailable.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Tracing plus denoising typically takes several milliseconds at 1080p on ray-tracing GPUs; cost scales with ray count and hit-shader complexity."
+  },
+  "failure_modes": [
+    "Visible seam where the pipeline switches between SSR, traced and probe sources, especially in mirrored moving content",
+    "Noisy or smeared rough reflections when the denoiser's history is rejected on moving objects",
+    "Ghosting of dynamic objects because temporal accumulation keeps reflections from previous frames",
+    "Reflections of simplified hit shading look flatter than the directly shaded scene",
+    "Ray budget runs out on very glossy large surfaces such as wet floors, producing tracing bubbles",
+    "Fine detail such as thin grates or foliage gives incoherent rays and slow traversal"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/978-1-4842-4427-2_25",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidiagameworks/falcor",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "screen-space-reflections",
+    "reflection-probes-parallax-corrected-cubemaps",
+    "planar-reflections-oblique-clipping",
+    "vndf-sampling",
+    "restir-gi",
+    "path-tracing"
+  ],
+  "extends": [
+    "screen-space-reflections"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "vndf-sampling",
+      "why": "Visible-normal sampling picks the microfacet normal for each reflection ray so rough lobes are sampled efficiently."
+    },
+    {
+      "id": "blue-noise-screen-space-sampler",
+      "why": "Per-pixel ray directions use the sampler so the noise the denoiser sees is high-frequency."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "Reprojection and history rejection logic is shared between the reflection denoiser and TAA."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/hybrid-ray-traced-reflections.json"
+  }
+}

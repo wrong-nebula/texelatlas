@@ -1,0 +1,72 @@
+{
+  "id": "greedy-voxel-meshing",
+  "title": "Greedy meshing for voxel worlds",
+  "aliases": [
+    "greedy mesher",
+    "binary greedy meshing"
+  ],
+  "domain": "geometry",
+  "subdomain": "voxel meshing",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "voxels"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Turns a chunk of blocky voxels into far fewer quads by hiding interior faces and merging coplanar neighbouring faces of the same type into larger rectangles.",
+  "how_it_works": "First cull faces between two solid voxels, leaving only the visible boundary. Then, for each of the six face directions and each slice perpendicular to it, build a 2D mask of visible faces tagged with their block type, light and any other attribute that must match. Sweep the mask: at the first unvisited cell, grow the rectangle along one axis while neighbours have the same tag, then grow along the other axis while the entire row matches, emit one quad, and clear those mask cells. The result is not minimal but close, and linear in chunk volume. Ambient occlusion baked per vertex or per face blocks merging unless it matches, so merge keys must include it. Bitwise variants process whole columns of 64 voxels with bit tricks for much faster meshing.",
+  "when_to_use": "Choose it for Minecraft-style worlds where chunk meshes are rebuilt on edits and vertex count or draw bandwidth matters. Prefer `surface-nets`, `marching-cubes` or `dual-contouring` when the voxel data is a smooth scalar field rather than blocks, `meshoptimizer` to post-process any mesh, and ray marching over the grid with `voxel-grid-dda-traversal` when you would rather not build a mesh at all.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Meshing is per chunk on the CPU or a compute shader and amortised across frames; runtime cost is the reduced triangle count."
+  },
+  "failure_modes": [
+    "T-junction cracks and sparkling pixels where large merged quads meet smaller ones, especially with texture atlases",
+    "Texture atlas bleeding or stretched UVs because merged quads need tiling rather than a single tile",
+    "Per-vertex AO or lighting gradients look wrong on merged quads, so merge keys must include them or lighting must be moved to the shader",
+    "Chunk borders need neighbour data, or you get seams and hidden-face mistakes at edges"
+  ],
+  "sources": [
+    {
+      "key": "url:https://0fps.net/2012/06/30/meshing-in-a-minecraft-game",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mikolalysenko/greedy-mesher",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "surface-nets",
+    "marching-cubes",
+    "meshoptimizer"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "voxel-grid-dda-traversal",
+      "why": "The same voxel grid can be edited and picked with DDA rays while the greedy mesher produces the chunk geometry for rendering."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/greedy-voxel-meshing.json"
+  }
+}

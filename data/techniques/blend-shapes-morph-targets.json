@@ -1,0 +1,86 @@
+{
+  "id": "blend-shapes-morph-targets",
+  "title": "Blend shapes / morph targets and pose-space deformation",
+  "aliases": [
+    "morph targets",
+    "blendshapes",
+    "shape keys",
+    "PSD"
+  ],
+  "domain": "simulation",
+  "subdomain": "character deformation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "blender",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1987,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Deform a mesh as a weighted sum of stored per-vertex offsets from a neutral shape; pose-space deformation extends this by driving corrective shapes from joint angles.",
+  "how_it_works": "The artist sculpts target meshes that share the neutral mesh's topology. Only the per-vertex deltas are stored. At runtime the final position is the neutral position plus the sum over active targets of weight times delta, usually computed in the vertex shader or a compute pass; normals and tangents are blended the same way. Sparse storage keeps only vertices that move, which matters for faces with dozens of targets. Pose-space deformation uses scattered-data interpolation, typically radial basis functions, in the space of joint angles: example poses with sculpted corrections become anchors, and any new pose gets a smoothly interpolated correction layered on top of skinning, repairing joint collapse and muscle bulges that linear skinning cannot produce. Facial rigs commonly mix both: FACS-style expression targets from capture plus corrective shapes triggered by combinations.",
+  "when_to_use": "Choose it for facial animation, lip sync, muscle bulges and any shape change that is hand-authored and weight-driven; it is also the core of glTF morph targets. Prefer `linear-blend-skinning` or `dual-quaternion-skinning` for bone-driven body deformation, and combine them with correctives. Prefer `vertex-animation-textures` for baked, non-editable playback of many instances. Prefer `shape-matching-deformation` or `xpbd` when the shape should come from physics instead of authored targets.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cost grows with the number of simultaneously active targets; GPU implementations cap active targets (often 4 to 8) or use sparse compute."
+  },
+  "failure_modes": [
+    "Linear blend of targets cuts corners: combining two large opposing shapes shrinks the mesh instead of following an arc",
+    "Sums of many targets overshoot or interpenetrate, needing combination (corrective) shapes",
+    "Vertex-count mismatch or reordering breaks the targets silently",
+    "Active-target limits in GPU vertex streams force pre-selection or compute-based blending",
+    "RBF correctives can ring or extrapolate wildly outside the sampled pose range"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/344779.344862",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/364338.364382",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-3-directx-10-blend-shapes-breaking-limits",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "linear-blend-skinning",
+    "dual-quaternion-skinning",
+    "vertex-animation-textures",
+    "shape-matching-deformation"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "linear-blend-skinning",
+      "why": "Skinning supplies the joint-driven pose and blend shapes add expression and corrective deltas on the rest mesh before skinning."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/blend-shapes-morph-targets.json"
+  }
+}

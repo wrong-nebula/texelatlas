@@ -1,0 +1,139 @@
+{
+  "id": "fluids-through-splat-renderer",
+  "title": "Liquids drawn by a splat renderer",
+  "techniques": [
+    "position-based-fluids",
+    "web-gaussian-splat-viewers"
+  ],
+  "pipeline": [
+    "position-based-fluids",
+    "web-gaussian-splat-viewers"
+  ],
+  "edges": [
+    {
+      "from": "position-based-fluids",
+      "to": "web-gaussian-splat-viewers",
+      "type": "composite"
+    }
+  ],
+  "premise": "A real-time particle liquid rendered through a Gaussian-splat rasteriser, so it gets smooth anisotropic surfaces without a separate fluid-smoothing pass and composites inside a captured splat scene in one sort and one blend.",
+  "dataflow": "[[position-based-fluids]] outputs particles each step. The hop to [[web-gaussian-splat-viewers]] is composite, because the viewer expects gaussians: each particle becomes a Gaussian whose covariance comes from a weighted principal-component fit of its neighbours, stretched along the local surface and flattened across it, with opacity rising with neighbour count. The viewer sorts these dynamic splats together with a static captured scene and outputs an ldr-image in which liquid and room blend in one consistent depth order.",
+  "how": "WebGPU compute: grid neighbour search, PBF density-constraint iterations, vorticity confinement and XSPH viscosity. In the same pass, compute each particle's neighbour covariance and convert it to scale and rotation, clamping the aspect ratio. Write straight into the splat buffer of a three.js splat renderer that supports dynamic updates (Spark exposes splats as three.js objects). Use view-independent colour plus a faked specular term from an environment lookup, since splats do not refract. Re-sort every frame, or use a GPU radix sort. Start with a few tens of thousands of particles.",
+  "risks": [
+    "No refraction or reflection, so the liquid reads as gel or smoke unless shading is faked.",
+    "Re-sorting dynamic splats every frame is the main cost.",
+    "Covariance fits are noisy at the free surface and cause speckle.",
+    "Captured scenes provide no collision geometry for the fluid without a proxy."
+  ],
+  "budget": "Medium in the browser; sorting dominates (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "gaussian splatting",
+      "fluid simulation"
+    ],
+    [
+      "anisotropic kernels",
+      "particle fluid",
+      "splatting"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"gaussian splatting\" AND all:\"fluid simulation\" → 2 results",
+      "GitHub repos: \"gaussian splatting\" \"fluid simulation\" → 1 result",
+      "arXiv: all:\"anisotropic kernels\" AND all:\"particle fluid\" AND all:\"splatting\" → 0 results",
+      "GitHub repos: \"anisotropic kernels\" \"particle fluid\" splatting → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"fluid simulation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22fluid%20simulation%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2405.18133",
+            "title": "Gaussian Fluids: A Grid-Free Fluid Solver based on Gaussian Spatial Representation",
+            "authors": [
+              "Jingrui Xing",
+              "Bin Wang",
+              "Mengyu Chu",
+              "Baoquan Chen"
+            ],
+            "year": 2024,
+            "url": "https://arxiv.org/abs/2405.18133"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2503.00868",
+            "title": "Physics-Driven Extraction of Dynamic Fluid Asset from Monocular Video with Generative 3DGS",
+            "authors": [
+              "Zhiwei Zhao",
+              "Yin Zhao",
+              "Minchen Li",
+              "Yixin Hu"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2503.00868"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" \"fluid simulation\"",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "glaseagle/splat-fluid",
+            "title": "glaseagle/splat-fluid",
+            "description": "Gaussian Splatting meets FLIP Fluid Simulation",
+            "url": "https://github.com/glaseagle/splat-fluid",
+            "stars": 0,
+            "updated": "2026-03-25",
+            "license": "mit"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"anisotropic kernels\" AND all:\"particle fluid\" AND all:\"splatting\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22anisotropic%20kernels%22%20AND%20all%3A%22particle%20fluid%22%20AND%20all%3A%22splatting%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"anisotropic kernels\" \"particle fluid\" splatting",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "glaseagle/splat-fluid",
+      "url": "https://github.com/glaseagle/splat-fluid",
+      "authors": [
+        "glaseagle"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Partial: runs a real-time FLIP fluid in the browser whose particles keep Gaussian shape and colour when rendered (per its README), with FLIP instead of PBF and no neighbour-fitted covariances."
+    },
+    {
+      "title": "Physics-Driven Extraction of Dynamic Fluid Asset from Monocular Video with Generative 3DGS",
+      "url": "https://arxiv.org/abs/2503.00868",
+      "authors": [
+        "Zhiwei Zhao",
+        "Yin Zhao",
+        "Minchen Li",
+        "Yixin Hu"
+      ],
+      "year": 2025,
+      "found_via": "arXiv API",
+      "relation": "Uses A with B for another goal: fits a particle-in-cell fluid simulation to a video and uses generative 3DGS for the fluid geometry, rather than rendering a live particle fluid through a splat renderer."
+    }
+  ]
+}

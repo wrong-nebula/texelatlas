@@ -1,0 +1,68 @@
+{
+  "id": "mesh-shaders",
+  "title": "Mesh shaders",
+  "aliases": [
+    "task shaders",
+    "amplification shaders"
+  ],
+  "domain": "performance",
+  "subdomain": "pipeline stages",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgpu"
+  ],
+  "year_introduced": 2018,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "gbuffer",
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A compute-style geometry pipeline where task and mesh stages replace input assembly and vertex processing, letting each workgroup emit its own small batch of primitives after culling.",
+  "how_it_works": "A task (amplification) shader runs one thread per candidate meshlet, performs frustum, cone and occlusion tests, and launches mesh workgroups only for visible ones. Each mesh shader workgroup loads its meshlet's vertices and micro indices from buffers, transforms them cooperatively, and writes vertex and primitive outputs straight to the rasterizer, bypassing fixed-function index fetch.\n\nThe model removes the vertex cache dependency and lets the shader generate geometry procedurally or decompress it on the fly. Output limits per workgroup are small, so meshlets are built to fit them.",
+  "when_to_use": "Choose it on hardware with native support when you already have `meshlets` and want per-cluster culling without a separate compute pass. Prefer classic indirect draws from `gpu-driven-rendering` on older GPUs or WebGL2, or where the extension is missing. Prefer `nanite-virtualized-geometry` style software raster for triangles smaller than a pixel.",
+  "cost": {
+    "class": "medium",
+    "notes": "Often faster than the vertex pipeline for dense meshes, but results depend on vendor, meshlet size and output count; no numbers asserted."
+  },
+  "failure_modes": [
+    "Not portable: unavailable on older GPUs and absent from WebGL2",
+    "Wrong meshlet sizing underutilizes a vendor's hardware",
+    "Debugging and tooling support is weaker than for vertex pipelines",
+    "Tiny triangles still rasterize inefficiently in hardware"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/blog/introduction-turing-mesh-shaders",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/meshoptimizer",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshlets",
+    "gpu-driven-rendering",
+    "nanite-virtualized-geometry"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshlets",
+      "why": "Meshlet buffers with bounds and micro indices are what task and mesh stages read."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/mesh-shaders.json"
+  }
+}

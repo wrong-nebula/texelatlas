@@ -1,0 +1,75 @@
+{
+  "id": "openvdb",
+  "title": "OpenVDB",
+  "aliases": [
+    "VDB"
+  ],
+  "domain": "volumes",
+  "subdomain": "sparse volumes",
+  "stage": "volume",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "houdini",
+    "blender",
+    "cuda"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "volume-density",
+    "sdf"
+  ],
+  "outputs": [
+    "volume-density",
+    "sdf"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "A hierarchical, sparse volume data structure with a shallow B+tree-like layout, fast random access and a toolkit for level sets, fluids, smoke and clouds.",
+  "how_it_works": "A VDB grid is a tree with a small fixed depth and large branching factors (typically 5-4-3 log2 per level giving 4096-wide, 128-wide and 8-wide cubes). Voxels outside the narrow band or at background value are not allocated: inactive space is represented by a single tile value at a coarse level. Because the tree is shallow, any voxel is reached in at most three hops, and an accessor caches the last-visited nodes so coherent access (stencil loops, ray marching) is effectively constant time. A transform maps the index space to world space, and the same structure stores floats, vectors, level sets and masks. Tools include resampling, CSG on level sets, fluid advection, meshing and fast ray tracing with a hierarchical DDA.",
+  "when_to_use": "Choose it as the interchange and storage format for production volumes (smoke, fire, clouds, SDFs) and for offline or interactive CPU tools such as Houdini and Blender.\n\nPrefer `nanovdb` when you need to render the same grids on the GPU, as it is a flattened read-only variant. Prefer a dense 3D texture for small volumes that fit in memory and are sampled by `volume-ray-marching` in a shader.",
+  "cost": {
+    "class": "offline",
+    "notes": "Designed for CPU throughput on huge sparse grids; memory scales with active voxels, not bounding box."
+  },
+  "failure_modes": [
+    "Pointer-based tree does not map directly onto GPUs; needs conversion",
+    "Insertion and deletion of nodes during parallel updates need care (topology changes are not thread-safe)",
+    "Trilinear sampling across tile boundaries can show seams if the background value is not consistent",
+    "Very dense volumes lose the memory advantage and can be slower than a flat array",
+    "Level-set values outside the narrow band are clamped, so distances far from the surface are not meaningful"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2487228.2487235",
+      "role": "primary"
+    },
+    {
+      "key": "gh:academysoftwarefoundation/openvdb",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "nanovdb",
+    "volume-ray-marching",
+    "delta-tracking"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "nanovdb",
+      "why": "Convert an OpenVDB grid to a flat NanoVDB buffer for GPU rendering."
+    },
+    {
+      "id": "delta-tracking",
+      "why": "Provides density and a max-grid used as the majorant."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/openvdb.json"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "virtual-shadow-maps",
+  "title": "Virtual Shadow Maps",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "shadow map partitioning",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal"
+  ],
+  "year_introduced": 2021,
+  "inputs": [
+    "mesh",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A very high-resolution, sparsely allocated shadow map per light, where only pages the camera actually samples are rendered and cached, pairing with virtualised geometry.",
+  "how_it_works": "Each light owns a virtual depth texture many thousands of texels wide, divided into pages. A pass analyses the depth buffer to mark which pages are needed at the required resolution (a clipmap for directional lights, mip-style levels for local lights), allocates physical pages, and renders only geometry overlapping them, with Nanite-style culling. Pages whose content did not change are cached between frames and invalidated by moving casters, so static scenes cost almost nothing per frame. Filtering is built from a small number of taps against the fine map and often combined with a screen-space or ray-traced term for contact detail. This is documented as an Unreal Engine 5 feature rather than a published paper.",
+  "when_to_use": "Choose it when geometry is extremely dense and you need consistent sharp shadows from near to far without hand-tuned cascades, in an engine with virtualised geometry. Prefer `cascaded-shadow-maps` on mobile, WebGL or lower-end GPUs, and `ray-traced-shadows` when physically soft penumbrae are required.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Depends on cache hit rate and page count; static scenes are cheap, large dynamic casters invalidate many pages."
+  },
+  "failure_modes": [
+    "Page invalidation spikes from fast-moving or large dynamic casters",
+    "Large memory pool for the physical page cache",
+    "Needs a depth-buffer analysis pass and GPU-driven rendering infrastructure",
+    "Alpha-tested or deforming geometry can force costly re-rendering"
+  ],
+  "sources": [
+    {
+      "key": "url:https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cascaded-shadow-maps",
+    "shadow-mapping",
+    "ray-traced-shadows"
+  ],
+  "extends": [
+    "shadow-mapping"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/virtual-shadow-maps.json"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "l-systems",
+  "title": "L-Systems",
+  "aliases": [
+    "Lindenmayer systems",
+    "turtle-graphics plants",
+    "parametric L-systems"
+  ],
+  "domain": "procgen",
+  "subdomain": "plants and vegetation",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "blender",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 1968,
+  "inputs": [],
+  "outputs": [
+    "curves",
+    "mesh",
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Parallel string-rewriting grammars whose output symbols are interpreted by a turtle to draw branching structures. Parametric, stochastic and context-sensitive variants model plant development.",
+  "how_it_works": "An L-system consists of an alphabet, an axiom and productions applied to every symbol simultaneously in each generation, so growth is parallel like cell division. After n generations the string is interpreted by a turtle: F moves forward and draws a segment, + and - turn, [ and ] push and pop turtle state to create branches. Parametric versions attach numeric parameters (length, thickness, age) to symbols and condition productions on them, stochastic versions pick productions by probability, and context-sensitive versions let neighbours influence a rewrite so signals can travel along the plant. Open L-systems exchange information with an environment, enabling effects like phototropism or pruning. The Algorithmic Beauty of Plants gives the canonical treatment and examples.",
+  "when_to_use": "Choose it for trees, ferns, flowers and fractal curves where the developmental rules are the creative control, and for architecture-style recursion. Prefer `space-colonization-trees` when branches should fill a volume or follow an attractor shape with minimal parameters, `climbing-plants-simulation` for vegetation interacting with geometry, and `cga-shape-grammar` for building facades.",
+  "cost": {
+    "class": "cheap",
+    "notes": "String length grows exponentially with generations for branching rules, but typical plants need under 10 generations; meshing the result dominates."
+  },
+  "failure_modes": [
+    "Exponential string growth blows memory and time for deep derivations",
+    "Turtle interpretation produces self-intersecting branches that require explicit collision handling",
+    "Context-free rules look rigidly symmetric unless stochastic or parametric randomness is added",
+    "Tuning production parameters is non-intuitive: tiny changes give wildly different plants",
+    "No built-in environment awareness: trees ignore walls, light and neighbours unless open L-systems are used"
+  ],
+  "sources": [
+    {
+      "key": "url:https://algorithmicbotany.org/papers/abop/abop.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "url:http://paulbourke.net/fractals/lsys",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "l-systems-specimen",
+      "title": "Dragon curve drawn from an L-system rewrite (512 turtle segments)",
+      "runtime": "glsl-fragment",
+      "params": {
+        "SEGS": 512,
+        "UNIT": 0.028
+      },
+      "code": "// Dragon curve as an L-system (F->F+G, G->F-G), 512 turtle segments; turn direction of step k read off the rewrite by its bit pattern.\nconst int SEGS = 512;\nconst float UNIT = 0.028;\nconst vec2 CENTER = vec2(0.5, 0.5);\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 pos = vec2(0.0), dir = vec2(1.0, 0.0);\n    vec2 origin = CENTER - UNIT * vec2(8.0, 5.5);\n    float best = 1e9, bi = 0.0;\n    vec2 a = origin;\n    for (int k = 1; k <= SEGS; k++) {\n        vec2 b = a + dir * UNIT;\n        float d = segd(uv, a, b);\n        if (d < best) { best = d; bi = float(k) / float(SEGS); }\n        a = b;\n        int m = k;\n        while ((m & 1) == 0) m >>= 1;\n        dir = ((m & 3) == 1) ? vec2(-dir.y, dir.x) : vec2(dir.y, -dir.x);\n    }\n    vec3 bg = mix(vec3(0.04, 0.05, 0.09), vec3(0.09, 0.08, 0.14), uv.y);\n    vec3 lc = 0.5 + 0.5 * cos(6.2831 * (bi * 0.9 + vec3(0.0, 0.33, 0.67)));\n    float w = smoothstep(0.0042, 0.0016, best);\n    vec3 col = bg + lc * w + lc * 0.12 * smoothstep(0.02, 0.0, best);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "space-colonization-trees",
+    "climbing-plants-simulation",
+    "ecosystem-plant-distribution",
+    "cga-shape-grammar"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/l-systems.json"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "stylized-bounce-radiance-cache",
+  "title": "Toon-banded bounce light, learned live",
+  "techniques": [
+    "stylized-nonlinear-monte-carlo",
+    "neural-radiance-caching"
+  ],
+  "pipeline": [
+    "stylized-nonlinear-monte-carlo",
+    "neural-radiance-caching"
+  ],
+  "edges": [
+    {
+      "from": "stylized-nonlinear-monte-carlo",
+      "to": "neural-radiance-caching",
+      "type": "composite"
+    }
+  ],
+  "premise": "Real-time GI whose indirect light is banded or thresholded at every bounce. The cache returns a converged average per surface point, so the artist's nonlinear ramp acts on an expectation instead of on single noisy samples.",
+  "dataflow": "[[stylized-nonlinear-monte-carlo]] defines the look: an artist operator f (a toon ramp, a threshold, a hue shift) applied to outgoing radiance at each path vertex, not only at the pixel. Alone it needs many samples, because f of a noisy estimate is biased. [[neural-radiance-caching]] supplies the missing piece: an MLP that predicts outgoing radiance at any surface point from position, normal, view direction and material. The hop is composite, not an io-type match: training targets are built by applying f to each vertex's estimate, with the tail taken from the cache's own stylized prediction, and render paths stop after one bounce at a cache query whose output is already stylized.",
+  "how": "Start from an existing NRC implementation (fully fused MLP with hash encoding) inside a DXR or Vulkan path tracer. Keep the training-path logic but insert f at every vertex when accumulating targets: target_k = f(Le_k + throughput × target_k+1), with the last vertex using the cache prediction. Use smooth ramps (smoothstep bands) rather than hard steps, so the fixed point the cache converges to exists and the MLP can represent it. Expose f as a 1D ramp texture per material so artists can paint it. Render paths: primary hit, one stylized direct-light sample, then a cache query. Keep [[toon-shading]] for direct light at the primary hit so terminators stay crisp. Validate against the paper's offline estimator on a few stills before trusting the real-time result.",
+  "risks": [
+    "The self-bootstrapped training loop can oscillate or collapse bands when f has hard steps; stylized transport may have no stable fixed point.",
+    "The MLP's bias toward smooth functions softens band edges in indirect light.",
+    "Applying f per bounce changes energy, so scenes brighten or darken unexpectedly as bounce count changes.",
+    "Needs ray tracing and matrix-core hardware, so there is no web or mobile path."
+  ],
+  "budget": "Real-time on ray-tracing GPUs with matrix cores; close to plain NRC plus a ramp lookup per training vertex (qualitative)",
+  "difficulty": "research",
+  "search_terms": [
+    [
+      "neural radiance caching",
+      "stylized"
+    ],
+    [
+      "stylized",
+      "global illumination",
+      "path tracing"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"neural radiance caching\" AND all:\"stylized\" → 0 results",
+      "GitHub repos: \"neural radiance caching\" stylized → 0 results",
+      "arXiv: all:\"stylized\" AND all:\"global illumination\" AND all:\"path tracing\" → 0 results",
+      "GitHub repos: stylized \"global illumination\" \"path tracing\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"neural radiance caching\" AND all:\"stylized\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22neural%20radiance%20caching%22%20AND%20all%3A%22stylized%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"neural radiance caching\" stylized",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"stylized\" AND all:\"global illumination\" AND all:\"path tracing\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22stylized%22%20AND%20all%3A%22global%20illumination%22%20AND%20all%3A%22path%20tracing%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: stylized \"global illumination\" \"path tracing\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

@@ -1,0 +1,77 @@
+{
+  "id": "multiple-importance-sampling",
+  "title": "Multiple Importance Sampling",
+  "aliases": [
+    "MIS",
+    "balance heuristic",
+    "power heuristic"
+  ],
+  "domain": "gi",
+  "subdomain": "Monte Carlo light transport",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "webgpu",
+    "webgl2"
+  ],
+  "year_introduced": 1995,
+  "inputs": [
+    "mesh",
+    "material-params",
+    "hdr-image"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Combines several sampling strategies for the same integral with weights that bound the variance of the sum. In rendering it merges light sampling and BSDF sampling so neither failure mode dominates.",
+  "how_it_works": "Any single sampling distribution is good for some integrands and terrible for others. Sampling a glossy BSDF finds the specular lobe but misses a small lamp; sampling the lamp finds the lamp but wastes samples against a sharp lobe. MIS draws samples from both strategies and weights each sample so the weights for any given direction sum to one.\n\nThe **balance heuristic** weights a sample from strategy *i* by `n_i p_i(x) / sum_j n_j p_j(x)`. The **power heuristic** raises each pdf to a power (usually 2) before normalizing, which sharpens the preference for whichever strategy is clearly better at that direction. Because the weights depend on the pdf of every strategy at the sampled point, you must be able to evaluate *both* pdfs for any direction, including the one you did not draw.\n\nIn a path tracer this appears at every vertex: one light sample and one BSDF sample, each weighted by the other's density. The same idea generalizes over path-space strategies in bidirectional methods, and it is the algebra behind resampled importance sampling in ReSTIR.",
+  "when_to_use": "Choose it whenever an estimator mixes at least two sampling strategies: direct lighting with next-event estimation, environment map plus BSDF sampling, or bidirectional connections. It is essentially free and always safe to add.\n\nPrefer a single strategy only when the other is degenerate, for example a delta light (cannot be hit by BSDF sampling) or a perfect mirror (cannot be sampled from a light). Prefer [restir-di](restir-di) when you have thousands of lights, since MIS alone still needs an importance function over all of them. Many-light structures such as [light-bvh-many-lights](light-bvh-many-lights) supply the light-side pdf that MIS then combines.",
+  "cost": {
+    "class": "offline",
+    "notes": "Adds one extra pdf evaluation and one extra ray per vertex; the variance reduction almost always pays for it."
+  },
+  "failure_modes": [
+    "Wrong results if the pdf used for the weight does not exactly match the density the sample was drawn from (missing cosine, wrong solid-angle vs area measure)",
+    "Lights with delta distributions need special handling: BSDF sampling gets weight 0 for them, light sampling gets weight 1",
+    "Balance heuristic is not variance-optimal, and the power heuristic can lose when strategies have comparable quality",
+    "Shadow rays are required for the light strategy; an occluded light sample is wasted weight that BSDF sampling cannot recover"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/218380.218498",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mmp/pbrt-v4",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "path-tracing",
+    "bidirectional-path-tracing",
+    "restir-di"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "Weights light-sampling and BSDF-sampling contributions at each path vertex."
+    },
+    {
+      "id": "light-bvh-many-lights",
+      "why": "The tree provides the light-side sampling pdf that MIS combines with the BSDF pdf."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/multiple-importance-sampling.json"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "geometry-clipmaps-terrain",
+  "title": "Geometry clipmaps",
+  "aliases": [
+    "clipmap terrain",
+    "geometry clipmap"
+  ],
+  "domain": "performance",
+  "subdomain": "terrain LOD",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Cache terrain heights as a stack of nested, camera-centered regular grids of equal size but doubling spacing, updated incrementally as the viewer moves.",
+  "how_it_works": "Each LOD level is a square window of the heightmap of fixed vertex count; level k covers twice the world extent of level k-1 at half the sampling density. All levels are centered on the viewer, so detail falls off roughly with distance and the triangle count is nearly constant.\n\nAs the camera moves, each level shifts in toroidal fashion: only the strip of new rows and columns entering the window is uploaded or generated, the rest is reused. Because the grids are regular, they are drawn as instanced ring meshes with heights fetched in the vertex shader.\n\nSeams between levels are hidden by blending heights over a transition band at each ring's outer edge (geomorphing) and by stitching or skirt triangles; the original also compresses the height data and synthesizes extra detail at the finest levels.",
+  "when_to_use": "Choose it for very large heightfield terrain viewed from near the ground, when you want constant triangle budget and no CPU quadtree traversal. Prefer `cdlod-terrain` when you want adaptive detail per quadtree node (flat areas cost less) and smoother per-node morphing. Prefer `nanite-virtualized-geometry` when terrain is arbitrary mesh rather than a heightfield, and use `hydraulic-erosion-stava` style data as the height source.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Fixed vertex budget per frame, mostly vertex-texture fetch cost; update cost is proportional to camera movement."
+  },
+  "failure_modes": [
+    "Cannot represent overhangs, caves or cliffs, since terrain is a single-valued height function",
+    "Vertices swim or visibly pop when the clip window snaps and morphing is too short",
+    "Cracks between rings if stitching and morph ranges disagree",
+    "Uniform detail in flat regions wastes triangles compared with adaptive schemes",
+    "Normals computed from coarse levels look faceted unless a separate normal map is used"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1015706.1015799",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cdlod-terrain",
+    "nanite-virtualized-geometry",
+    "hydraulic-erosion-stava",
+    "virtual-texturing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "virtual-texturing",
+      "why": "Clipmap rings give a camera-centered mesh whose color and normals come from a streamed virtual texture."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/geometry-clipmaps-terrain.json"
+  }
+}

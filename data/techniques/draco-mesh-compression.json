@@ -1,0 +1,68 @@
+{
+  "id": "draco-mesh-compression",
+  "title": "Draco mesh compression",
+  "aliases": [
+    "Draco",
+    "KHR_draco_mesh_compression"
+  ],
+  "domain": "performance",
+  "subdomain": "mesh compression",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "cpu"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Google's open library that compresses mesh connectivity and quantized attributes into a small stream, decoded on the CPU at load time.",
+  "how_it_works": "Positions, normals and UVs are quantized to a chosen number of bits. Connectivity is encoded with an edgebreaker-style traversal, and attributes are predicted from already decoded neighbours, with the small residuals entropy coded. The decoder, often WebAssembly, rebuilds vertex and index arrays that go straight into GPU buffers.\n\nThe result is much smaller than uncompressed or gzip glTF, but decoding happens on load and the vertex order may change, so it is a delivery format and not a runtime format.",
+  "when_to_use": "Choose it to cut download size of static meshes and point clouds. Prefer `meshoptimizer` encoding when fast decoding and vertex-cache order matter or when animation and morph targets are present. Prefer neither for tiny meshes where decoder size outweighs saved bytes.",
+  "cost": {
+    "class": "medium",
+    "notes": "Decoding cost sits on the CPU at load and grows with mesh size."
+  },
+  "failure_modes": [
+    "Quantization causes visible cracks between separately compressed meshes at seams",
+    "Changed vertex order hurts cache efficiency unless reoptimized",
+    "Decoding stalls the main thread without a worker",
+    "Weak fit for animated or morph-target data"
+  ],
+  "sources": [
+    {
+      "key": "gh:google/draco",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_draco_mesh_compression",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "meshoptimizer",
+    "basis-universal-ktx2"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "basis-universal-ktx2",
+      "why": "A compressed glTF can pair Draco geometry with KTX2 textures to cut both streams."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/draco-mesh-compression.json"
+  }
+}

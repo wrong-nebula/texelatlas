@@ -1,0 +1,24 @@
+---
+name: 3d-technique-guide
+description: Look up 3D graphics techniques (rendering, GI, shadows/AO, materials, NPR, geometry/SDF, procgen, volumes, simulation, capture/splats, generative 3D, post, performance) in {{NAME}} before researching or implementing one. Use whenever a task involves choosing or implementing a rendering, geometry or simulation technique, asks "how do I do X in three.js/Godot/Unity/Unreal/Blender/WebGPU/Metal", or needs papers, code or parameters for a 3D method.
+---
+
+# {{NAME}}
+
+A verified index at {{SITE}}. Every source was resolved at arXiv, Crossref, doi.org, GitHub or the live page. Engine support claims link the engine's own docs. Presets were rendered in headless Chromium.
+
+## When a task touches a 3D technique
+1. **Find candidates.** Fetch `{{SITE}}/llms.txt` (one line per technique). For constraint questions, fetch `{{SITE}}/api/v1/choose.json` and filter by `stage`, `realtime`, `style` and `dynamic`. Then sort by `support[<engine>]` in the order builtin → official → plugin → none.
+2. **Read the entry.** Fetch `{{SITE}}/t/<id>.md`. Use its "When to use it" (which names the alternatives), "Engine support" (the exact switch or API), "Presets" (working parameters or GLSL) and "Sources".
+3. **Prefer built-in.** If the engine ships it, use the documented switch from the entry before writing custom code.
+4. **Cite.** Name the technique and its primary source(s) from the entry, with the authors and year as given. Don't invent citations; the entry already has verified ones.
+5. **Combinations & Arena.** `{{SITE}}/api/v1/ideas.json` and `{{SITE}}/api/v1/arena.json` list crosses (A × B), open untested bounties, and verified reproductions. Use `{{SITE}}/studio/` for live WebGL2 side-by-side testing and collaborative pipeline design.
+6. **Local MCP server.** If working in the Texel repository, connect `node mcp/texel-mcp.mjs` over stdio JSON-RPC for direct `texel_search`, `texel_choose`, `texel_get`, `texel_cross_check`, `texel_arena_list`, `texel_scaffold_submission`, and `texel_validate_submission` tools.
+7. **Measured GPU benchmarks.** Fetch `{{SITE}}/api/v1/benchmarks.json` for verified hardware frame timings.
+
+## Retrieval for long tasks
+`{{SITE}}/rag/manifest.json` describes pre-chunked passages plus int8 vectors (`Xenova/bge-small-en-v1.5`, 384 dimensions). Embed with the same model and take the dot product. See `{{SITE}}/for-agents/`.
+
+## Don'ts
+- Don't treat "none" in engine support as "impossible". It means nothing built in was found as of the check date.
+- Don't copy abstracts. Summarise in your own words and link the source.

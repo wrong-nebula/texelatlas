@@ -1,0 +1,187 @@
+{
+  "id": "splats-as-brush-strokes",
+  "title": "Splats as world-anchored brush strokes",
+  "techniques": [
+    "gaussian-splatting-3dgs",
+    "painterly-animation-meier"
+  ],
+  "pipeline": [
+    "gaussian-splatting-3dgs",
+    "painterly-animation-meier"
+  ],
+  "edges": [
+    {
+      "from": "gaussian-splatting-3dgs",
+      "to": "painterly-animation-meier",
+      "type": "composite"
+    }
+  ],
+  "premise": "A captured place repainted with strokes that hold still as the camera moves. Each Gaussian already is what painterly animation needs: a surface-anchored particle with colour, orientation and size, so stroke direction comes from geometry, not image gradients.",
+  "dataflow": "[[gaussian-splatting-3dgs]] produces gaussians: positions, covariances, opacities and colour coefficients optimised from photos. [[painterly-animation-meier]] consumes particles on surfaces, each with a colour and stroke attributes, and draws them as depth-ordered brush sprites. The hop is composite because gaussians are not the particles io-type: a conversion treats each kept Gaussian's centre as the particle, its largest covariance axis as stroke direction, its projected extent as stroke size and its evaluated colour as paint. Meier's per-surface density control becomes a pruning rule over the splat set, so stroke count tracks screen coverage.",
+  "how": "Start from a three.js splat renderer that already sorts and draws instanced quads. In the fragment shader, replace the Gaussian falloff with a brush-alpha texture sampled in the ellipse's local frame, stretched along the major axis and scaled by a stroke-size factor. Before upload, merge tiny Gaussians into representative strokes by position and colour to bring millions of splats down to a manageable stroke count, and drop low-opacity ones that would turn floaters into marks. Keep a per-stroke random seed for brush variant and jitter, so marks are stable frame to frame. Evaluate colour at low SH degree so paint does not shimmer with the view. Keep stroke size within a screen-space band, as Meier suggests.",
+  "risks": [
+    "Floaters and needle Gaussians become stray strokes unless pruned.",
+    "Too many small strokes read as noise; merging too aggressively loses silhouettes.",
+    "View-dependent colour makes strokes change hue as the camera orbits.",
+    "Depth sorting of large overlapping strokes pops where the order flips."
+  ],
+  "budget": "Real-time in the browser; similar to plain splatting plus one texture fetch per fragment (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "gaussian splatting",
+      "brush strokes"
+    ],
+    [
+      "gaussian splatting",
+      "painterly"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"gaussian splatting\" AND all:\"brush strokes\" → 2 results",
+      "GitHub repos: \"gaussian splatting\" \"brush strokes\" → 2 results",
+      "arXiv: all:\"gaussian splatting\" AND all:\"painterly\" → 1 result",
+      "GitHub repos: \"gaussian splatting\" painterly → 2 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"brush strokes\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22brush%20strokes%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2608.15024",
+            "title": "MotionGS-SLAM: Event-Modulated Gaussian Splatting for Motion-Blur Robust SLAM",
+            "authors": [
+              "Zhiqiang Hu",
+              "Shouren Huang",
+              "Masatoshi Ishikawa"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2608.15024"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2501.13045",
+            "title": "Sketch and Patch: Efficient 3D Gaussian Representation for Man-Made Scenes",
+            "authors": [
+              "Yuang Shi",
+              "Simone Gasparini",
+              "Géraldine Morin",
+              "Chenggang Yang",
+              "Wei Tsang Ooi"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2501.13045"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" \"brush strokes\"",
+        "total": 2,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "remorses/splat-paint",
+            "title": "remorses/splat-paint",
+            "description": "Gaussian splats painted as oil paintings, in 3D brush strokes. Drop your own .ply.",
+            "url": "https://github.com/remorses/splat-paint",
+            "stars": 4,
+            "updated": "2026-11-26",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "sunsided/wgpu-cartoon-effect",
+            "title": "sunsided/wgpu-cartoon-effect",
+            "description": "Painterly image filters (cartoon, oil paint, brush strokes, Gaussian splats) as WGSL compute shaders on wgpu, natively and in the browser",
+            "url": "https://github.com/sunsided/wgpu-cartoon-effect",
+            "stars": 0,
+            "updated": "2026-11-13",
+            "license": "eupl-1.2"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"painterly\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22painterly%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2601.10075",
+            "title": "Thinking Like Van Gogh: Structure-Aware Style Transfer via Flow-Guided 3D Gaussian Splatting",
+            "authors": [
+              "Lebin Zhou",
+              "Jingchuan Xiao",
+              "Zhendong Wang",
+              "Jinhao Wang",
+              "Rongduo Han",
+              "Nam Ling"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2601.10075"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" painterly",
+        "total": 2,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "ReshotAI/gaussian-painters",
+            "title": "ReshotAI/gaussian-painters",
+            "description": "Gaussian Painters using 3D Gaussian Splatting",
+            "url": "https://github.com/ReshotAI/gaussian-painters",
+            "stars": 401,
+            "updated": "2026-11-19",
+            "license": "other"
+          },
+          {
+            "source": "GitHub search",
+            "id": "sunsided/wgpu-cartoon-effect",
+            "title": "sunsided/wgpu-cartoon-effect",
+            "description": "Painterly image filters (cartoon, oil paint, brush strokes, Gaussian splats) as WGSL compute shaders on wgpu, natively and in the browser",
+            "url": "https://github.com/sunsided/wgpu-cartoon-effect",
+            "stars": 0,
+            "updated": "2026-11-13",
+            "license": "eupl-1.2"
+          }
+        ]
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "remorses/splat-paint",
+      "url": "https://github.com/remorses/splat-paint",
+      "authors": [
+        "remorses"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Same idea: paints Gaussian splat scenes as oil paintings in the browser with strokes pinned in 3D so the painting holds together as the camera moves (per its README)."
+    },
+    {
+      "title": "Thinking Like Van Gogh: Structure-Aware Style Transfer via Flow-Guided 3D Gaussian Splatting",
+      "url": "https://arxiv.org/abs/2601.10075",
+      "authors": [
+        "Lebin Zhou",
+        "Jingchuan Xiao",
+        "Zhendong Wang",
+        "Jinhao Wang",
+        "Rongduo Han",
+        "Nam Ling"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Partial: reshapes 3D Gaussians into flow-aligned brushstrokes for painterly style transfer, optimised offline rather than drawn as particle strokes at render time."
+    }
+  ]
+}

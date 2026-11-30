@@ -1,0 +1,62 @@
+{
+  "id": "trellis-2",
+  "title": "TRELLIS.2 (O-Voxel structured latents)",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "native structured-latent 3D diffusion",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "material-params"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Successor to TRELLIS that represents assets as sparse O-Voxels carrying geometry and PBR attributes, compresses them with a high-ratio sparse VAE and generates them with large flow-matching transformers.",
+  "how_it_works": "Instead of lifting 2D foundation features onto voxels, the model learns directly from native 3D data. The O-Voxel is a sparse voxel structure that stores both geometry (without requiring a watertight iso-surface) and surface attributes such as base colour, roughness, metallic and opacity. A Sparse Compression VAE reduces spatial resolution by a large factor to give a compact latent, and flow-matching transformers generate that latent from an image. Because the representation is not an iso-surface field, open surfaces, non-manifold and internal structure survive the round trip, and conversions between mesh and O-Voxel are described as rendering-free.",
+  "when_to_use": "Choose it when image-to-3D must keep open surfaces (cloth, leaves), thin structure or PBR channels, and you have a large GPU. Prefer `trellis` for the lighter first-generation model with Gaussian output, `hunyuan3d-2-1` for another PBR-capable pipeline, and `triposr` when only a quick shape is needed.",
+  "cost": {
+    "class": "heavy",
+    "notes": "The repo gives timings by output resolution on an H100; consult it rather than relying on a figure here."
+  },
+  "failure_modes": [
+    "Very large model and memory use restrict it to high-end GPUs",
+    "Generated PBR maps can bake in lighting from the input photo",
+    "Cannot hallucinate unseen sides faithfully; they are plausible rather than correct",
+    "Alpha / opacity handling can leave jagged cut-outs on foliage"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2512.14692",
+      "role": "primary"
+    },
+    {
+      "key": "gh:microsoft/trellis.2",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "trellis",
+    "hunyuan3d-2-1",
+    "hunyuan3d-2"
+  ],
+  "extends": [
+    "trellis"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/trellis-2.json"
+  }
+}

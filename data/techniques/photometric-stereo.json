@@ -1,0 +1,63 @@
+{
+  "id": "photometric-stereo",
+  "title": "Photometric Stereo",
+  "aliases": [
+    "shape from shading, multi-light"
+  ],
+  "domain": "capture",
+  "subdomain": "shape from shading",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python"
+  ],
+  "year_introduced": 1980,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "normals",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Estimates per-pixel surface normals from several photos of a fixed object and camera under different known lighting directions, assuming a simple reflectance model.",
+  "how_it_works": "Place the camera and object still and capture images while varying the light direction. For a Lambertian surface each pixel's intensity is the dot product of the albedo-scaled normal with the light vector. With three or more known lights this becomes a linear system per pixel, solved by least squares for the scaled normal; its length is albedo and its direction the normal. Extra lights over-determine the system and let you reject shadows and specular highlights as outliers. The normal map is then integrated into a height field, which is a separate problem sensitive to noise and discontinuities. Modern variants relax the assumptions: calibrated non-Lambertian BRDFs, near lights, or learned networks for unknown lighting.",
+  "when_to_use": "Choose it for fine surface detail (coins, reliefs, skin, fabric) where geometry from multi-view matching is too smooth. Prefer `universal-photometric-stereo` when lights are uncalibrated or the material is glossy. Prefer `multi-view-stereo-patchmatch` for large-scale shape, and combine the two: MVS for the base shape, photometric normals for detail.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per-pixel linear solve is cheap; the cost is capture and normal integration."
+  },
+  "failure_modes": [
+    "Specular highlights and cast shadows break the Lambertian assumption and bias normals",
+    "Inaccurate light directions cause a low-frequency bending of the integrated surface",
+    "Inter-reflections in concavities flatten recovered depth",
+    "Integrating normals to depth accumulates drift and smears depth discontinuities"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1117/12.7972479",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "universal-photometric-stereo",
+    "bilateral-normal-integration",
+    "light-stage-reflectance-capture"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "bilateral-normal-integration",
+      "why": "Photometric stereo produces a normal map; normal integration turns it into a height field."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/photometric-stereo.json"
+  }
+}

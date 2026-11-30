@@ -1,0 +1,63 @@
+{
+  "id": "moge",
+  "title": "MoGe (Monocular Geometry Estimation)",
+  "aliases": [
+    "MoGe"
+  ],
+  "domain": "capture",
+  "subdomain": "monocular depth",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "point-cloud",
+    "depth",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Predicts an affine-invariant 3D point map from a single image, from which depth, normals, mask and field of view are derived, trained with optimal-alignment and multi-scale geometry losses.",
+  "how_it_works": "MoGe takes an image through a DINOv2 ViT and predicts, for every pixel, a 3D point in camera space, defined only up to an unknown global scale and shift. Training handles this ambiguity with a robust optimal alignment step that finds the best shift and scale for the prediction before comparing it to ground truth, using a strategy that limits the influence of outliers. Additional multi-scale local geometry losses encourage correct local surface shape, not just correct global positions. Because the output is a point map, camera focal length and a field-of-view estimate can be recovered by a fit, and normals computed from the surface. A later MoGe-2 variant adds metric scale.",
+  "when_to_use": "Choose it when you need clean single-image geometry with intrinsics, such as a point cloud or normals for a photo. Prefer `depth-pro` when you need metric depth, `depth-anything-v2` for fast relative depth, and `vggt` for multi-view data. Its normals can be integrated with `bilateral-normal-integration`.",
+  "cost": {
+    "class": "medium",
+    "notes": "Single ViT forward pass; interactive on a modern GPU."
+  },
+  "failure_modes": [
+    "Scale and shift are ambiguous in the base model, so point clouds are not metric",
+    "Thin structures, glass and mirrors produce wrong geometry",
+    "Per-frame inference is temporally inconsistent in video",
+    "Check repo for weight licences before commercial use"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2410.19115",
+      "role": "primary"
+    },
+    {
+      "key": "gh:microsoft/moge",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "depth-pro",
+    "depth-anything-v2",
+    "bilateral-normal-integration"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/moge.json"
+  }
+}

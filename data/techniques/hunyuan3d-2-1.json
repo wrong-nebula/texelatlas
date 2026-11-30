@@ -1,0 +1,63 @@
+{
+  "id": "hunyuan3d-2-1",
+  "title": "Hunyuan3D 2.1",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "shape diffusion + PBR texture synthesis",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "material-params",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "An update of Hunyuan3D 2.0 that replaces plain colour texturing with physically based material generation, released with its training code.",
+  "how_it_works": "The shape stage remains an image-conditioned diffusion transformer over a mesh latent. The change is in texturing: the paint model generates multi-view images for several material channels (albedo plus metallic and roughness) so that the assembled UV maps can be relit in a standard PBR renderer instead of having shading baked in. The authors also open the training pipeline for both stages, which makes fine-tuning on private assets possible. Everything else, including bare-mesh extraction and UV baking, follows the 2.0 design.",
+  "when_to_use": "Choose it when generated assets will be relit in an engine and need metallic and roughness maps. Prefer `hunyuan3d-2` when you only need albedo and want the lighter pipeline, `trellis-2` when open surfaces and native PBR voxels matter, and `trellis` for quick Gaussian previews.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Larger memory footprint than 2.0 because of the additional material views; see the repo for requirements."
+  },
+  "failure_modes": [
+    "Generated metallic and roughness are plausible guesses, not measurements, and can disagree with the albedo",
+    "Residual baked highlights in albedo from reference photo",
+    "Seams where multi-view material images overlap",
+    "Custom licence terms on weights (SPDX NOASSERTION)"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2506.15442",
+      "role": "primary"
+    },
+    {
+      "key": "gh:tencent-hunyuan/hunyuan3d-2.1",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hunyuan3d-2",
+    "hunyuan3d-paint",
+    "trellis-2"
+  ],
+  "extends": [
+    "hunyuan3d-2"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/hunyuan3d-2-1.json"
+  }
+}

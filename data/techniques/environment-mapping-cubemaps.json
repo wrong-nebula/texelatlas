@@ -1,0 +1,92 @@
+{
+  "id": "environment-mapping-cubemaps",
+  "title": "Environment mapping, cubemaps and skyboxes",
+  "aliases": [
+    "cube mapping",
+    "skybox",
+    "reflection mapping",
+    "HDRI backdrop",
+    "environment map"
+  ],
+  "domain": "gi",
+  "subdomain": "image-based lighting",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 1986,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Store the light arriving from the distant surroundings in a six-face cubemap or equirectangular image, then look it up by direction for backgrounds, mirror reflections and, once prefiltered, diffuse and glossy lighting.",
+  "how_it_works": "An environment map records incoming radiance as a function of direction only, which is exact when the light is far away compared with the object. The map is stored as six cube faces or a latitude-longitude image; a cubemap fetch converts a 3D direction into a face and texel, so there is no pole distortion and hardware filtering works across seams on modern GPUs.\n\nUses build on one lookup. The background is a draw at the far plane that samples the map with the view ray. A mirror reflection samples with `reflect(view, normal)`. Rough and diffuse lighting need the map convolved against a lobe, which is why engines prefilter it into mips ([split-sum-ibl](split-sum-ibl)) or project it into [spherical-harmonics-lighting](spherical-harmonics-lighting). Captured HDR data must stay in linear floating point; an LDR map clips the sun and makes every reflection look weak.\n\nThe map can be a photographed HDRI, a rendered sky ([hosek-wilkie-sky](hosek-wilkie-sky), [hillaire-sky-atmosphere](hillaire-sky-atmosphere)), or a capture from the scene itself.",
+  "when_to_use": "Choose it for the backdrop, for sky and studio lighting, and for reflections of things that are effectively at infinity.\n\nPrefer [reflection-probes-parallax-corrected-cubemaps](reflection-probes-parallax-corrected-cubemaps) for interiors, where finite room size makes plain lookups look pasted on. Prefer [screen-space-reflections](screen-space-reflections) or [path-tracing](path-tracing) when nearby dynamic objects must appear in reflections. Prefer [split-sum-ibl](split-sum-ibl) for glossy PBR lighting from the same map rather than raw reflect lookups.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One texture fetch per pixel for lookup; memory is six faces per probe, and prefiltering is a one-time cost."
+  },
+  "failure_modes": [
+    "Reflections have no parallax, so an object near a floor or wall looks as if its reflection were infinitely far away",
+    "Seams along cube edges if filtering across faces is not enabled or if prefilter does not wrap",
+    "Clipped suns and lights when the map is stored in 8 bits, making metals dull",
+    "Equirectangular maps stretch and alias near the poles",
+    "Reflected content cannot contain the object itself or any local dynamic light",
+    "Mismatched handedness or axis convention flips the map horizontally or vertically between tools"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/mcg.1986.276658",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://google.github.io/filament/Filament.html",
+      "role": "tutorial"
+    },
+    {
+      "key": "gh:google/filament",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "split-sum-ibl",
+    "spherical-harmonics-lighting",
+    "reflection-probes-parallax-corrected-cubemaps",
+    "hosek-wilkie-sky",
+    "irradiance-volumes"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "split-sum-ibl",
+      "why": "The raw environment map is the input that gets convolved per roughness into the prefiltered mip chain."
+    },
+    {
+      "id": "spherical-harmonics-lighting",
+      "why": "The same map projects to nine SH coefficients for cheap diffuse lighting."
+    },
+    {
+      "id": "hillaire-sky-atmosphere",
+      "why": "A rendered sky can be captured into a cubemap each time the sun moves, giving a dynamic environment."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/environment-mapping-cubemaps.json"
+  }
+}

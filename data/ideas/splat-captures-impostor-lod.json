@@ -1,0 +1,91 @@
+{
+  "id": "splat-captures-impostor-lod",
+  "title": "Far LOD for captured splat objects",
+  "techniques": [
+    "gaussian-splatting-3dgs",
+    "octahedral-impostors"
+  ],
+  "pipeline": [
+    "gaussian-splatting-3dgs",
+    "octahedral-impostors"
+  ],
+  "edges": [
+    {
+      "from": "gaussian-splatting-3dgs",
+      "to": "octahedral-impostors",
+      "type": "composite"
+    }
+  ],
+  "premise": "Captured objects such as trees, rocks or statues instanced by the thousand: near copies render as splats, far ones as octahedral impostors baked from those splats, giving splat scenes the LOD tail that meshes have long had.",
+  "dataflow": "[[gaussian-splatting-3dgs]] outputs gaussians for one segmented object. [[octahedral-impostors]] normally bakes from a mesh and material-params, so the hop is composite: the bake renders the gaussians themselves from directions on a hemi-octahedron, storing colour, alpha and an expected depth per texel into the atlas. At runtime the impostor writes texture and gbuffer outputs for distant instances, so the cost of sorting and blending millions of tiny far splats disappears, and a cross-fade swaps in real splats as instances come close.",
+  "how": "Per object, render the trained splats from a 16×16 grid of hemi-octahedral directions with an orthographic camera, writing premultiplied colour, alpha and depth (the alpha-weighted mean of splat depths). In three.js, draw far instances as impostor quads with frame blending and parallax, and near instances with a splat renderer such as Spark. Cross-fade over a distance band with dithered alpha. Splat colour already contains the captured lighting, so the impostor stays unlit and consistent with the splats. Choose the switch distance where an object covers only a small part of the screen.",
+  "risks": [
+    "Popping at the splat-to-impostor switch, because the two renderers blend differently.",
+    "Expected depth from soft splats is noisy, so parallax wobbles.",
+    "Baked lighting means instances cannot react to scene lights.",
+    "Atlas memory grows with the number of distinct captured objects."
+  ],
+  "budget": "Cheap for far instances; near instances cost normal splat rendering (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "gaussian splatting",
+      "impostors"
+    ],
+    [
+      "gaussian splatting",
+      "level of detail",
+      "billboard"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"gaussian splatting\" AND all:\"impostors\" → 1 result",
+      "GitHub repos: \"gaussian splatting\" impostors → 0 results",
+      "arXiv: all:\"gaussian splatting\" AND all:\"level of detail\" AND all:\"billboard\" → 0 results",
+      "GitHub repos: \"gaussian splatting\" \"level of detail\" billboard → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"impostors\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22impostors%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2501.17085",
+            "title": "Evaluating CrowdSplat: Perceived Level of Detail for Gaussian Crowds",
+            "authors": [
+              "Xiaohan Sun",
+              "Yinghan Xu",
+              "John Dingliana",
+              "Carol O'Sullivan"
+            ],
+            "year": 2025,
+            "url": "https://arxiv.org/abs/2501.17085"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" impostors",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"gaussian splatting\" AND all:\"level of detail\" AND all:\"billboard\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22gaussian%20splatting%22%20AND%20all%3A%22level%20of%20detail%22%20AND%20all%3A%22billboard%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"gaussian splatting\" \"level of detail\" billboard",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

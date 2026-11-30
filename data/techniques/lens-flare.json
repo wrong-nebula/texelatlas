@@ -1,0 +1,80 @@
+{
+  "id": "lens-flare",
+  "title": "Pseudo lens flare",
+  "aliases": [],
+  "domain": "post",
+  "subdomain": "lens effects",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "hdr-image"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Screen-space approximation of lens ghosts and halo: mirror the bright parts of the image about the screen centre, tint and chain them, and add the result back to the HDR buffer.",
+  "how_it_works": "A thresholded, downsampled copy of the HDR image provides the bright features. For each of N ghosts, a sample coordinate is mirrored around the image centre and scaled by an increasing factor, producing copies of the light sources along the line through the centre. A radial weight fades ghosts near the edges. A halo is formed by sampling along the direction to the centre at a fixed radius and weighting by a ring function. Each ghost is tinted via a 1D gradient texture and chromatic dispersion offsets of the three channels. The result is blurred slightly, optionally multiplied by a dirt texture, and added back before tonemapping.",
+  "when_to_use": "Choose it for a cheap cinematic lens artefact driven by whatever is bright in the frame, with no occlusion queries.\n\nPrefer sprite-based flares with occlusion for hero art-directed suns. For soft glow without ghosts use `dual-filter-bloom`.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A handful of fetches per pixel at quarter resolution, qualitative."
+  },
+  "failure_modes": [
+    "Ghosts appear for any bright pixel, so specular glints produce unintended flare",
+    "Flicker when a light moves off screen and its ghosts pop out",
+    "Looks artificial and repetitive without a lens dirt or aperture shape",
+    "Costs and result depend on the threshold, which is scene specific"
+  ],
+  "sources": [
+    {
+      "key": "url:https://john-chapman-graphics.blogspot.com/2013/02/pseudo-lens-flare.html",
+      "role": "primary"
+    },
+    {
+      "key": "gh:unity-technologies/postprocessing",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "lens-flare-specimen",
+      "title": "Left: bright lights only. Right: screen-space ghosts (image re-sampled through the centre at several scales) with chromatic offset",
+      "runtime": "glsl-fragment",
+      "params": {
+        "GAIN": 0.8,
+        "CA": 0.03
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\n\nconst float GAIN=0.8; // P\nconst float CA=0.03; // P\nconst vec4 M=vec4(-2.2,-1.2,-0.75,0.65); // P\nvec3 B(vec2 p){\n  vec2 a=p-vec2(.3,.18),b=p+vec2(.28,.2);\n  return vec3(.012,.014,.022)+vec3(1.,.85,.6)*.004/(dot(a,a)+.0006)+vec3(.6,.8,1.)*.002/(dot(b,b)+.0006);}\nvec3 bp(vec2 p){return max(B(p)-1.,vec3(0.));}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 uv=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=uv.x>0.;\n  vec3 col=B(uv);\n  if(R){vec3 fl=vec3(0.);\n    for(int i=0;i<4;i++){float m=M[i];\n      float w=pow(1.-clamp(length(uv)*1.5,0.,1.),1.5);\n      vec3 g=vec3(bp(uv*m*(1.+CA)).r,bp(uv*m).g,bp(uv*m*(1.-CA)).b);\n      fl+=g*w*mix(vec3(1.,.8,.6),vec3(.6,.8,1.),float(i)/3.);}\n    col+=fl*GAIN;}\n  col=col/(1.+col);\n  if(abs(uv.x)<.0015)col=vec3(1.);\n  fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "dual-filter-bloom",
+    "chromatic-aberration"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "dual-filter-bloom",
+      "why": "Ghosts are sampled from the bloom downsample chain."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/lens-flare.json"
+  }
+}

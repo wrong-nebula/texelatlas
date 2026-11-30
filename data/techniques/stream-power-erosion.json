@@ -1,0 +1,76 @@
+{
+  "id": "stream-power-erosion",
+  "title": "Stream-Power Erosion (Fluvial Terrain Uplift)",
+  "aliases": [
+    "stream power law",
+    "uplift-erosion",
+    "fluvial erosion terrain"
+  ],
+  "domain": "procgen",
+  "subdomain": "terrain erosion",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "desktop-gpu",
+    "python",
+    "houdini",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "heightfield",
+    "graph"
+  ],
+  "outputs": [
+    "heightfield"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Generates mountain ranges by evolving a heightfield under tectonic uplift and the stream-power law, in which erosion rate depends on drainage area and slope, producing coherent river networks and ridges at large scale.",
+  "how_it_works": "The terrain evolves as dh/dt = U - K A^m S^n: uplift U raises the surface while erosion removes material proportional to upstream drainage area A and slope S raised to empirical exponents. Each iteration computes flow direction (steepest descent on a graph), accumulates drainage area from high to low, and applies an implicit update that is unconditionally stable even for large timesteps. Because uplift is a user-paintable map, authors sketch where mountains rise and the erosion then carves a consistent valley network. Cordonnier and colleagues use this to go from a coarse uplift sketch to realistic ranges with only tens of iterations, and note it works naturally on regular grids, triangulations or quadtrees. Pits must be resolved so every cell drains to a sink.",
+  "when_to_use": "Choose it for continental or mountain-range scale terrain where drainage consistency matters, and when artists need to paint uplift rather than tune droplet counts. Prefer `hydraulic-erosion-stava` or `gpu-pipe-model-erosion` for local gullies and deposition detail, and `hydrology-terrain-synthesis` when you want to sketch the river network first.",
+  "cost": {
+    "class": "offline",
+    "notes": "Each iteration is a graph pass over all cells (flow routing plus an area accumulation); tens of iterations suffice, so seconds to minutes depending on resolution."
+  },
+  "failure_modes": [
+    "Local minima/lakes produce terraces unless depressions are filled or breached before routing",
+    "Single-direction (D8) flow gives blocky, grid-aligned river courses",
+    "Pure detachment-limited law yields no sediment deposition, so there are no alluvial fans or flat valley floors",
+    "Exponents m,n and K per rock type must be chosen together; bad values give sawtooth ridges or flat plateaus",
+    "Resolution-dependent drainage threshold changes river density"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.12820",
+      "role": "primary"
+    },
+    {
+      "key": "gh:h-schott/streampowererosion",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "hydraulic-erosion-stava",
+    "gpu-pipe-model-erosion",
+    "hydrology-terrain-synthesis",
+    "thermal-erosion",
+    "fractal-brownian-motion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "fractal-brownian-motion",
+      "why": "A noise-perturbed initial surface avoids flat starts and seeds drainage randomly."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/stream-power-erosion.json"
+  }
+}

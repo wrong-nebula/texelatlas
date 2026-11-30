@@ -1,0 +1,87 @@
+{
+  "id": "svgf",
+  "title": "Spatiotemporal Variance-Guided Filtering (SVGF)",
+  "aliases": [
+    "SVGF",
+    "A-SVGF"
+  ],
+  "domain": "post",
+  "subdomain": "path-tracing denoising",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "radiance",
+    "gbuffer",
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A real-time denoiser for 1-sample-per-pixel path-traced lighting: it reprojects history, estimates per-pixel variance, and drives an edge-aware wavelet blur whose strength follows that variance.",
+  "how_it_works": "Input is noisy irradiance (demodulated from albedo) at roughly one path per pixel plus a G-buffer with normals, depth and motion vectors. Stage one reprojects the previous frame's accumulated colour and its first two luminance moments, rejecting history at disocclusions or when normals and depth differ, and blends it exponentially. The moments give a temporal variance estimate; where history is too young (just revealed pixels) a small spatial neighbourhood supplies the variance instead. Stage two runs several iterations of an edge-avoiding à-trous wavelet filter (see `atrous-wavelet-filter`), with steps 1, 2, 4, 8, 16. Edge-stopping weights combine depth gradient, normal similarity and a luminance term normalised by the smoothed local standard deviation, so noisy regions blur broadly while clean ones keep detail. The first iteration's output is fed back as next frame's history. The filtered irradiance is finally multiplied by albedo again, preserving texture detail.",
+  "when_to_use": "Choose it as the default open, well-documented denoiser for diffuse and rough-glossy path-traced or ray-traced GI and shadows at one sample per pixel. Prefer `nvidia-nrd-relax-reblur` when you want a maintained production library that separates diffuse, specular and shadow signals, `open-image-denoise` for offline or interactive final-quality output, and `neural-radiance-caching` or `restir-gi` to reduce the noise at the source before filtering.",
+  "cost": {
+    "class": "medium",
+    "notes": "Five wavelet passes plus a temporal pass at full resolution; the original paper reports about 10 ms at 720p on a Titan X-class GPU in its own test scenes, so budget scales with resolution."
+  },
+  "failure_modes": [
+    "Ghosting and lag in lighting after fast-moving lights or objects because history rejection is only geometric",
+    "Over-blurred sharp specular reflections and mirror-like surfaces, since the filter assumes diffuse-like signals",
+    "Blotchy low-frequency 'boiling' where variance estimates are noisy after disocclusion",
+    "Loss of fine shadow or contact detail at the largest wavelet steps",
+    "Needs accurately demodulated albedo and a clean motion-vector buffer; errors become smear"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3105762.3105770",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://research.nvidia.com/publication/2017-07_spatiotemporal-variance-guided-filtering-real-time-reconstruction-path-traced",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidiagameworks/falcor",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "atrous-wavelet-filter",
+    "nvidia-nrd-relax-reblur",
+    "open-image-denoise",
+    "temporal-anti-aliasing",
+    "restir-gi",
+    "restir-di",
+    "path-tracing"
+  ],
+  "extends": [
+    "atrous-wavelet-filter"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-di",
+      "why": "ReSTIR reduces direct-lighting variance upstream; SVGF then cleans the remaining per-pixel noise."
+    },
+    {
+      "id": "temporal-anti-aliasing",
+      "why": "SVGF's denoised irradiance is remodulated by albedo and then goes through TAA for edge and specular stability."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/svgf.json"
+  }
+}

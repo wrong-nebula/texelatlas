@@ -1,0 +1,62 @@
+{
+  "id": "weathering-simulation",
+  "title": "Weathering simulation (weathered stone)",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "procedural texturing",
+  "stage": "material",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "houdini",
+    "blender",
+    "python"
+  ],
+  "year_introduced": 1999,
+  "inputs": [
+    "mesh",
+    "texture"
+  ],
+  "outputs": [
+    "texture",
+    "material-params"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Physically motivated ageing of surfaces: water flow, dust and salt deposition and erosion are simulated on the mesh to produce stains, crusts and wear that follow geometry and exposure rather than random noise.",
+  "how_it_works": "Dorsey et al. model stone as a slab of layers with a water-transport simulation. Rainwater flows over the surface following gravity and exposure; where water seeps in it dissolves and transports minerals and, depending on the wetness and the saturation, deposits them in layers or erodes material. Surface and subsurface moisture are tracked on a volumetric grid (slab) beneath each surface point, and weathering creates stains, crusts (gypsum), erosion and discolouration. Appearance is rendered with subsurface-scattering since weathered stone is translucent and layered. Later work (gamma-ton tracing, Chen et al. 2005) replaces the fluid simulation with particle tracing, a stochastic transport of weathering agents across the surface, which handles dust, rust, moss and peeling paint in much less time.",
+  "when_to_use": "Choose it when weathering must respond to geometry, orientation and exposure: ruins, monuments, rusting machinery. Prefer curvature- and AO-driven procedural masks in material shaders when you need a fast approximation in real-time. Prefer `procedural-noise-texturing` for unstructured variation, and `image-quilting` to extend a scanned weathered exemplar.",
+  "cost": {
+    "class": "offline",
+    "notes": "Simulation runs offline on a mesh or voxel grid; results are baked to textures."
+  },
+  "failure_modes": [
+    "Needs a watertight, well-tessellated mesh and parameter tuning per material",
+    "Simulation time and memory scale with grid resolution",
+    "Results look plausible but are not predictive of real ageing",
+    "Artist control is indirect; fixing one stain requires re-running the simulation"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/311535.311560",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/1073204.1073321",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "procedural-noise-texturing",
+    "image-quilting"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/weathering-simulation.json"
+  }
+}

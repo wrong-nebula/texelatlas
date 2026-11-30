@@ -1,0 +1,69 @@
+{
+  "id": "flip-pic-fluids",
+  "title": "FLIP/PIC fluids",
+  "aliases": [
+    "FLIP",
+    "PIC",
+    "PIC/FLIP"
+  ],
+  "domain": "simulation",
+  "subdomain": "hybrid particle-grid fluids",
+  "stage": "simulation",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "houdini",
+    "blender",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2005,
+  "inputs": [
+    "particles",
+    "voxels"
+  ],
+  "outputs": [
+    "particles",
+    "volume-density"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Hybrid fluid method: particles carry mass and velocity, a grid solves pressure, and FLIP-style delta transfer gives splashy, low-dissipation liquid motion.",
+  "how_it_works": "Each step: transfer particle velocities to a staggered MAC grid, add gravity, enforce boundary conditions, project the velocity field to be divergence-free with a pressure solve (PCG or multigrid), then transfer back. PIC copies the new grid velocity to particles, which is stable but very viscous. FLIP transfers only the change in grid velocity, preserving detail but noisy. Production solvers blend them (for example 95-99% FLIP). Particles are advected with the grid velocity, and re-seeded to keep about 8 per fluid cell. Sand and granular media can be modelled by adding a friction-based yield model on top. The surface is extracted from particles via a level-set or anisotropic kernel.",
+  "when_to_use": "Choose it when you want film-quality liquids with energetic splashes and little numerical dissipation. Prefer `sph-fluids` or `position-based-fluids` for realtime GPU liquids, `mpm-snow` when you also need elastoplastic solids (snow, sand, mud) in the same solver, and `stable-fluids` for smoke on a pure grid.",
+  "cost": {
+    "class": "offline",
+    "notes": "Pressure solve on the grid dominates; production solvers are offline or interactive at modest resolution."
+  },
+  "failure_modes": [
+    "FLIP noise: high-frequency velocity jitter and splash 'fizz' when blend ratio is too high",
+    "Volume drift or loss without particle-count-per-cell maintenance and volume correction",
+    "Thin features below the grid resolution are lost or turn into clumps",
+    "Pressure solve with free-surface and solid boundaries is sensitive to bad Neumann/Dirichlet setups"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/1073204.1073298",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://matthias-research.github.io/pages/tenMinutePhysics",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "stable-fluids",
+    "sph-fluids",
+    "position-based-fluids",
+    "mpm-snow"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/flip-pic-fluids.json"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "radiosity",
+  "title": "Radiosity (Hemicube Form Factors)",
+  "aliases": [
+    "classical radiosity",
+    "finite-element GI"
+  ],
+  "domain": "gi",
+  "subdomain": "finite element GI",
+  "stage": "lighting",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1984,
+  "inputs": [
+    "mesh",
+    "material-params"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Divides surfaces into patches and solves a linear system for diffuse light exchange using form factors. View-independent; the solution can be stored in vertex colors or lightmaps.",
+  "how_it_works": "Radiosity assumes every surface is a perfect diffuser, so the light leaving a patch does not depend on the viewer. Each patch `i` has a radiosity `B_i` equal to its emission plus its reflectance times the light arriving from every other patch, `sum_j F_ij B_j`. `F_ij` are **form factors**: the fraction of light leaving `i` that lands directly on `j`. That is a linear system `B = E + R F B`.\n\nForm factors come from geometry. The **hemicube** method places a half cube on patch `i`, renders the scene onto its five faces with each patch painted its own ID, and sums per-pixel weights (delta form factors) for each ID, using the GPU's visibility sorting. Solving the system by Gauss-Seidel, or by **progressive refinement** (repeatedly \"shooting\" the patch with the most unshot energy), gives a usable image after a few iterations.\n\nThe mesh is typically adaptively subdivided where radiosity changes quickly, such as at shadow boundaries. The result is stored per vertex or per lightmap texel, and any camera can render it with ordinary Gouraud or texture mapping.",
+  "when_to_use": "Choose it for a quick, conceptually simple baker of diffuse-only static lighting, and for teaching: it is the origin of lightmaps and precomputed GI.\n\nPrefer [lightmap-baking](lightmap-baking) with [path-tracing](path-tracing) as the integrator for production, since it handles non-diffuse materials and complex lights. Prefer [instant-radiosity](instant-radiosity) when you want a GPU-friendly approximation with light-path sampling. Prefer [photon-mapping](photon-mapping) when glossy and caustic transport matter.",
+  "cost": {
+    "class": "offline",
+    "notes": "Form-factor computation scales quadratically in patch count without hierarchies; progressive refinement trades time for visible convergence."
+  },
+  "failure_modes": [
+    "Diffuse-only: no specular, glossy or caustic transport",
+    "Visible mesh artifacts (blocky shading, light leaks at patch edges) when the patch mesh is too coarse relative to lighting detail",
+    "Hemicube aliasing and missed small patches because of pixel resolution",
+    "Memory and time grow quickly with patch count, motivating hierarchical radiosity"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/964965.808601",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/325334.325171",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lightmap-baking",
+    "instant-radiosity",
+    "irradiance-caching",
+    "path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "lightmap-baking",
+      "why": "Radiosity solutions are written into lightmap texels that the real-time shader samples."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/radiosity.json"
+  }
+}

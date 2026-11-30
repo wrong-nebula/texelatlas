@@ -1,0 +1,63 @@
+{
+  "id": "light-stage-reflectance-capture",
+  "title": "Light Stage Reflectance Capture",
+  "aliases": [
+    "light stage",
+    "reflectance field capture"
+  ],
+  "domain": "capture",
+  "subdomain": "appearance capture",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 2000,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "texture",
+    "material-params",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Photographs a subject lit from many directions, one at a time, to record its reflectance field, enabling relighting and recovery of albedo, normals and specular layers.",
+  "how_it_works": "A rig of many point-like light sources on a sphere around the subject is flashed in sequence while a calibrated camera captures an image per light. Because light transport is linear, the stack of images is the subject's reflectance field sampled at the light directions. Any lighting environment is reproduced by weighting each basis image by the environment's radiance in that direction and summing, which gives physically correct relighting with all inter-reflection and subsurface effects included. Later systems add polarised lighting to separate specular from diffuse components, and gradient illumination patterns to estimate normals and albedo with few frames. These measurements feed photoreal digital humans and give training data for appearance models.",
+  "when_to_use": "Choose it for the highest-fidelity skin or object appearance capture and relighting when you can build or access a rig. Prefer `photometric-stereo` for a cheaper, small-scale rig that only needs normals and albedo, `nerf` or `gaussian-splatting-3dgs` for casual capture with baked-in lighting, and `universal-photometric-stereo` for handheld varying light.",
+  "cost": {
+    "class": "offline",
+    "notes": "Capture takes a fraction of a second to seconds per pose; relighting from the basis images is cheap."
+  },
+  "failure_modes": [
+    "Subject motion between flashes causes ghosting unless frames are aligned",
+    "Finite light count restricts relighting to low-to-mid frequency environments, with sharp highlights stepping",
+    "Needs large, calibrated hardware, so cost and access are limiting",
+    "Polarisation separation fails for strongly depolarising materials"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/344779.344855",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "photometric-stereo",
+    "universal-photometric-stereo"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "photometric-stereo",
+      "why": "Light stage frames provide the multi-light images from which normals and albedo are solved."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/light-stage-reflectance-capture.json"
+  }
+}

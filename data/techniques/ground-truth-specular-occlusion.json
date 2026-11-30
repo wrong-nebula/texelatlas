@@ -1,0 +1,66 @@
+{
+  "id": "ground-truth-specular-occlusion",
+  "title": "Ground-Truth Specular Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "AO post-correction",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "normals",
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Converts the AO visibility cone and the specular lobe into an intersection so reflections are darkened only where the lobe actually faces occluders.",
+  "how_it_works": "Specular lighting from probes or environment maps ignores local geometry, so reflections leak into crevices. The method models the unoccluded region as a cone around the bent normal with aperture from the AO value, and the specular lobe as a cone around the reflection vector with width from roughness. It then evaluates the solid-angle overlap of the two cones analytically, and fits the result with a compact function of AO, roughness and the angle between the cones. Multiply the result into specular ambient lighting. It needs the bent normal and AO from the same pass and a few ALU instructions.",
+  "when_to_use": "Choose it for image-based specular lighting with screen-space AO when reflections leak into occluded areas. Prefer a real traced term (`ray-traced-ambient-occlusion` or reflection tracing) when accuracy matters more than cost, and plain horizon occlusion (`bent-normals`) for a cruder fix.",
+  "cost": {
+    "class": "cheap",
+    "notes": "A few ALU instructions per pixel plus bent normals from the AO pass."
+  },
+  "failure_modes": [
+    "Depends on a correct bent normal and AO input",
+    "Approximate for rough lobes where the cone model is poor",
+    "Cannot darken reflections of off-screen blockers",
+    "May dim reflections excessively in narrow concavities"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.activision.com/cdn/research/Practical_Real_Time_Strategies_for_Accurate_Indirect_Occlusion_NEW%20VERSION_COLOR.pdf",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ground-truth-ambient-occlusion",
+    "bent-normals",
+    "multi-bounce-ambient-occlusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "bent-normals",
+      "why": "Bent normal supplies the cone axis that the specular lobe is intersected against."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/ground-truth-specular-occlusion.json"
+  }
+}

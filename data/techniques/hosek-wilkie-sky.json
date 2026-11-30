@@ -1,0 +1,67 @@
+{
+  "id": "hosek-wilkie-sky",
+  "title": "Hosek-Wilkie Sky Model",
+  "aliases": [
+    "Hosek sky",
+    "analytic full-spectral sky-dome radiance"
+  ],
+  "domain": "volumes",
+  "subdomain": "atmosphere",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "material-params"
+  ],
+  "outputs": [
+    "radiance",
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Analytic sky-dome radiance fitted to brute-force atmospheric simulations, with turbidity, ground albedo and solar elevation controls and a correct sun-disc and horizon behaviour.",
+  "how_it_works": "Like the Perez-style approach, the sky radiance is a closed-form expression in the view direction and sun angle, but the fit is far more accurate. A nine-parameter formula adds terms for the circumsolar brightening (a Mie-like lobe), for horizon darkening, and for multiple scattering, with a ground-albedo dependence. The nine coefficients and a zenith radiance are not computed analytically: they are interpolated from tables obtained by fitting simulation data over turbidity, albedo, solar elevation and wavelength. The RGB variant uses tables for three wavelength bands, and a spectral version covers many bands. At run time you fetch the coefficients once per frame on the CPU (sun elevation and turbidity change slowly) and evaluate one formula per pixel on the GPU.",
+  "when_to_use": "Choose it for ground-based skies when you want accurate color from dawn to dusk, including a visible solar aureole, and when the table-lookup coefficients can be baked into uniforms.\n\nPrefer `preetham-sky` when a smaller code footprint is more important than accuracy. Prefer `hillaire-sky-atmosphere` when you need aerial perspective, camera altitude changes or a sun below the horizon. Prefer `precomputed-atmospheric-scattering` for planet-scale views.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One formula evaluation per pixel; coefficient interpolation is done on the CPU once per frame."
+  },
+  "failure_modes": [
+    "Coefficient tables are large and embedded as data, which makes porting error-prone",
+    "Valid only for sun above or near the horizon; twilight needs another model",
+    "No aerial perspective: distant objects are not tinted",
+    "Ground albedo only changes the sky radiance, not the ground itself",
+    "RGB fit can show a slight hue shift versus the spectral version"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2185520.2185591",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "preetham-sky",
+    "hillaire-sky-atmosphere",
+    "precomputed-atmospheric-scattering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "exponential-height-fog",
+      "why": "Sky horizon radiance gives a matching fog color."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/volumes/hosek-wilkie-sky.json"
+  }
+}

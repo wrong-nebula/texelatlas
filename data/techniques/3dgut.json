@@ -1,0 +1,64 @@
+{
+  "id": "3dgut",
+  "title": "3DGUT (Unscented Transform Gaussian Splatting)",
+  "aliases": [
+    "3D Gaussian Unscented Transform"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "gaussians"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Keeps the fast rasteriser of 3DGS but projects Gaussians with an unscented transform, supporting fisheye, rolling shutter and other distorted cameras and enabling secondary rays in the companion ray tracer.",
+  "how_it_works": "3DGS projects each Gaussian through a first-order Jacobian of the camera model, which is only valid for pinhole cameras and breaks with strong lens distortion or time-varying poses. 3DGUT instead pushes a small set of sigma points sampled from each 3D Gaussian through the exact, possibly nonlinear camera projection, then refits a 2D Gaussian from the transformed points, as in the unscented Kalman filter. Because evaluation is point-wise it works for any projection function, including rolling-shutter models. Particle values are evaluated in 3D along the ray rather than in a 2D screen footprint, which also aligns the representation with ray tracing of the same primitives for reflections and refractions, as in the paired 3DGRT work.",
+  "when_to_use": "Choose it for wide-angle, fisheye or rolling-shutter captures (automotive, drones, action cameras) or when you want one trained scene to be rasterised and ray traced. Prefer `gaussian-splatting-3dgs` for ordinary pinhole captures with the most mature ecosystem and `gsplat` if you want a general library.",
+  "cost": {
+    "class": "medium",
+    "notes": "Rasterisation speed is comparable to 3DGS; extra sigma-point projection adds a modest cost."
+  },
+  "failure_modes": [
+    "Unscented approximation can be inaccurate for very large Gaussians near the camera under extreme distortion",
+    "Needs calibrated camera models, wrong distortion coefficients bake into the scene",
+    "Reference implementation is CUDA-only",
+    "Secondary-ray effects require the ray-tracing path, which is slower than rasterisation"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2412.12507",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nv-tlabs/3dgrut",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "gsplat",
+    "stopthepop"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/3dgut.json"
+  }
+}

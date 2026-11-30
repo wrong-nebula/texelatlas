@@ -1,0 +1,469 @@
+{
+  "engine": "unity",
+  "engine_version": "Unity 6 (6000.3; URP/HDRP 17.3 source). HDRP-only features noted.",
+  "checked": "2026-11-30",
+  "cells": {
+    "blend-shapes-morph-targets": {
+      "level": "builtin",
+      "how": "SkinnedMeshRenderer.SetBlendShapeWeight(index, weight); import blend shapes with the model",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SkinnedMeshRenderer.SetBlendShapeWeight.html",
+          "match": "SetBlendShapeWeight"
+        }
+      ]
+    },
+    "blinn-phong-reflection": {
+      "level": "builtin",
+      "how": "URP > Shader \"Universal Render Pipeline/Simple Lit\"",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl",
+          "match": "CalculateBlinnPhong"
+        }
+      ],
+      "note": "URP Simple Lit shader."
+    },
+    "curl-noise-flow": {
+      "level": "official",
+      "how": "VFX Graph > Operator > Perlin Curl Noise (also Cellular/Value); Turbulence block",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.visualeffectgraph/Documentation~/Operator-PerlinCurlNoise.md",
+          "match": "Curl"
+        }
+      ],
+      "note": "Requires the Visual Effect Graph package."
+    },
+    "deferred-shading": {
+      "level": "builtin",
+      "how": "HDRP Asset > Lit Shader Mode = Deferred (or Both); URP Renderer > Rendering Path = Deferred",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Forward-And-Deferred-Rendering.md",
+          "match": "Lit Shader Mode"
+        }
+      ]
+    },
+    "deferred-and-projected-decals": {
+      "level": "builtin",
+      "how": "HDRP: Decal Projector; URP: Renderer > Add Renderer Feature > Decal",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/decals.md",
+          "match": "Decal Projector"
+        },
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.universal/Runtime/Decal/DecalProjector.cs",
+          "match": "DecalProjector"
+        }
+      ]
+    },
+    "environment-mapping-cubemaps": {
+      "level": "builtin",
+      "how": "Lighting > Environment > Skybox Material (cubemap/panoramic); HDRP Volume > Visual Environment = HDRI Sky",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-skybox.html",
+          "match": "skybox"
+        }
+      ]
+    },
+    "fixed-timestep-integration": {
+      "level": "builtin",
+      "how": "Project Settings > Time > Fixed Timestep; MonoBehaviour.FixedUpdate",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Time-fixedDeltaTime.html",
+          "match": "fixedDeltaTime"
+        }
+      ]
+    },
+    "fresnel-schlick-approximation": {
+      "level": "builtin",
+      "how": "Used by HDRP/URP Lit shading; Shader Graph Fresnel Effect node for authored use",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.core/ShaderLibrary/BSDF.hlsl",
+          "match": "F_Schlick"
+        }
+      ],
+      "note": "ShaderLibrary function F_Schlick."
+    },
+    "geometry-clipmaps-terrain": {
+      "level": "none"
+    },
+    "gltf-2-0": {
+      "level": "official",
+      "how": "Package Manager > Unity Registry > glTFast (com.unity.cloud.gltfast)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.0/manual/index.html",
+          "match": "glTFast"
+        }
+      ],
+      "note": "Unity-published package; import and runtime load."
+    },
+    "gpu-particle-systems": {
+      "level": "official",
+      "how": "Visual Effect Graph asset on a Visual Effect component (compute-driven particles)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.visualeffectgraph/Documentation~/System-Requirements.md",
+          "match": "compute shaders"
+        }
+      ],
+      "note": "Requires the Visual Effect Graph package."
+    },
+    "hardware-tessellation-pn-triangles": {
+      "level": "builtin",
+      "how": "HDRP Lit Tessellation material; Displacement Mode = Tessellation",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/lit-tessellation-material.md",
+          "match": "Tessellation"
+        }
+      ],
+      "note": "HDRP only; Phong tessellation with displacement."
+    },
+    "hashed-alpha-testing": {
+      "level": "none",
+      "note": "Alpha-to-coverage is built in (a related but different technique); there is no hashed alpha mode."
+    },
+    "hdr-display-output-pq": {
+      "level": "builtin",
+      "how": "HDRP Asset / Graphics Settings HDR Output; Volume > Tonemapping",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/HDR-Output.md",
+          "match": "HDR Output"
+        }
+      ]
+    },
+    "hybrid-ray-traced-reflections": {
+      "level": "builtin",
+      "how": "HDRP Volume > Ray-Traced Reflections (layers over Screen Space Reflection)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Ray-Traced-Reflections.md",
+          "match": "Screen Space Reflection"
+        }
+      ],
+      "note": "HDRP with DXR hardware only."
+    },
+    "kajiya-kay-hair-shading": {
+      "level": "builtin",
+      "how": "HDRP Hair Shader Graph > Material Type = Approximate",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/snippets/shader-properties/surface-options/material-type-hair.md",
+          "match": "Kajiya-Kay"
+        }
+      ],
+      "note": "HDRP Hair shader."
+    },
+    "marschner-hair-scattering": {
+      "level": "builtin",
+      "how": "HDRP Hair Shader Graph > Material Type = Physically Based",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/snippets/shader-properties/surface-options/material-type-hair.md",
+          "match": "Marschner"
+        }
+      ],
+      "note": "HDRP Hair shader."
+    },
+    "linear-color-workflow": {
+      "level": "builtin",
+      "how": "Project Settings > Player > Other Settings > Color Space = Linear",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ColorSpace.Linear.html",
+          "match": "Linear"
+        }
+      ]
+    },
+    "mipmapping-anisotropic-filtering": {
+      "level": "builtin",
+      "how": "Texture Import Settings > Generate Mip Maps, Aniso Level; Texture.anisoLevel",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Texture-anisoLevel.html",
+          "match": "anisoLevel"
+        }
+      ]
+    },
+    "msdf-sdf-text-rendering": {
+      "level": "official",
+      "how": "TextMeshPro SDF font assets (Font Asset Creator)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/TextMeshPro/FontAssetsCreator.html",
+          "match": "SDF"
+        }
+      ],
+      "note": "Single-channel SDF; MSDF is not built in."
+    },
+    "omnidirectional-shadow-maps": {
+      "level": "builtin",
+      "how": "Light > Type = Point > Shadow Type; HDRP Punctual shadows",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Shadows-in-HDRP.md",
+          "match": "Point Light"
+        }
+      ]
+    },
+    "open-image-denoise": {
+      "level": "official",
+      "how": "HDRP Volume > Path Tracing > Denoising = Intel Open Image Denoise (Unity Denoising package)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/reference-path-tracing.md",
+          "match": "Intel Open Image Denoise"
+        }
+      ],
+      "note": "Also NVIDIA OptiX; HDRP path tracing only."
+    },
+    "particle-systems": {
+      "level": "builtin",
+      "how": "Add a ParticleSystem (Shuriken) component",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystem.html",
+          "match": "ParticleSystem"
+        }
+      ]
+    },
+    "physical-light-units-and-exposure": {
+      "level": "builtin",
+      "how": "HDRP Volume > Exposure; Light > Intensity unit Lux/Lumen/Candela/EV100",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Physical-Light-Units.md",
+          "match": "Lux"
+        },
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Override-Exposure.md",
+          "match": "Exposure"
+        }
+      ],
+      "note": "HDRP."
+    },
+    "planar-reflections-oblique-clipping": {
+      "level": "builtin",
+      "how": "HDRP: Planar Reflection Probe",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/Planar-Reflection-Probe.md",
+          "match": "Planar Reflection Probe"
+        }
+      ],
+      "note": "HDRP only."
+    },
+    "quaternion-slerp-interpolation": {
+      "level": "builtin",
+      "how": "Quaternion.Slerp(a, b, t)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion.Slerp.html",
+          "match": "Slerp"
+        }
+      ]
+    },
+    "reflection-probes-parallax-corrected-cubemaps": {
+      "level": "builtin",
+      "how": "Reflection Probe > Box Projection (ReflectionProbe.boxProjection)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ReflectionProbe-boxProjection.html",
+          "match": "boxProjection"
+        }
+      ]
+    },
+    "reoriented-normal-mapping": {
+      "level": "builtin",
+      "how": "Shader Graph > Normal Blend node > Mode = Reoriented",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.shadergraph/Documentation~/Normal-Blend-Node.md",
+          "match": "Reoriented"
+        }
+      ]
+    },
+    "reverse-z-depth-buffer": {
+      "level": "builtin",
+      "how": "Automatic on supported platforms; shader macro UNITY_REVERSED_Z",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/SL-PlatformDifferences.html",
+          "match": "UNITY_REVERSED_Z"
+        }
+      ]
+    },
+    "shadow-map-bias-slope-scale-normal-offset": {
+      "level": "builtin",
+      "how": "Light > Shadow Type; Light.shadowBias and Light.shadowNormalBias",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Light-shadowBias.html",
+          "match": "shadowBias"
+        },
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Light-shadowNormalBias.html",
+          "match": "shadowNormalBias"
+        }
+      ]
+    },
+    "soft-particles": {
+      "level": "official",
+      "how": "VFX Graph output > Use Soft Particle",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.visualeffectgraph/Documentation~/Context-OutputSharedSettings.md",
+          "match": "Use Soft Particle"
+        }
+      ],
+      "note": "VFX Graph package."
+    },
+    "virtual-texturing": {
+      "level": "builtin",
+      "how": "HDRP Asset > Streaming Virtual Texturing; Shader Graph Sample Virtual Texture node",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/HDRP-Asset.md",
+          "match": "Streaming Virtual Texturing"
+        }
+      ],
+      "note": "HDRP."
+    },
+    "foliage-wind-animation": {
+      "level": "builtin",
+      "how": "GameObject > 3D Object > Wind Zone (bends Terrain trees and SpeedTree)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/class-WindZone.html",
+          "match": "Wind Zone"
+        }
+      ],
+      "note": "Tree wind only; grass and custom meshes need shaders."
+    },
+    "flow-map-water": {
+      "level": "builtin",
+      "how": "HDRP Water System > Current Map / water decals",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Documentation~/water-create-a-current-in-the-water-system.md",
+          "match": "current map"
+        }
+      ],
+      "note": "HDRP water currents."
+    },
+    "intel-xess": {
+      "level": "none",
+      "note": "Unity 6 ships DLSS, FSR 2 and STP upscalers; XeSS is not built in."
+    },
+    "matcap-shading": {
+      "level": "none",
+      "note": "HDRP MatCap exists only as a Scene debug view, not an authorable shading mode."
+    },
+    "pre-integrated-skin-shading": {
+      "level": "none",
+      "note": "HDRP uses screen-space Subsurface Scattering with diffusion profiles, not pre-integrated LUTs."
+    },
+    "hardware-occlusion-queries": {
+      "level": "none",
+      "note": "GPU Resident Drawer uses depth-pyramid occlusion culling, not hardware queries."
+    },
+    "3d-gaussian-ray-tracing": {
+      "level": "none"
+    },
+    "4d-gaussian-splatting": {
+      "level": "none"
+    },
+    "deepsdf-neural-sdf": {
+      "level": "none"
+    },
+    "dreamgaussian": {
+      "level": "none"
+    },
+    "gamengen": {
+      "level": "none"
+    },
+    "lightglue-feature-matching": {
+      "level": "none"
+    },
+    "nerfstudio": {
+      "level": "none"
+    },
+    "polygen": {
+      "level": "none"
+    },
+    "rignet-neural-rigging": {
+      "level": "none"
+    },
+    "icp-registration": {
+      "level": "none"
+    },
+    "atrous-wavelet-filter": {
+      "level": "none"
+    },
+    "svgf": {
+      "level": "none"
+    },
+    "nvidia-nrd-relax-reblur": {
+      "level": "none"
+    },
+    "cdlod-terrain": {
+      "level": "none"
+    },
+    "cellular-automata-cave-generation": {
+      "level": "none"
+    },
+    "curvature-map-baking": {
+      "level": "none"
+    },
+    "normal-map-baking": {
+      "level": "none"
+    },
+    "deep-shadow-maps": {
+      "level": "none"
+    },
+    "discrete-elastic-rods": {
+      "level": "none"
+    },
+    "disney-hair-bsdf": {
+      "level": "none"
+    },
+    "strand-based-real-time-hair": {
+      "level": "none"
+    },
+    "shell-fur-rendering": {
+      "level": "none"
+    },
+    "masked-software-occlusion-culling": {
+      "level": "none"
+    },
+    "progressive-meshes": {
+      "level": "none"
+    },
+    "screen-space-fluid-rendering": {
+      "level": "none"
+    },
+    "weber-penn-tree-generation": {
+      "level": "none"
+    },
+    "xdog-stylization": {
+      "level": "none"
+    },
+    "sample-distribution-shadow-maps": {
+      "level": "none"
+    },
+    "visibility-buffer": {
+      "level": "none"
+    },
+    "weighted-blended-oit": {
+      "level": "none"
+    }
+  }
+}

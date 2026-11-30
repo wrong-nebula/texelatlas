@@ -1,0 +1,72 @@
+{
+  "id": "cdlod-terrain",
+  "title": "CDLOD terrain",
+  "aliases": [
+    "Continuous Distance-Dependent LOD",
+    "CDLOD"
+  ],
+  "domain": "performance",
+  "subdomain": "terrain LOD",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2010,
+  "inputs": [
+    "heightfield"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Select quadtree nodes by distance to the camera, draw each as the same small grid mesh, and morph vertices in the shader so every LOD change is continuous.",
+  "how_it_works": "The heightmap is covered by a quadtree. Each frame, the tree is traversed from the root: a node is drawn at its level if the camera lies beyond that level's range, otherwise it splits into four children. Ranges are chosen per level, usually doubling, and nodes are also frustum-culled using min/max height bounds stored per node.\n\nEvery selected node renders one shared grid mesh, scaled and offset to the node. In the vertex shader the morph factor, derived from distance within the level's transition band, slides odd vertices onto the coarser grid, so geometry is identical to the parent's LOD at the boundary and no popping or stitching meshes are needed.\n\nNeighboring nodes at different levels agree at their shared edges because the morph reaches full by the range edge, which also removes T-junction cracks.",
+  "when_to_use": "Choose it for heightfield terrain where you want a simple, robust LOD with no seam geometry and adaptive node selection, with ranges tunable per level. Prefer `geometry-clipmaps-terrain` when you want toroidal update of the height data and a fixed, flatter workload. Prefer `nanite-virtualized-geometry` for non-heightfield terrain. Use `hydraulic-erosion-stava` or `gpu-pipe-model-erosion` output as the input heightmap.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Node selection on CPU is tiny; GPU cost is a few hundred instanced grid draws with texture-fetched heights."
+  },
+  "failure_modes": [
+    "Heightfield only: no overhangs or caves",
+    "Range settings that do not cover the morph band cause visible LOD swimming near transitions",
+    "Very distant flat areas still draw full-resolution nodes unless ranges are tuned",
+    "Per-node min/max bounds must be recomputed if terrain is edited at runtime, or culling becomes wrong",
+    "Texture and normal maps sampled at one LOD while the mesh morphs can show slight shading slide"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1080/2151237x.2009.10129287",
+      "role": "primary"
+    },
+    {
+      "key": "gh:fstrugar/cdlod",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "geometry-clipmaps-terrain",
+    "hydraulic-erosion-stava",
+    "gpu-pipe-model-erosion",
+    "virtual-texturing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gpu-pipe-model-erosion",
+      "why": "Eroded heightmaps produced on the GPU are streamed straight into the node height textures."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/cdlod-terrain.json"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "procedural-city-roads",
+  "title": "Procedural City Generation (L-system Road Networks)",
+  "aliases": [
+    "Parish and Müller city generation",
+    "CityEngine road growth"
+  ],
+  "domain": "procgen",
+  "subdomain": "buildings and cities",
+  "stage": "procedural",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "houdini",
+    "blender",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "heightfield",
+    "texture"
+  ],
+  "outputs": [
+    "graph",
+    "layout",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Generate a city by growing a street network with an extended L-system that responds to population-density and terrain maps, then subdividing the blocks into lots and extruding buildings.",
+  "how_it_works": "The pipeline starts from input maps (elevation, water, population density). An extended L-system grows the road network: each road segment either continues or branches, with parameters adjusted by the local maps and by local constraints such as avoiding water or slopes, and segments snap to nearby intersections to form a connected graph. Road patterns (grid, radial, organic) are set per region. The enclosed regions between roads are extracted as blocks and recursively subdivided into building lots, and buildings are generated per lot (originally with a lot-specific L-system, later with CGA-style grammars). Textured facades then dress the geometry.",
+  "when_to_use": "Choose it to generate road graphs and block structure for settlements that respond to terrain and density maps. Prefer `cga-shape-grammar` for the building detail pass, `voronoi-lloyd-relaxation` for organic block subdivision, `poisson-disk-sampling` for scattering trees or props in the blocks, and `bsp-dungeon-generation` for interior or room layouts.",
+  "cost": {
+    "class": "medium",
+    "notes": "Road growth and lot subdivision are fast; building mesh generation dominates for large cities."
+  },
+  "failure_modes": [
+    "Road graphs get dead ends, tiny blocks or non-planar crossings unless snapping and cleanup rules are applied",
+    "Lots with unusual shapes cannot hold buildings and are left empty or filled with bad footprints",
+    "Growth near water or slopes may violate constraints without careful cost functions",
+    "Parameter interplay is non-obvious, so tuning city 'feel' is trial and error"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/383259.383292",
+      "role": "primary"
+    },
+    {
+      "key": "gh:probabletrain/mapgenerator",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "cga-shape-grammar",
+    "l-systems",
+    "voronoi-lloyd-relaxation",
+    "poisson-disk-sampling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/procedural-city-roads.json"
+  }
+}

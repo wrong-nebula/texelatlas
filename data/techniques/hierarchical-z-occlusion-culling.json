@@ -1,0 +1,70 @@
+{
+  "id": "hierarchical-z-occlusion-culling",
+  "title": "Hierarchical-Z occlusion culling",
+  "aliases": [
+    "Hi-Z culling",
+    "HZB culling"
+  ],
+  "domain": "performance",
+  "subdomain": "occlusion culling",
+  "stage": "performance",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 1993,
+  "inputs": [
+    "depth",
+    "mesh"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Build a mip chain of the depth buffer keeping the farthest depth per texel, then reject any object whose bounds lie entirely behind that conservative depth.",
+  "how_it_works": "After rendering occluders, downsample the depth buffer into a pyramid where each texel stores the maximum (farthest) depth of the texels beneath it. To test an object, project its bounding box to screen, pick the mip level at which the box covers about one texel or a few, sample depth there, and compare the box's nearest depth against it. If the nearest point is behind everything, the object is hidden.\n\nGPU-driven engines typically reuse the previous frame's depth, reprojected, then test and draw in a second pass to fix false rejections.",
+  "when_to_use": "Choose it for dense indoor or urban scenes where large occluders hide most geometry. Prefer software occlusion rasterization on CPU for non-GPU-driven pipelines, or portal and PVS systems for static levels. Prefer plain frustum culling in open, flat scenes where occlusion rarely helps.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Pyramid build is a few small passes; tests are a handful of texture fetches per object."
+  },
+  "failure_modes": [
+    "Using last frame's depth causes objects to be culled wrongly after fast camera or object motion",
+    "Conservative tests miss thin occluders, leaving culling inefficient",
+    "Mip selection errors give over-culling and visible holes",
+    "Needs depth readable as a texture, which complicates MSAA"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/166117.166147",
+      "role": "primary"
+    },
+    {
+      "key": "gh:zeux/niagara",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gpu-driven-rendering",
+    "meshlets"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "meshlets",
+      "why": "Meshlet bounding spheres project to small boxes that the pyramid can reject cheaply."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/hierarchical-z-occlusion-culling.json"
+  }
+}

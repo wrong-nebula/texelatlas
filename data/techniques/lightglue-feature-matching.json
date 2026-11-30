@@ -1,0 +1,73 @@
+{
+  "id": "lightglue-feature-matching",
+  "title": "LightGlue feature matching",
+  "aliases": [
+    "LightGlue"
+  ],
+  "domain": "capture",
+  "subdomain": "learned feature matching",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python",
+    "cpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "camera-poses",
+    "point-cloud"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A transformer matcher that pairs local keypoints such as SuperPoint or DISK between two images and stops early on easy pairs, giving accurate correspondences for SfM and localisation.",
+  "how_it_works": "Given keypoints with descriptors from a detector for two images, LightGlue runs a stack of attention layers. Each layer applies self-attention within an image and cross-attention across the pair, with rotary positional encodings on keypoint positions, then predicts assignment scores. A small classifier after each layer decides if a keypoint's match is already confident (so it is frozen) or whether the pair is already settled, and a pruning step removes keypoints unlikely to match, so easy image pairs finish in fewer layers than hard ones. Final matches come from a mutual-match test on soft assignment scores with a learned unmatchable-point score. The matches feed geometric verification (essential or fundamental matrix with RANSAC), triangulation and bundle adjustment in a pipeline like `structure-from-motion-colmap`.",
+  "when_to_use": "Choose it as the matcher in a modern SfM or localisation pipeline where nearest-neighbour descriptor matching and ratio tests give too few correct matches under viewpoint, lighting or texture variation. Prefer classic SIFT with ratio-test matching when you need a CPU-only, learning-free baseline, `dust3r` or `mast3r` when you want a pose-free dense learned alternative, and `structure-from-motion-colmap` for the surrounding reconstruction pipeline itself.",
+  "cost": {
+    "class": "offline",
+    "notes": "Per image pair it takes tens of milliseconds on a desktop GPU; large collections need pair selection since pairs grow quadratically."
+  },
+  "failure_modes": [
+    "Repeated structures like windows or tiles yield confident but wrong matches that geometric verification must filter",
+    "Performance depends on the detector; weak keypoints in textureless regions cannot be rescued by the matcher",
+    "Extreme viewpoint changes or rotation beyond the training range reduce matches unless augmented",
+    "Pairwise matching cost grows quadratically with image count without retrieval-based pair selection"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2306.13643",
+      "role": "primary"
+    },
+    {
+      "key": "gh:cvg/lightglue",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "structure-from-motion-colmap",
+    "dust3r",
+    "mast3r",
+    "vggt"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "LightGlue's verified matches replace the default matcher stage before triangulation and bundle adjustment."
+    },
+    {
+      "id": "nerfstudio",
+      "why": "Better matched poses give nerfstudio and splat training cleaner camera input from hard captures."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/lightglue-feature-matching.json"
+  }
+}

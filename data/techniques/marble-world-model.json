@@ -1,0 +1,59 @@
+{
+  "id": "marble-world-model",
+  "title": "Marble (World Labs multimodal world model)",
+  "aliases": [
+    "Marble"
+  ],
+  "domain": "genai",
+  "subdomain": "persistent 3D world generation",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "python"
+  ],
+  "year_introduced": 2025,
+  "inputs": [
+    "text-prompt",
+    "ldr-image",
+    "layout"
+  ],
+  "outputs": [
+    "gaussians",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A hosted world model from World Labs that creates persistent 3D worlds from text, images, video or coarse 3D layouts and exports them as Gaussian splats, meshes or videos.",
+  "how_it_works": "Per World Labs' announcement, Marble takes text, a single or multiple images, video or a coarse 3D layout and produces a world that can then be edited, extended and composed with others. The output is an explicit 3D representation you can download (Gaussian splats, meshes, or rendered video), unlike action-conditioned video world models. World Labs has not published a paper that explains the architecture in the cited source, so details such as the exact representation and training are unknown to me.",
+  "when_to_use": "Choose it when you want a persistent, exportable generated environment for previs, games or XR and accept a hosted service. Prefer `worldgen` for an open-source local alternative, `genie-world-models` for interactive but non-exportable worlds, and `sam-3d-objects` for isolated objects with pose.",
+  "cost": {
+    "class": "offline",
+    "notes": "Hosted service; cost and latency governed by the vendor."
+  },
+  "failure_modes": [
+    "Closed, hosted: no weights or inspectable method",
+    "Geometry exported as splats or meshes can be noisy and unsuitable for physics without cleanup",
+    "Large scenes show detail loss and inconsistency far from the original view",
+    "Licence terms and quotas are set by the service"
+  ],
+  "sources": [
+    {
+      "key": "url:https://worldlabs.ai/blog/marble-world-model",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "worldgen",
+    "genie-world-models",
+    "sam-3d-objects"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/marble-world-model.json"
+  }
+}

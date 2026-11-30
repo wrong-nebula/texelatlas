@@ -1,0 +1,65 @@
+{
+  "id": "moment-shadow-maps",
+  "title": "Moment Shadow Maps",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "prefiltered shadow maps",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "depth"
+  ],
+  "outputs": [
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Stores four power moments of depth per texel so that filtered shadow maps give a tight bound on visibility, avoiding most of the light bleeding of variance shadow maps.",
+  "how_it_works": "Where VSM keeps two moments, moment shadow mapping stores the first four (z, z^2, z^3, z^4), usually after a small optimised linear transform that improves quantisation in 16-bit targets. Moments are linear, so the map is blurred or mipmapped like any texture. At shade time the filtered moments define a canonical distribution, and a short closed-form solve (a Cholesky decomposition and a quadratic or cubic root find) yields the extremal fraction of the footprint that can be in front of the receiver, which is the shadow intensity. The extra moments encode more of the depth histogram than a mean and variance, which is why overlapping occluders no longer produce large leaks.",
+  "when_to_use": "Choose it when you want filterable soft shadows and plain VSM or EVSM bleed visibly, and you can afford a four-channel target. Prefer `exponential-variance-shadow-maps` when you prefer simpler shader maths, `percentage-closer-soft-shadows` for contact hardening, and `percentage-closer-filtering` when a depth-only map is mandatory.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Four channels per texel plus a blur pass; shading includes a small per-pixel solve, more arithmetic than VSM."
+  },
+  "failure_modes": [
+    "Residual leaks and ringing when the moment problem is near-singular",
+    "Needs a positive bias on moments to keep the solver stable",
+    "Higher memory per cascade than VSM",
+    "Float16 storage requires the paper's optimised transform"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2699276.2699277",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://momentsingraphics.de/I3D2015.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "variance-shadow-maps",
+    "exponential-variance-shadow-maps"
+  ],
+  "extends": [
+    "variance-shadow-maps"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/moment-shadow-maps.json"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "photo-depth-god-rays",
+  "title": "Light shafts for any photo",
+  "techniques": [
+    "depth-anything-v2",
+    "volumetric-light-scattering-god-rays"
+  ],
+  "pipeline": [
+    "depth-anything-v2",
+    "volumetric-light-scattering-god-rays"
+  ],
+  "edges": [
+    {
+      "from": "depth-anything-v2",
+      "to": "volumetric-light-scattering-god-rays",
+      "type": "depth"
+    }
+  ],
+  "premise": "Add sun shafts to a single photo or video frame in the browser, occluded by the real objects in the picture. Monocular depth supplies both the occluder mask and the per-pixel distance that sets how much haze sits in front.",
+  "dataflow": "[[depth-anything-v2]] outputs relative depth from one image. [[volumetric-light-scattering-god-rays]] takes depth and an ldr-image: the far end of the depth range (sky and distant background) becomes the bright mask, near pixels become occluders, and the radial blur toward the chosen sun position accumulates shafts. Depth is used a second time to weight the shafts, so near foreground objects receive little haze and distant ones more, which a mask-only version cannot do.",
+  "how": "Run the small Depth Anything V2 model with transformers.js on WebGPU, once per image or every few frames for video. Normalise inverse depth to 0–1 and choose the far threshold from its histogram, so sky detection adapts per image. Let the user drag the sun position; compute the shaft pass at half resolution with a few dozen samples along the sun direction, then upsample with a depth-aware filter. Composite as additive light scaled by distance-based haze. For video, smooth depth and threshold over time to hide flicker. Everything runs client-side, so photos never leave the device.",
+  "risks": [
+    "Relative depth has no absolute scale, so the far threshold can misread bright walls as sky.",
+    "Depth flicker across video frames makes shafts shimmer.",
+    "Fine foliage against the sky gives blurry occluder edges.",
+    "Shafts only look plausible when the sun is in or near the frame."
+  ],
+  "budget": "Depth inference dominates and runs once per image; the shaft pass is cheap (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "monocular depth",
+      "god rays"
+    ],
+    [
+      "depth estimation",
+      "light shafts",
+      "photo"
+    ]
+  ],
+  "status": "untested",
+  "score": 5,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"monocular depth\" AND all:\"god rays\" → 0 results",
+      "GitHub repos: \"monocular depth\" \"god rays\" → 0 results",
+      "arXiv: all:\"depth estimation\" AND all:\"light shafts\" AND all:\"photo\" → 0 results",
+      "GitHub repos: \"depth estimation\" \"light shafts\" photo → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"monocular depth\" AND all:\"god rays\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22monocular%20depth%22%20AND%20all%3A%22god%20rays%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"monocular depth\" \"god rays\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"depth estimation\" AND all:\"light shafts\" AND all:\"photo\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22depth%20estimation%22%20AND%20all%3A%22light%20shafts%22%20AND%20all%3A%22photo%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"depth estimation\" \"light shafts\" photo",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

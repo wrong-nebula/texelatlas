@@ -1,0 +1,105 @@
+{
+  "id": "neural-compressed-lightmaps",
+  "title": "Neural-compressed directional lightmaps",
+  "techniques": [
+    "xatlas",
+    "lightmap-baking",
+    "neural-texture-compression"
+  ],
+  "pipeline": [
+    "xatlas",
+    "lightmap-baking",
+    "neural-texture-compression"
+  ],
+  "edges": [
+    {
+      "from": "xatlas",
+      "to": "lightmap-baking",
+      "type": "uv-atlas"
+    },
+    {
+      "from": "lightmap-baking",
+      "to": "neural-texture-compression",
+      "type": "texture"
+    }
+  ],
+  "premise": "High-resolution directional lightmaps stored as small latent grids decoded in the shader. The bands of a spherical-harmonic lightmap are strongly correlated, which joint neural encoding can exploit better than compressing each channel on its own.",
+  "dataflow": "[[xatlas]] outputs a uv-atlas with charts and padding for every static mesh. [[lightmap-baking]] consumes the mesh, that atlas and the materials, and outputs a texture set: irradiance plus directional coefficients per texel. [[neural-texture-compression]] takes those textures (and the atlas, which matters for padding) as its input and trains one latent pyramid and decoder for all channels together. At runtime the shader decodes the lightmap channels at the lightmap UV in one network evaluation and reconstructs directional irradiance for the normal-mapped surface.",
+  "how": "Offline tool: unwrap with xatlas, bake L1 spherical-harmonic lightmaps (one RGB term plus three directional RGB terms) with a path tracer and denoiser, then log-encode the HDR values. Train NTC latents per scene or per lighting zone, masking out padding texels and weighting chart borders so interpolation does not bleed across charts. Export latents and decoder weights. In a D3D12 or Vulkan renderer with cooperative-matrix support, decode at the lightmap UV and evaluate SH irradiance with the normal map. Compare size and error against BC6H for each band at equal quality before committing.",
+  "risks": [
+    "Latent interpolation bleeds across chart borders and shows as seams.",
+    "HDR range needs careful encoding or bright areas clip.",
+    "Per-scene training lengthens the bake-and-iterate loop.",
+    "Needs matrix hardware; other platforms need a block-compressed fallback."
+  ],
+  "budget": "Bake offline; one extra decoder evaluation per pixel at runtime (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "neural texture compression",
+      "lightmap"
+    ],
+    [
+      "lightmap compression",
+      "neural"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"neural texture compression\" AND all:\"lightmap\" → 0 results",
+      "GitHub repos: \"neural texture compression\" lightmap → 0 results",
+      "arXiv: all:\"lightmap compression\" AND all:\"neural\" → 0 results",
+      "GitHub repos: \"lightmap compression\" neural → 1 result"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"neural texture compression\" AND all:\"lightmap\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22neural%20texture%20compression%22%20AND%20all%3A%22lightmap%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"neural texture compression\" lightmap",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"lightmap compression\" AND all:\"neural\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22lightmap%20compression%22%20AND%20all%3A%22neural%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"lightmap compression\" neural",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "Furinasd/tgac-pipelines",
+            "title": "Furinasd/tgac-pipelines",
+            "description": "Neural lighting pipeline for temporal Lightmap compression, batch training, asset validation, and UE5 runtime integration — curated portfolio archive.",
+            "url": "https://github.com/Furinasd/tgac-pipelines",
+            "stars": 1,
+            "updated": "2026-09-08",
+            "license": "apache-2.0"
+          }
+        ]
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Furinasd/tgac-pipelines",
+      "url": "https://github.com/Furinasd/tgac-pipelines",
+      "authors": [
+        "Furinasd"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Same idea, extended in time: stores each lightmap as learned feature grids plus a small decoder reconstructed in the UE5 lightmap path, conditioned on position and time of day (per its README)."
+    }
+  ]
+}

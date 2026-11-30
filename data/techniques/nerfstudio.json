@@ -1,0 +1,77 @@
+{
+  "id": "nerfstudio",
+  "title": "Nerfstudio",
+  "aliases": [
+    "nerfstudio",
+    "nerf.studio",
+    "nerfacto"
+  ],
+  "domain": "capture",
+  "subdomain": "radiance-field framework",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "radiance-field",
+    "gaussians",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A modular open-source framework that wraps data loading, camera handling, model implementations, training, a web viewer and export tools for NeRFs, and now Gaussian splats, behind one command-line workflow.",
+  "how_it_works": "The pipeline separates concerns into interchangeable parts: a data parser that reads COLMAP, Polycam, Record3D or transforms files; a data manager that samples rays and manages camera optimisation; a model that defines fields, samplers and renderers; and a pipeline that glues them. `ns-process-data` runs feature matching and structure-from-motion to produce poses. `ns-train` picks a method by name, for example the default `nerfacto`, which combines hash-grid encoding, proposal sampling and per-image appearance embeddings, or `splatfacto`, which trains Gaussian splats on the `gsplat` rasteriser. Training streams to a browser-based viewer so you can inspect progress and set camera paths. `ns-export` writes point clouds, meshes and splat files and `ns-render` outputs video. New methods register through a plugin entry point, so research code reuses the same data and viewer plumbing.",
+  "when_to_use": "Choose it when you want a working radiance-field or splat pipeline from phone or camera data without wiring components yourself, or a shared harness for comparing methods. Prefer `instant-ngp` for the fastest bare hash-grid NeRF and a native GUI, `gaussian-splatting-3dgs` reference code for faithful reproduction of the original paper, `gsplat` when you need only the rasteriser library, and `structure-from-motion-colmap` standalone for pose estimation alone.",
+  "cost": {
+    "class": "offline",
+    "notes": "Training takes minutes to an hour per scene on a single desktop GPU depending on the method and scene; consult the project docs for specific figures."
+  },
+  "failure_modes": [
+    "Poor poses from SfM on textureless, reflective or blurred captures lead to ghosting that no model setting fixes",
+    "Default scene scaling and orientation conventions mismatch other tools when exporting, so imported splats or meshes appear rotated or scaled",
+    "Method-specific dependencies (tiny-cuda-nn, gsplat) are fragile across CUDA and PyTorch versions",
+    "Exported meshes from density fields are noisy compared with surface-oriented methods"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2302.04264",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nerfstudio-project/nerfstudio",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "nerf",
+    "instant-ngp",
+    "gaussian-splatting-3dgs",
+    "gsplat",
+    "structure-from-motion-colmap"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "structure-from-motion-colmap",
+      "why": "COLMAP-derived camera poses and sparse points are what the nerfstudio data parser consumes to start training."
+    },
+    {
+      "id": "gsplat",
+      "why": "The splatfacto method renders and trains Gaussians through the gsplat CUDA rasteriser."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/nerfstudio.json"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "bsp-dungeon-generation",
+  "title": "BSP Dungeon Generation",
+  "aliases": [
+    "binary space partition dungeon",
+    "room-and-corridor generation"
+  ],
+  "domain": "procgen",
+  "subdomain": "layouts",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "python",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 1998,
+  "inputs": [],
+  "outputs": [
+    "layout",
+    "graph"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Recursively split a rectangle into smaller rectangles, place a room in each leaf and connect sibling subtrees with corridors, which gives connected room-and-corridor maps with no overlap.",
+  "how_it_works": "Start with the full map rectangle as the root. Recursively split a node horizontally or vertically (biased by aspect ratio) at a random ratio until the leaves reach a minimum size. In each leaf, carve a room with random size and offset that stays inside the leaf with a margin. Walk back up the tree: for each internal node, connect a room from the left subtree to one in the right subtree with an L- or Z-shaped corridor. Since every sibling pair is joined, the whole dungeon is connected, and the tree gives a natural hierarchy for placing keys, stairs and boss rooms. Extra loops can be added by connecting random non-sibling rooms.",
+  "when_to_use": "Choose it for roguelikes, level blockout and room layouts where guaranteed connectivity and no overlap are required. Prefer `wave-function-collapse` when you want an example-driven look with local tile adjacency, `markov-junior-rewrite-rules` for organic cave or maze growth, and `map-elites` to explore many parameter settings along descriptors like room count or loops.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Linear in number of leaves; microseconds to milliseconds."
+  },
+  "failure_modes": [
+    "Boxy, grid-aligned look with rooms resembling each other",
+    "Pure tree connectivity makes dead-end rooms with no loops, so navigation is linear",
+    "Corridors can cross unrelated rooms unless routed with collision checks",
+    "Split ratios near 0 or 1 create tiny leaves that cannot fit a room, leaving sparse regions"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.roguebasin.com/index.php/Basic_BSP_Dungeon_generation",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "bsp-dungeon-generation-specimen",
+      "title": "BSP dungeon plate: recursive splits, one room per leaf, L-shaped corridors between siblings",
+      "runtime": "glsl-fragment",
+      "params": {
+        "DEPTH": 4,
+        "SEED": 3,
+        "CORRIDOR_W": 0.009
+      },
+      "code": "// BSP dungeon: recursive rectangle split, one room per leaf, corridors join sibling subtrees.\nconst int DEPTH = 4;\nconst float SEED = 3.0;\nconst float CORRIDOR_W = 0.009;\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + SEED) * 43758.5453); }\nvoid splitR(vec2 lo, vec2 hi, int i, out bool v, out float c) {\n    vec2 s = hi - lo; v = s.x > s.y;\n    float r = 0.4 + 0.2 * h(lo * 7.0 + float(i));\n    c = v ? lo.x + s.x * r : lo.y + s.y * r;\n}\nvec2 leafC(vec2 lo, vec2 hi, int i) {\n    for (int k = 0; k < DEPTH; k++) {\n        if (k < i) continue;\n        bool v; float c; splitR(lo, hi, k, v, c);\n        if (v) hi.x = c; else hi.y = c;\n    }\n    return 0.5 * (lo + hi);\n}\nfloat segd(vec2 p, vec2 a, vec2 b) {\n    vec2 pa = p - a, ba = b - a;\n    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 uv = fragCoord / iResolution.xy;\n    vec2 lo = vec2(0.03), hi = vec2(0.97);\n    float cor = 1e9, split = 1e9;\n    for (int i = 0; i < DEPTH; i++) {\n        bool v; float c; splitR(lo, hi, i, v, c);\n        vec2 loA = lo, hiA = hi, loB = lo, hiB = hi;\n        if (v) { hiA.x = c; loB.x = c; } else { hiA.y = c; loB.y = c; }\n        vec2 a = leafC(loA, hiA, i + 1), b = leafC(loB, hiB, i + 1);\n        vec2 m = vec2(b.x, a.y);\n        cor = min(cor, min(segd(uv, a, m), segd(uv, m, b)));\n        split = min(split, v ? abs(uv.x - c) : abs(uv.y - c));\n        bool up = v ? uv.x > c : uv.y > c;\n        if (up) { lo = loB; hi = hiB; } else { lo = loA; hi = hiA; }\n    }\n    vec3 col = vec3(0.07, 0.08, 0.11) + 0.05 * h(floor(lo * 40.0));\n    vec2 ctr = 0.5 * (lo + hi), hs = (hi - lo) * (0.28 + 0.14 * h(lo * 3.0 + 1.0));\n    vec2 q = abs(uv - ctr) - hs;\n    float room = max(q.x, q.y);\n    vec3 rc = mix(vec3(0.75, 0.55, 0.30), vec3(0.45, 0.62, 0.70), h(lo * 5.0));\n    col = mix(col, vec3(0.35, 0.37, 0.42), smoothstep(0.004, 0.0, split - 0.002) * 0.6);\n    col = mix(col, vec3(0.55, 0.50, 0.42), smoothstep(CORRIDOR_W, CORRIDOR_W - 0.003, cor));\n    col = mix(col, rc * (0.85 + 0.15 * sin(uv.x * 200.0) * sin(uv.y * 200.0)), smoothstep(0.003, -0.003, room));\n    col = mix(col, vec3(0.1, 0.08, 0.06), smoothstep(0.004, 0.0, abs(room)) * 0.9);\n    fragColor = vec4(pow(col, vec3(0.8)), 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "wave-function-collapse",
+    "markov-junior-rewrite-rules",
+    "map-elites",
+    "cga-shape-grammar"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/bsp-dungeon-generation.json"
+  }
+}

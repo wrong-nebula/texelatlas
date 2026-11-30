@@ -1,0 +1,61 @@
+{
+  "id": "shap-e",
+  "title": "Shap-E",
+  "aliases": [],
+  "domain": "genai",
+  "subdomain": "implicit-function diffusion",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "mesh",
+    "radiance-field"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Trains an encoder that maps 3D assets to the weights of an implicit function, then trains a conditional diffusion model directly over those weights, so one sample can be rendered as NeRF or extracted as a textured mesh.",
+  "how_it_works": "Stage one is an encoder that ingests point clouds and rendered views of a training asset and outputs the parameters of a small MLP that represents both a radiance field and a signed-distance-plus-colour field. Stage two is a diffusion transformer that learns to generate those parameter vectors conditioned on a text embedding or an image embedding. At sampling time you denoise a parameter vector, instantiate the MLP and either volume-render it or run marching cubes on its SDF branch. Treating the network weights as the data lets one model emit multiple output representations, which Point-E, with its single point-cloud output, could not.",
+  "when_to_use": "Choose it for quick prototyping where a rough mesh in seconds is enough and the MIT-licensed code is convenient. Prefer `point-e` only if you specifically need a point cloud, and `trellis`, `hunyuan3d-2` or `triposr` when you need sharper geometry. Prefer `score-distillation-sampling` when you need higher 2D-prior fidelity and can pay the optimisation time.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Seconds per sample on a single GPU; qualitative."
+  },
+  "failure_modes": [
+    "Low-resolution, blobby geometry with missing thin structures",
+    "Textures are smeared vertex-ish colour rather than crisp maps",
+    "Prompt adherence is weak for multi-part or uncommon objects",
+    "Marching-cubes meshes are dense, noisy and lack UVs"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2305.02463",
+      "role": "primary"
+    },
+    {
+      "key": "gh:openai/shap-e",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "point-e",
+    "score-distillation-sampling",
+    "trellis"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/shap-e.json"
+  }
+}

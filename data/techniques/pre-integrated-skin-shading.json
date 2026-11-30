@@ -1,0 +1,76 @@
+{
+  "id": "pre-integrated-skin-shading",
+  "title": "Pre-integrated skin shading",
+  "aliases": [
+    "pre-integrated subsurface scattering",
+    "curvature-based skin LUT"
+  ],
+  "domain": "materials",
+  "subdomain": "subsurface scattering",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2011,
+  "inputs": [
+    "normals",
+    "gbuffer",
+    "texture"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "Fakes skin subsurface scattering with a lookup texture of diffuse profiles integrated over a ring, indexed by N.L and surface curvature, so the soft terminator and red bleed appear in a single pass without screen-space blur.",
+  "how_it_works": "Skin light bleeds across the terminator because light entering in the lit area scatters and leaves in the shadowed area. Penner precomputes this: for a sphere of radius r (curvature 1/r), integrate the lit diffuse falloff convolved with a skin diffusion profile around the ring, and store the result in a 2D LUT with N.L on one axis and curvature on the other. At runtime curvature comes from derivatives of the world normal over derivatives of position, or a baked map, and the LUT fetch replaces the Lambert term, giving red-tinted soft transitions on cheeks and noses. A second trick pre-integrates the shadow edge penumbra for skin in a 1D LUT. For normals, a blurred normal map is used for the diffuse and the sharp one for specular, with per-channel blurs simulating different scattering lengths (red wider than blue). Specular still uses a standard BRDF.",
+  "when_to_use": "Choose it when characters need believable skin on mobile or at scale and a full-screen blur is unaffordable. Prefer `separable-sss` when the budget allows screen-space blur and transmission (ears, thin regions). Prefer `christensen-burley-sss` for offline or path-traced subsurface. For general materials with less critical bleeding, `oren-nayar` or wrap lighting suffices.",
+  "cost": {
+    "class": "cheap",
+    "notes": "One extra LUT sample plus a curvature computation per light; no extra passes."
+  },
+  "failure_modes": [
+    "Curvature from screen-space derivatives is noisy and flickers on low-poly or normal-mapped skin",
+    "Not shadow aware: light bleeding across shadow-map edges needs the separate shadow LUT",
+    "Fixed profile and LUT cannot represent thin transmission such as ears or nostrils",
+    "Sphere assumption makes flat regions with high-frequency normal detail look incorrectly soft",
+    "Hard to tune per skin tone, as the LUT must be regenerated for each profile"
+  ],
+  "sources": [
+    {
+      "key": "url:https://advances.realtimerendering.com/s2011/Penner%20-%20Pre-Integrated%20Skin%20Rendering%20(Siggraph%202011%20Advances%20in%20Real-Time%20Rendering%20Course).pptx",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-14-advanced-techniques-realistic-real-time-skin",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "separable-sss",
+    "christensen-burley-sss",
+    "oren-nayar",
+    "curvature-map-baking"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "curvature-map-baking",
+      "why": "A baked curvature map replaces noisy derivative-based curvature as the LUT's second axis."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/pre-integrated-skin-shading.json"
+  }
+}

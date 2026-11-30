@@ -1,0 +1,77 @@
+{
+  "id": "block-texture-compression",
+  "title": "Block texture compression (BC7 / ASTC)",
+  "aliases": [
+    "BC7",
+    "ASTC",
+    "BCn",
+    "Block Compression",
+    "BC5",
+    "VRAM Texture Compression"
+  ],
+  "domain": "performance",
+  "subdomain": "texture compression",
+  "stage": "performance",
+  "realtime": "offline",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2012,
+  "inputs": [
+    "texture"
+  ],
+  "outputs": [
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Fixed-rate GPU block formats such as BC7 on desktop and ASTC on mobile keep textures compressed in video memory, shrinking bandwidth and footprint at some quality loss.",
+  "how_it_works": "Images are split into small blocks, 4x4 for BC7 and variable sizes from 4x4 to 12x12 for ASTC. Each block stores two or more endpoint colours, optional partition choices and per-texel weights. The GPU decodes blocks on the fly during sampling, so memory use and fetch bandwidth drop by 4x to over 10x with random access preserved.\n\nEncoders search partitions, modes and weights per block to minimise error; slower settings give better quality. Data is lossy and offline-encoded, with separate handling for normals, HDR and alpha.",
+  "when_to_use": "Choose BC7 for high-quality desktop colour and ASTC where mobile support is needed or flexible bitrates help. Prefer `basis-universal-ktx2` when one file must transcode to whichever format the device supports. Prefer uncompressed or lossless only for lookup tables and tiny UI.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Decoding is free in hardware; encoding is the offline cost."
+  },
+  "failure_modes": [
+    "Block artifacts and colour banding on smooth gradients",
+    "Normals suffer without a dedicated two-channel layout",
+    "Hardware support differs: ASTC absent on many desktop GPUs, BC7 absent on most mobile",
+    "Chroma bleeding at sharp colour edges within a block"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1201/b16721-26",
+      "role": "primary"
+    },
+    {
+      "key": "gh:arm-software/astc-encoder",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:richgel999/bc7enc_rdo",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "basis-universal-ktx2"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "basis-universal-ktx2",
+      "why": "Supercompressed KTX2 transcodes at load time into BC7 or ASTC for the device."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/performance/block-texture-compression.json"
+  }
+}

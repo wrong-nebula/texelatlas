@@ -1,0 +1,75 @@
+{
+  "id": "open-image-denoise",
+  "title": "Intel Open Image Denoise (OIDN)",
+  "aliases": [
+    "OIDN"
+  ],
+  "domain": "post",
+  "subdomain": "learned denoising",
+  "stage": "post",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "desktop-gpu",
+    "blender",
+    "houdini",
+    "python"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "hdr-image",
+    "gbuffer",
+    "normals"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A library of neural-network denoisers for Monte Carlo path-traced images, taking a noisy colour image and optional albedo and normal feature images, with CPU and GPU back ends.",
+  "how_it_works": "OIDN wraps U-Net style convolutional networks trained on pairs of noisy and high-sample-count renders. The caller creates a filter (usually the generic ray-tracing filter, `RT`), binds the colour buffer and, to preserve detail, auxiliary albedo and normal images, and picks high-dynamic-range or LDR mode. The network works per frame without temporal history, which keeps it stable for stills and animation without extra buffers. Auxiliary images are expected to be noise-free, so renderers supply first-hit or prefiltered features; a separate prefilter filter cleans noisy auxiliaries. Weights are shipped as built-in model files; users can load custom-trained weights. Inference runs on CPU vector units or GPUs via device back ends (SYCL, CUDA, HIP, Metal), and large images are tiled to bound memory. A cleanAux flag and quality setting trade speed for fidelity.",
+  "when_to_use": "Choose it for offline and progressive previews from a path tracer (it is the denoiser behind several DCC renderers), where per-frame quality matters more than millisecond budgets. Prefer `svgf` or `nvidia-nrd-relax-reblur` for game-frame real-time budgets with temporal reuse, and `restir-pt` or `path-guiding` when you can reduce noise at the source instead of filtering it.",
+  "cost": {
+    "class": "offline",
+    "notes": "Seconds per frame on CPU at high resolution, fast enough on a GPU for interactive viewport updates; scales with pixel count and chosen quality."
+  },
+  "failure_modes": [
+    "Over-smoothing of fine texture and thin geometry when albedo and normal images are missing or noisy",
+    "Temporal flicker across animation frames, since each frame is denoised independently",
+    "Splotchy low-frequency artifacts at very low sample counts where the input carries fireflies",
+    "Colour shifts if the HDR/LDR mode or colour space does not match the input encoding",
+    "Textured emissive or glossy detail can be mistaken for noise and erased"
+  ],
+  "sources": [
+    {
+      "key": "gh:renderkit/oidn",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://www.openimagedenoise.org/documentation.html",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "svgf",
+    "nvidia-nrd-relax-reblur",
+    "path-tracing",
+    "path-guiding",
+    "bidirectional-path-tracing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "path-tracing",
+      "why": "A low-sample path-traced frame plus first-hit albedo and normal AOVs are the denoiser's inputs."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/post/open-image-denoise.json"
+  }
+}

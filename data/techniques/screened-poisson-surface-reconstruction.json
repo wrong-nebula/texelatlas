@@ -1,0 +1,74 @@
+{
+  "id": "screened-poisson-surface-reconstruction",
+  "title": "Screened Poisson Surface Reconstruction",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "surface reconstruction",
+  "stage": "geometry",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2013,
+  "inputs": [
+    "point-cloud",
+    "normals"
+  ],
+  "outputs": [
+    "mesh",
+    "sdf"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Poisson reconstruction with an added screening term that pulls the implicit function toward its expected value at sample points. Keeps fine detail and sharp-ish features while staying watertight and fast.",
+  "how_it_works": "The original Poisson formulation only constrains the gradient, so the function can drift between and away from samples. The screened version adds a quadratic data term that penalises the function value at the sample positions for deviation from a constant (the indicator's boundary value), weighted by a per-point confidence. This forms a screened Poisson equation. Solving it on an octree with a cascadic multigrid and a careful hierarchical splatting of samples gives linear time and better detail, with the weight controlling how closely the surface interpolates points versus how smooth it is. Per-point weights let you trust higher-quality scans more, and an envelope or colour can be added by the same solver. The library also contains an out-of-core streaming mode for billion-point scans.",
+  "when_to_use": "Choose it as the default meshing of oriented point clouds, e.g. after photogrammetry or LiDAR registration. Prefer `poisson-surface-reconstruction` only for comparison, and consider a learned or `marching-cubes` on an SDF fit when normals are missing or when you need guaranteed interpolation of every sample. For splat-based pipelines consider splat representations from the capture domain before reaching for meshes.",
+  "cost": {
+    "class": "offline",
+    "notes": "Linear in samples with octree depth as the main knob; millions of points in minutes on CPU."
+  },
+  "failure_modes": [
+    "Needs oriented normals; estimates from noisy data propagate error",
+    "Still closes holes with invented geometry; trim by sample density afterwards",
+    "Thin or double-sided surfaces merge into one volume",
+    "Depth parameter too high amplifies noise; too low blurs detail",
+    "Memory grows fast at high depth"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2487228.2487237",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mkazhdan/poissonrecon",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "poisson-surface-reconstruction",
+    "marching-cubes",
+    "qem-mesh-simplification"
+  ],
+  "extends": [
+    "poisson-surface-reconstruction"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "qem-mesh-simplification",
+      "why": "Reduce the dense reconstructed mesh for use in real-time."
+    },
+    {
+      "id": "three-mesh-bvh",
+      "why": "Fast queries against the reconstructed mesh for downstream processing."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/screened-poisson-surface-reconstruction.json"
+  }
+}

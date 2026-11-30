@@ -1,0 +1,76 @@
+{
+  "id": "grass-blade-rendering",
+  "title": "GPU grass blade rendering",
+  "aliases": [
+    "GPU grass",
+    "instanced grass blades",
+    "grass geometry shader"
+  ],
+  "domain": "procgen",
+  "subdomain": "vegetation rendering",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "heightfield",
+    "texture"
+  ],
+  "outputs": [
+    "mesh",
+    "gbuffer"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Draws millions of grass blades by instancing a tiny blade mesh, generating position, height, bend and colour per instance in the vertex shader from hashes and a wind field.",
+  "how_it_works": "Represent one blade as a few quads or a strip of segments with a tapered width. Instance it across the terrain: per-instance data comes from a jittered grid or a compute-shader scatter, so the position is a hash of the cell, snapped to the heightfield. In the vertex shader, derive height, facing direction, lean and colour tint from hashes, then bend the upper vertices with a curve (quadratic Bézier) and add wind as a scrolling noise offset weighted by the vertex height along the blade. Fade out by distance with level-of-detail ring buffers that drop segments, thin out the density and finally swap to a flat ground texture. Lighting uses the terrain normal blended with the blade normal, plus fake translucency and ambient occlusion from height along the blade. Cull instances in a compute pass for large fields.",
+  "when_to_use": "Choose it for open-world meadows and stylised fields where the camera sees individual blades at close range. Prefer alpha-tested textured cards when grass is distant or low budget, `octahedral-impostors` for trees and larger vegetation, `ecosystem-plant-distribution` for deciding where grass grows, and `gpu-driven-rendering` once you need indirect draws and GPU culling at scale.",
+  "cost": {
+    "class": "medium",
+    "notes": "Dominated by vertex throughput and overdraw from thin alpha-blended or MSAA-edged blades; density and LOD set the budget."
+  },
+  "failure_modes": [
+    "Aliasing and shimmer on thin distant blades without MSAA or temporal filtering",
+    "Hard LOD rings pop when density or segment count changes with distance",
+    "Overdraw and over-bright specular if blade normals are not blended with terrain normals",
+    "Wind looks like a sliding pattern when the noise scale does not match blade size and it moves uniformly"
+  ],
+  "sources": [
+    {
+      "key": "url:https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-7-rendering-countless-blades-waving-grass",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "octahedral-impostors",
+    "ecosystem-plant-distribution",
+    "gpu-driven-rendering",
+    "hex-tiling"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "ecosystem-plant-distribution",
+      "why": "Distribution density maps decide where and how thick grass blades spawn before the instancer reads them."
+    },
+    {
+      "id": "gpu-driven-rendering",
+      "why": "Compute culling and indirect draw let huge grass fields render without CPU per-chunk work."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/grass-blade-rendering.json"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "semi-sharp-creases",
+  "title": "Semi-Sharp Creases",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "subdivision surfaces",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "blender",
+    "unity",
+    "unreal",
+    "desktop-gpu"
+  ],
+  "year_introduced": 1998,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Gives each subdivision edge a real-valued sharpness: for that many levels it follows sharp (crease) rules, then switches to smooth rules. Lets a coarse cage carry bevels and hard-to-soft transitions without extra edge loops.",
+  "how_it_works": "Tag edges with a sharpness s >= 0. At each subdivision level, edges with s > 0 use the crease rules (new edge point on the edge midpoint; vertices on two creases follow a cubic B-spline curve along the crease) and their children receive s-1. Edges with s <= 0 use the standard smooth rule. A fractional s blends between the sharp and smooth outcomes, giving a continuum from soft bevel to hard line. A crease vertex touched by three or more creases is a corner. Integer sharpness ties the visual result to the number of subdivision levels used for display, so renderers evaluate the limit surface with the same sharpness semantics. The rules are defined on top of Catmull-Clark and extend to Loop.",
+  "when_to_use": "Choose it when modelling hard-surface or mechanical forms on a subdivision cage and you want crisp edges that stay editable by a single number. Prefer extra support loops when the DCC pipeline or target engine does not support crease tags, and `catmull-clark-subdivision` alone for organic shapes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Negligible beyond plain subdivision: a handful of extra branches per edge at each refinement level."
+  },
+  "failure_modes": [
+    "Results differ if a viewer uses fewer subdivision levels than the sharpness value",
+    "Creases ending inside a smooth region leave a visible dart-shaped pinch",
+    "Fractional sharpness varies between implementations unless they follow the same blending rule",
+    "Exports to formats without crease support silently turn them into smooth edges"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/280814.280826",
+      "role": "primary"
+    },
+    {
+      "key": "gh:pixaranimationstudios/opensubdiv",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "catmull-clark-subdivision",
+    "loop-subdivision"
+  ],
+  "extends": [
+    "catmull-clark-subdivision"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "catmull-clark-subdivision",
+      "why": "Edge sharpness tags modify the refinement rules at each level."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/semi-sharp-creases.json"
+  }
+}

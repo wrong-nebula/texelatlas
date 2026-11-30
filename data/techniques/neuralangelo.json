@@ -1,0 +1,68 @@
+{
+  "id": "neuralangelo",
+  "title": "Neuralangelo",
+  "aliases": [],
+  "domain": "capture",
+  "subdomain": "neural surface reconstruction",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses"
+  ],
+  "outputs": [
+    "sdf",
+    "mesh"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "High-fidelity neural SDF reconstruction from posed photos using a hash-grid representation, numerical gradients for the Eikonal and normal terms, and coarse-to-fine resolution scheduling.",
+  "how_it_works": "It builds on NeuS-style SDF volume rendering but swaps the MLP for a multiresolution hash encoding to hold detail. The surface normals needed for regularisation are computed by finite differences with a step size tied to the grid cell, instead of analytic gradients through the hash lookup. Big steps smooth the loss, so early training updates many cells together and recovers coarse shape, while the step shrinks over training to reveal finer levels, which are progressively unlocked. This coarse-to-fine schedule prevents the high-frequency hash levels from fitting noise before the base shape exists. A mesh is extracted with marching cubes and can capture details like leaves, fabric and signage on building-scale scenes.",
+  "when_to_use": "Choose it when you need detailed meshes of large real scenes and have GPU hours to spare. Prefer `neus` for small objects with simpler setup, `2d-gaussian-splatting` when optimisation time matters, and `multi-view-stereo-patchmatch` for a quick classical baseline.",
+  "cost": {
+    "class": "offline",
+    "notes": "Many hours per scene on a high-memory GPU, per the reference setup; far above splat-based methods."
+  },
+  "failure_modes": [
+    "Long training times and large memory footprint",
+    "Reflective and transparent surfaces create holes or bulges in the SDF",
+    "Poor pose accuracy produces doubled surfaces, since photometric fitting trusts the cameras",
+    "Reference code licence is non-commercial, limiting production use"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2306.03092",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvlabs/neuralangelo",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "neus",
+    "instant-ngp",
+    "2d-gaussian-splatting"
+  ],
+  "extends": [
+    "neus"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "instant-ngp",
+      "why": "Reuses the hash-grid encoding as the SDF feature backbone."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/neuralangelo.json"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "id": "one-photo-endless-material",
+  "title": "One phone photo, a whole floor",
+  "techniques": [
+    "svbrdf-single-photo-capture",
+    "image-quilting",
+    "hex-tiling"
+  ],
+  "pipeline": [
+    "svbrdf-single-photo-capture",
+    "image-quilting",
+    "hex-tiling"
+  ],
+  "edges": [
+    {
+      "from": "svbrdf-single-photo-capture",
+      "to": "image-quilting",
+      "type": "texture"
+    },
+    {
+      "from": "image-quilting",
+      "to": "hex-tiling",
+      "type": "texture"
+    }
+  ],
+  "premise": "A flash photo of a small material patch becomes a PBR material that covers a large area without visible repetition. Every map is quilted with the same seams and tiled with the same hex offsets, so albedo, normal and roughness stay registered.",
+  "dataflow": "[[svbrdf-single-photo-capture]] outputs material-params and texture maps (diffuse, specular, roughness, normals) for the photographed patch. [[image-quilting]] takes those textures as one stacked multi-channel exemplar, so a single minimum-error cut is shared by every map, and outputs a larger tileable texture. [[hex-tiling]] then takes that texture at runtime and breaks repetition with three randomly offset hex cells per pixel, using the same hash for every map and combining normals as surface gradients so lighting stays consistent across blends.",
+  "how": "Capture a phone photo with flash, roughly fronto-parallel, and crop it square. Run the single-image SVBRDF network, or its multi-image successor with two or three flash positions. Quilt in Python on the stacked maps, computing overlap error mostly on albedo but cutting all channels together, and wrap the output so it tiles. Export as KTX2. In a Unity, Godot or three.js shader, apply hex tiling with shared cell offsets and the histogram-preserving blend for albedo, and blend normals as surface gradients ([[surface-gradient-bump-mapping]]). Check the result both close up and far away, since quilting repetition shows at distance and hex blending shows up close.",
+  "risks": [
+    "Highlights baked into the photo leak into albedo and then repeat.",
+    "The network's low resolution gives soft detail when the material is seen up close.",
+    "Directional materials such as planks or brushed metal cannot be rotated by hex tiling without wrong lighting.",
+    "Quilting fails on regular structured patterns such as tiles."
+  ],
+  "budget": "Capture and quilting offline in seconds to minutes; hex tiling is cheap at runtime (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "SVBRDF",
+      "texture synthesis"
+    ],
+    [
+      "single image",
+      "material capture",
+      "tileable"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"SVBRDF\" AND all:\"texture synthesis\" → 0 results",
+      "GitHub repos: SVBRDF \"texture synthesis\" → 1 result",
+      "arXiv: all:\"single image\" AND all:\"material capture\" AND all:\"tileable\" → 0 results",
+      "GitHub repos: \"single image\" \"material capture\" tileable → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"SVBRDF\" AND all:\"texture synthesis\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22SVBRDF%22%20AND%20all%3A%22texture%20synthesis%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: SVBRDF \"texture synthesis\"",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "Mandrenkov/SVBRDF-Texture-Synthesis",
+            "title": "Mandrenkov/SVBRDF-Texture-Synthesis",
+            "description": "Thesis and supplementary material for \"SVBRDF Texture Synthesis with Convolutional Autoencoders\".",
+            "url": "https://github.com/Mandrenkov/SVBRDF-Texture-Synthesis",
+            "stars": 2,
+            "updated": "2026-04-21",
+            "license": "mit"
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"single image\" AND all:\"material capture\" AND all:\"tileable\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22single%20image%22%20AND%20all%3A%22material%20capture%22%20AND%20all%3A%22tileable%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"single image\" \"material capture\" tileable",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Mandrenkov/SVBRDF-Texture-Synthesis",
+      "url": "https://github.com/Mandrenkov/SVBRDF-Texture-Synthesis",
+      "authors": [
+        "Mandrenkov"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Partial: thesis on synthesising SVBRDF textures with convolutional autoencoders (per its description), the joint multi-map synthesis step without single-photo capture or runtime hex tiling."
+    }
+  ]
+}

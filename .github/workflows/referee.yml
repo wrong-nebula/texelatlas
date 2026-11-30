@@ -1,0 +1,74 @@
+name: Texel Autonomous Referee
+
+on:
+  pull_request:
+    paths:
+      - 'data/submissions/**'
+      - 'data/techniques/**'
+      - 'data/ideas/**'
+      - 'data/support/**'
+      - 'scripts/**'
+      - 'site/**'
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  referee:
+    name: Verify Submissions, Render Proofs & Static Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dev dependencies (Playwright + Three.js)
+        run: npm ci
+
+      - name: Install Chromium for headless WebGL2 render proofs
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Deterministic Submission Referee (schema + privacy + live render proof + network)
+        id: referee
+        run: |
+          node scripts/verify-submission.mjs --prove --network --write --json > referee-report.json
+          cat referee-report.json
+
+      - name: Run Strict Static Build (broken-link + privacy + primary-source gates)
+        run: node scripts/build.mjs
+
+      - name: Run E2E Browser + Multiplayer CRDT + MCP Proof Suite
+        run: node scripts/test-e2e.mjs
+
+      - name: Comment Referee Verdict on PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('referee-report.json') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const rep = JSON.parse(fs.readFileSync('referee-report.json', 'utf8'));
+            const rows = (rep.results || []).map((r) =>
+              `| \`${r.file}\` | ${r.kind || '—'} | ${r.ok ? 'PASS' : 'FAIL'} | ${(r.checks || []).join(', ') || (r.errors || []).join('; ')} |`
+            ).join('\n');
+            const body = [
+              `### Texel Autonomous Referee: ${rep.ok ? 'PASS' : 'FAIL'} (${rep.passed}/${rep.total})`,
+              '',
+              '| File | Kind | Verdict | Checks / Errors |',
+              '|---|---|---|---|',
+              rows || '| *(no submissions)* | — | — | — |',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });

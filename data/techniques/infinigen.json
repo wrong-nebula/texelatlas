@@ -1,0 +1,66 @@
+{
+  "id": "infinigen",
+  "title": "Infinigen (Procedural Photorealistic Worlds)",
+  "aliases": [
+    "Infinigen Nature"
+  ],
+  "domain": "procgen",
+  "subdomain": "scene generation",
+  "stage": "procedural",
+  "realtime": "offline",
+  "platforms": [
+    "blender",
+    "python",
+    "cpu",
+    "cuda"
+  ],
+  "year_introduced": 2023,
+  "inputs": [],
+  "outputs": [
+    "mesh",
+    "material-params",
+    "texture",
+    "layout"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "A Blender-based procedural generator of natural scenes: terrain, plants, creatures and materials all come from random parametric programs, with ground-truth geometry labels for training vision models.",
+  "how_it_works": "Every asset is a program with parameters sampled from priors: terrain from SDF-based elements with erosion and tectonic features, trees and plants via grammar-based branching, creatures from skeleton-and-skin templates, materials as shader node graphs with noise-based textures. A scene composer places assets according to ecological and spatial constraints (terrain slope, water, density), then Blender renders with Cycles. Because the whole scene is generated from code, exact depth, normals, segmentation, flow and occlusion edges are produced without annotation. Level of detail is controlled by distance from camera so only visible detail is generated. The code is open source (BSD-3-Clause).",
+  "when_to_use": "Choose it for synthetic training data and for hero-quality natural scenes you can script and reproduce from a seed. Prefer `ecosystem-plant-distribution` and the individual terrain and plant techniques for engine-integrated runtime generation, and learned generators in the genai domain when you want text-conditioned results rather than rules.",
+  "cost": {
+    "class": "offline",
+    "notes": "Cycles rendering and heavy asset generation: minutes to hours per scene depending on resolution and detail."
+  },
+  "failure_modes": [
+    "Blender and Python dependency stack is heavy; builds break across versions or platforms",
+    "Asset diversity is limited to the shipped generators (natural scenes), so urban or interior content needs the Indoors extension",
+    "Scene composition is rule-based, so structural realism (e.g. consistent ecology) can fail in corner cases",
+    "Generation time is high; tuning a scene means re-running long jobs"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1109/cvpr52729.2023.01215",
+      "role": "primary"
+    },
+    {
+      "key": "gh:princeton-vl/infinigen",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ecosystem-plant-distribution",
+    "l-systems",
+    "fractal-brownian-motion",
+    "hydraulic-erosion-stava",
+    "map-elites"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/infinigen.json"
+  }
+}

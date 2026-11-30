@@ -1,0 +1,85 @@
+{
+  "id": "separable-sss",
+  "title": "Separable subsurface scattering",
+  "aliases": [],
+  "domain": "materials",
+  "subdomain": "subsurface scattering",
+  "stage": "material",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot",
+    "blender"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "gbuffer",
+    "depth",
+    "material-params"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Real-time screen-space SSS that replaces a full 2D diffusion blur with two 1D Gaussian-like passes (horizontal and vertical), cutting cost while matching the full profile closely. Used for skin in games.",
+  "how_it_works": "After shading the diffuse irradiance of a character, the engine blurs it in screen space with the diffusion profile of skin. Jimenez et al. observe that the true kernel can be approximated as a separable product when the profile is expanded into a mean-free-path-scaled Gaussian sum, so the blur splits into a horizontal and a vertical pass, each with a modest number of taps. Sample weights and offsets are precomputed per profile (as a 1D kernel, with the central sample kept in colour-preserving RGB weights). Blur width is scaled by depth and its screen-space derivatives so scattering stays constant in world space, and masked by a stencil to skin regions. Specular is added after the blur so highlights stay crisp. A transmittance term estimates light passing through thin ears.",
+  "when_to_use": "Choose it for real-time skin, wax and marble on characters in a deferred or forward+ pipeline. Prefer `christensen-burley-sss` for offline rendering where ray queries are available. Prefer texture-space SSS when you need to blur across UV islands. Combine with `normal-mapping-mikktspace` detail so microdetail is kept sharp.",
+  "cost": {
+    "class": "medium",
+    "notes": "Two screen-space blur passes over skin pixels; scales with screen coverage and kernel tap count."
+  },
+  "failure_modes": [
+    "Screen-space blur bleeds across depth discontinuities (ears over background, nose over cheek) unless depth-aware",
+    "Colour bleed from other geometry into skin at silhouettes",
+    "No light transport through thin geometry beyond the cheap transmittance term",
+    "Flickering under TAA when jittered input is blurred inconsistently"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.12529",
+      "role": "primary"
+    },
+    {
+      "key": "gh:iryoku/separable-sss",
+      "role": "implementation"
+    },
+    {
+      "key": "url:https://physicallybased.info/",
+      "role": "dataset"
+    }
+  ],
+  "presets": [
+    {
+      "id": "separable-sss-skin",
+      "title": "Light skin (Fitzpatrick I) base colour",
+      "runtime": "three-material",
+      "params": {
+        "color": "#edd1c4",
+        "roughness": 0.5,
+        "metalness": 0,
+        "ior": 1.4
+      },
+      "basis": 3,
+      "license_note": "written for this index; skin colour and IOR from physicallybased.info (CC0), roughness chosen here; SSS itself is a screen-space pass and is not part of MeshPhysicalMaterial"
+    }
+  ],
+  "related": [
+    "christensen-burley-sss",
+    "disney-principled-brdf",
+    "openpbr-surface"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/materials/separable-sss.json"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "chaotic-attractor-density-rendering",
+  "title": "Chaotic attractor density rendering",
+  "aliases": [
+    "Lorenz attractor",
+    "strange attractor rendering"
+  ],
+  "domain": "simulation",
+  "subdomain": "strange attractors",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1963,
+  "inputs": [
+    "particles"
+  ],
+  "outputs": [
+    "ldr-image",
+    "volume-density"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Visualises Lorenz-style strange attractors by integrating many trajectories and accumulating them into a density image or fibre set, tone-mapped for glow.",
+  "how_it_works": "Integrate an ODE system such as Lorenz (`dx=sigma(y-x)`, `dy=x(rho-z)-y`, `dz=xy-beta z`) with RK2 or RK4 from many starting points after a burn-in period so points lie on the attractor. Each sample is projected and splatted into a floating-point accumulation buffer (additive blending, or atomic adds in compute); the result is log or exponential tone-mapped and colourised by velocity, age or Lyapunov-style divergence. Alternatives draw the trajectory as tube or ribbon geometry, or accumulate in a 3D density texture for volume rendering. For buffer-free shaders the per-pixel loop integrates a trajectory and sums Gaussian splats, which is exact but costs O(steps) per pixel.",
+  "when_to_use": "Choose it for scientific/artistic visualisation of chaotic systems and procedural backgrounds. Prefer `boids` for agent flocks, `physarum-transport-networks` for network textures, and `gray-scott-reaction-diffusion` for PDE-based patterns; use volume density rendering when you need 3D depth cues.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost is points x splat size; compute-shader accumulation is cheap, per-pixel loops are heavy."
+  },
+  "failure_modes": [
+    "Sparse sampling gives dotted trails rather than smooth densities",
+    "Fixed-step Euler drifts off the attractor on stiff systems; use RK4 or small dt",
+    "Float accumulation saturates: needs log tone-mapping or HDR buffers",
+    "Different attractor families need re-tuned scale/offset to fit the viewport"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://paulbourke.net/fractals/lorenz",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "lorenz-density-splat",
+      "title": "Lorenz attractor density splat",
+      "runtime": "glsl-fragment",
+      "params": {
+        "STEPS": 1400,
+        "DT": 0.0105,
+        "SIGMA": 10,
+        "RHO": 28,
+        "BETA": 2.6667
+      },
+      "code": "// GLSL ES 3.0 - Lorenz attractor density splat; written for this index\nconst int STEPS = 1400;       // trajectory samples\nconst float DT = 0.0105;      // integration step\nconst float SIGMA = 10.0;\nconst float RHO = 28.0;\nconst float BETA = 8.0 / 3.0;\nconst float SPLAT = 0.0009;   // splat variance in view space\nconst float GAIN = 0.045;\n\nvec3 lorenz(vec3 p) {\n  return vec3(SIGMA * (p.y - p.x), p.x * (RHO - p.z) - p.y, p.x * p.y - BETA * p.z);\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n  float ang = 0.4 * iTime;\n  float c = cos(ang), s = sin(ang);\n  vec3 p = vec3(1.0, 1.0, 1.0);\n  for (int i = 0; i < 200; i++) {\n    vec3 k1 = lorenz(p);\n    vec3 k2 = lorenz(p + 0.5 * DT * k1);\n    p += DT * k2;\n  }\n  float dens = 0.0;\n  float hue = 0.0;\n  for (int i = 0; i < STEPS; i++) {\n    vec3 k1 = lorenz(p);\n    vec3 k2 = lorenz(p + 0.5 * DT * k1);\n    p += DT * k2;\n    vec3 q = p - vec3(0.0, 0.0, 25.0);\n    vec2 v = vec2(c * q.x - s * q.y, q.z) * 0.032;\n    vec2 d = uv - v;\n    float w = exp(-dot(d, d) / SPLAT);\n    dens += w;\n    hue += w * float(i) / float(STEPS);\n  }\n  float l = 1.0 - exp(-GAIN * dens * 4.0);\n  float h = hue / max(dens, 1e-4);\n  vec3 col = mix(vec3(0.1, 0.35, 0.9), vec3(1.0, 0.55, 0.2), h);\n  col = col * l + vec3(0.01, 0.015, 0.03);\n  fragColor = vec4(col, 1.0);\n}\n",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "boids",
+    "physarum-transport-networks",
+    "gray-scott-reaction-diffusion"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/chaotic-attractor-density-rendering.json"
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "id": "physics-generated-motion-database",
+  "title": "A motion-matching database without mocap",
+  "techniques": [
+    "mujoco-articulated-dynamics",
+    "motion-matching"
+  ],
+  "pipeline": [
+    "mujoco-articulated-dynamics",
+    "motion-matching"
+  ],
+  "edges": [
+    {
+      "from": "mujoco-articulated-dynamics",
+      "to": "motion-matching",
+      "type": "animation"
+    }
+  ],
+  "premise": "Fill a motion-matching database with physically simulated locomotion covering the turns, slopes, pushes and stumbles that mocap sessions miss. The runtime stays a cheap nearest-neighbour search with no physics on the character.",
+  "dataflow": "[[mujoco-articulated-dynamics]] simulates a humanoid driven by a controller (trajectory optimisation or a trained policy) and outputs animation and skeleton states for every rollout. [[motion-matching]] takes animation and skeleton as its database input: each frame gets a feature vector of joint positions, velocities and future root trajectory, and the runtime search picks the best frame for the controller's desired path. Because rollouts can be generated on demand, the database grows exactly where the search finds poor matches.",
+  "how": "Model a humanoid in MuJoCo and drive it with a model-predictive controller (MuJoCo has its own predictive-control tool) or a pretrained locomotion policy. Sweep target speeds, headings, turn rates and terrain slopes, and add perturbation pushes. Retarget each rollout onto the game skeleton, clean foot contacts with a contact-aware filter, and export clips. Build features and search in Unreal's pose search or a Unity motion-matching package. Log runtime queries with a high match cost and generate new rollouts for those states overnight. Blend the simulated clips with a small mocap set when style matters.",
+  "risks": [
+    "Simulated motion often looks stiff or robotic next to mocap.",
+    "Soft contacts produce foot sliding that survives retargeting.",
+    "Retargeting between simulation and game proportions distorts balance.",
+    "Large generated databases need pruning to keep memory in check."
+  ],
+  "budget": "Offline generation, hours per dataset; runtime equal to normal motion matching (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "motion matching",
+      "physics simulation"
+    ],
+    [
+      "motion matching",
+      "reinforcement learning"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"motion matching\" AND all:\"physics simulation\" → 1 result",
+      "GitHub repos: \"motion matching\" \"physics simulation\" → 1 result",
+      "arXiv: all:\"motion matching\" AND all:\"reinforcement learning\" → 5 results",
+      "GitHub repos: \"motion matching\" \"reinforcement learning\" → 1 result"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"motion matching\" AND all:\"physics simulation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22motion%20matching%22%20AND%20all%3A%22physics%20simulation%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2105.10066",
+            "title": "A GAN-Like Approach for Physics-Based Imitation Learning and Interactive Character Control",
+            "authors": [
+              "Pei Xu",
+              "Ioannis Karamouzas"
+            ],
+            "year": 2021,
+            "url": "https://arxiv.org/abs/2105.10066"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"motion matching\" \"physics simulation\"",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "MathiasLindberg/ResponsiveCharacterMotion",
+            "title": "MathiasLindberg/ResponsiveCharacterMotion",
+            "description": "Since the development of the Proximal Policy Optimization algorithm, researchers have utilized it for robot control, teaching a reinforcement learning agent how to retain balance of an animated, physics based character. This can be extended to games, enabling physics simulation of game characters, but the development introduces complexities that are not intuitively apparent in the research papers. This project dives into the complications of developing such a system, including motion matching, robot control and reinforcement learning. The motion matching system is developed and combined with inertialization blending for a smooth transition. The Proximal Policy Optimization algorithm is set up and trained on a physics based character that can then mimic the motion matched character, but due to the many hyperparameters, training proves to be more complicated that one might think.",
+            "url": "https://github.com/MathiasLindberg/ResponsiveCharacterMotion",
+            "stars": 4,
+            "updated": "2023-10-08",
+            "license": null
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"motion matching\" AND all:\"reinforcement learning\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22motion%20matching%22%20AND%20all%3A%22reinforcement%20learning%22&max_results=6&sortBy=relevance",
+        "total": 5,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "2403.15902",
+            "title": "Utilizing Motion Matching with Deep Reinforcement Learning for Target Location Tasks",
+            "authors": [
+              "Jeongmin Lee",
+              "Taesoo Kwon",
+              "Hyunju Shin",
+              "Yoonsang Lee"
+            ],
+            "year": 2024,
+            "url": "https://arxiv.org/abs/2403.15902"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2602.15827",
+            "title": "Perceptive Humanoid Parkour: Chaining Dynamic Human Skills via Motion Matching",
+            "authors": [
+              "Zhen Wu",
+              "Xiaoyu Huang",
+              "Lujie Yang",
+              "Yuanhang Zhang",
+              "Xi Chen",
+              "Pieter Abbeel"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2602.15827"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2301.02667",
+            "title": "Locomotion-Action-Manipulation: Synthesizing Human-Scene Interactions in Complex 3D Environments",
+            "authors": [
+              "Jiye Lee",
+              "Hanbyul Joo"
+            ],
+            "year": 2023,
+            "url": "https://arxiv.org/abs/2301.02667"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2105.10066",
+            "title": "A GAN-Like Approach for Physics-Based Imitation Learning and Interactive Character Control",
+            "authors": [
+              "Pei Xu",
+              "Ioannis Karamouzas"
+            ],
+            "year": 2021,
+            "url": "https://arxiv.org/abs/2105.10066"
+          },
+          {
+            "source": "arXiv API",
+            "id": "2610.12470",
+            "title": "Dex-One2Many: Learning Dexterous Manipulation from a Single Human Demonstration",
+            "authors": [
+              "Jusuk Lee",
+              "Sungha Kim",
+              "Yeonsoo Park",
+              "Jonguk Cheon",
+              "Yoonkyo Jung",
+              "Yongjun You"
+            ],
+            "year": 2026,
+            "url": "https://arxiv.org/abs/2610.12470"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: \"motion matching\" \"reinforcement learning\"",
+        "total": 1,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "MathiasLindberg/ResponsiveCharacterMotion",
+            "title": "MathiasLindberg/ResponsiveCharacterMotion",
+            "description": "Since the development of the Proximal Policy Optimization algorithm, researchers have utilized it for robot control, teaching a reinforcement learning agent how to retain balance of an animated, physics based character. This can be extended to games, enabling physics simulation of game characters, but the development introduces complexities that are not intuitively apparent in the research papers. This project dives into the complications of developing such a system, including motion matching, robot control and reinforcement learning. The motion matching system is developed and combined with inertialization blending for a smooth transition. The Proximal Policy Optimization algorithm is set up and trained on a physics based character that can then mimic the motion matched character, but due to the many hyperparameters, training proves to be more complicated that one might think.",
+            "url": "https://github.com/MathiasLindberg/ResponsiveCharacterMotion",
+            "stars": 4,
+            "updated": "2023-10-08",
+            "license": null
+          }
+        ]
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Perceptive Humanoid Parkour: Chaining Dynamic Human Skills via Motion Matching",
+      "url": "https://arxiv.org/abs/2602.15827",
+      "authors": [
+        "Zhen Wu",
+        "Xiaoyu Huang",
+        "Lujie Yang",
+        "Yuanhang Zhang",
+        "Xi Chen",
+        "Pieter Abbeel"
+      ],
+      "year": 2026,
+      "found_via": "arXiv API",
+      "relation": "Uses A with B for another goal, in the opposite direction: motion matching composes kinematic references that physics-trained policies then track, instead of simulation filling the matching database."
+    },
+    {
+      "title": "MathiasLindberg/ResponsiveCharacterMotion",
+      "url": "https://github.com/MathiasLindberg/ResponsiveCharacterMotion",
+      "authors": [
+        "MathiasLindberg"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Uses motion matching together with reinforcement-learned physics control in one project (per its README); it does not generate the matching database from simulation."
+    }
+  ]
+}

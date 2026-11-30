@@ -1,0 +1,64 @@
+{
+  "id": "visibility-bitmask-ssao",
+  "title": "Visibility Bitmask Ambient Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2022,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Records occluded sectors of the hemisphere as bits in an integer mask instead of a single horizon angle, so thin occluders can be handled and indirect light can be gathered.",
+  "how_it_works": "Instead of keeping a max horizon per direction, each depth sample marks the angular interval it occupies, determined with an assumed thickness, as set bits in a 32-bit mask. The union of all occupied intervals gives the visible fraction (popcount) and the unset bits indicate directions from which light can arrive, which can be weighted by the radiance sampled at those pixels to give a screen-space one-bounce indirect term. This handles gaps between thin occluders and avoids the infinite thickness assumption of horizon-based methods. Cost is similar to horizon AO with a few bit operations per sample.",
+  "when_to_use": "Choose it when thin geometry (fences, foliage, railings) makes `ground-truth-ambient-occlusion` or `hbao` over-darken, or when you want AO and a cheap screen-space indirect term together. Prefer `ray-traced-ambient-occlusion` for full accuracy and `ssao` when 32-bit integer ops are not available.",
+  "cost": {
+    "class": "medium",
+    "notes": "A couple of ms at 1080p depending on slice and sample count; similar to GTAO plus bit work."
+  },
+  "failure_modes": [
+    "Needs a thickness heuristic that must be tuned per scene",
+    "Screen-space limit: off-screen light and occluders are missing",
+    "Noise and temporal artefacts when only a few slices are used",
+    "Indirect term is limited to what the previous frame shows"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/s00371-022-02703-y",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ground-truth-ambient-occlusion",
+    "hbao",
+    "ssao"
+  ],
+  "extends": [
+    "hbao"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/visibility-bitmask-ssao.json"
+  }
+}

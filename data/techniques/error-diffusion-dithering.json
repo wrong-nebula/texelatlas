@@ -1,0 +1,56 @@
+{
+  "id": "error-diffusion-dithering",
+  "title": "Error-diffusion dithering (Floyd-Steinberg)",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "dithering",
+  "stage": "post",
+  "realtime": "offline",
+  "platforms": [
+    "cpu",
+    "python",
+    "cuda"
+  ],
+  "year_introduced": 1976,
+  "inputs": [
+    "ldr-image",
+    "hdr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Quantizes pixels one at a time and spreads each pixel's rounding error to unvisited neighbours, giving the best tonal accuracy among simple dithers.",
+  "how_it_works": "Pixels are scanned in raster order. For each pixel, the colour plus accumulated error is rounded to the nearest palette entry, and the difference between wanted and output is distributed to neighbours not yet visited: for Floyd-Steinberg, 7/16 to the right, 3/16 below-left, 5/16 below and 1/16 below-right. Serpentine scanning reverses direction every row to reduce directional artefacts. Alternative kernels (Jarvis-Judice-Ninke, Stucki, Atkinson) trade smoothness against sharpness. The sequential dependence makes it hard to parallelise, so on GPUs it needs wavefront or tile tricks, and the pattern changes across the whole image whenever a single pixel changes.",
+  "when_to_use": "Choose it for offline conversion, texture baking, and stills where detail fidelity matters. Prefer `blue-noise-dithering` or `ordered-dithering-bayer` for real-time 3D, because error diffusion crawls and shimmers with any change in the image.",
+  "cost": {
+    "class": "offline",
+    "notes": "Sequential per-pixel work; trivially fast on CPU for stills but poor fit to massively parallel shaders."
+  },
+  "failure_modes": [
+    "Pattern changes everywhere when the source changes, so animated output flickers badly",
+    "Worm-like directional artefacts in near-flat regions",
+    "Raster-order dependence blocks straightforward GPU parallelism",
+    "Edge bleed of error across hard boundaries"
+  ],
+  "sources": [
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Floyd%E2%80%93Steinberg_dithering",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ordered-dithering-bayer",
+    "blue-noise-dithering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/error-diffusion-dithering.json"
+  }
+}

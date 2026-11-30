@@ -1,0 +1,58 @@
+{
+  "id": "depth-pro",
+  "title": "Depth Pro",
+  "aliases": [],
+  "domain": "capture",
+  "subdomain": "monocular depth",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "both",
+  "summary": "A monocular model producing sharp metric depth maps at high resolution without needing camera intrinsics, plus a focal length estimate, in about a second per image.",
+  "how_it_works": "A multi-scale ViT applies a shared patch encoder to image crops at several scales, merging the features into a high-resolution feature pyramid, with a DPT-style decoder producing a canonical inverse depth map. This keeps global context while capturing fine boundaries. Training uses a two-stage curriculum with a mix of real and synthetic data, with losses that explicitly reward boundary sharpness, and the model additionally has a separate focal-length head, allowing metric output without EXIF intrinsics. Outputs are in metres with a field-of-view estimate. The authors also propose boundary-accuracy metrics based on matting and segmentation datasets.",
+  "when_to_use": "Choose it when you need metric depth from a single image with no calibration, e.g. for AR placement or to scale an SfM-free pipeline. Prefer `depth-anything-v2` for speed or video-friendly relative depth, `moge` when you need a point map with intrinsics, and `vggt` for multi-view consistency.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Around a second per megapixel-class image on a GPU as claimed by the authors; not suited to per-frame real time."
+  },
+  "failure_modes": [
+    "Metric scale is a learned prior, so it errs on unusual scenes (miniatures, abstract renders)",
+    "Focal length estimate can be wrong for crops or lens-distorted images",
+    "Per-frame prediction flickers in video",
+    "Sample code licence is restrictive, check repo before commercial use"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2410.02073",
+      "role": "primary"
+    },
+    {
+      "key": "gh:apple-aiml-research/ml-depth-pro",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "depth-anything-v2",
+    "moge"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/depth-pro.json"
+  }
+}

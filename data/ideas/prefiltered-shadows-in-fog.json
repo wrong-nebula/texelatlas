@@ -1,0 +1,76 @@
+{
+  "id": "prefiltered-shadows-in-fog",
+  "title": "Fog shafts that do not flicker",
+  "techniques": [
+    "moment-shadow-maps",
+    "froxel-volumetric-fog"
+  ],
+  "pipeline": [
+    "moment-shadow-maps",
+    "froxel-volumetric-fog"
+  ],
+  "edges": [
+    {
+      "from": "moment-shadow-maps",
+      "to": "froxel-volumetric-fog",
+      "type": "visibility-mask"
+    }
+  ],
+  "premise": "Volumetric fog whose light shafts stay soft and stable behind foliage and fences. Prefiltered moment shadow maps let each froxel fetch the average visibility over its footprint in one lookup instead of point-sampling a hard shadow map.",
+  "dataflow": "[[moment-shadow-maps]] consumes the light's depth and outputs a visibility-mask reconstructed from four filtered depth moments. [[froxel-volumetric-fog]] takes visibility-mask as an input when it lights each froxel: instead of a point sample, it reads the moment map at a mip level matching the froxel's footprint in shadow-map space, so thin casters contribute partial visibility rather than flickering on and off. The fog then integrates in-scattering and transmittance along depth and outputs radiance and volume-density for compositing.",
+  "how": "Unity, Godot or a custom renderer. Render a four-moment shadow map per light or cascade into a 16-bit target with the paper's optimised quantisation transform, then blur and mip it. In the froxel lighting pass, project each froxel's corners into shadow space to estimate footprint size and choose the mip, then reconstruct visibility with the moment solve. Keep the usual temporal jitter and history blend. Use the same moment map for surface shadows with a smaller filter, so fog and surfaces agree on where shadows fall.",
+  "risks": [
+    "Residual moment-map leaks show as faint glowing fog behind occluders.",
+    "Memory per cascade is higher than for plain depth maps.",
+    "Wrong mip selection over- or under-blurs the shafts.",
+    "Large blurs remove shafts that should stay crisp near the caster."
+  ],
+  "budget": "Cheap to medium: one filtered fetch per froxel per light (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "moment shadow maps",
+      "single scattering"
+    ],
+    [
+      "volumetric fog",
+      "filtered shadow maps"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"moment shadow maps\" AND all:\"single scattering\" → 0 results",
+      "GitHub repos: \"moment shadow maps\" \"single scattering\" → 0 results",
+      "arXiv: all:\"volumetric fog\" AND all:\"filtered shadow maps\" → 0 results",
+      "GitHub repos: \"volumetric fog\" \"filtered shadow maps\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"moment shadow maps\" AND all:\"single scattering\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22moment%20shadow%20maps%22%20AND%20all%3A%22single%20scattering%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"moment shadow maps\" \"single scattering\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"volumetric fog\" AND all:\"filtered shadow maps\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22volumetric%20fog%22%20AND%20all%3A%22filtered%20shadow%20maps%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"volumetric fog\" \"filtered shadow maps\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

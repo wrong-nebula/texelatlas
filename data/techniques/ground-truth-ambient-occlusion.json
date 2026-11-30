@@ -1,0 +1,97 @@
+{
+  "id": "ground-truth-ambient-occlusion",
+  "title": "Ground-Truth Ambient Occlusion",
+  "aliases": [],
+  "domain": "visibility",
+  "subdomain": "screen-space AO",
+  "stage": "visibility",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2016,
+  "inputs": [
+    "depth",
+    "normals"
+  ],
+  "outputs": [
+    "visibility-mask",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A horizon-based AO that integrates the cosine-weighted visibility in closed form, matching a path-traced ground truth for the depth-buffer model and cheap enough for games.",
+  "how_it_works": "GTAO slices the hemisphere with a few screen-space planes. For each slice it finds the two horizon angles (left and right) by marching the depth buffer and integrates the cosine-weighted visible arc analytically, projecting the surface normal into the slice. The per-slice results are averaged across rotated slices per pixel and across frames. Because it uses the exact cosine kernel it avoids the bias of earlier approximations, and the same horizons give a bent normal and an AO value that feeds a multi-bounce correction. The paper pairs it with a temporal and spatial denoiser at a low sample count.",
+  "when_to_use": "Choose it as the default quality AO for deferred or forward+ renderers with depth and normals. Prefer `hbao` for older codebases and `ssao` if you have almost no GPU budget; prefer `visibility-bitmask-ssao` when thin geometry matters, and `ray-traced-ambient-occlusion` for off-screen accuracy.",
+  "cost": {
+    "class": "cheap",
+    "notes": "About one to two ms at 1080p on desktop for a 2 to 4 slice setup including denoise, depending on resolution and implementation."
+  },
+  "failure_modes": [
+    "Assumes infinite thickness behind the depth buffer, so thin objects cast overly large occlusion",
+    "Temporal denoiser ghosting on fast motion",
+    "Radius-dependent artifacts at screen edges where horizons are unknown",
+    "Self-occlusion on tessellated normals"
+  ],
+  "sources": [
+    {
+      "key": "url:https://www.activision.com/cdn/research/Practical_Real_Time_Strategies_for_Accurate_Indirect_Occlusion_NEW%20VERSION_COLOR.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "gh:gametechdev/xegtao",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mrdoob/three.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ground-truth-ambient-occlusion-specimen",
+      "title": "Left: flat ambient. Right: GTAO, closed-form cosine-weighted visibility between two horizons per slice",
+      "runtime": "glsl-fragment",
+      "params": {
+        "INT": 1.6,
+        "NS": 4,
+        "NSTEP": 8,
+        "RADS": 0.7
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\nvec3 ambShade(vec3 P,vec3 N,vec3 ao){return alb(P)*(vec3(.95,.97,1.)*.9*ao*(.6+.4*N.y)+.25*max(dot(N,LD),0.));}\nvec2 rnd2(vec2 uv,float k){return vec2(hash(floor(uv*512.)+vec2(k*17.,k*31.)),hash(floor(uv*512.)+vec2(k*7.+3.,k*13.+5.)));}\n\nconst float INT=1.6; // P\nconst int NS=4; // P\nconst int NSTEP=8; // P\nconst float RADS=0.7; // P\nfloat gtao(vec3 P,vec3 N,vec2 uv){\n  vec3 V=normalize(RO-P);float zp=P.z-RO.z,vis=0.;\n  for(int d=0;d<NS;d++){\n    float a=(float(d)+rnd2(uv,2.).x)*3.14159265/float(NS);vec3 dir3=vec3(cos(a),sin(a),0.);\n    vec3 axis=normalize(cross(dir3,V)),ortho=dir3-dot(dir3,V)*V;\n    vec3 pn=N-axis*dot(N,axis);float pl=length(pn);\n    float n=sign(dot(ortho,pn))*acos(clamp(dot(pn/pl,V),-1.,1.));\n    float c1=-1.,c2=-1.;\n    for(int s=1;s<=NSTEP;s++){\n      float rr=float(s)/float(NSTEP)*RADS*1.7/zp;\n      for(int k=0;k<2;k++){\n        vec2 u2=uv+(k==0?1.:-1.)*dir3.xy*rr;float zs=zbuf(u2);if(zs>1e8)continue;\n        vec3 D=unproj(u2,zs)-P;float l=length(D);\n        float c=mix(-1.,dot(D/l,V),max(1.-l*l/(RADS*RADS),0.));\n        if(k==0)c1=max(c1,c);else c2=max(c2,c);}}\n    float h1=n+max(-acos(c2)-n,-1.5707963),h2=n+min(acos(c1)-n,1.5707963);\n    vis+=pl*.25*(-cos(2.*h1-n)+cos(n)+2.*h1*sin(n)-cos(2.*h2-n)+cos(n)+2.*h2*sin(n));}\n  return clamp(vis/float(NS),0.,1.);}\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);vec3 col=sky(rd);\n  if(t<1e8){vec3 P=RO+rd*t;float ao=R?clamp(1.-INT*(1.-gtao(P,n,uv)),0.,1.):1.;col=mix(ambShade(P,n,vec3(ao)),sky(rd),smoothstep(6.,25.,t));}\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "hbao",
+    "multi-bounce-ambient-occlusion",
+    "ground-truth-specular-occlusion",
+    "bent-normals"
+  ],
+  "extends": [
+    "hbao"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "multi-bounce-ambient-occlusion",
+      "why": "GTAO produces single-bounce visibility that the multi-bounce fit brightens using surface albedo."
+    },
+    {
+      "id": "bent-normals",
+      "why": "The same horizon pass can output the average unoccluded direction used to look up diffuse and specular lighting."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/visibility/ground-truth-ambient-occlusion.json"
+  }
+}

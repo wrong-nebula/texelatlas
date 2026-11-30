@@ -1,0 +1,77 @@
+{
+  "id": "hardware-tessellation-pn-triangles",
+  "title": "Hardware tessellation: PN triangles and displacement",
+  "aliases": [
+    "PN triangles",
+    "curved PN triangles",
+    "hull/domain shader tessellation",
+    "phong tessellation"
+  ],
+  "domain": "geometry",
+  "subdomain": "GPU surface refinement",
+  "stage": "geometry",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2001,
+  "inputs": [
+    "mesh",
+    "texture"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Uses the GPU's fixed-function tessellator to subdivide coarse triangles on the fly, bending them with a curved patch such as PN triangles and optionally displacing the new vertices from a height map.",
+  "how_it_works": "A hull (tessellation control) stage receives each coarse triangle, computes per-edge and inner tessellation factors, and passes control data along. The fixed-function tessellator emits a barycentric lattice at those factors. A domain (evaluation) shader then places each new vertex. With PN triangles, the hull stage builds a cubic Bézier patch from the three positions and normals (ten control points, plus a quadratic normal patch), and the domain shader evaluates it so silhouettes become round without extra authored geometry. For displacement, it samples a height texture at the interpolated UV and moves the point along the normal. Tessellation factors are adaptive: from edge screen length or distance, and matched on shared edges so no cracks appear. Catmull-Clark feature-adaptive schemes follow the same stage layout with limit-surface patches.",
+  "when_to_use": "Choose it to smooth low-poly silhouettes cheaply or to add real displacement with correct silhouettes and shadows on hardware that has tessellation stages. Prefer `parallax-occlusion-mapping` when you cannot change silhouettes and want a cheaper fake, `catmull-clark-subdivision` for authored subdivision-surface models, and `meshlets` / `nanite-virtualized-geometry` for modern pipelines where mesh shaders and clustered geometry replace tessellation. WebGL2 and WebGPU expose no tessellation stages.",
+  "cost": {
+    "class": "medium",
+    "notes": "Cost scales with the output triangle count; small triangles waste rasteriser quads, so factors must be capped. Qualitative."
+  },
+  "failure_modes": [
+    "Cracks along shared edges when neighbouring patches compute different tessellation factors",
+    "PN triangles bulge or flatten near hard edges because vertex normals are averaged; separate normals or crease handling are required",
+    "Shimmering and swimming vertices as adaptive factors change between frames without hysteresis",
+    "Micro-triangles from over-tessellation tank rasteriser efficiency; and the stage is absent or slow on mobile and web APIs"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/364338.364387",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2077341.2077347",
+      "role": "secondary"
+    },
+    {
+      "key": "gh:pixaranimationstudios/opensubdiv",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "catmull-clark-subdivision",
+    "parallax-occlusion-mapping",
+    "meshlets",
+    "nanite-virtualized-geometry",
+    "loop-subdivision"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "normal-mapping-mikktspace",
+      "why": "Tessellated, displaced surfaces need consistent tangent frames so detail normal maps still shade correctly."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/hardware-tessellation-pn-triangles.json"
+  }
+}

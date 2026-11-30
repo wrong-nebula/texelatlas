@@ -1,0 +1,84 @@
+{
+  "id": "drafts-through-generated-dungeons",
+  "title": "Fog that flows through generated caves",
+  "techniques": [
+    "markov-junior-rewrite-rules",
+    "lattice-boltzmann-fluids",
+    "froxel-volumetric-fog"
+  ],
+  "pipeline": [
+    "markov-junior-rewrite-rules",
+    "lattice-boltzmann-fluids",
+    "froxel-volumetric-fog"
+  ],
+  "edges": [
+    {
+      "from": "markov-junior-rewrite-rules",
+      "to": "lattice-boltzmann-fluids",
+      "type": "voxels"
+    },
+    {
+      "from": "lattice-boltzmann-fluids",
+      "to": "froxel-volumetric-fog",
+      "type": "volume-density"
+    }
+  ],
+  "premise": "Procedural caves and dungeons whose fog actually moves through them: drafts along corridors, eddies behind pillars. The generator's voxel grid is used directly as the fluid solver's solid boundary, so no remeshing sits between level and air.",
+  "dataflow": "[[markov-junior-rewrite-rules]] outputs voxels: a labelled 3D grid of rock, floor and openings. [[lattice-boltzmann-fluids]] consumes voxels natively through bounce-back on solid cells, so the grid becomes its obstacle mask, with inflow at chosen openings. It outputs a volume-density field: a passive smoke or mist scalar carried by the simulated velocity. [[froxel-volumetric-fog]] takes volume-density as an input, sampling the world-space density texture as it fills its frustum grid, then lights it with shadowed in-scattering and integrates per pixel, so shafts from torches and openings appear in moving fog.",
+  "how": "Generate a cave with a MarkovJunior 3D model and export the grid, which is already voxels. Upload it as a 3D texture at full or half resolution. Run D3Q19 LBM in compute shaders with two ping-pong buffers at a coarse cell size, inject density at vents, and advect a density scalar. In Unity HDRP, feed that density as the 3D mask of a local volumetric fog volume; in Unreal, sample it in the volumetric fog material. Step the simulation at a lower rate than the frame and interpolate between steps. Keep inflow speeds low for stability, and add a little vorticity so wisps survive.",
+  "risks": [
+    "LBM becomes unstable at higher flow speeds or low viscosity.",
+    "Nineteen distributions per cell make large 3D domains memory-heavy.",
+    "Froxel resolution blurs thin wisps into uniform haze.",
+    "Blocky voxel walls create visible stair-step eddies."
+  ],
+  "budget": "Medium: a coarse LBM plus a standard froxel fog pass (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "lattice Boltzmann",
+      "volumetric fog"
+    ],
+    [
+      "procedural level",
+      "fluid simulation",
+      "voxel"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"lattice Boltzmann\" AND all:\"volumetric fog\" → 0 results",
+      "GitHub repos: \"lattice Boltzmann\" \"volumetric fog\" → 0 results",
+      "arXiv: all:\"procedural level\" AND all:\"fluid simulation\" AND all:\"voxel\" → 0 results",
+      "GitHub repos: \"procedural level\" \"fluid simulation\" voxel → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"lattice Boltzmann\" AND all:\"volumetric fog\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22lattice%20Boltzmann%22%20AND%20all%3A%22volumetric%20fog%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"lattice Boltzmann\" \"volumetric fog\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"procedural level\" AND all:\"fluid simulation\" AND all:\"voxel\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22procedural%20level%22%20AND%20all%3A%22fluid%20simulation%22%20AND%20all%3A%22voxel%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"procedural level\" \"fluid simulation\" voxel",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

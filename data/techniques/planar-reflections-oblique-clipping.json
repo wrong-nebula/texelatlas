@@ -1,0 +1,84 @@
+{
+  "id": "planar-reflections-oblique-clipping",
+  "title": "Planar reflections with oblique near-plane clipping",
+  "aliases": [
+    "mirror reflection pass",
+    "water plane reflection render",
+    "oblique frustum clipping",
+    "Lengyel oblique clipping"
+  ],
+  "domain": "gi",
+  "subdomain": "specular reflections",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal",
+    "godot"
+  ],
+  "year_introduced": 2004,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "radiance",
+    "texture"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Render the scene a second time from a camera mirrored across a plane, with the near clipping plane replaced by the mirror plane so nothing behind it is drawn. The texture then supplies exact reflections for a flat surface.",
+  "how_it_works": "For a flat reflector, the reflection equals the scene seen from a virtual camera reflected through the plane. Build the reflected view matrix, render into a texture, and sample that texture on the mirror in screen space (optionally offset by a normal map for water ripples).\n\nTwo problems need care. Geometry between the reflected camera and the mirror, which lies behind the real mirror plane, must be clipped or it appears in the reflection. User clip planes are not always available and cost shader work, so the standard fix modifies the projection matrix: the near plane is replaced by the mirror plane, giving an oblique frustum. The projection is adjusted by Lengyel's method, which rewrites the third row of the matrix from the clip-space plane and scales it to keep the far plane in range.\n\nRender triangle winding flips with the mirrored transform, so culling must be reversed. Cost is a second scene pass, so use a lower resolution, fewer shadow casters and a layer mask.",
+  "when_to_use": "Choose it for a single flat reflector with exact, dynamic reflections: mirrors, calm water, polished floors, TV screens.\n\nPrefer [screen-space-reflections](screen-space-reflections) when several surfaces need glossy reflections without extra passes and some missing off-screen content is acceptable. Prefer [reflection-probes-parallax-corrected-cubemaps](reflection-probes-parallax-corrected-cubemaps) for many rough or curved reflectors where one cubemap approximation is enough. Prefer [hybrid-ray-traced-reflections](hybrid-ray-traced-reflections) for arbitrary geometry on ray-tracing hardware. For rippling water combine with [gerstner-waves](gerstner-waves) or [flow-map-water](flow-map-water) normals.",
+  "cost": {
+    "class": "medium",
+    "notes": "A full second geometry pass at reduced resolution; cost grows with scene complexity and shadow casters visible in the mirror."
+  },
+  "failure_modes": [
+    "Objects below the water or behind the mirror leak into the reflection when the oblique clip is missing or wrong",
+    "Depth precision collapses if the oblique near plane is steep, so distant reflected geometry z-fights",
+    "Culling winding is not flipped, giving inside-out reflected meshes or missing faces",
+    "Reflection texture is a frame late when the camera moves quickly, producing a visible lag at the mirror's edges",
+    "Multiple mirrors need one pass each, and recursive mirror-in-mirror views blow up cost",
+    "Roughness cannot be handled without blur; a single sharp texture makes frosted floors look like perfect mirrors"
+  ],
+  "sources": [
+    {
+      "key": "url:http://www.terathon.com/lengyel/Lengyel-Oblique.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://github.com/mrdoob/three.js/blob/dev/examples/jsm/objects/Reflector.js",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "screen-space-reflections",
+    "reflection-probes-parallax-corrected-cubemaps",
+    "hybrid-ray-traced-reflections",
+    "gerstner-waves",
+    "flow-map-water",
+    "water-caustics-realtime"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "gerstner-waves",
+      "why": "Wave normals distort the planar reflection lookup so the water surface looks rippled."
+    },
+    {
+      "id": "flow-map-water",
+      "why": "A flowing normal map perturbs the reflected texture coordinates for moving water."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/planar-reflections-oblique-clipping.json"
+  }
+}

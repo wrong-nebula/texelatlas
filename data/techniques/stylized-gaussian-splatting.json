@@ -1,0 +1,60 @@
+{
+  "id": "stylized-gaussian-splatting",
+  "title": "Stylized Gaussian splatting (G-Style)",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "stylized splatting",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "gaussians",
+    "ldr-image"
+  ],
+  "outputs": [
+    "gaussians"
+  ],
+  "style": "stylized",
+  "dynamic": "static",
+  "summary": "Restyles a trained Gaussian splat scene to match a reference image's style by optimising splat colours (and geometry) with a style loss, then renders it at normal splat speeds.",
+  "how_it_works": "A scene is first reconstructed with ordinary 3D Gaussian splatting. A style image is then given, and the splat parameters are optimised with a loss computed on rendered views, combining a Gram-matrix-style statistic from a pretrained network with content preservation. The method adds measures to keep geometry stable, such as pruning and control over densification, so that stylization does not introduce floaters. After optimisation, the stylised scene is just another splat file and renders in real time with any splat viewer. The approach is from the arbitrary-style-transfer line applied to a point-based representation.",
+  "when_to_use": "Choose it when you need a stylised splat scene that still runs in a normal splat viewer. Prefer `sillage-brush-splatting` for painting by replacing the splat footprint at render time without a per-style optimisation step.",
+  "cost": {
+    "class": "offline",
+    "notes": "Optimisation takes minutes per style on a desktop GPU; rendering is standard splat cost."
+  },
+  "failure_modes": [
+    "Style is baked into the splats; changing style means re-optimising",
+    "Multi-view inconsistency can show as flicker between views",
+    "Geometry is only weakly altered, so strong stylisation of shape is limited",
+    "Depends on a good base reconstruction"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/cgf.15259",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/3592433",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sillage-brush-splatting",
+    "stroke-based-rendering"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/stylized-gaussian-splatting.json"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "id": "captured-site-revegetation",
+  "title": "Regrow a photographed site",
+  "techniques": [
+    "mast3r",
+    "cloth-simulation-filter",
+    "ecosystem-plant-distribution"
+  ],
+  "pipeline": [
+    "mast3r",
+    "cloth-simulation-filter",
+    "ecosystem-plant-distribution"
+  ],
+  "edges": [
+    {
+      "from": "mast3r",
+      "to": "cloth-simulation-filter",
+      "type": "point-cloud"
+    },
+    {
+      "from": "cloth-simulation-filter",
+      "to": "ecosystem-plant-distribution",
+      "type": "heightfield"
+    }
+  ],
+  "premise": "Photograph a real site, strip the messy captured vegetation off, and regrow it procedurally: true topography with clean, editable, LOD-friendly plants that still stand where the real canopy was.",
+  "dataflow": "[[mast3r]] takes a few dozen photos and outputs a metric point-cloud with camera-poses. [[cloth-simulation-filter]] consumes the point-cloud and drapes a simulated cloth under it, outputting ground points and a heightfield, with everything above the cloth labelled non-ground. [[ecosystem-plant-distribution]] takes the heightfield, plus a texture rasterised from the non-ground points (canopy height and density), as its starting state and suitability map, then runs seeding and competition to output a point-cloud of plants and a layout that match the site.",
+  "how": "Python. Run MASt3R with its sparse global alignment on overlapping photos, then voxel-downsample the cloud. Run CSF with rigidness picked for the terrain (soft for hills, stiff for flat ground) and a distance threshold set to the cloud's noise level. Rasterise ground points into a heightfield and fill holes under the canopy by interpolation. Rasterise non-ground points into canopy-height and density maps. Seed the ecosystem simulation with plants wherever canopy exists, sized from canopy height, and run a few simulated years to settle spacing. Export the heightfield and instance points to an engine.",
+  "risks": [
+    "Scale drift over large areas without loop closure warps the terrain.",
+    "CSF classifies steep banks as non-ground and flattens them.",
+    "Canopy maps are unreliable under dense cover where the ground is never seen.",
+    "MASt3R weights are under a non-commercial licence."
+  ],
+  "budget": "Offline, minutes to an hour per site (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "ground filtering",
+      "vegetation",
+      "procedural"
+    ],
+    [
+      "photogrammetry",
+      "terrain",
+      "vegetation"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"ground filtering\" AND all:\"vegetation\" AND all:\"procedural\" → 0 results",
+      "GitHub repos: \"ground filtering\" vegetation procedural → 0 results",
+      "arXiv: all:\"photogrammetry\" AND all:\"terrain\" AND all:\"vegetation\" → 2 results",
+      "GitHub repos: photogrammetry terrain vegetation → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"ground filtering\" AND all:\"vegetation\" AND all:\"procedural\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22ground%20filtering%22%20AND%20all%3A%22vegetation%22%20AND%20all%3A%22procedural%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"ground filtering\" vegetation procedural",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"photogrammetry\" AND all:\"terrain\" AND all:\"vegetation\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22photogrammetry%22%20AND%20all%3A%22terrain%22%20AND%20all%3A%22vegetation%22&max_results=6&sortBy=relevance",
+        "total": 2,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "1107.3499",
+            "title": "Applying Advanced Spaceborne Thermal Emission and Reflection Radiometer (ASTER) spectral indices for geological mapping and mineral identification on the Tibetan Plateau",
+            "authors": [
+              "Robert Corrie",
+              "Yoshiki Ninomiya",
+              "Jonathan Aitchison"
+            ],
+            "year": 2011,
+            "url": "https://arxiv.org/abs/1107.3499"
+          },
+          {
+            "source": "arXiv API",
+            "id": "1701.00169",
+            "title": "Vertical stratification of forest canopy for segmentation of under-story trees within small-footprint airborne LiDAR point clouds",
+            "authors": [
+              "Hamid Hamraz",
+              "Marco A. Contreras",
+              "Jun Zhang"
+            ],
+            "year": 2016,
+            "url": "https://arxiv.org/abs/1701.00169"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: photogrammetry terrain vegetation",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

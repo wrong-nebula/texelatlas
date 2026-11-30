@@ -1,0 +1,103 @@
+{
+  "id": "ddgi",
+  "title": "Dynamic Diffuse Global Illumination (DDGI)",
+  "aliases": [
+    "RTXGI probes",
+    "irradiance fields"
+  ],
+  "domain": "gi",
+  "subdomain": "probe-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "unreal",
+    "unity"
+  ],
+  "year_introduced": 2019,
+  "inputs": [
+    "mesh",
+    "irradiance-probes"
+  ],
+  "outputs": [
+    "irradiance-probes",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "A grid of light probes updated every frame with a few ray-traced samples each, storing octahedrally mapped irradiance and distance so lookups avoid light leaking. Gives dynamic diffuse GI with stable cost.",
+  "how_it_works": "A regular 3D grid of probes covers the scene. Each frame every probe fires a modest number of rays (tens to a couple hundred) with hardware ray tracing or another fast tracer. The ray hits are shaded with direct light plus the previous frame's probe lookups, so each frame effectively adds one more bounce.\n\nEach probe stores two small **octahedral maps**: irradiance, and a mean and mean-squared distance to the nearest surface per direction. New results are blended into the old with a temporal hysteresis factor, so light changes propagate over a few frames but noise is averaged away.\n\nAt shading time the pixel interpolates the eight surrounding probes trilinearly. Weights are modulated by a normal-based term, a **Chebyshev visibility test** using the stored distance moments (a probe that cannot see the point contributes less), and a smooth-backface term. That visibility term is the main reason the technique avoids the bright leaking of earlier irradiance-volume systems.",
+  "when_to_use": "Choose it for fully dynamic diffuse GI with predictable cost on ray-tracing-capable hardware, when low-frequency indirect light is enough and you want temporal stability rather than per-pixel noise.\n\nPrefer [lumen-gi](lumen-gi) or [surfel-gi](surfel-gi) when you need finer spatial detail or large scenes without placing grids by hand. Prefer [radiance-cascades](radiance-cascades) when you need sharper shadows from indirect light in screen-space or 2D. Prefer [irradiance-volumes](irradiance-volumes) or [lightmap-baking](lightmap-baking) when everything is static or you target hardware without ray tracing. Prefer [restir-gi](restir-gi) for high-frequency per-pixel indirect.",
+  "cost": {
+    "class": "medium",
+    "notes": "Ray count scales with probes times rays per probe, plus a probe-sampling pass in shading; the JCGT follow-up reports production-scale tuning."
+  },
+  "failure_modes": [
+    "Light leaking through thin walls when probes sit on the wrong side and the distance moments cannot separate them",
+    "Slow response to lighting changes because of temporal hysteresis, visible as lag on moving lights",
+    "Low spatial resolution: contact shadows and small-scale indirect detail are missing, so it is paired with SSAO or ray-traced AO",
+    "Probe placement and cascade layout must be authored or streamed to cover large worlds, and probes inside geometry need classification"
+  ],
+  "sources": [
+    {
+      "key": "url:https://jcgt.org/published/0008/02/01",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://jcgt.org/published/0010/02/01",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nvidia-rtx/rtxgi",
+      "role": "implementation"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ddgi-default-layout",
+      "title": "DDGI starting layout",
+      "runtime": "json-params",
+      "params": {
+        "probe_spacing_m": 2,
+        "grid_dims": [
+          22,
+          22,
+          22
+        ],
+        "rays_per_probe": 192,
+        "irradiance_texels": 8,
+        "distance_texels": 16,
+        "hysteresis": 0.97,
+        "normal_bias_m": 0.1,
+        "view_bias_m": 0.1
+      },
+      "code": "",
+      "basis": "original",
+      "license_note": "written for this index; sensible starting values, tune per scene"
+    }
+  ],
+  "related": [
+    "irradiance-volumes",
+    "radiance-cascades",
+    "lumen-gi",
+    "surfel-gi",
+    "light-propagation-volumes"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "restir-gi",
+      "why": "Probes supply stable low-frequency indirect while resampling handles high-frequency detail."
+    },
+    {
+      "id": "neural-radiance-caching",
+      "why": "Probe lookups can terminate long paths in the same way a cache does."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/ddgi.json"
+  }
+}

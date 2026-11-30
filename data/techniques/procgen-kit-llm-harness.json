@@ -1,0 +1,58 @@
+{
+  "id": "procgen-kit-llm-harness",
+  "title": "LLM-written procedural kits with verification gates",
+  "aliases": [
+    "procgen-kit"
+  ],
+  "domain": "genai",
+  "subdomain": "LLM-authored parametric kit harness",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "python",
+    "cpu"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "text-prompt"
+  ],
+  "outputs": [
+    "mesh",
+    "graph"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A harness in which any LLM writes a short Python kit builder; a C++ core turns it into a parametric geometry graph and verifies it (manifold meshes, swept controls, touching parts, collision) before rendering.",
+  "how_it_works": "The model receives a builder API and examples, and writes a script that declares parts, parameters (\"controls\") and constraints. The C++ core compiles the script into a geometry graph, evaluates it at default and swept control values, and runs gates: closed-manifold output, part-contact checks, and collision tests with an external physics engine. Failure reports go back to the model to repair the script, and the loop ends when every gate passes and a render is produced. The point is to make the LLM responsible for design intent while a deterministic checker guards correctness, so output is a verified parametric asset set, not an unconstrained mesh.",
+  "when_to_use": "Choose it when you want LLM-generated modular kit pieces (walls, doors, props) that must be watertight and robust across their parameter range. Prefer `ll3m` for flexible Blender-centric authoring without hard gates, `shapelib` for library learning from exemplars, and neural generators (`trellis`, `hunyuan3d-2`) for organic or textured one-off assets.",
+  "cost": {
+    "class": "offline",
+    "notes": "LLM calls plus compile and verification rounds; local models are supported per the README."
+  },
+  "failure_modes": [
+    "Gates guarantee validity, not aesthetics: a kit can pass and still look wrong",
+    "Limited to what the builder API can express",
+    "Model quality bounds how many repair rounds are needed",
+    "Needs a C++ build and extra dependencies for collision checking"
+  ],
+  "sources": [
+    {
+      "key": "gh:wrong-nebula/procgen-kit",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ll3m",
+    "shapelib",
+    "blendergym"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/procgen-kit-llm-harness.json"
+  }
+}

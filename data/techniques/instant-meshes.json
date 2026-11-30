@@ -1,0 +1,64 @@
+{
+  "id": "instant-meshes",
+  "title": "Instant Field-Aligned Meshes",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "remeshing",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu"
+  ],
+  "year_introduced": 2015,
+  "inputs": [
+    "mesh",
+    "point-cloud"
+  ],
+  "outputs": [
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Computes a smooth orientation and position field over the surface and extracts a quad-dominant mesh whose edges follow the field, interactively and with user guidance by strokes. Good topology without manual retopology.",
+  "how_it_works": "A multiresolution hierarchy of the input point set is built. At each level, an orientation field (four-way rotational symmetry) and a position field (lattice offsets) are optimised by Gauss-Seidel smoothing, with results prolonged to finer levels. Fields align to principal curvature directions where features exist. The lattice defined by the fields is then extracted as a mesh: vertices on lattice points, edges between neighbours, and faces by tracing short cycles; remaining holes become triangles. Users can draw strokes to impose directions or singularities. Everything runs interactively on CPU using a fast parallel solver.",
+  "when_to_use": "Choose it for quick retopology of sculpts, scans or marching-cubes meshes into clean quad or triangle meshes you can subdivide or animate. Prefer `quadriflow` when you need a pure-quad mesh with guaranteed manifold output and fewer irregular vertices, `isotropic-remeshing` when you want triangles and no field alignment, and `qem-mesh-simplification` for plain decimation.",
+  "cost": {
+    "class": "offline",
+    "notes": "Seconds to a minute on CPU for typical sculpts; interactive on smaller meshes. The solver is multiresolution and threaded."
+  },
+  "failure_modes": [
+    "Output can contain triangles, pentagons and non-manifold bits that need cleanup",
+    "Poor handling of very thin features and thin shells",
+    "Edge flow does not follow semantic loops (eyes, mouths) without strokes",
+    "Orientation singularities fall where the optimiser puts them, not where an artist would"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/2816795.2818078",
+      "role": "primary"
+    },
+    {
+      "key": "gh:wjakob/instant-meshes",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "quadriflow",
+    "isotropic-remeshing",
+    "qem-mesh-simplification"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "catmull-clark-subdivision",
+      "why": "The quad output serves as a Catmull-Clark control cage."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/instant-meshes.json"
+  }
+}

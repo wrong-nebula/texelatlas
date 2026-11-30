@@ -1,0 +1,107 @@
+{
+  "id": "fractal-brownian-motion",
+  "title": "Fractal Brownian Motion and Multifractals",
+  "aliases": [
+    "fBm",
+    "ridged multifractal",
+    "hybrid multifractal",
+    "spectral synthesis"
+  ],
+  "domain": "procgen",
+  "subdomain": "noise composition",
+  "stage": "procedural",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "cpu",
+    "blender",
+    "houdini",
+    "unity",
+    "unreal",
+    "godot",
+    "python"
+  ],
+  "year_introduced": 1989,
+  "inputs": [],
+  "outputs": [
+    "heightfield",
+    "texture",
+    "volume-density"
+  ],
+  "style": "both",
+  "dynamic": "both",
+  "summary": "Sum several octaves of a band-limited noise with increasing frequency and decreasing amplitude to get a self-similar field. Multifractal variants modulate each octave by the previous so rough peaks and smooth valleys emerge.",
+  "how_it_works": "fBm evaluates noise at p, then repeatedly multiplies frequency by a lacunarity (usually about 2) and amplitude by a gain (about 0.5, i.e. Hurst exponent H with gain = 2^-H), accumulating the sum. The gain controls the spectral slope and hence perceived roughness; lacunarity should be a bit off 2 or the octaves are rotated and offset to hide lattice alignment. Musgrave's multifractals break the statistical uniformity: in a multifractal each octave is scaled by the running value, so high areas receive more small-scale detail than low ones, mimicking eroded mountains over smooth basins. Ridged multifractal takes 1-|n| to create sharp crests, and hybrid versions mix additive and multiplicative behaviour. The octave count caps detail and cost; bandlimiting octaves above the Nyquist for the pixel footprint avoids shimmering.",
+  "when_to_use": "Choose it as the base heightfield generator and for clouds, marble or any natural-looking detail. Prefer `domain-warping` on top when you want swirled, flow-like structure, `hydraulic-erosion-stava` or `stream-power-erosion` when plain fBm terrain looks unconvincing because it lacks drainage networks, and `thermal-erosion` for cheap slope relaxation.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Linear in octave count; 4 to 8 octaves is typical for terrain."
+  },
+  "failure_modes": [
+    "Statistically stationary: peaks and valleys look equally rough, the telltale 'blobby' fBm terrain without drainage networks",
+    "Lattice alignment accumulates across octaves when frequency is exactly 2 with no rotation or offset",
+    "Too many octaves alias at distance and shimmer unless fade-by-pixel-footprint is applied",
+    "Domain-wide gain tuned for one height range breaks when the field is later remapped or clamped"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/74334.74337",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1016/b978-155860848-1/50045-0",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://iquilezles.org/articles/fbm",
+      "role": "tutorial"
+    },
+    {
+      "key": "url:https://thebookofshaders.com/13",
+      "role": "tutorial"
+    }
+  ],
+  "presets": [
+    {
+      "id": "fbm-terrain-color",
+      "title": "fBm heightfield with hypsometric colouring and hillshade",
+      "runtime": "glsl-fragment",
+      "params": {
+        "octaves": 7,
+        "lacunarity": 2,
+        "gain": 0.5,
+        "sea_level": 0.45
+      },
+      "basis": "original",
+      "license_note": "written for this index",
+      "code": "// GLSL ES 3.0, Shadertoy-style. fBm terrain: sea, beach, grass, rock, snow + hillshade.\nconst int   OCTAVES = 7;\nconst float LACUNARITY = 2.0;\nconst float GAIN = 0.5;\nconst float SEA = 0.45;\n\nfloat hash21(vec2 p){\n  p = fract(p * vec2(123.34, 456.21));\n  p += dot(p, p + 45.32);\n  return fract(p.x * p.y);\n}\nfloat vnoise(vec2 p){\n  vec2 i = floor(p), f = fract(p);\n  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);\n  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));\n  float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));\n  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\nfloat fbm(vec2 p){\n  float s = 0.0, a = 0.5, norm = 0.0;\n  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);\n  for (int i = 0; i < OCTAVES; i++) {\n    s += a * vnoise(p);\n    norm += a;\n    p = rot * p * LACUNARITY + vec2(17.1, 9.2);\n    a *= GAIN;\n  }\n  return s / norm;\n}\nfloat height(vec2 p){ return fbm(p); }\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 uv = fragCoord / iResolution.y;\n  vec2 p = uv * 3.0 + vec2(iTime * 0.02, 0.0);\n  float h = height(p);\n  float e = 0.004;\n  vec3 n = normalize(vec3(height(p - vec2(e, 0.0)) - height(p + vec2(e, 0.0)),\n                          height(p - vec2(0.0, e)) - height(p + vec2(0.0, e)), 2.0 * e * 4.0));\n  float light = clamp(dot(n, normalize(vec3(-0.6, 0.5, 0.65))), 0.0, 1.0);\n  vec3 deep = vec3(0.02, 0.10, 0.25), shallow = vec3(0.10, 0.35, 0.50);\n  vec3 sand = vec3(0.76, 0.70, 0.50), grass = vec3(0.20, 0.42, 0.15);\n  vec3 rock = vec3(0.42, 0.38, 0.34), snow = vec3(0.95, 0.96, 0.98);\n  vec3 col;\n  if (h < SEA) {\n    col = mix(deep, shallow, smoothstep(SEA - 0.2, SEA, h));\n  } else {\n    col = mix(sand, grass, smoothstep(SEA, SEA + 0.04, h));\n    col = mix(col, rock, smoothstep(SEA + 0.12, SEA + 0.22, h));\n    col = mix(col, snow, smoothstep(SEA + 0.28, SEA + 0.34, h));\n    col *= 0.45 + 0.9 * light;\n  }\n  fragColor = vec4(col, 1.0);\n}"
+    }
+  ],
+  "related": [
+    "perlin-noise",
+    "improved-perlin-noise",
+    "domain-warping",
+    "thermal-erosion",
+    "hydraulic-erosion-stava"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "domain-warping",
+      "why": "fBm provides both the base field and the warp vectors."
+    },
+    {
+      "id": "hydraulic-erosion-stava",
+      "why": "fBm heightfield is the typical starting terrain that erosion then carves."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/procgen/fractal-brownian-motion.json"
+  }
+}

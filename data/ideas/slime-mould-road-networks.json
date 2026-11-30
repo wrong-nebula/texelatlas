@@ -1,0 +1,140 @@
+{
+  "id": "slime-mould-road-networks",
+  "title": "Cities wired by slime mould",
+  "techniques": [
+    "physarum-transport-networks",
+    "procedural-city-roads",
+    "cga-shape-grammar"
+  ],
+  "pipeline": [
+    "physarum-transport-networks",
+    "procedural-city-roads",
+    "cga-shape-grammar"
+  ],
+  "edges": [
+    {
+      "from": "physarum-transport-networks",
+      "to": "procedural-city-roads",
+      "type": "texture"
+    },
+    {
+      "from": "procedural-city-roads",
+      "to": "cga-shape-grammar",
+      "type": "layout"
+    }
+  ],
+  "premise": "Road networks that emerge from transport demand between settlements instead of hand-tuned growth rules. A slime-mould agent simulation links points of interest with efficient, redundant trails, which steer a street generator whose lots become buildings.",
+  "dataflow": "[[physarum-transport-networks]] runs agents over a trail map seeded with food at settlements and ports and biased by slope, and outputs the trail texture plus a rough graph. [[procedural-city-roads]] takes that texture in place of its population-density map (a texture hop): strong trails pull arterial growth, weaker ones attract minor streets, and its heightfield input still blocks water and steep ground. It outputs a road graph and a layout of blocks and lots. [[cga-shape-grammar]] consumes the layout and turns each lot into a building mass and facade, with rules chosen by lot size and distance to the strongest trails.",
+  "how": "Run the physarum simulation in a WebGPU or engine compute shader on a terrain-sized grid; weight deposits by inverse slope and mask out water. Place food at settlement points and let the trails stabilise. Threshold and skeletonise the trail map to extract an arterial graph, then seed an extended L-system road grower (Houdini or a Python port) with those arterials as fixed roads and trail intensity as its density map. Extract blocks, subdivide them into lots, and tag each lot with trail intensity and road class. In Houdini or Blender, run CGA-style rules where the tags pick building height and type: taller along major trails, lower at the fringes.",
+  "risks": [
+    "Trail maps are not planar graphs, so skeletonisation leaves spurs and tiny loops.",
+    "Physarum parameters flip between filaments and blobs, changing the city's character abruptly.",
+    "Without water and slope masks, trails cross rivers and cliffs.",
+    "Grammar rules break on the irregular lots that organic roads create."
+  ],
+  "budget": "Simulation real-time; road growth interactive; building generation offline (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "physarum",
+      "road network"
+    ],
+    [
+      "slime mould",
+      "procedural city"
+    ]
+  ],
+  "status": "prior-art",
+  "score": 7,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"physarum\" AND all:\"road network\" → 1 result",
+      "GitHub repos: physarum \"road network\" → 2 results",
+      "arXiv: all:\"slime mould\" AND all:\"procedural city\" → 0 results",
+      "GitHub repos: \"slime mould\" \"procedural city\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"physarum\" AND all:\"road network\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22physarum%22%20AND%20all%3A%22road%20network%22&max_results=6&sortBy=relevance",
+        "total": 1,
+        "hits": [
+          {
+            "source": "arXiv API",
+            "id": "1204.2260",
+            "title": "Vie Physarale: Evaluation of Roman roads with slime mould",
+            "authors": [
+              "Emanuele Strano",
+              "Andrew Adamatzky",
+              "Jeff Jones"
+            ],
+            "year": 2012,
+            "url": "https://arxiv.org/abs/1204.2260"
+          }
+        ]
+      },
+      {
+        "query": "GitHub repos: physarum \"road network\"",
+        "total": 2,
+        "hits": [
+          {
+            "source": "GitHub search",
+            "id": "iamgirya/Physarum-building-an-optimal-road-network",
+            "title": "iamgirya/Physarum-building-an-optimal-road-network",
+            "description": "Приложение для построения оптимальной маршрутной сети с помощью алгоритма слизевика и последующего преобразования его результатов в маршрутную сеть",
+            "url": "https://github.com/iamgirya/Physarum-building-an-optimal-road-network",
+            "stars": 5,
+            "updated": "2025-03-20",
+            "license": null
+          },
+          {
+            "source": "GitHub search",
+            "id": "nataliettv/mty-road-network-optimization",
+            "title": "nataliettv/mty-road-network-optimization",
+            "description": "Optimizing Monterrey's road network using graph algorithms (Dijkstra, A*) and a bio-inspired model based on Physarum polycephalum slime mold",
+            "url": "https://github.com/nataliettv/mty-road-network-optimization",
+            "stars": 0,
+            "updated": "2026-07-22",
+            "license": null
+          }
+        ]
+      },
+      {
+        "query": "arXiv: all:\"slime mould\" AND all:\"procedural city\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22slime%20mould%22%20AND%20all%3A%22procedural%20city%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"slime mould\" \"procedural city\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": [
+    {
+      "title": "Vie Physarale: Evaluation of Roman roads with slime mould",
+      "url": "https://arxiv.org/abs/1204.2260",
+      "authors": [
+        "Emanuele Strano",
+        "Andrew Adamatzky",
+        "Jeff Jones"
+      ],
+      "year": 2012,
+      "found_via": "arXiv API",
+      "relation": "Partial: grows real slime mould between city sites to approximate a road network, the core of the first hop; no procedural street growth or building generation."
+    },
+    {
+      "title": "iamgirya/Physarum-building-an-optimal-road-network",
+      "url": "https://github.com/iamgirya/Physarum-building-an-optimal-road-network",
+      "authors": [
+        "iamgirya"
+      ],
+      "year": null,
+      "found_via": "GitHub search",
+      "relation": "Partial: builds an optimal route network with a slime-mould algorithm and converts the result into routes (per its description); no lot subdivision or buildings."
+    }
+  ]
+}

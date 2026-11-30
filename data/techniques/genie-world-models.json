@@ -1,0 +1,60 @@
+{
+  "id": "genie-world-models",
+  "title": "Genie 2 and Genie 3 (interactive world models)",
+  "aliases": [
+    "Genie 3"
+  ],
+  "domain": "genai",
+  "subdomain": "action-conditioned world models",
+  "stage": "generation",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "text-prompt",
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Google DeepMind's foundation world models that generate an interactive, navigable environment frame by frame from a prompt, conditioned on the user's actions rather than producing a 3D asset.",
+  "how_it_works": "The model is an autoregressive video generator conditioned on actions (keyboard or mouse). Each new frame is produced from previous frames and the latest action, so the \"world\" exists only as the model's memory of recent frames, not as an explicit mesh or splat set. DeepMind's official posts describe Genie 2 as producing action-controllable 3D-like worlds for agents, and Genie 3 as raising resolution and real-time interactivity with some consistency over minutes. There is no exportable geometry and no public weights or paper as of the sources cited here; both are described only on DeepMind's blog.",
+  "when_to_use": "Choose it as a reference when you care about interactive world simulation for agents or play, not renderer-compatible assets. Prefer `marble-world-model` or `worldgen` when you need exportable 3D scene data, and `trellis` or `hunyuan3d-2` for single assets.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Server-side generation on accelerators; no public performance data beyond the official posts."
+  },
+  "failure_modes": [
+    "No explicit 3D state, so layout can drift or contradict itself after returning to a place",
+    "Limited interaction horizon and physics fidelity",
+    "Not available as an open model or exportable asset",
+    "Text rendering and fine detail are unreliable"
+  ],
+  "sources": [
+    {
+      "key": "url:https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://deepmind.google/blog/genie-2-a-large-scale-foundation-world-model",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "marble-world-model",
+    "worldgen"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/genie-world-models.json"
+  }
+}

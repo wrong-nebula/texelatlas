@@ -1,0 +1,121 @@
+{
+ "shadow-map-bias-slope-scale-normal-offset": [
+  "shadows covered in stripes on surfaces facing away from light",
+  "shadow detaches from the bottom of objects",
+  "floor looks striped or moire-patterned in shadowed areas",
+  "characters seem to float above ground because shadow is offset",
+  "shadow leaks through thin walls near contact point"
+ ],
+ "weighted-blended-oit": [
+  "many overlapping transparent particles render in the wrong order",
+  "need transparency without sorting triangles every frame",
+  "smoke and glass layers pop when camera moves",
+  "transparent foliage cards need cheap blending on webgl2",
+  "sorting transparent objects is too slow with thousands of quads"
+ ],
+ "svgf": [
+  "path traced one sample per pixel image is very noisy",
+  "denoise ray traced global illumination in real time",
+  "noisy indirect lighting flickers between frames",
+  "need a temporal denoiser that keeps texture detail",
+  "ray traced shadows look grainy at low sample counts"
+ ],
+ "nvidia-nrd-relax-reblur": [
+  "ray traced reflections and diffuse look grainy in my game",
+  "need a production denoiser for sparse ray tracing signals",
+  "glossy ray traced reflections smear after denoising",
+  "want one library to denoise shadows diffuse and specular",
+  "restir output still has speckle noise on screen"
+ ],
+ "open-image-denoise": [
+  "final path traced render has fireflies and grain",
+  "need to clean up low sample count cycles-style renders",
+  "noisy viewport preview should converge faster",
+  "denoise a rendered frame using albedo and normal passes",
+  "cpu only denoiser for offline path tracer output"
+ ],
+ "linear-color-workflow": [
+  "my lighting looks too dark and contrasty in mid tones",
+  "blended colours look muddy or too dark in the middle",
+  "gradient between two saturated colours dips in brightness",
+  "textures look washed out after adding lights",
+  "alpha blended edges show dark fringes around sprites"
+ ],
+ "sample-distribution-shadow-maps": [
+  "cascaded shadows waste resolution when looking at a wall",
+  "shadow quality changes a lot depending on view direction",
+  "cascade splits do not match the visible depth range",
+  "want tighter shadow map fitting around visible pixels",
+  "distant sun shadows blurry although camera sees little depth"
+ ],
+ "omnidirectional-shadow-maps": [
+  "need shadows from a point light that shines in all directions",
+  "lamp or torch should cast shadows in every direction",
+  "shadow map seams appear at cube face edges",
+  "point light shadows are too expensive with many lights",
+  "spot or point lights need shadow lookups from a direction vector"
+ ],
+ "alchemy-ambient-obscurance": [
+  "want cheap contact darkening in creases on mobile",
+  "screen space ambient occlusion too slow for my target",
+  "ambient occlusion shows dark halos around foreground objects",
+  "need simple one pass ao that works in webgl",
+  "corners and crevices look too bright and flat"
+ ],
+ "hashed-alpha-testing": [
+  "tree leaves thin out and vanish as they get farther away",
+  "alpha tested fences shimmer or alias at distance",
+  "foliage cutouts look crunchy and swim when moving",
+  "need cutout transparency that still writes depth for shadows",
+  "alpha to coverage still shows banding on grass cards"
+ ],
+ "atrous-wavelet-filter": [
+  "need a cheap large radius blur that keeps object edges",
+  "noisy ambient occlusion needs an edge aware cleanup",
+  "build my own denoiser from normals and depth guides",
+  "bilateral blur too slow for big radius",
+  "blur noisy lighting without bleeding across silhouettes"
+ ],
+ "intel-xess": [
+  "want to render at lower resolution and upscale with ml",
+  "need an upscaler that runs on non nvidia and non amd gpus",
+  "game runs below target framerate at native resolution",
+  "upscaled image ghosts on thin moving objects",
+  "add a third vendor upscaling option to my engine"
+ ],
+ "hdr-display-output-pq": [
+  "image looks washed out on an hdr monitor",
+  "need to output hdr10 from my renderer",
+  "highlights clip on hdr television despite high peak brightness",
+  "ui is far too bright when hdr is enabled",
+  "how to encode scene light values into nits for display"
+ ],
+ "dreamgaussian": [
+  "turn a single image into a 3d model in a couple of minutes",
+  "need fast text to 3d prototype with a mesh export",
+  "previous score distillation pipelines take an hour per asset",
+  "want gaussian splat output from one photo",
+  "generated 3d asset needs a textured mesh not just splats"
+ ],
+ "polygen": [
+  "want a generative model that outputs real polygon meshes",
+  "ai generated meshes are dense and not artist style",
+  "need low poly mesh generation conditioned on a voxel or image",
+  "generate vertices and faces as a sequence of tokens",
+  "iso surface extraction gives messy triangles from generated models"
+ ],
+ "gamengen": [
+  "can a neural network replace the game engine rendering loop",
+  "want a playable neural simulation from recorded gameplay",
+  "predict next frame from player actions with diffusion",
+  "need real time interactive video generation",
+  "generated game world forgets what was behind me"
+ ],
+ "rignet-neural-rigging": [
+  "generated character mesh has no skeleton",
+  "automatically rig a model without manual bone placement",
+  "need skinning weights predicted for an arbitrary mesh",
+  "auto rig animal or creature meshes for animation",
+  "skeleton prediction for scanned or ai generated characters"
+ ]
+}

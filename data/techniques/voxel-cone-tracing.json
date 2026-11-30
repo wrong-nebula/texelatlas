@@ -1,0 +1,68 @@
+{
+  "id": "voxel-cone-tracing",
+  "title": "Voxel Cone Tracing",
+  "aliases": [
+    "VXGI",
+    "SVOGI",
+    "voxel GI"
+  ],
+  "domain": "gi",
+  "subdomain": "voxel-based GI",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "webgl2",
+    "webgpu"
+  ],
+  "year_introduced": 2011,
+  "inputs": [
+    "mesh",
+    "voxels",
+    "gbuffer"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Voxelizes the lit scene into a mip-mapped 3D texture and approximates diffuse and glossy indirect light by marching a handful of wide cones through the mip chain, instead of tracing many thin rays.",
+  "how_it_works": "Each frame (or when geometry changes) the scene is **voxelized**: triangles are rasterized into a 3D grid, usually with conservative rasterization, storing albedo, normal and emissive. A light-injection pass computes direct lighting (with shadow maps) for each occupied voxel, giving outgoing radiance plus an anisotropic **opacity** per voxel.\n\nThe grid is mip-mapped, with an **anisotropic** variant storing directional values in each of six faces so that averaging does not blur thin walls into translucent fog. At a shading point, a small set of cones (about five to nine) is traced over the hemisphere. A cone steps along its axis; at distance `d` the radius is `d * tan(half-angle)`, so the sample is taken from the mip level whose voxel size matches the footprint. Radiance is accumulated front-to-back using the sampled opacity, as in volume rendering.\n\nA narrow cone gives specular reflections; a wide cone gives soft occlusion for AO. A few wide cones replace the hundreds of rays of path tracing, trading exactness for stable, noise-free results.",
+  "when_to_use": "Choose it for fully dynamic GI and glossy reflections on GPUs without hardware ray tracing, in bounded scenes where a voxel volume around the camera is enough.\n\nPrefer [ddgi](ddgi) when you have ray tracing and want a clean grid of probes and fewer leaks. Prefer [lumen-gi](lumen-gi) for large production scenes with software and hardware ray tracing fallbacks. Prefer [light-propagation-volumes](light-propagation-volumes) for a cheaper, lower quality approximation. Prefer [lightmap-baking](lightmap-baking) when the scene is static and quality matters more than dynamism.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Voxelization and mip generation are the main fixed costs; cone tracing cost scales with the cone count. The original paper reports interactive frame rates on 2011 GPUs for its scenes."
+  },
+  "failure_modes": [
+    "Light leaking and over-darkening through thin walls because voxels average geometry (partially mitigated by anisotropic voxels)",
+    "Aliasing and temporal flicker when the camera moves and the voxel grid snaps",
+    "Specular reflections are blurry and miss anything outside the voxelized volume",
+    "Voxelization cost and memory (hundreds of MB for large volumes) limit scene size, so clipmaps are needed"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1111/j.1467-8659.2011.02063.x",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "lumen-gi",
+    "ddgi",
+    "light-propagation-volumes",
+    "radiance-cascades"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "screen-space-gi",
+      "why": "Screen-space gathers fill in the contact-scale detail that voxel resolution misses."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/gi/voxel-cone-tracing.json"
+  }
+}

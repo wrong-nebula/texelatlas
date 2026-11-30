@@ -1,0 +1,74 @@
+{
+  "id": "sequential-impulses",
+  "title": "Sequential impulses (rigid bodies)",
+  "aliases": [
+    "PGS",
+    "projected Gauss-Seidel"
+  ],
+  "domain": "simulation",
+  "subdomain": "rigid body",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cpu",
+    "webgl2",
+    "webgpu",
+    "unity",
+    "godot"
+  ],
+  "year_introduced": 2006,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Iterative velocity-level rigid-body solver: apply impulses to each contact and joint constraint in turn, with warm starting, which is the core of Box2D and many game engines.",
+  "how_it_works": "Each step finds contact manifolds, then builds velocity constraints (normal, friction, joints) in terms of Jacobians. Constraints are solved one at a time, applying an impulse that drives its relative velocity to the target, clamped to a valid range (non-negative normal impulse, friction within the Coulomb cone), and accumulated across iterations. Warm starting reuses last frame's accumulated impulses so stacks converge in a handful of iterations. Position error is corrected either by Baumgarte stabilisation (adds bias velocity) or by a separate position solve. Sleeping islands and a persistent contact cache keep it fast. It is projected Gauss-Seidel on the velocity-level LCP.",
+  "when_to_use": "Choose it for stacking, joints and general game rigid bodies. Prefer `soft-step-solver` for the modern Box2D v3 approach with substeps and soft constraints, `mujoco-articulated-dynamics` for robotics and articulated mechanisms in reduced coordinates, and `verlet-integration-constraints` for loose particle chains where stacking fidelity isn't needed.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Linear in constraints x iterations; cheap per body."
+  },
+  "failure_modes": [
+    "Baumgarte stabilisation adds energy: objects jitter or pop out of penetration",
+    "Iteration limits give soft, squishy stacks and slow tall towers",
+    "Joint chains with large mass ratios stretch",
+    "Restitution plus warm starting gives energy gain on resting contacts if not handled"
+  ],
+  "sources": [
+    {
+      "key": "url:https://box2d.org/files/ErinCatto_SequentialImpulses_GDC2006.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "url:https://box2d.org/files/ErinCatto_ModelingAndSolvingConstraints_GDC2009.pdf",
+      "role": "primary"
+    },
+    {
+      "key": "gh:erincatto/box2d",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:dimforge/rapier",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "soft-step-solver",
+    "mujoco-articulated-dynamics",
+    "verlet-integration-constraints",
+    "xpbd"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/simulation/sequential-impulses.json"
+  }
+}

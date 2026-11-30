@@ -1,0 +1,93 @@
+{
+ "moller-trumbore-ray-triangle": [
+  "need to know which triangle a mouse ray hits",
+  "ray casting against a triangle mesh for picking",
+  "getting barycentric coordinates of a ray hit",
+  "writing my own ray tracer leaf test",
+  "cpu raycast misses thin triangle edges"
+ ],
+ "progressive-meshes": [
+  "need smooth lod transitions without popping",
+  "stream a big mesh coarse to fine",
+  "switch between detail levels of a mesh continuously",
+  "view dependent refinement of a large static model"
+ ],
+ "msdf-sdf-text-rendering": [
+  "text looks blurry when zoomed in on a texture",
+  "glyph corners get rounded in sdf font atlas",
+  "need crisp ui text at any scale in a shader",
+  "outline and glow on text without extra passes"
+ ],
+ "weber-penn-tree-generation": [
+  "need many varied tree species from sliders",
+  "generate a realistic tree mesh from parameters",
+  "blender sapling style procedural trees",
+  "want branching with taper curvature and splits"
+ ],
+ "icp-registration": [
+  "two scans do not line up in one coordinate frame",
+  "align a depth scan to a reference model",
+  "need to stitch overlapping lidar or scanner captures",
+  "refine camera pose against a point cloud"
+ ],
+ "hardware-tessellation-pn-triangles": [
+  "low poly silhouettes look faceted and need rounding",
+  "real displacement mapping with correct silhouettes",
+  "add geometry detail on the gpu without more vertices",
+  "need adaptive subdivision based on distance to camera"
+ ],
+ "deepsdf-neural-sdf": [
+  "want a neural network that outputs a shape from a latent code",
+  "complete a partial scan into a full shape",
+  "interpolate between two shapes smoothly",
+  "learn a shape prior for a whole object category"
+ ],
+ "greedy-voxel-meshing": [
+  "voxel chunk has far too many triangles",
+  "minecraft style terrain mesh optimisation",
+  "merge adjacent block faces into bigger quads",
+  "chunk remeshing takes too long after edits"
+ ],
+ "voxel-grid-dda-traversal": [
+  "ray marching through voxel grid skips cells at corners",
+  "need to pick a block with the mouse in a voxel world",
+  "fast line of sight test through a grid",
+  "cast rays against a voxel chunk in a shader"
+ ],
+ "grass-blade-rendering": [
+  "need a field of grass that sways in wind",
+  "too many grass blades kill performance",
+  "grass blades look flat from the side",
+  "cheap vegetation for open world terrain"
+ ],
+ "cellular-automata-cave-generation": [
+  "want organic cave layouts from simple rules",
+  "random noise grid to cave chambers",
+  "roguelike map generator with few parameters",
+  "generated caves are disconnected rooms"
+ ],
+ "nerfstudio": [
+  "want to train a nerf from my phone video",
+  "need a ready pipeline from photos to splats",
+  "compare several radiance field methods with one toolchain",
+  "browser viewer for a training radiance field"
+ ],
+ "4d-gaussian-splatting": [
+  "splat a scene that has moving people",
+  "want free viewpoint video from multi view cameras",
+  "reconstructed scene looks frozen when people or objects move",
+  "replay captured motion in real time"
+ ],
+ "3d-gaussian-ray-tracing": [
+  "splats need a fisheye or distorted camera",
+  "want reflections and refraction on gaussian splat scenes",
+  "rolling shutter camera model for splat rendering",
+  "render splats without sorting and popping"
+ ],
+ "lightglue-feature-matching": [
+  "sift matching finds too few correct matches",
+  "photos fail to register in my sfm reconstruction",
+  "match keypoints across large viewpoint change",
+  "need faster learned matching for pose estimation"
+ ]
+}

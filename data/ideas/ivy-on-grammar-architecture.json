@@ -1,0 +1,83 @@
+{
+  "id": "ivy-on-grammar-architecture",
+  "title": "Overgrown grammar cities",
+  "techniques": [
+    "cga-shape-grammar",
+    "climbing-plants-simulation",
+    "rotation-minimizing-frames"
+  ],
+  "pipeline": [
+    "cga-shape-grammar",
+    "climbing-plants-simulation",
+    "rotation-minimizing-frames"
+  ],
+  "edges": [
+    {
+      "from": "cga-shape-grammar",
+      "to": "climbing-plants-simulation",
+      "type": "mesh"
+    },
+    {
+      "from": "climbing-plants-simulation",
+      "to": "rotation-minimizing-frames",
+      "type": "curves"
+    }
+  ],
+  "premise": "Ruins and old towns where vines follow what the building is: climbing drainpipes, hanging from ledges, avoiding glass. The grammar's semantic labels become growth guidance, and twist-free frames keep stems and leaves oriented.",
+  "dataflow": "[[cga-shape-grammar]] outputs a mesh whose faces keep the labels of the rules that made them (window, ledge, pipe, wall). [[climbing-plants-simulation]] consumes that mesh as its support surface, and the labels become attraction and repulsion fields for growing tips: attraction along pipes and cornices, repulsion from glazing and doors. It outputs stem curves and a mesh. [[rotation-minimizing-frames]] takes the curves and sweeps tubes without twist flips, and its normals orient leaves consistently, so dense ivy reads as one plant rather than noise.",
+  "how": "Houdini: generate buildings with a CGA-style grammar and write each rule label as a primitive attribute. Convert labels to a per-face scalar (+1 climb, −1 avoid) and splat it into a voxel field the tips can sample. Implement climbing growth as a solver over stem segments with attachment, gravity sag and a bias from the field; seed at ground contact points and set thickness by age. Sweep stems with rotation-minimizing frames (Houdini's sweep can use them) and copy leaf cards along the frames, sized by age. Run per building and cache the result.",
+  "risks": [
+    "Stems penetrate the thin or non-manifold geometry grammars often produce.",
+    "Leaf counts explode on large districts, so cards or impostors are needed.",
+    "Unguided seeds leave bare walls or clumps in corners.",
+    "Semantic labels are lost if grammar output is merged before growth."
+  ],
+  "budget": "Offline, minutes per building (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "climbing plants",
+      "procedural buildings"
+    ],
+    [
+      "ivy",
+      "shape grammar"
+    ]
+  ],
+  "status": "untested",
+  "score": 6,
+  "prior_art_search": {
+    "date": "2026-11-29",
+    "queries": [
+      "arXiv: all:\"climbing plants\" AND all:\"procedural buildings\" → 0 results",
+      "GitHub repos: \"climbing plants\" \"procedural buildings\" → 0 results",
+      "arXiv: all:\"ivy\" AND all:\"shape grammar\" → 0 results",
+      "GitHub repos: ivy \"shape grammar\" → 0 results"
+    ],
+    "results": [
+      {
+        "query": "arXiv: all:\"climbing plants\" AND all:\"procedural buildings\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22climbing%20plants%22%20AND%20all%3A%22procedural%20buildings%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: \"climbing plants\" \"procedural buildings\"",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "arXiv: all:\"ivy\" AND all:\"shape grammar\"",
+        "url": "https://export.arxiv.org/api/query?search_query=all%3A%22ivy%22%20AND%20all%3A%22shape%20grammar%22&max_results=6&sortBy=relevance",
+        "total": 0,
+        "hits": []
+      },
+      {
+        "query": "GitHub repos: ivy \"shape grammar\"",
+        "total": 0,
+        "hits": []
+      }
+    ]
+  },
+  "prior_art": []
+}

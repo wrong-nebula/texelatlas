@@ -1,0 +1,64 @@
+{
+  "id": "lscm-uv-unwrapping",
+  "title": "Least Squares Conformal Maps",
+  "aliases": [],
+  "domain": "geometry",
+  "subdomain": "UV parameterization",
+  "stage": "geometry",
+  "realtime": "interactive",
+  "platforms": [
+    "cpu",
+    "blender"
+  ],
+  "year_introduced": 2002,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "uv-atlas"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Computes a UV parameterization of a mesh chart by minimising the deviation from a conformal (angle-preserving) map with a linear least-squares solve, pinning two vertices to remove the rigid-body freedom.",
+  "how_it_works": "The Cauchy-Riemann equations say a map is conformal when its gradient is a rotation plus scale. On a triangle mesh, each triangle is expressed in a local orthonormal basis and the conformality error is a quadratic function of the UV coordinates. Summing the squared errors over triangles gives a sparse least-squares system. A pair of vertices is pinned to fix translation, rotation and scale (or boundary conditions are provided); solving the symmetric positive-definite system gives UVs that preserve angles as well as possible. The method works with free boundaries, so a disc-topology chart takes its natural shape. Charts are usually produced by cutting seams along a spanning tree or by a segmentation step beforehand, and area distortion is often fixed by a following packing/scaling stage.",
+  "when_to_use": "Choose it for quick, stable unwrapping of a single disc-like chart: hand-seam workflows, texture painting and baking. Prefer `xatlas` when you need automatic chart segmentation and packing of the whole mesh, `geometry-images` when you want a single square chart for the entire surface, and an area-preserving method when texel density must be uniform.",
+  "cost": {
+    "class": "interactive",
+    "notes": "One sparse linear solve per chart; sub-second for typical charts with tens of thousands of triangles."
+  },
+  "failure_modes": [
+    "Angle preservation means area can blow up: large stretch near sharp cone-like regions",
+    "Flipped triangles can still appear since the objective does not forbid them",
+    "Depends on which two vertices are pinned and on the seam layout",
+    "Charts with high Gaussian curvature need many seams, creating visible texture breaks"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/566570.566590",
+      "role": "primary"
+    },
+    {
+      "key": "gh:jpcy/xatlas",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xatlas",
+    "geometry-images",
+    "heat-method-geodesics"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "xatlas",
+      "why": "The atlas generator uses chart-level parameterization of this sort before packing."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/geometry/lscm-uv-unwrapping.json"
+  }
+}

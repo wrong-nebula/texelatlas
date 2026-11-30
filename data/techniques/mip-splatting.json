@@ -1,0 +1,63 @@
+{
+  "id": "mip-splatting",
+  "title": "Mip-Splatting",
+  "aliases": [],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Fixes 3DGS aliasing under zoom changes by bounding Gaussian size with a 3D filter tied to sampling frequency and replacing the screen-space dilation with a 2D Mip filter.",
+  "how_it_works": "3DGS adds a fixed screen-space dilation to every projected Gaussian, which over-brightens thin ones when zooming out and leaves strong aliasing when zooming in. Mip-Splatting attacks both. A 3D smoothing filter limits each Gaussian's maximum frequency based on the highest sampling rate it was observed at across training cameras, so primitives cannot become sharper than any view can resolve. At render time, the old dilation is swapped for a 2D box-like Mip filter that approximates the pixel's area integral, mimicking a physical pixel footprint. Both filters are convolved analytically into the Gaussian's covariance, so the rasteriser stays the same and cost is essentially unchanged.",
+  "when_to_use": "Choose it when the output will be viewed at different resolutions or focal lengths than training, e.g. zoom-out thumbnails or high-resolution close-ups. Prefer plain `gaussian-splatting-3dgs` when views match training and you want the broadest tool support, and `stopthepop` for the orthogonal sort-popping problem.",
+  "cost": {
+    "class": "medium",
+    "notes": "Same rasteriser as 3DGS; small extra cost from filter computation."
+  },
+  "failure_modes": [
+    "Filtered Gaussians slightly blur very fine texture at the training resolution",
+    "Does not fix popping from depth-sort order",
+    "Needs the stored per-Gaussian sampling-rate statistics, so older trained scenes must be retrained",
+    "Same floaters and non-surface geometry as 3DGS"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.16493",
+      "role": "primary"
+    },
+    {
+      "key": "gh:autonomousvision/mip-splatting",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "stopthepop",
+    "mip-nerf-360"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/capture/mip-splatting.json"
+  }
+}

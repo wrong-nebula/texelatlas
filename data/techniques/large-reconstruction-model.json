@@ -1,0 +1,62 @@
+{
+  "id": "large-reconstruction-model",
+  "title": "Large Reconstruction Model (LRM)",
+  "aliases": [
+    "LRM"
+  ],
+  "domain": "genai",
+  "subdomain": "feed-forward image-to-3D",
+  "stage": "generation",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "python"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "ldr-image"
+  ],
+  "outputs": [
+    "radiance-field",
+    "mesh"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "A big transformer that regresses a triplane NeRF from a single image in one forward pass, trained on about a million multi-view object renders; the template for most later feed-forward image-to-3D systems.",
+  "how_it_works": "A pretrained vision transformer encodes the image into tokens. A transformer decoder with learned triplane queries cross-attends to those tokens and outputs a triplane feature grid, which a small MLP turns into density and colour. Training renders the predicted NeRF from other known camera views of the same object and minimises image and mask losses, so no 3D-specific supervision beyond multi-view renders is needed. At test time a single forward pass gives the reconstruction, which can be volume-rendered or meshed with marching cubes. The scaling insight was that data and model size matter more than hand-built 3D priors.",
+  "when_to_use": "Choose it as the conceptual baseline for single-image to 3D in seconds. In practice use `triposr` (permissive, packaged) or `instantmesh` (mesh-focused with multi-view diffusion front end) rather than the original model, which has no official public weights. Prefer `zero-1-to-3` plus `score-distillation-sampling` when no feed-forward model fits your category and you can wait.",
+  "cost": {
+    "class": "heavy",
+    "notes": "A single transformer forward pass; seconds on a datacentre GPU per the paper."
+  },
+  "failure_modes": [
+    "Back of the object is blurry or mirrored because only one view is visible",
+    "Fine texture and text are smoothed by the triplane resolution",
+    "Out-of-distribution inputs (scenes, cluttered photos, unusual camera FOV) give melted shapes",
+    "Triplane NeRF extraction yields staircase or noisy meshes without extra regularisation"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.04400",
+      "role": "primary"
+    },
+    {
+      "key": "gh:3dtopia/openlrm",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "triposr",
+    "instantmesh",
+    "zero-1-to-3"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/genai/large-reconstruction-model.json"
+  }
+}

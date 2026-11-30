@@ -1,0 +1,82 @@
+{
+  "id": "pixel-art-3d-rendering",
+  "title": "Pixel-art 3D rendering",
+  "aliases": [],
+  "domain": "npr",
+  "subdomain": "pixel art",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "godot"
+  ],
+  "year_introduced": null,
+  "inputs": [
+    "gbuffer",
+    "ldr-image"
+  ],
+  "outputs": [
+    "ldr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Renders a 3D scene at a very low resolution, snaps the camera to the pixel grid, and applies palette limiting and outlines so the result looks like hand-placed pixel art.",
+  "how_it_works": "The scene is rendered to a small offscreen target (for example 320×180) with point sampling and upscaled by an integer factor. To avoid crawling pixels, the camera is moved in whole texel steps: the camera position is snapped to a world-space grid corresponding to one low-res pixel, and the sub-texel offset is applied to the final blit. Shading is posterized and colours are mapped to a fixed palette, optionally with Bayer dither, and edge detection on depth and normals draws one-pixel outlines. Textures often have to be unfiltered or authored at matching texel density. Sprite-based models use the same trick.",
+  "when_to_use": "Choose it for a retro 2.5D or isometric style with 3D assets and lighting. Prefer `ordered-dithering-bayer` plus `posterization` if you only need a pattern look at full resolution, and `oklab-palette-quantization` for an accurate nearest-palette mapping.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Cheaper than full-resolution rendering since the scene is drawn at tiny resolution."
+  },
+  "failure_modes": [
+    "Camera movement without sub-pixel compensation makes edges crawl or shimmer",
+    "Thin geometry and small details alias into noise at low resolution",
+    "Rotating objects show pixel flicker as their silhouettes cross texel boundaries",
+    "Palette mapping creates band steps and hue shifts on gradients"
+  ],
+  "sources": [
+    {
+      "key": "url:https://en.wikipedia.org/wiki/Pixel_art",
+      "role": "primary"
+    }
+  ],
+  "presets": [
+    {
+      "id": "pixel-art-3d-rendering-specimen",
+      "title": "Left: smooth render. Right: 6px cells sampled at cell centres, 5-level palette, depth outline",
+      "runtime": "glsl-fragment",
+      "params": {
+        "PX": 8,
+        "LV": 6
+      },
+      "code": "float hash(vec2 c){uvec2 u=uvec2(ivec2(floor(c)));uint h=u.x*1597334673u^u.y*3812015801u;h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h)*(1./4294967296.);}\nfloat lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 gam(vec3 c){return pow(clamp(c,0.,1.),vec3(1./2.2));}\nconst vec3 RO=vec3(0.,0.15,-5.0);\nconst vec2 SH=vec2(0.,.17);\nvec2 proj(vec3 v){return v.xy/v.z*1.7+SH;}\nvec3 unproj(vec2 u,float z){return RO+vec3((u-SH)*z/1.7,z);}\nconst vec3 LD=vec3(-0.75,0.55,0.37);\nconst vec4 SP[3]=vec4[3](vec4(-0.32,-0.25,0.3,0.45),vec4(0.38,-0.47,-0.15,0.23),vec4(0.02,0.38,0.75,0.17));\nfloat sdf(vec3 p){float d=p.y+0.7;for(int i=0;i<3;i++)d=min(d,length(p-SP[i].xyz)-SP[i].w);return d;}\nfloat isect(vec3 ro,vec3 rd,out vec3 n){\n  float t=1e9;n=vec3(0.);\n  if(rd.y<-1e-4){float tp=(-0.7-ro.y)/rd.y;if(tp>1e-4){t=tp;n=vec3(0.,1.,0.);}}\n  for(int i=0;i<3;i++){vec3 oc=ro-SP[i].xyz;float b=dot(oc,rd),c=dot(oc,oc)-SP[i].w*SP[i].w,h=b*b-c;\n    if(h>0.){float ts=-b-sqrt(h);if(ts>1e-4&&ts<t){t=ts;n=normalize(ro+rd*ts-SP[i].xyz);}}}\n  return t;}\nvec3 alb(vec3 p){\n  if(abs(p.y+.7)<.003){float c=mod(floor(p.x*1.5)+floor(p.z*1.5),2.);return mix(vec3(.55),vec3(.85),c);}\n  float d0=abs(length(p-SP[0].xyz)-SP[0].w),d1=abs(length(p-SP[1].xyz)-SP[1].w);\n  return d0<.01?vec3(.85,.35,.25):(d1<.01?vec3(.3,.55,.85):vec3(.92,.8,.3));}\nvec3 sky(vec3 d){return mix(vec3(.8,.85,.9),vec3(.25,.45,.85),clamp(d.y*1.6,0.,1.));}\nvec3 rayDir(vec2 uv){return normalize(vec3(uv-SH,1.7));}\nfloat zbuf(vec2 uv){vec3 n;vec3 rd=rayDir(uv);float t=isect(RO,rd,n);return t>1e8?1e9:t*rd.z;}\nvec3 lit(vec3 P,vec3 N){vec3 q;float sh=isect(P+N*2e-3,LD,q)>1e8?1.:0.;\n  return alb(P)*(vec3(.55,.62,.75)*(.45+.35*N.y-.25*N.z)*.45+vec3(1.,.95,.85)*max(dot(N,LD),0.)*sh*1.25);}\nvec3 shadeBasic(vec2 uv){vec3 rd=rayDir(uv),n;float t=isect(RO,rd,n);if(t>1e8)return sky(rd);\n  return mix(lit(RO+rd*t,n),sky(rd),smoothstep(6.,25.,t));}\n\nconst float PX=8.0; // P\nconst float LV=6.0; // P\nvoid mainImage(out vec4 fragColor,in vec2 fragCoord){\n  vec2 u0=(fragCoord-.5*iResolution.xy)/iResolution.y;bool R=u0.x>0.;vec2 uv=vec2(u0.x+(R?-.25:.25),u0.y);\n  vec3 col;\n  if(!R) col=shadeBasic(uv);\n  else{\n    vec2 cell=floor(fragCoord/PX),c=(cell+.5)*PX,cu=(c-.5*iResolution.xy)/iResolution.y-vec2(.25,0.);\n    col=gam(shadeBasic(cu));col=floor(col*LV+.5)/LV;\n    float z0=zbuf(cu),z1=zbuf(cu+vec2(PX,0.)/512.),z2=zbuf(cu+vec2(0.,PX)/512.);\n    if(min(z0,z1)<25.&&(abs(z0-z1)>.25*min(z0,z1)||abs(z0-z2)>.25*min(z0,z2)))col=vec3(.1,.07,.15);\n    col=pow(col,vec3(2.2));\n  }\n  if(abs(u0.x)<.0015)col=vec3(1.);fragColor=vec4(gam(col),1.);\n}",
+      "basis": "original",
+      "license_note": "written for this index"
+    }
+  ],
+  "related": [
+    "oklab-palette-quantization",
+    "ordered-dithering-bayer",
+    "posterization"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "oklab-palette-quantization",
+      "why": "Low-res render is mapped to a fixed palette by nearest colour in OKLab."
+    },
+    {
+      "id": "screen-space-edge-outline",
+      "why": "One-pixel outlines from depth and normal edges."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-29T15:51:27.588Z",
+    "draft": "data/drafts/npr/pixel-art-3d-rendering.json"
+  }
+}
