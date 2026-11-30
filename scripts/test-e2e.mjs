@@ -59,7 +59,7 @@ async function main() {
     await step('Static-first: key pages render completely with JavaScript disabled', async () => {
       const ctx = await browser.newContext({ javaScriptEnabled: false });
       const page = await ctx.newPage();
-      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/for-agents/']) {
+      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/choose/', '/tools/', '/for-agents/']) {
         const res = await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
         assert.equal(res.status(), 200, `${route} returned ${res.status()}`);
         const h1 = await page.locator('h1').first().textContent();
@@ -178,9 +178,13 @@ async function main() {
       const titleB = await pageB.locator('[data-studio-title]').inputValue();
       assert.equal(titleB, 'Live CRDT Synced Cross', 'CRDT title did not converge on Page B');
 
-      // Live WebGL2 viewports & composite canvas rendered
+      // Live WebGL2 viewports, curated starters, 3-pass FBO & Buffer Inspector
       await pageA.locator('[data-vp-comp]').waitFor({ state: 'visible', timeout: 8000 });
       assert.ok((await pageA.locator('.studio-vp canvas').count()) >= 3, 'Expected >= 3 live WebGL2/composite canvases');
+      assert.ok((await pageA.locator('[data-starter-id]').count()) >= 6, 'Expected >= 6 curated starter chains');
+      const inspectSel = pageA.locator('[data-chain-inspect]');
+      assert.ok((await inspectSel.locator('option').count()) >= 5, 'Expected >= 5 Buffer Inspector modes');
+      await inspectSel.selectOption('luma');
 
       // Export Arena submission bundle
       await pageA.locator('[data-studio-export]').click();
@@ -192,10 +196,10 @@ async function main() {
       await ctx.close();
     });
 
-    // 5. Arena UI + Tools + Machine Endpoints
-    await step('Slice 2b: Open Graphics Arena, /tools/ & /api/v1/{arena,benchmarks,tools}.json', async () => {
+    // 5. Arena UI + Tools + Choose Recommender + OpenGraph + Machine Endpoints
+    await step('Slice 2b: Open Graphics Arena (18 crosses), /choose/, /tools/ & OpenGraph cards', async () => {
       const arena = await (await fetch(`${BASE}/api/v1/arena.json`)).json();
-      assert.ok(arena.reproduced_crosses >= 10, `Expected >= 10 reproduced crosses, got ${arena.reproduced_crosses}`);
+      assert.ok(arena.reproduced_crosses >= 18, `Expected >= 18 reproduced crosses, got ${arena.reproduced_crosses}`);
       assert.ok(arena.open_cross_bounties >= 1, `Expected open bounties >= 1, got ${arena.open_cross_bounties}`);
       const bench = await (await fetch(`${BASE}/api/v1/benchmarks.json`)).json();
       assert.equal(typeof bench.by_technique, 'object');
@@ -203,6 +207,26 @@ async function main() {
       assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
       const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();
       assert.ok(toolsHtml.includes('Tools &amp; Hosted Runners') && toolsHtml.includes('marso.app'), 'Expected /tools/ page');
+      const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
+      const chooseRows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
+      assert.ok(chooseRows.length >= 434 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=434 rows & live flags, got ${chooseRows.length}`);
+      const chooseHtml = await (await fetch(`${BASE}/choose/`)).text();
+      assert.ok(chooseHtml.includes('Auto-pick stack') && chooseHtml.includes('data-stack-auto') && chooseHtml.includes('Render Pipeline Spec'), 'Expected upgraded /choose/ recommender');
+      for (const route of ['/t/manifold-next-event-estimation/', '/t/silhouette-strip-octahedral-impostors/', '/t/sort-free-stochastic-splatting-msaa/', '/ideas/stochastic-lod-neural-splats/']) {
+        const res = await fetch(`${BASE}${route}`);
+        assert.equal(res.status, 200, `${route} returned ${res.status}`);
+      }
+      for (const route of ['/', '/t/radiance-cascades/', '/studio/']) {
+        const html = await (await fetch(`${BASE}${route}`)).text();
+        const imgM = html.match(/property="og:image" content="https:\/\/texelatlas\.vercel\.app(\/og\/[^"]+\.jpg)"/);
+        assert.ok(imgM, `${route} missing og:image`);
+        const imgRes = await fetch(`${BASE}${imgM[1]}`);
+        assert.equal(imgRes.status, 200, `${imgM[1]} returned ${imgRes.status}`);
+        const vidM = html.match(/property="og:video" content="https:\/\/texelatlas\.vercel\.app(\/og\/[^"]+\.mp4)"/);
+        assert.ok(vidM, `${route} missing og:video`);
+        const vidRes = await fetch(`${BASE}${vidM[1]}`);
+        assert.equal(vidRes.status, 200, `${vidM[1]} returned ${vidRes.status}`);
+      }
     });
 
     // 6. Zero-Dependency MCP Server E2E over stdio JSON-RPC

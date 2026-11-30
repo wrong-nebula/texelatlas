@@ -1,0 +1,485 @@
+{
+  "engine": "unreal",
+  "engine_version": "5.7",
+  "checked": "2026-12-01",
+  "cells": {
+    "2d-gaussian-splatting": {
+      "level": "none",
+      "note": "Not built into stock Unreal Engine; requires third-party Gaussian Splatting plugins."
+    },
+    "3d-gaussian-ray-tracing": {
+      "level": "none",
+      "note": "Research 3DGRT renderer; not built into stock Unreal Engine."
+    },
+    "3dgut": {
+      "level": "none",
+      "note": "Research Unscented Transform Gaussian Splatting method; not built into stock Unreal Engine."
+    },
+    "4d-gaussian-splatting": {
+      "level": "none",
+      "note": "Dynamic 4D Gaussian Splatting is not built into stock Unreal Engine."
+    },
+    "agx-tonemapping": {
+      "level": "none",
+      "note": "Unreal ships the ACES Filmic tonemapper rather than AgX."
+    },
+    "anisotropic-kuwahara": {
+      "level": "none",
+      "note": "No built-in anisotropic Kuwahara painterly filter; requires a custom post-process material."
+    },
+    "ascii-rendering": {
+      "level": "none",
+      "note": "No built-in ASCII character-cell post-process effect."
+    },
+    "basis-universal-ktx2": {
+      "level": "none",
+      "note": "Unreal uses Oodle Texture and platform BC/ASTC/ETC2 compression rather than KTX2/Basis Universal."
+    },
+    "bilateral-normal-integration": {
+      "level": "none",
+      "note": "External surface reconstruction research method; not built into Unreal Engine."
+    },
+    "blenderalchemy": {
+      "level": "n/a",
+      "note": "Blender-specific LLM editing research tool."
+    },
+    "blendergym": {
+      "level": "n/a",
+      "note": "Blender-specific 3D generation benchmark."
+    },
+    "chaotic-attractor-density-rendering": {
+      "level": "none",
+      "note": "No built-in chaotic attractor density renderer."
+    },
+    "clay": {
+      "level": "none",
+      "note": "External generative 3D VAE/diffusion model; not built into Unreal Engine."
+    },
+    "cloth-simulation-filter": {
+      "level": "none",
+      "note": "No built-in LiDAR CSF ground-point classifier."
+    },
+    "coacd-convex-decomposition": {
+      "level": "none",
+      "note": "Static Mesh convex decomposition uses V-HACD rather than CoACD."
+    },
+    "curl-noise-flow": {
+      "level": "builtin",
+      "how": "Material graph: VectorNoise (Function = VNF_CURL_ALU); Niagara: Curl Noise Force module",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/VectorNoiseFunction",
+          "match": "VNF_CURL_ALU"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-niagara-effects-for-unreal-engine",
+          "match": "curl noise"
+        }
+      ]
+    },
+    "error-diffusion-dithering": {
+      "level": "none",
+      "note": "No built-in Floyd-Steinberg error-diffusion dithering post-process."
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none",
+      "note": "Mesh Distance Fields are generated for Lumen/DFAO rather than exposing a linear-time exact EDT operator."
+    },
+    "geometry-images": {
+      "level": "none",
+      "note": "No built-in geometry-image parameterization or remeshing tool."
+    },
+    "gooch-shading": {
+      "level": "none",
+      "note": "No built-in Gooch tone-shading model; requires custom materials or post-process shaders."
+    },
+    "gray-scott-reaction-diffusion": {
+      "level": "none",
+      "note": "No built-in Gray-Scott reaction-diffusion solver."
+    },
+    "gsplat": {
+      "level": "none",
+      "note": "External PyTorch/CUDA Gaussian splatting rasterizer; not built into Unreal Engine."
+    },
+    "guilty-gear-xrd-shading": {
+      "level": "none",
+      "note": "No built-in Guilty Gear Xrd anime shading model; requires custom materials and mesh tooling."
+    },
+    "hable-filmic-tonemapping": {
+      "level": "none",
+      "note": "Unreal uses the ACES Filmic tonemapper rather than Hable's Uncharted 2 curve."
+    },
+    "halftone-screen": {
+      "level": "none",
+      "note": "No built-in halftone screen post-process; requires a custom post-process material."
+    },
+    "hardware-hatching-tone-control": {
+      "level": "none",
+      "note": "No built-in hardware hatching shader or tone-control pass."
+    },
+    "hardware-tessellation-pn-triangles": {
+      "level": "none",
+      "note": "Hardware DX11 tessellation was removed in UE5 in favor of Nanite Tessellation/Displacement."
+    },
+    "hashed-alpha-testing": {
+      "level": "builtin",
+      "how": "Material > Blend Mode = Masked with Dither Opacity Mask (dither_opacity_mask) or Alpha to Coverage (alpha_to_coverage)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/Material",
+          "match": "alpha_to_coverage"
+        }
+      ]
+    },
+    "hbao": {
+      "level": "none",
+      "note": "Unreal ships SSAO/GTAO and Lumen Short-Range AO rather than HBAO."
+    },
+    "heat-method-geodesics": {
+      "level": "none",
+      "note": "No built-in geodesic heat-method solver in Modeling Tools or Geometry Script."
+    },
+    "henyey-greenstein-phase-function": {
+      "level": "builtin",
+      "how": "SkyAtmosphereComponent Mie Anisotropy and VolumetricCloud MaterialExpressionVolumetricAdvancedMaterialOutput dual-lobe Phase controls",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/SkyAtmosphereComponent",
+          "match": "Anisotropy"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-cloud-material-in-unreal-engine",
+          "match": "Phase_Controls"
+        }
+      ]
+    },
+    "infinigen": {
+      "level": "n/a",
+      "note": "Blender-based procedural world generator; not applicable to Unreal Engine."
+    },
+    "instant-meshes": {
+      "level": "none",
+      "note": "No built-in Instant Meshes field-aligned quad remesher."
+    },
+    "instant-ngp": {
+      "level": "none",
+      "note": "External multiresolution hash-grid NeRF framework; not built into Unreal Engine."
+    },
+    "intrinsic-delaunay-triangulation": {
+      "level": "none",
+      "note": "No built-in intrinsic Delaunay triangulation mesh operator."
+    },
+    "kajiya-kay-hair-shading": {
+      "level": "none",
+      "note": "Unreal Hair shading uses physical Marschner strand scattering rather than Kajiya-Kay."
+    },
+    "khronos-pbr-neutral": {
+      "level": "none",
+      "note": "Unreal uses the ACES Filmic tonemapper rather than Khronos PBR Neutral."
+    },
+    "kuwahara-filter": {
+      "level": "none",
+      "note": "No built-in Kuwahara post-process filter; requires a custom post-process material."
+    },
+    "lattice-boltzmann-fluids": {
+      "level": "none",
+      "note": "Niagara Fluids uses Eulerian grid/FLIP solvers rather than Lattice Boltzmann."
+    },
+    "light-stage-reflectance-capture": {
+      "level": "none",
+      "note": "External hardware capture rig and reconstruction pipeline; not built into Unreal Engine."
+    },
+    "ligne-claire-moebius-shading": {
+      "level": "none",
+      "note": "No built-in ligne-claire/Moebius stylization pipeline."
+    },
+    "ll3m": {
+      "level": "n/a",
+      "note": "Blender-specific multi-agent LLM Python script generator."
+    },
+    "lscm-uv-unwrapping": {
+      "level": "builtin",
+      "how": "Modeling Mode > UVs > Unwrap and Geometry Script (GeometryScriptUVFlattenMethod.CONFORMAL / SPECTRAL_CONFORMAL, or auto_generate_x_atlas)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScriptUVFlattenMethod",
+          "match": "SPECTRAL_CONFORMAL"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_UVs",
+          "match": "auto_generate_x_atlas"
+        }
+      ]
+    },
+    "marching-cubes": {
+      "level": "builtin",
+      "how": "Modeling Mode > Voxel tools (VoxelMerge / VoxelBlend / Solidify) and Geometry Script Solidify (GeometryScriptSolidifyOptions)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScriptSolidifyOptions",
+          "match": "grid_parameters"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/modeling-tools-in-unreal-engine",
+          "match": "Convert a mesh into voxels"
+        }
+      ]
+    },
+    "mesh-neural-cellular-automata": {
+      "level": "none",
+      "note": "Research technique with no built-in Unreal Engine implementation."
+    },
+    "meshflow": {
+      "level": "none",
+      "note": "External generative mesh research model; not built into Unreal Engine."
+    },
+    "mip-nerf-360": {
+      "level": "none",
+      "note": "External unbounded NeRF research model; not built into Unreal Engine."
+    },
+    "mip-splatting": {
+      "level": "none",
+      "note": "External anti-aliased 3D Gaussian Splatting research method; not built into Unreal Engine."
+    },
+    "multi-view-stereo-patchmatch": {
+      "level": "none",
+      "note": "External photogrammetry/MVS reconstruction pipeline; not built into Unreal Engine."
+    },
+    "multiple-scattering-octaves": {
+      "level": "builtin",
+      "how": "Volumetric Cloud Material > VolumetricAdvancedMaterialOutput (const_multi_scattering_contribution, const_multi_scattering_eccentricity octaves)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/MaterialExpressionVolumetricAdvancedMaterialOutput",
+          "match": "const_multi_scattering_contribution"
+        }
+      ]
+    },
+    "n8ao": {
+      "level": "n/a",
+      "note": "three.js-specific post-processing AO library; not applicable to Unreal Engine."
+    },
+    "nerf": {
+      "level": "none",
+      "note": "Neural Radiance Fields are not natively trained or rendered by stock Unreal Engine."
+    },
+    "neural-cellular-automata-textures": {
+      "level": "none",
+      "note": "Research neural texture synthesis method; not built into Unreal Engine."
+    },
+    "normal-distribution-filtering": {
+      "level": "builtin",
+      "how": "Texture Editor > Composite Texture with CompositeTextureMode = CTM_NORMAL_ROUGHNESS_TO_ALPHA (filters normal variance into roughness mips)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/CompositeTextureMode",
+          "match": "CTM_NORMAL_ROUGHNESS_TO_ALPHA"
+        }
+      ]
+    },
+    "obra-dinn-1bit-dithered-3d": {
+      "level": "none",
+      "note": "No built-in 1-bit spherical-projected dithered rendering pipeline."
+    },
+    "oklab-palette-quantization": {
+      "level": "none",
+      "note": "No built-in OKLab palette quantization post-process."
+    },
+    "painterly-animation-meier": {
+      "level": "none",
+      "note": "No built-in particle-attached painterly brush-stroke renderer."
+    },
+    "painterly-curved-brush-strokes": {
+      "level": "none",
+      "note": "No built-in curved brush-stroke painterly filter."
+    },
+    "percentage-closer-filtering": {
+      "level": "builtin",
+      "how": "Directional/Point/Spot Light Shadow Maps and Virtual Shadow Maps (PCF shadow map filtering; VSM adds SMRT)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine",
+          "match": "Percentage-Closer Filtering"
+        }
+      ]
+    },
+    "photometric-stereo": {
+      "level": "none",
+      "note": "External multi-illumination capture reconstruction method; not built into Unreal Engine."
+    },
+    "physarum-transport-networks": {
+      "level": "none",
+      "note": "No built-in Physarum agent transport-network simulation."
+    },
+    "poisson-disk-sampling": {
+      "level": "builtin",
+      "how": "Geometry Script > GeometryScript_MeshSampling.compute_point_sampling with GeometryScriptMeshPointSamplingOptions (Poisson disk sampling_radius)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScriptMeshPointSamplingOptions",
+          "match": "Poisson"
+        }
+      ]
+    },
+    "position-based-dynamics": {
+      "level": "builtin",
+      "how": "Chaos Cloth (ChaosClothAsset and ClothingSimulationInteractor iterative substepped position-based cloth constraints)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/ChaosClothAsset",
+          "match": "ChaosClothAsset"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/ClothingSimulationInteractor",
+          "match": "substep"
+        }
+      ]
+    },
+    "precomputed-atmospheric-scattering": {
+      "level": "builtin",
+      "how": "Place Actors > Visual Effects > Sky Atmosphere (SkyAtmosphereComponent precomputed Rayleigh/Mie transmittance and multi-scattering LUTs)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-atmosphere-component-in-unreal-engine",
+          "match": "Rayleigh"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/SkyAtmosphereComponent",
+          "match": "multi_scattering"
+        }
+      ]
+    },
+    "procgen-kit-llm-harness": {
+      "level": "none",
+      "note": "External LLM procedural kit verification harness; not built into Unreal Engine."
+    },
+    "quadriflow": {
+      "level": "none",
+      "note": "No built-in QuadriFlow quad remeshing library."
+    },
+    "reinhard-tonemapping": {
+      "level": "none",
+      "note": "Unreal replaced legacy Reinhard tonemapping with the ACES Filmic tonemapper."
+    },
+    "sah-bvh-construction": {
+      "level": "builtin",
+      "how": "Project Settings > Rendering > Hardware Ray Tracing (builds GPU TLAS/BLAS acceleration structures for Lumen, Reflections, and Path Tracer)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine",
+          "match": "acceleration"
+        }
+      ]
+    },
+    "sequential-impulses": {
+      "level": "builtin",
+      "how": "Chaos Physics iterative rigid-body solver (BodyInstance.position_solver_iteration_count and velocity_solver_iteration_count)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/BodyInstance",
+          "match": "position_solver_iteration_count"
+        }
+      ]
+    },
+    "shapelib": {
+      "level": "none",
+      "note": "External LLM programmatic shape library research system; not built into Unreal Engine."
+    },
+    "sillage-brush-splatting": {
+      "level": "none",
+      "note": "No built-in Gaussian brush-mark splatting renderer."
+    },
+    "smaa": {
+      "level": "none",
+      "note": "Unreal ships TSR, TAA, FXAA, and MSAA rather than SMAA."
+    },
+    "soft-step-solver": {
+      "level": "builtin",
+      "how": "Project Settings > Engine > Physics > Framerate > Substepping (PhysicsSettings.substepping and max_substeps)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/PhysicsSettings",
+          "match": "max_substeps"
+        },
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/physics-sub-stepping-in-unreal-engine",
+          "match": "Substepping"
+        }
+      ]
+    },
+    "spectral-upsampling-sigmoid": {
+      "level": "none",
+      "note": "Unreal renders in RGB/ACEScg rather than spectral rendering with sigmoid upsampling."
+    },
+    "stopthepop": {
+      "level": "none",
+      "note": "External sorted Gaussian splatting method; not built into stock Unreal Engine."
+    },
+    "structure-from-motion-colmap": {
+      "level": "none",
+      "note": "External photogrammetry SfM pipeline; not built into Unreal Engine."
+    },
+    "stylized-gaussian-splatting": {
+      "level": "none",
+      "note": "External stylized Gaussian splatting research method; not built into Unreal Engine."
+    },
+    "svbrdf-single-photo-capture": {
+      "level": "none",
+      "note": "No built-in single-photo SVBRDF material capture pipeline."
+    },
+    "three-mesh-bvh": {
+      "level": "n/a",
+      "note": "three.js-specific BVH library; not applicable to Unreal Engine."
+    },
+    "toksvig-mipmapping": {
+      "level": "builtin",
+      "how": "Texture Editor > Composite Texture > CompositeTextureMode = CTM_NORMAL_ROUGHNESS_TO_ALPHA (converts normal-map mip variance into roughness)",
+      "evidence": [
+        {
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/CompositeTextureMode",
+          "match": "CTM_NORMAL_ROUGHNESS_TO_ALPHA"
+        }
+      ]
+    },
+    "tonal-art-maps": {
+      "level": "none",
+      "note": "No built-in Tonal Art Map real-time hatching shader."
+    },
+    "tufted-laplacian": {
+      "level": "none",
+      "note": "Research geometry-processing operator; not built into Unreal Engine."
+    },
+    "universal-photometric-stereo": {
+      "level": "none",
+      "note": "External neural photometric stereo model; not built into Unreal Engine."
+    },
+    "view-projected-texture-painting": {
+      "level": "none",
+      "note": "External diffusion view-projected texture painting pipeline; not built into Unreal Engine."
+    },
+    "visual-hull": {
+      "level": "none",
+      "note": "External multi-view silhouette reconstruction method; not built into Unreal Engine."
+    },
+    "watercolor-bousseau-realtime": {
+      "level": "none",
+      "note": "No built-in temporally coherent real-time watercolor post-process."
+    },
+    "watercolor-rendering-curtis": {
+      "level": "none",
+      "note": "No built-in fluid-simulated watercolor rendering pipeline."
+    },
+    "web-gaussian-splat-viewers": {
+      "level": "n/a",
+      "note": "Browser WebGL/three.js Gaussian splat viewers; not applicable to native Unreal Engine."
+    },
+    "weighted-blended-oit": {
+      "level": "none",
+      "note": "Unreal's OIT uses sorted per-pixel lists rather than McGuire-Bavoil Weighted Blended OIT."
+    },
+    "worldgen": {
+      "level": "none",
+      "note": "External text/image-to-3D-scene pipeline; not built into Unreal Engine."
+    }
+  }
+}

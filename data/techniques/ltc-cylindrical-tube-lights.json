@@ -1,0 +1,90 @@
+{
+  "id": "ltc-cylindrical-tube-lights",
+  "title": "Analytic LTC Cylindrical and Tube Area Lights",
+  "aliases": [
+    "LTC linear lights",
+    "LTC tube lights",
+    "LTC capsule lights",
+    "linear-light LTC"
+  ],
+  "domain": "gi",
+  "subdomain": "analytic direct lighting",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "gbuffer",
+    "material-params",
+    "normals"
+  ],
+  "outputs": [
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Extends Linearly Transformed Cosines from flat polygons to cylindrical tube and linear area lights, evaluating specular and diffuse shading analytically in transformed cosine space without Monte Carlo noise.",
+  "how_it_works": "In standard [ltc-area-lights](ltc-area-lights), an inverse 3×3 matrix `M^-1` fetched from a precomputed roughness-and-view-angle LUT maps a GGX microfacet lobe onto a clamped cosine hemisphere. Applying that same transform to a finite **cylindrical tube light** (parameterized by segment endpoints `p1`, `p2` and radius `R`) yields a sheared cylinder in cosine space that can be integrated in closed form.\n\nFollowing Heitz and Hill's linear-light formulation, the transformed line segment defines a local orthonormal frame whose plane contains the origin and the transformed segment. Because the cosine distribution integrates linearly over a thin glowing wire, the irradiance along an infinite line has a compact closed-form expression in terms of the closest-point distance and the tangent vector; subtracting the two semi-infinite tails beyond the clipped segment endpoints yields the exact finite-segment contribution. For finite-radius tubes, the cylinder is split into its line-segment integral scaled by radius plus optional spherical or disk endcaps, clipped smoothly against the shading horizon.\n\nDiffuse lighting reuses the exact same evaluator with `M^-1 = I`, and the same 64×64 LTC lookup tables already used for rectangular lights require no extra texture memory.",
+  "when_to_use": "Choose it for real-time fluorescent tubes, neon strips, saber glows, and architectural linear fixtures on rough or glossy PBR materials where you want crisp, noise-free elongated highlights at minimal shader cost.\n\nPrefer [ltc-area-lights](ltc-area-lights) for flat rectangular windows, softboxes, or arbitrary convex polygons. Prefer [restir-di](restir-di) when a scene contains dozens of shadowed tube emitters, because analytic LTC is unshadowed. Prefer [split-sum-ibl](split-sum-ibl) for distant environment illumination.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Shares the two 64×64 LTC LUT fetches with polygonal LTC lights and adds a small branch-light closed-form evaluation per tube light."
+  },
+  "failure_modes": [
+    "Produces unshadowed direct lighting; shadows require separate shadow maps, distance-field occlusion, or ray-traced visibility",
+    "Thin-line approximation breaks down when the shading point sits closer to the tube than its radius, causing energy spikes unless capped or switched to capsule/disk endcap terms",
+    "Horizon clipping of a sheared cylinder is approximate near grazing angles where the tube intersects the tangent plane",
+    "Inherits LTC fit error for grazing Fresnel behavior and highly anisotropic BRDFs unless paired with anisotropic LTC tables"
+  ],
+  "sources": [
+    {
+      "key": "url:https://hal.science/hal-02155101",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1145/2897824.2925895",
+      "role": "primary"
+    },
+    {
+      "key": "gh:selfshadow/ltc_code",
+      "role": "implementation"
+    },
+    {
+      "key": "gh:mrdoob/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "ltc-area-lights",
+    "split-sum-ibl",
+    "restir-di",
+    "ggx-trowbridge-reitz"
+  ],
+  "extends": [
+    "ltc-area-lights"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "ltc-area-lights",
+      "why": "Reuses the exact same precomputed GGX LTC lookup textures to support both polygonal and cylindrical lights in one shader."
+    },
+    {
+      "id": "split-sum-ibl",
+      "why": "Combines analytic local tube lighting with prefiltered environment maps for ambient reflections."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/gi/ltc-cylindrical-tube-lights.json"
+  }
+}

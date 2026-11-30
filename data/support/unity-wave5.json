@@ -1,0 +1,351 @@
+{
+  "engine": "unity",
+  "engine_version": "Unity 6 (6000.3; URP/HDRP 17.3 source). HDRP-only features noted.",
+  "checked": "2026-12-01",
+  "cells": {
+    "alchemy-ambient-obscurance": {
+      "level": "builtin",
+      "how": "URP Renderer > Add Renderer Feature > Screen Space Ambient Occlusion (implements McGuire 2011 Alchemy AO in SSAO.hlsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.universal/ShaderLibrary/SSAO.hlsl",
+          "match": "McGuire2011AlchemyAO"
+        }
+      ],
+      "note": "URP SSAO uses Alchemy ambient obscurance; HDRP uses GTAO."
+    },
+    "blue-noise-screen-space-sampler": {
+      "level": "builtin",
+      "how": "HDRP Ray Tracing / Path Tracing (GetBNDSequenceSample in RaytracingSampling.hlsl implements Heitz et al. blue-noise error distribution)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/Raytracing/Shaders/RaytracingSampling.hlsl",
+          "match": "GetBNDSequenceSample"
+        }
+      ],
+      "note": "HDRP-only ray tracing and path tracing sampler."
+    },
+    "clay": {
+      "level": "none",
+      "note": "External generative 3D VAE/diffusion mesh model; not built into Unity."
+    },
+    "cloth-simulation-filter": {
+      "level": "none",
+      "note": "No built-in airborne LiDAR ground-filtering CSF solver."
+    },
+    "coacd-convex-decomposition": {
+      "level": "none",
+      "note": "MeshCollider Convex uses PhysX convex hull cooking rather than CoACD decomposition."
+    },
+    "depth-anything-v2": {
+      "level": "none",
+      "note": "External monocular depth neural network; not shipped natively."
+    },
+    "depth-pro": {
+      "level": "none",
+      "note": "External monocular metric-depth network; not built into Unity."
+    },
+    "disney-principled-brdf": {
+      "level": "builtin",
+      "how": "HDRP Lit material (DisneyDiffuse in BSDF.hlsl paired with GGX specular, clear coat, anisotropy, iridescence, and subsurface)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.core/ShaderLibrary/BSDF.hlsl",
+          "match": "DisneyDiffuse"
+        }
+      ],
+      "note": "Used by HDRP Lit; URP Lit uses Lambert diffuse with GGX specular."
+    },
+    "dust3r": {
+      "level": "none",
+      "note": "External dense 3D pointmap reconstruction transformer; not built into Unity."
+    },
+    "exact-euclidean-distance-transform": {
+      "level": "none",
+      "note": "VFX Graph SDF Bake Tool uses Jump Flooding Approximation rather than a linear-time exact EDT."
+    },
+    "fractal-brownian-motion": {
+      "level": "official",
+      "how": "Visual Effect Graph > Operator > Perlin Noise or Cellular Noise with Octaves > 1",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.visualeffectgraph/Documentation~/Operator-PerlinNoise.md",
+          "match": "Octaves"
+        }
+      ],
+      "note": "Requires the Visual Effect Graph package."
+    },
+    "frostbite-pbr": {
+      "level": "builtin",
+      "how": "HDRP Lit and Lighting pipeline (follows Moving Frostbite to PBR: physical light units, renormalized DisneyDiffuse, height-correlated Smith GGX)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonLighting.hlsl",
+          "match": "Moving Frostbite to PBR"
+        }
+      ],
+      "note": "HDRP lighting and BSDF follow Lagarde and de Rousiers' Frostbite PBR model."
+    },
+    "genie-world-models": {
+      "level": "none",
+      "note": "External interactive foundation world models; not part of Unity."
+    },
+    "gjk-epa-collision-detection": {
+      "level": "builtin",
+      "how": "Built-in 3D Physics (NVIDIA PhysX narrow-phase convex collision via MeshCollider.convex / primitive colliders)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/PhysicsOverview.html",
+          "match": "Nvidia PhysX"
+        }
+      ]
+    },
+    "gpu-pipe-model-erosion": {
+      "level": "official",
+      "how": "Package Manager > Terrain Tools > Paint Terrain > Erosion > Hydraulic (GPU hydraulic and thermal erosion brush)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/Packages/com.unity.terrain-tools@5.1/manual/erosion-hydraulic.html",
+          "match": "Hydraulic Erosion"
+        }
+      ],
+      "note": "Official Terrain Tools package."
+    },
+    "grass-blade-rendering": {
+      "level": "builtin",
+      "how": "Terrain > Paint Details > DetailPrototype with useInstancing = true (GPU-instanced grass and foliage meshes)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/DetailPrototype-useInstancing.html",
+          "match": "useInstancing"
+        }
+      ]
+    },
+    "greedy-voxel-meshing": {
+      "level": "none",
+      "note": "No built-in voxel terrain engine or greedy quad-merging mesher."
+    },
+    "hbao": {
+      "level": "none",
+      "note": "HDRP ships GTAO and URP ships Alchemy AO; classic HBAO is not built in."
+    },
+    "irradiance-caching": {
+      "level": "none",
+      "note": "Uses Adaptive Probe Volumes and progressive lightmapping rather than Ward-style sparse irradiance caching."
+    },
+    "jump-flooding-algorithm": {
+      "level": "official",
+      "how": "Visual Effect Graph > Window > Visual Effects > Utilities > SDF Bake Tool (MeshToSDFBaker.JFA)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.visualeffectgraph/Runtime/Utilities/SDF/MeshToSDFBaker.cs",
+          "match": "BakeSDF.JFA"
+        }
+      ],
+      "note": "Requires the Visual Effect Graph package."
+    },
+    "ll3m": {
+      "level": "n/a",
+      "note": "Blender-specific multi-agent LLM Python script generator."
+    },
+    "lscm-uv-unwrapping": {
+      "level": "none",
+      "note": "Unwrapping.GenerateSecondaryUVSet generates internal lightmap UVs without exposing an LSCM UV parameterization tool."
+    },
+    "marble-world-model": {
+      "level": "none",
+      "note": "Hosted World Labs world model; exported assets must be imported externally."
+    },
+    "mast3r": {
+      "level": "none",
+      "note": "External multi-view matching and 3D reconstruction transformer; not built into Unity."
+    },
+    "mesh-boolean-manifold": {
+      "level": "none",
+      "note": "No built-in Manifold guaranteed-manifold boolean kernel."
+    },
+    "mesh-neural-cellular-automata": {
+      "level": "none",
+      "note": "Research technique with no built-in Unity implementation."
+    },
+    "moge": {
+      "level": "none",
+      "note": "External monocular 3D point-map estimation model; not built into Unity."
+    },
+    "moller-trumbore-ray-triangle": {
+      "level": "none",
+      "note": "Physics raycasts and DXR/Vulkan RT use PhysX/hardware BVH; no public Möller-Trumbore shader helper is exposed."
+    },
+    "mujoco-articulated-dynamics": {
+      "level": "plugin",
+      "how": "Install the official MuJoCo Unity plugin from google-deepmind/mujoco (unity/ package)",
+      "evidence": [
+        {
+          "url": "https://github.com/google-deepmind/mujoco/blob/main/unity/README.md",
+          "match": "MuJoCo"
+        }
+      ],
+      "note": "Maintained official Unity integration in the MuJoCo repository."
+    },
+    "next-event-estimation": {
+      "level": "builtin",
+      "how": "HDRP Volume > Add Override > Ray Tracing > Path Tracing (PathTracingSurface.hlsl runs SampleLights direct-light shadow queries with MIS)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/PathTracing/Shaders/PathTracingSurface.hlsl",
+          "match": "SampleLights"
+        }
+      ],
+      "note": "HDRP-only path tracer."
+    },
+    "owen-scrambled-sobol-sampling": {
+      "level": "builtin",
+      "how": "HDRP Ray Tracing and Path Tracing (_OwenScrambledTexture Owen-scrambled Sobol sequence in RaytracingSampling.hlsl)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/Raytracing/Shaders/RaytracingSampling.hlsl",
+          "match": "_OwenScrambledTexture"
+        }
+      ],
+      "note": "HDRP-only ray tracing and path tracing sampler."
+    },
+    "pixel-art-3d-rendering": {
+      "level": "none",
+      "note": "2D Pixel Perfect Camera exists, but 3D low-res pixel-snapped rendering with outlines and palette limiting requires custom render passes."
+    },
+    "portal-pvs-culling": {
+      "level": "builtin",
+      "how": "Window > Rendering > Occlusion Culling (Umbra PVS bake) with OcclusionArea and OcclusionPortal components",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/OcclusionPortal.html",
+          "match": "OcclusionPortal"
+        }
+      ]
+    },
+    "posterization": {
+      "level": "builtin",
+      "how": "Shader Graph > Artistic > Adjustment > Posterize node",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.shadergraph/Documentation~/Posterize-Node.md",
+          "match": "Posterize"
+        }
+      ]
+    },
+    "procgen-kit-llm-harness": {
+      "level": "none",
+      "note": "External LLM procedural kit verification harness; not built into Unity."
+    },
+    "radiosity": {
+      "level": "builtin",
+      "how": "Lighting > Realtime Lighting > Realtime Global Illumination (Enlighten partitions scenes into surface patches/clusters with precomputed visibility)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/realtime-gi-using-enlighten.html",
+          "match": "surface patches (clusters)"
+        }
+      ]
+    },
+    "ray-offsetting-self-intersection": {
+      "level": "none",
+      "note": "HDRP ray and path tracing use a scalar normal bias (_RayTracingRayBias) rather than Wächter-Binder scale-aware integer bit offsetting."
+    },
+    "rayleigh-mie-single-scattering": {
+      "level": "builtin",
+      "how": "HDRP Volume > Add Override > Sky > Physically Based Sky (PhysicallyBasedSkyCommon.hlsl evaluates Rayleigh air and Mie aerosol scattering)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/Sky/PhysicallyBasedSky/PhysicallyBasedSkyCommon.hlsl",
+          "match": "RayleighPhaseFunction"
+        }
+      ],
+      "note": "HDRP only."
+    },
+    "relief-mapping": {
+      "level": "none",
+      "note": "HDRP Lit and Shader Graph ship linear Parallax Occlusion Mapping (POM) without binary-search relief refinement."
+    },
+    "rotation-minimizing-frames": {
+      "level": "none",
+      "note": "Unity Splines provides tangent/up evaluation, not an explicit double-reflection rotation-minimizing frame API."
+    },
+    "sam2": {
+      "level": "none",
+      "note": "External video/image segmentation neural model; not built into Unity."
+    },
+    "screen-space-edge-outline": {
+      "level": "none",
+      "note": "No built-in depth/normal Sobel outline pass; requires a custom URP/HDRP Full Screen Pass or Renderer Feature."
+    },
+    "sdf-csg-smooth-min": {
+      "level": "none",
+      "note": "No built-in 3D SDF CSG or smooth-minimum modeling nodes."
+    },
+    "segment-anything": {
+      "level": "none",
+      "note": "External promptable segmentation model; not built into Unity."
+    },
+    "sequential-impulses": {
+      "level": "builtin",
+      "how": "Project Settings > Physics > Default Solver Iterations (Physics.defaultSolverIterations; PhysX iterative velocity-level constraint solver)",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Physics-defaultSolverIterations.html",
+          "match": "defaultSolverIterations"
+        }
+      ]
+    },
+    "shapelib": {
+      "level": "none",
+      "note": "External LLM programmatic shape library research system; not built into Unity."
+    },
+    "surfel-gi": {
+      "level": "none",
+      "note": "HDRP uses Adaptive Probe Volumes, SSGI, and RTGI rather than GIBS-style surfel global illumination."
+    },
+    "tufted-laplacian": {
+      "level": "none",
+      "note": "Research geometry-processing operator; not built into Unity."
+    },
+    "vertex-animation-textures": {
+      "level": "none",
+      "note": "No built-in VAT baker or playback node; requires custom shaders or third-party/Houdini VAT packages."
+    },
+    "vggt": {
+      "level": "none",
+      "note": "External feed-forward 3D vision transformer; not built into Unity."
+    },
+    "volume-ray-marching": {
+      "level": "builtin",
+      "how": "HDRP Volume > Add Override > Fog > Volumetric Fog (VolumetricLighting.compute integrates density and scattering along jittered view rays)",
+      "evidence": [
+        {
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/557f6ac22b948284f57ffae6a789751fd1f63620/Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/VolumetricLighting/VolumetricLighting.compute",
+          "match": "_VBufferDensity"
+        }
+      ],
+      "note": "HDRP only."
+    },
+    "volumetric-light-scattering-god-rays": {
+      "level": "none",
+      "note": "HDRP uses physically based froxel volumetric fog rather than a screen-space radial-blur god-rays post-process."
+    },
+    "voronoi-lloyd-relaxation": {
+      "level": "none",
+      "note": "Shader Graph includes Voronoi noise, but no built-in Lloyd relaxation solver."
+    },
+    "voxel-grid-dda-traversal": {
+      "level": "none",
+      "note": "No built-in 3D Amanatides-Woo voxel grid DDA ray-traversal API."
+    },
+    "worldgen": {
+      "level": "none",
+      "note": "External text/image-to-3D-scene pipeline; not built into Unity."
+    },
+    "xatlas": {
+      "level": "none",
+      "note": "Unity uses its own internal lightmap UV chart unwrapper rather than shipping xatlas."
+    }
+  }
+}

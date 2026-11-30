@@ -1,0 +1,82 @@
+{
+  "id": "acoustic-raytraced-echolocation-point-cloud",
+  "title": "Multi-Bounce Acoustic Ray-Traced Echolocation Point-Cloud Visualization",
+  "aliases": [
+    "acoustic echolocation rendering",
+    "sonar point-cloud visualization",
+    "geometrical acoustic ray mapping"
+  ],
+  "domain": "npr",
+  "subdomain": "non-optical visualization",
+  "stage": "lighting",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 1968,
+  "inputs": [
+    "mesh",
+    "camera-poses"
+  ],
+  "outputs": [
+    "point-cloud",
+    "hdr-image"
+  ],
+  "style": "stylized",
+  "dynamic": "dynamic",
+  "summary": "Visualizes otherwise invisible 3D architecture by casting multi-bounce acoustic rays from a sound pulse and depositing time-delayed, decaying luminous points where expanding sound waves strike surfaces.",
+  "how_it_works": "Geometrical room acoustics models sound propagation as energetic rays traveling at the finite speed of sound `c` (~343 m/s), reflecting specularly or diffusely off room boundaries while losing energy to distance spreading and surface absorption. Turning this acoustic simulation into an NPR visualization reveals a pitch-black 3D scene exclusively through **delayed echo impressions**.\n\nWhenever a vocal call, clap, or synthetic sonar ping is emitted, thousands of rays are distributed over the sphere (or forward cone) and traced through the scene's BVH for multiple bounces. Each ray hit records its 3D world position, surface normal, accumulated **path travel distance** `d`, bounce order, and remaining acoustic energy—often feeding a matching spatialized audio impulse response at the same time.\n\nInstead of illuminating hits instantaneously, each recorded point stays dormant until simulation time reaches `t_emit + d / c`, so rings of glowing dots sweep physically outward along corridors, turn corners via secondary reflections, and silhouette moving entities as acoustic shadows. After activation, points decay exponentially over a few seconds, leaving a ghostly, transient point cloud that fades back into darkness until the next pulse.",
+  "when_to_use": "Choose it for horror, exploration, sensory-substitution, or architectural-acoustics visualizations where space should be revealed dynamically by finite-speed sound waves and multi-bounce reflections rather than direct light.\n\nPrefer [screen-space-edge-outline](screen-space-edge-outline) or [jump-flood-outline](jump-flood-outline) when you want a cheap, instantaneous wireframe/sonar pulse without real multi-bounce occlusion. Prefer [path-tracing](path-tracing) when simulating optical illumination rather than finite-speed acoustic wavefronts.",
+  "cost": {
+    "class": "medium",
+    "notes": "Ray tracing occurs only in bursts on sound emission (a few thousand multi-bounce BVH rays per pulse); per-frame rendering draws a persistent ring buffer of instanced or point-sprite echo dots."
+  },
+  "failure_modes": [
+    "Sparse ray sampling leaves wide gaps on distant walls or large open rooms where angular ray density falls off quadratically",
+    "Moving objects cast stale point clouds after stepping away unless dynamic entities are stamped with shorter lifetimes or continuously re-tested",
+    "Geometrical ray tracing ignores low-frequency wave diffraction around sharp corners, making acoustic shadows sharper than real sound",
+    "Unbounded point buffers can saturate fill rate or memory if pulses fire rapidly without a ring-buffer cap and decay eviction"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1016/0022-460x(68)90198-3",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1121/1.4926438",
+      "role": "survey"
+    },
+    {
+      "key": "gh:spite/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "three-mesh-bvh",
+    "sah-bvh-construction",
+    "path-tracing",
+    "ntsc-composite-vhs-crt-signal-emulation",
+    "atomic-fixed-point-compute-point-rasterization"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "three-mesh-bvh",
+      "why": "Accelerates multi-bounce acoustic ray-triangle queries per sound pulse at interactive frame rates."
+    },
+    {
+      "id": "ntsc-composite-vhs-crt-signal-emulation",
+      "why": "Passes the decaying echolocation point-cloud output through analog tape noise and CRT phosphor glow."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/npr/acoustic-raytraced-echolocation-point-cloud.json"
+  }
+}

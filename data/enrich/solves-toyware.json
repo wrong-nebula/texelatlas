@@ -1,0 +1,233 @@
+{
+  "manifold-next-event-estimation": [
+    "caustics through refractive glass never converge in path tracer",
+    "shadow rays get blocked by transparent dielectric meshes",
+    "want sharp underwater or lens caustics without photon mapping",
+    "specular dielectric paths cause heavy fireflies in monte carlo rendering",
+    "connect diffuse receiver to small light source across curved glass"
+  ],
+  "least-squares-vertex-baking": [
+    "want baked lighting or ao on meshes without uv unwrapping",
+    "vertex colors look blotchy when point sampled at corners",
+    "fit noisy path traced samples cleanly across mesh triangles",
+    "bake smooth radiosity onto low poly assets without lightmap seams",
+    "reduce lightmap texture memory by storing lighting per vertex"
+  ],
+  "ltc-cylindrical-tube-lights": [
+    "need real-time specular reflections from neon or fluorescent tubes",
+    "line lights look wrong on rough glossy pbr surfaces",
+    "approximate capsule area light without ray tracing or sampling noise",
+    "want analytic tube light shading with linearly transformed cosines",
+    "sci-fi corridor lighting bars need accurate grazing highlights"
+  ],
+  "multiscale-diffusive-volumetric-fire-irradiance": [
+    "fire and explosions do not illuminate surrounding smoke convincingly",
+    "ray marching multi-bounce emissive volume lighting is too slow",
+    "need soft glow spreading from flames into nearby dust clouds",
+    "approximate volumetric indirect light on a 3d grid in real time",
+    "emissive fluid sim looks flat without internal scattering irradiance"
+  ],
+  "directional-voxel-sky-ao-volumes": [
+    "need soft sky occlusion and bounce tint inside voxel caves",
+    "screen space ao misses overhanging arches and off-screen roofs",
+    "want directional ambient lighting for destructible voxel worlds",
+    "uniform ambient term makes voxel overhangs look flat and ungrounded",
+    "cheap prefiltered sky visibility lookup for dynamic block terrain"
+  ],
+  "recursive-oblique-portal-rendering": [
+    "render seamless non-euclidean doorways and infinite hall mirrors",
+    "geometry behind a portal plane pokes through the virtual camera",
+    "need nested portal views without stencil buffer depth glitches",
+    "clip near plane cleanly to an arbitrary angled portal quad",
+    "mirrors or portals show objects situated between eye and frame"
+  ],
+  "ray-traced-prism-displacement-mapping": [
+    "parallax occlusion mapping breaks at curved edges and silhouettes",
+    "need exact displaced micro-geometry without tessellating millions of triangles",
+    "avoid self-intersection cracks when ray tracing heightmaps on meshes",
+    "render sharp displaced brick or stone silhouettes in a path tracer",
+    "intersect heightfield shells directly inside triangular prisms"
+  ],
+  "continuous-wavelength-spectral-dispersion": [
+    "rgb rendering misses rainbow prism dispersion through glass and diamonds",
+    "three-channel caustics show ugly red green blue banding instead of spectra",
+    "need physically accurate glass chromatic dispersion in a path tracer",
+    "sample continuous visible wavelengths with hero wavelength weighting",
+    "convert spectral radiance cleanly to linear rgb without color bias"
+  ],
+  "tangent-frame-diffraction-grating": [
+    "render rainbow sheen on cds dvds brushed vinyl or insect wings",
+    "micro-grooved metal surfaces lack angle-dependent spectral iridescence",
+    "thin film shader does not capture periodic groove diffraction orders",
+    "align anisotropic rainbow reflection bands along mesh uv tangents",
+    "simulate holographic foil and diffraction stickers in real time"
+  ],
+  "bit-packed-3d-morphological-voxels": [
+    "3d voxel erosion or dilation uses too much vram and bandwidth",
+    "need fast gpu morphological opening closing or smoothing on voxel masks",
+    "pack 64 binary voxels per word for single-instruction neighbor stencils",
+    "sculpt and clean up noisy voxel occupancy grids at interactive rates",
+    "compute bitwise 3d flood fill and bevel masks in compute shaders"
+  ],
+  "polyhedron-spanning-tree-unfolding": [
+    "unfold a 3d polyhedron mesh into a flat connected paper net",
+    "animate origami or papercraft folding along hinged mesh edges",
+    "generate cut lines for laser cutting or folding a 3d shape from cardboard",
+    "build a face hierarchy tree without overlapping unfolded panels",
+    "need continuous fold-angle kinematics from flat sheet to closed solid"
+  ],
+  "dynamic-swept-volume-slab-cutting": [
+    "carve real-time slices and grooves out of a 3d solid with a moving blade",
+    "boolean mesh subtraction is too slow for continuous lathe or milling cuts",
+    "simulate wood carving foam cutting or sculpting with a swept tool path",
+    "update cut geometry cleanly without leaving non-manifold mesh artifacts",
+    "visualize exact material removed by a moving planar or slab cutter"
+  ],
+  "anamorphic-sightline-halfspace-slicing": [
+    "build a 3d optical illusion that snaps into an image from one camera angle",
+    "slice layered 3d sculpture geometry along perspective sightlines",
+    "create fragmented spatial typography legible only at a sweet spot",
+    "clip arbitrary meshes against a 2d silhouette frustum from a target vantage",
+    "design anamorphic installations and kirigami reveals in 3d"
+  ],
+  "4d-stereographic-projection-turning": [
+    "visualize 4d polytopes tesseracts or hyperspheres rotating in 3d",
+    "avoid flat orthographic crushing when projecting 4d shapes to 3d",
+    "render smooth inside-out 4d torus turning and Clifford tori animations",
+    "preserve angles and spherical curvature when mapping 4d points to 3d space",
+    "build an interactive 4d geometry explorer with intuitive depth cues"
+  ],
+  "eikonal-coastal-wave-refraction-shoaling": [
+    "ocean waves fail to bend parallel to curving beaches and headlands",
+    "fft ocean looks identical in deep water and shallow shorelines",
+    "need waves to slow down shorten and steepen as seabed depth drops",
+    "compute realistic coastal wave phase and direction from a bathymetry map",
+    "drive shoreline breaking swells and surf zones from terrain height"
+  ],
+  "small-angle-underwater-psf-scattering": [
+    "exponential underwater fog looks flat and misses bright silhouette halation",
+    "need realistic turbid water blur that grows with optical distance",
+    "simulate forward scattering glow around underwater sunbeams and lights",
+    "distant reef and kelp outlines stay unrealistically crisp in murky water",
+    "apply physically grounded underwater point spread filtering in post"
+  ],
+  "schwarzschild-null-geodesic-lensing": [
+    "render a physically plausible black hole with photon ring and accretion disk",
+    "bend background starfields and environment maps around a gravity well",
+    "integrate curved light rays in curved spacetime on the gpu in real time",
+    "show top and bottom of an accretion disk simultaneously via gravitational lensing",
+    "avoid numerical spiral blowup near the event horizon when ray marching"
+  ],
+  "narrow-range-ssf-depth-filter": [
+    "bilateral blur on screen space fluid depth creates blurry silhouette halos",
+    "particle fluid surface looks blobby or bleeds onto background walls",
+    "need fast separable depth smoothing for real-time liquid rendering",
+    "preserve crisp water foreground edges while smoothing interior particle bumps",
+    "eliminate gaussian depth bleeding between overlapping liquid splashes"
+  ],
+  "maccormack-clamped-advection": [
+    "semi-lagrangian fluid advection dissipates smoke curls and sharp detail too fast",
+    "want sharper fluid and ink trails without building a full flip solver",
+    "higher-order advection causes ringing overshoots and checkerboard explosions",
+    "need second-order accurate grid advection that stays unconditionally stable",
+    "preserve thin color ribbons and vortices in real-time gpu fluid sims"
+  ],
+  "ihmsen-unified-whitewater": [
+    "particle fluid simulation lacks convincing spray foam and underwater bubbles",
+    "need physically driven whitewater emission from breaking waves and splashes",
+    "spawn secondary foam particles automatically where fluid air gets trapped",
+    "transition whitewater smoothly between ballistic spray surface foam and bubbles",
+    "make real-time sph or pbf water splashes look turbulent and aerated"
+  ],
+  "margolus-3d-block-cellular-automata": [
+    "falling sand or granular voxel sim loses or duplicates particles on gpu",
+    "need race-free parallel 3d cellular automata without atomic locks",
+    "simulate mass-conserving 3d sand piles water percolation and avalanches",
+    "update colliding voxel neighbors cleanly in alternating 2x2x2 blocks",
+    "build a fast real-time 3d falling-sand sandbox in compute shaders"
+  ],
+  "modal-bessel-chladni-plate-vibration": [
+    "simulate sand or particles collecting along acoustic cymatics nodal lines",
+    "compute standing wave vibration modes on circular drums or metal plates",
+    "drive real-time shader patterns and forces from audio resonance frequencies",
+    "morph smoothly between resonant chladni harmonic figures interactively",
+    "need analytic bessel eigenmode displacements without full fem simulation"
+  ],
+  "tethered-lattice-adhesive-delamination": [
+    "simulate tape stickers paint or biological tissue peeling off a surface",
+    "need cohesive sticky bonds that stretch and snap progressively under pull",
+    "model adhesive fracture and delamination smoothly in real-time physics",
+    "hard pin constraints detach abruptly instead of peeling along a crack front",
+    "couple cloth or soft-body sheets to breakable spring-lattice glue links"
+  ],
+  "fp16-stochastic-rounding-reaction-field": [
+    "reaction-diffusion or wetness pde freezes solid when stored in fp16 textures",
+    "small per-frame simulation increments underflow to zero in half float buffers",
+    "cut fluid or chemical field memory bandwidth in half without stalling evolution",
+    "eliminate visible quantization banding in slow-evolving fp16 gpu simulations",
+    "preserve long-term diffusion conservation using randomized rounding on half floats"
+  ],
+  "sort-free-stochastic-splatting-msaa": [
+    "per-frame depth sorting slows down large 3d gaussian splat scenes",
+    "gaussian splats pop abruptly when rotating the camera across sort order flips",
+    "render translucent splats order-independently using hardware msaa",
+    "combine dynamic gaussian splats with opaque triangle meshes without custom sorting",
+    "eliminate radix sort compute overhead in lightweight web or vr splat viewers"
+  ],
+  "hierarchical-binary-tree-3dgs-lod": [
+    "million-splat 3dgs scenes drop frames when viewed from a distance",
+    "need automatic level of detail for huge city-scale gaussian splat captures",
+    "bound per-frame active splat count via view-dependent screen-space error",
+    "merge distant gaussians cleanly without darkening or holes in the silhouette",
+    "stream and traverse large 3dgs hierarchies dynamically in a compute shader"
+  ],
+  "self-organizing-gaussians-compression": [
+    "3d gaussian splat ply files are too huge to stream over the web",
+    "compress splat attributes into standard image formats like png or webp",
+    "exploit spatial coherence among neighboring gaussians for 10x smaller files",
+    "pack 3dgs positions scales and colors into smooth 2d texture atlases",
+    "reduce gaussian splatting vram footprint without slow runtime neural decoding"
+  ],
+  "joint-non-local-means-denoising": [
+    "progressive path tracer stays grainy without an ai denoiser dependency",
+    "simple bilateral blur smears fine textures and sharp caustic highlights",
+    "denoise monte carlo renders using auxiliary normal albedo and depth guides",
+    "need a pure compute shader denoiser that runs in webgpu with no ml weights",
+    "remove high-variance path tracing noise while preserving repeating surface detail"
+  ],
+  "temporal-spatial-neural-splat-denoising": [
+    "stochastic sort-free gaussian splats look noisy and stippled in motion",
+    "reconstruct clean smooth splat images from low-sample stochastic coverage",
+    "need a lightweight neural filter tailored to 3dgs depth and motion guides",
+    "reduce flicker and crawling grain on real-time stochastic splat renders",
+    "combine temporal reprojection with compact spatial filtering for splat pipelines"
+  ],
+  "ntsc-composite-vhs-crt-signal-emulation": [
+    "simple scanline overlay looks fake compared to a real crt television",
+    "want authentic composite video chroma bleed rainbow artifacts and luma ringing",
+    "emulate vhs tape tracking jitter head-switching noise and chroma lag",
+    "simulate yiq subcarrier modulation and phosphor bloom in a post-process pass",
+    "give retro 3d scenes genuine analog broadcast and home-video texture"
+  ],
+  "atomic-fixed-point-compute-point-rasterization": [
+    "drawing millions of tiny 1-pixel points or particles bottlenecks hardware rasterizer",
+    "avoid 2x2 pixel quad overshading waste on dense lidar or spore point clouds",
+    "software rasterize sub-pixel points in compute with lock-free depth testing",
+    "pack depth and color into 64-bit atomics for fast compute point visibility",
+    "composite massive compute-driven particle fields cleanly against scene depth"
+  ],
+  "acoustic-raytraced-echolocation-point-cloud": [
+    "visualize hidden dark environments using expanding sonar or echolocation pings",
+    "trace multi-bounce sound rays to stamp time-of-flight glowing surface dots",
+    "create stylized lidar or bat-sonar scanning effects that reveal rooms over time",
+    "decay and animate acoustic hit points according to physical travel distance",
+    "render minimalist atmospheric point-cloud navigation in pitch-black levels"
+  ],
+  "silhouette-strip-octahedral-impostors": [
+    "octahedral tree impostor ghosting between three blended views",
+    "reduce alpha overdraw on distant billboard trees with silhouette strips",
+    "gta 6 style octahedral impostors with depth parallax in threejs",
+    "fix impostor trunk seams and coarse mip halos at depth edges",
+    "pack 8 silhouette strip bounds into two uints in vertex shader"
+  ]
+}

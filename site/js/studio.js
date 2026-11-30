@@ -1,20 +1,101 @@
 // studio.js: Live Multiplayer Cross Studio for Texel (/studio/).
 // Deterministic LWW-Register CRDT over BroadcastChannel (instant multi-tab) + optional
-// serverless WebRTC DataChannel (cross-device P2P) + Live 2-Pass WebGL2 FBO Chain Compositor
-// + side-by-side live WebGL2 multi-specimen preview. Zero external dependencies.
+// serverless WebRTC DataChannel (cross-device P2P) + Live N-Pass (3-Pass) WebGL2 FBO Chain Compositor
+// + Buffer Inspector + Curated Starters + side-by-side live WebGL2 multi-specimen preview. Zero external dependencies.
 import { synthMaterialGlsl, synthTonemapGlsl } from './specimen-lab.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8);
 
 const CHAIN_MODES = [
-  { id: 'kuwahara', label: 'Edge-Aware Kuwahara over Pass A' },
-  { id: 'bayer', label: 'Bayer Ordered Dither over Pass A' },
-  { id: 'xdog', label: 'XDoG Ink Contours over Pass A' },
-  { id: 'chromatic', label: 'Chromatic / Spectral Split over Pass A' },
-  { id: 'cross', label: 'Screen / Multiply / Luminance-Mask Cross (A × B)' },
+  { id: 'kuwahara', label: 'Edge-Aware Kuwahara' },
+  { id: 'bayer', label: 'Bayer Ordered Dither' },
+  { id: 'xdog', label: 'XDoG Ink Contours' },
+  { id: 'chromatic', label: 'Chromatic / Spectral Split' },
+  { id: 'cross', label: 'Luminance-Mask Cross (A × B)' },
 ];
 const CHAIN_MODE_IDS = new Set(CHAIN_MODES.map((m) => m.id));
+
+const PASS3_MODES = [
+  { id: 'none', label: 'None (2-pass)' },
+  { id: 'xdog', label: 'XDoG Ink Contours' },
+  { id: 'bayer', label: 'Bayer Ordered Dither' },
+  { id: 'kuwahara', label: 'Edge-Aware Kuwahara' },
+  { id: 'chromatic', label: 'Chromatic / Spectral Split' },
+];
+const PASS3_MODE_IDS = new Set(PASS3_MODES.map((m) => m.id));
+
+const INSPECT_MODES = [
+  { id: 'final', label: 'Final Output' },
+  { id: 'pass1', label: 'Pass 1 (texA)' },
+  { id: 'luma', label: 'Luminance' },
+  { id: 'sobel', label: 'Sobel Edges' },
+  { id: 'pass2', label: 'Pass 2 (texMid)' },
+];
+const INSPECT_MODE_IDS = new Set(INSPECT_MODES.map((m) => m.id));
+
+const STARTERS = [
+  {
+    id: 'radiance-dither',
+    label: 'Radiance × Dither',
+    nodes: ['radiance-cascades', 'ordered-dithering-bayer'],
+    chainMode: 'bayer',
+    pass3Mode: 'none',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'Radiance Cascades × Bayer Dither',
+  },
+  {
+    id: 'ocean-spectral',
+    label: 'Ocean × Spectral Film',
+    nodes: ['fft-ocean', 'film-emulation'],
+    chainMode: 'chromatic',
+    pass3Mode: 'none',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'FFT Ocean × Spectral Film',
+  },
+  {
+    id: 'toksvig-toon',
+    label: 'Toksvig × Toon Ink',
+    nodes: ['toksvig-mipmapping', 'toon-shading'],
+    chainMode: 'xdog',
+    pass3Mode: 'kuwahara',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'Toksvig × XDoG Ink × Kuwahara',
+  },
+  {
+    id: 'sky-fog',
+    label: 'Sky × Volumetric Fog',
+    nodes: ['hosek-wilkie-sky', 'froxel-volumetric-fog'],
+    chainMode: 'cross',
+    pass3Mode: 'chromatic',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'Hosek Sky × Volumetric Fog × Spectral',
+  },
+  {
+    id: 'greebling-paint',
+    label: 'Greebling × Paint',
+    nodes: ['greebling', 'watercolor-rendering-curtis'],
+    chainMode: 'kuwahara',
+    pass3Mode: 'xdog',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'Greebling × Kuwahara × Ink',
+  },
+  {
+    id: 'glints-fur',
+    label: 'Glints × Fur Cross',
+    nodes: ['real-time-glints', 'shell-fur-rendering'],
+    chainMode: 'cross',
+    pass3Mode: 'none',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'Real-Time Glints × Shell Fur',
+  },
+];
 
 function defaultChainMode(ids = []) {
   const joined = ids.slice(1).join(' ').toLowerCase();
@@ -199,6 +280,7 @@ uniform float iTime;
 uniform vec4 iMouse;
 uniform sampler2D u_passA;
 uniform sampler2D u_passB;
+uniform sampler2D u_baseA;
 uniform float u_strength;
 uniform float u_scale;
 uniform float u_split;
@@ -217,10 +299,49 @@ void main(){
   vec3 outCol = _tx_chainPass(uv, rawA);
   if (u_abEnabled > 0.5) {
     float dx = abs(uv.x - u_split) * iResolution.x;
-    if (uv.x < u_split) outCol = rawA;
+    if (uv.x < u_split) outCol = texture(u_baseA, clamp(uv, 0.001, 0.999)).rgb;
     if (dx < 1.25) outCol = vec3(1.0);
   }
   fragOutColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+}`;
+  return compileProgram(gl, FULLSCREEN_VS, fs);
+}
+
+function compileInspectPass(gl) {
+  const fs = `#version 300 es
+precision highp float;
+precision highp int;
+uniform vec3 iResolution;
+uniform sampler2D u_tex;
+uniform int u_mode;
+out vec4 fragOutColor;
+float _tx_luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 _tx_sample(vec2 uv){ return texture(u_tex, clamp(uv, 0.001, 0.999)).rgb; }
+void main(){
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+  vec3 c = _tx_sample(uv);
+  if (u_mode == 1) {
+    float l = _tx_luma(c);
+    fragOutColor = vec4(vec3(l), 1.0);
+    return;
+  }
+  if (u_mode == 2) {
+    vec2 px = 1.0 / iResolution.xy;
+    float tl = _tx_luma(_tx_sample(uv + vec2(-px.x,  px.y)));
+    float tc = _tx_luma(_tx_sample(uv + vec2(  0.0,  px.y)));
+    float tr = _tx_luma(_tx_sample(uv + vec2( px.x,  px.y)));
+    float ml = _tx_luma(_tx_sample(uv + vec2(-px.x,   0.0)));
+    float mr = _tx_luma(_tx_sample(uv + vec2( px.x,   0.0)));
+    float bl = _tx_luma(_tx_sample(uv + vec2(-px.x, -px.y)));
+    float bc = _tx_luma(_tx_sample(uv + vec2(  0.0, -px.y)));
+    float br = _tx_luma(_tx_sample(uv + vec2( px.x, -px.y)));
+    float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
+    float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
+    float mag = clamp(length(vec2(gx, gy)) * 2.2, 0.0, 1.0);
+    fragOutColor = vec4(vec3(mag), 1.0);
+    return;
+  }
+  fragOutColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
   return compileProgram(gl, FULLSCREEN_VS, fs);
 }
@@ -255,10 +376,55 @@ function resolvePreset(tech) {
   return { pr, code };
 }
 
-function buildExportableGlsl(passACode, modeId, strength, scale) {
+const PASS3_EXPORT_FINISH = {
+  bayer: `
+float _tx_p3_b2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float _tx_p3_b8(vec2 p){ vec2 f = mod(floor(p), 8.0); return (_tx_p3_b2(floor(f * 0.25)) * 0.25 + _tx_p3_b2(floor(f * 0.5))) * 0.25 + _tx_p3_b2(f); }
+vec3 _tx_finishPass(vec2 uv, vec3 rawA, vec3 p2){
+  float cell = max(1.0, floor(1.0 + CHAIN_SCALE * 2.0 + 0.5));
+  float thr = _tx_p3_b8(gl_FragCoord.xy / cell) - 0.5;
+  float levels = mix(6.0, 2.0, clamp(CHAIN_STRENGTH, 0.0, 1.0));
+  vec3 q = floor(p2 * levels + 0.5 + thr) / levels;
+  return mix(p2, clamp(q, 0.0, 1.0), CHAIN_STRENGTH * 0.85);
+}`,
+  xdog: `
+vec3 _tx_finishPass(vec2 uv, vec3 rawA, vec3 p2){
+  vec2 px = (1.0 / iResolution.xy) * max(0.5, CHAIN_SCALE);
+  float c0 = _tx_luma(rawA);
+  float gx = _tx_luma(_tx_sampleA(uv + vec2(px.x, 0.0))) - _tx_luma(_tx_sampleA(uv - vec2(px.x, 0.0)));
+  float gy = _tx_luma(_tx_sampleA(uv + vec2(0.0, px.y))) - _tx_luma(_tx_sampleA(uv - vec2(0.0, px.y)));
+  float edge = smoothstep(0.06, 0.22, length(vec2(gx, gy)) + abs(c0 - _tx_luma(p2)) * 0.35);
+  return mix(p2, vec3(0.07, 0.075, 0.085), edge * CHAIN_STRENGTH);
+}`,
+  kuwahara: `
+vec3 _tx_finishPass(vec2 uv, vec3 rawA, vec3 p2){
+  vec2 px = (1.0 / iResolution.xy) * max(0.8, CHAIN_SCALE * 1.4);
+  vec3 a0 = _tx_sampleA(uv + vec2(px.x, px.y));
+  vec3 a1 = _tx_sampleA(uv + vec2(-px.x, px.y));
+  vec3 a2 = _tx_sampleA(uv + vec2(px.x, -px.y));
+  vec3 a3 = _tx_sampleA(uv + vec2(-px.x, -px.y));
+  vec3 smoothCol = (a0 + a1 + a2 + a3 + p2 * 2.0) / 6.0;
+  return mix(p2, smoothCol, CHAIN_STRENGTH * 0.65);
+}`,
+  chromatic: `
+vec3 _tx_finishPass(vec2 uv, vec3 rawA, vec3 p2){
+  vec2 dir = uv - vec2(0.5);
+  float dist = length(dir);
+  vec2 shift = dir * (0.018 * CHAIN_SCALE * (0.4 + dist * 1.6));
+  vec3 hi = _tx_sampleA(uv + shift);
+  vec3 lo = _tx_sampleA(uv - shift);
+  vec3 spec = vec3(mix(p2.r, hi.r, 0.55), p2.g, mix(p2.b, lo.b, 0.55));
+  float vig = 1.0 - 0.16 * clamp(dist * dist * 1.4, 0.0, 1.0);
+  return mix(p2, spec * vig, CHAIN_STRENGTH);
+}`,
+};
+
+function buildExportableGlsl(passACode, modeId, pass3Mode, strength, scale) {
   const cleanedA = stripGlslHeader(passACode).replace(/\bvoid\s+mainImage\s*\(/, 'void _tx_passA(');
   const body = CHAIN_PASSB_BODIES[modeId] || CHAIN_PASSB_BODIES.kuwahara;
-  return `// Exported from Texel Cross Studio (2-pass FBO chain folded into single-pass GLSL ES 3.00)
+  const finishBody = pass3Mode && pass3Mode !== 'none' ? (PASS3_EXPORT_FINISH[pass3Mode] || '') : '';
+  const passCount = finishBody ? 3 : 2;
+  return `// Exported from Texel Cross Studio (${passCount}-pass FBO chain folded into single-pass GLSL ES 3.00)
 const float CHAIN_STRENGTH = ${Number(strength).toFixed(4)}; // P
 const float CHAIN_SCALE = ${Number(scale).toFixed(4)}; // P
 ${cleanedA}
@@ -272,10 +438,12 @@ ${body}
 #undef u_strength
 #undef u_scale
 #undef u_hasB
+${finishBody}
 void mainImage(out vec4 fragColor, in vec2 fragCoord){
   vec2 uv = fragCoord / iResolution.xy;
   vec3 rawA = _tx_sampleA(uv);
-  fragColor = vec4(clamp(_tx_chainPass(uv, rawA), 0.0, 1.0), 1.0);
+  vec3 col = clamp(_tx_chainPass(uv, rawA), 0.0, 1.0);${finishBody ? '\n  col = clamp(_tx_finishPass(uv, rawA, col), 0.0, 1.0);' : ''}
+  fragColor = vec4(col, 1.0);
 }`;
 }
 
@@ -352,6 +520,8 @@ export async function initStudio() {
     notes: '',
     mix: 0.5,
     chainMode: defaultChainMode(seedNodes),
+    pass3Mode: 'none',
+    inspectMode: 'final',
     chainStrength: 0.85,
     chainScale: 1.0,
   });
@@ -388,6 +558,63 @@ export async function initStudio() {
   const exportBtn = root.querySelector('[data-studio-export]');
   const shareBtn = root.querySelector('[data-studio-share]');
   const exportOut = root.querySelector('[data-studio-export-out]');
+
+  // Dynamically mount curated one-click starter chains strip above .studio-grid
+  let startersBar = root.querySelector('.studio-starters');
+  if (!startersBar) {
+    const gridEl = root.querySelector('.studio-grid');
+    startersBar = document.createElement('div');
+    startersBar.className = 'studio-starters';
+    startersBar.setAttribute('role', 'group');
+    startersBar.setAttribute('aria-label', 'Curated starter chains');
+    startersBar.innerHTML = `<span class="studio-starters-label">Starters</span>${STARTERS.map((s) =>
+      `<button type="button" class="studio-starter-btn" data-starter-id="${esc(s.id)}" aria-pressed="false" title="${esc(s.title)}">${esc(s.label)}</button>`
+    ).join('')}`;
+    if (gridEl) root.insertBefore(startersBar, gridEl);
+    else root.prepend(startersBar);
+  }
+
+  function syncStarterActive() {
+    if (!startersBar) return;
+    const curNodes = crdt.get('nodes') || [];
+    const curMode = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
+    const curPass3 = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    for (const btn of startersBar.querySelectorAll('.studio-starter-btn')) {
+      const s = STARTERS.find((item) => item.id === btn.dataset.starterId);
+      const isMatch = Boolean(
+        s
+        && curNodes.length === s.nodes.length
+        && s.nodes.every((id, idx) => curNodes[idx] === id)
+        && curMode === s.chainMode
+        && curPass3 === s.pass3Mode
+      );
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    }
+  }
+
+  startersBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-starter-id]');
+    if (!btn) return;
+    const starter = STARTERS.find((s) => s.id === btn.dataset.starterId);
+    if (!starter) return;
+    const validNodes = starter.nodes.filter((id) => byId[id]);
+    if (!validNodes.length) return;
+    broadcastUpdate(crdt.set('nodes', validNodes));
+    broadcastUpdate(crdt.set('title', starter.title));
+    broadcastUpdate(crdt.set('chainMode', starter.chainMode));
+    broadcastUpdate(crdt.set('pass3Mode', starter.pass3Mode));
+    broadcastUpdate(crdt.set('inspectMode', 'final'));
+    broadcastUpdate(crdt.set('chainStrength', starter.chainStrength));
+    broadcastUpdate(crdt.set('chainScale', starter.chainScale));
+    if (chainState) {
+      chainState.pass2Enabled = true;
+      chainState.pass3Enabled = starter.pass3Mode !== 'none';
+      chainState.lastSyncedPass3Mode = starter.pass3Mode;
+    }
+    render();
+    if (chainState) renderChainFrame(0);
+  });
 
   // Populate picker with all 401 species, highlighting live-shader ones
   picker.innerHTML = `<option value="">Add a technique…</option>` + rows
@@ -430,7 +657,7 @@ export async function initStudio() {
     return best.ids;
   }
 
-  // Live WebGL2 multi-specimen + 2-Pass FBO chain compositor state
+  // Live WebGL2 multi-specimen + N-Pass (3-Pass) FBO chain compositor state
   const techCache = new Map();
   let activeCanvases = [];
   let latestLive = [];
@@ -448,16 +675,19 @@ export async function initStudio() {
 
   function destroyChain() {
     if (!chainState) return;
-    const { gl, progA, progB, progModes, fboA, fboB, vao } = chainState;
+    const { gl, progA, progB, progInspect, progModes, fboA, fboB, fboMid, fboFinal, vao } = chainState;
     if (gl) {
       try {
         if (progA) gl.deleteProgram(progA);
         if (progB) gl.deleteProgram(progB);
+        if (progInspect) gl.deleteProgram(progInspect);
         if (progModes) {
           for (const p of Object.values(progModes)) gl.deleteProgram(p);
         }
         if (fboA) { gl.deleteFramebuffer(fboA.fbo); gl.deleteTexture(fboA.tex); }
         if (fboB) { gl.deleteFramebuffer(fboB.fbo); gl.deleteTexture(fboB.tex); }
+        if (fboMid) { gl.deleteFramebuffer(fboMid.fbo); gl.deleteTexture(fboMid.tex); }
+        if (fboFinal) { gl.deleteFramebuffer(fboFinal.fbo); gl.deleteTexture(fboFinal.tex); }
         if (vao) gl.deleteVertexArray(vao);
       } catch {}
     }
@@ -474,16 +704,48 @@ export async function initStudio() {
     activeCanvases = [];
   }
 
+  function updateChainMetaUi() {
+    if (!chainState) return;
+    const mode = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
+    const pass3Mode = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    const p2On = chainState.pass2Enabled;
+    const p3On = chainState.pass3Enabled && pass3Mode !== 'none';
+    const activeCount = 1 + (p2On ? 1 : 0) + (p3On ? 1 : 0);
+
+    if (chainState.badgeEl) {
+      chainState.badgeEl.innerHTML = `<span class="dot" aria-hidden="true"></span>${activeCount}-Pass FBO`;
+    }
+    if (chainState.passDescEl) {
+      const p1Label = `Pass 1: ${chainState.passATitle}`;
+      const p2Label = p2On ? ` → Pass 2: ${mode}` : ' → Pass 2: bypassed';
+      const p3Label = p3On ? ` → Pass 3: ${pass3Mode}` : (pass3Mode !== 'none' ? ` → Pass 3: bypassed` : '');
+      chainState.passDescEl.textContent = `${p1Label}${p2Label}${p3Label}`;
+    }
+    if (chainState.pass1Pill) chainState.pass1Pill.setAttribute('aria-pressed', 'true');
+    if (chainState.pass2Pill) chainState.pass2Pill.setAttribute('aria-pressed', String(p2On));
+    if (chainState.pass3Pill) chainState.pass3Pill.setAttribute('aria-pressed', String(p3On));
+  }
+
   function syncChainHudFromCrdt() {
     if (!chainState) return;
     const mode = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
+    const pass3Mode = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    const inspectMode = INSPECT_MODE_IDS.has(crdt.get('inspectMode')) ? crdt.get('inspectMode') : 'final';
     const strength = Number(crdt.get('chainStrength') ?? 0.85);
     const scale = Number(crdt.get('chainScale') ?? 1.0);
+
+    if (chainState.lastSyncedPass3Mode !== pass3Mode) {
+      chainState.lastSyncedPass3Mode = pass3Mode;
+      chainState.pass3Enabled = pass3Mode !== 'none';
+    }
     if (chainState.modeSel && chainState.modeSel.value !== mode) chainState.modeSel.value = mode;
+    if (chainState.pass3Sel && chainState.pass3Sel.value !== pass3Mode) chainState.pass3Sel.value = pass3Mode;
+    if (chainState.inspectSel && chainState.inspectSel.value !== inspectMode) chainState.inspectSel.value = inspectMode;
     if (chainState.strInput) chainState.strInput.value = String(strength);
     if (chainState.strOut) chainState.strOut.textContent = strength.toFixed(2);
     if (chainState.scaleInput) chainState.scaleInput.value = String(scale);
     if (chainState.scaleOut) chainState.scaleOut.textContent = scale.toFixed(2);
+    updateChainMetaUi();
   }
 
   function exportCrossProofJson() {
@@ -492,12 +754,19 @@ export async function initStudio() {
     const slug = (crdt.get('title') || ids.join('-')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'custom-cross';
     const modeId = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
     const modeLabel = CHAIN_MODES.find((m) => m.id === modeId)?.label || modeId;
+    const pass3Mode = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    const pass3Label = PASS3_MODES.find((m) => m.id === pass3Mode)?.label || pass3Mode;
+    const inspectMode = INSPECT_MODE_IDS.has(crdt.get('inspectMode')) ? crdt.get('inspectMode') : 'final';
+    const pass2Enabled = chainState ? chainState.pass2Enabled : true;
+    const pass3Enabled = chainState ? (chainState.pass3Enabled && pass3Mode !== 'none') : (pass3Mode !== 'none');
+    const passCount = 1 + (pass2Enabled ? 1 : 0) + (pass3Enabled ? 1 : 0);
     const strength = Number(crdt.get('chainStrength') ?? 0.85);
     const scale = Number(crdt.get('chainScale') ?? 1.0);
     const passA = latestLive[0] || null;
     const passB = latestLive[1] || null;
+    const passDesc = pass3Enabled ? `${modeLabel} → ${pass3Label}` : modeLabel;
     const defaultSummary = passA
-      ? `Live 2-pass WebGL2 FBO chain combining ${ids.join(' × ')} via ${modeLabel} (strength ${strength.toFixed(2)}, scale ${scale.toFixed(2)}).`
+      ? `Live ${passCount}-pass WebGL2 FBO chain combining ${ids.join(' × ')} via ${passDesc} (strength ${strength.toFixed(2)}, scale ${scale.toFixed(2)}).`
       : `Live Studio experiment combining ${ids.join(' × ')}.`;
     const sub = {
       id: `cross-${slug}`,
@@ -513,20 +782,27 @@ export async function initStudio() {
     };
     if (passA) {
       sub.chain = {
+        passes: passCount,
         mode: modeId,
         mode_label: modeLabel,
+        pass3_mode: pass3Mode,
+        pass3_label: pass3Label,
+        pass2_enabled: pass2Enabled,
+        pass3_enabled: pass3Enabled,
+        inspect_mode: inspectMode,
         pass_a: passA.t.id,
         pass_b: passB ? passB.t.id : null,
         strength: Number(strength.toFixed(3)),
         scale: Number(scale.toFixed(3)),
         fbo_resolution: '512x512',
       };
+      const modeTag = pass3Enabled ? `${modeId}+${pass3Mode}` : modeId;
       sub.preset = {
         id: `cross-${slug}`,
-        title: `${(crdt.get('title') || ids.join(' × ')).slice(0, 64)} (${modeId})`,
+        title: `${(crdt.get('title') || ids.join(' × ')).slice(0, 60)} (${modeTag})`,
         runtime: 'glsl-fragment',
-        license_note: 'Generated in Texel Studio 2-pass FBO chain composer (MIT).',
-        code: buildExportableGlsl(passA.code, modeId, strength, scale),
+        license_note: `Generated in Texel Studio ${passCount}-pass FBO chain composer (MIT).`,
+        code: buildExportableGlsl(passA.code, modeId, pass3Enabled ? pass3Mode : 'none', strength, scale),
       };
     }
     const subText = JSON.stringify(sub, null, 2);
@@ -548,36 +824,60 @@ export async function initStudio() {
     const passA = live[0];
     const passB = live[1] || null;
     const curMode = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : defaultChainMode(ids);
+    const curPass3 = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    const curInspect = INSPECT_MODE_IDS.has(crdt.get('inspectMode')) ? crdt.get('inspectMode') : 'final';
     const curStrength = Number(crdt.get('chainStrength') ?? 0.85);
     const curScale = Number(crdt.get('chainScale') ?? 1.0);
+    const initPass3On = curPass3 !== 'none';
 
     chainWrap.hidden = false;
     chainWrap.innerHTML = `
       <div class="studio-chain-head">
-        <h2 class="section-title">Live 2-pass FBO chain</h2>
-        <span class="studio-chain-pass">Pass A: ${esc(passA.t.title)}${passB ? ` → Pass B: ${esc(passB.t.title)}` : ' → Pass B: Post chain'}</span>
+        <h2 class="section-title">Live N-pass FBO chain</h2>
+        <span class="studio-chain-pass" data-chain-pass-desc>Pass 1: ${esc(passA.t.title)} → Pass 2: ${esc(curMode)}${initPass3On ? ` → Pass 3: ${esc(curPass3)}` : ''}</span>
       </div>
       <div class="studio-chain">
         <div class="lab-stage studio-chain-stage">
-          <canvas width="512" height="512" data-chain-canvas aria-label="Live 2-pass WebGL2 FBO chain composite"></canvas>
-          <div class="lab-hud lab-hud-top">
-            <span class="lab-live-tag"><span class="dot" aria-hidden="true"></span>2-Pass FBO</span>
-            <div class="lab-hud-acts">
-              <span class="studio-chain-ms" data-chain-ms>—</span>
-              <button type="button" class="lab-hud-btn" data-chain-pause aria-pressed="false">Pause</button>
-              <button type="button" class="lab-hud-btn" data-chain-ab aria-pressed="false">A/B</button>
-              <button type="button" class="lab-hud-btn" data-chain-hud-toggle aria-expanded="true">Hide</button>
+          <canvas width="512" height="512" data-chain-canvas aria-label="Live multi-pass WebGL2 FBO chain composite"></canvas>
+          <div class="lab-hud lab-hud-top studio-chain-top">
+            <div class="studio-chain-top-row">
+              <span class="lab-live-tag" data-chain-badge><span class="dot" aria-hidden="true"></span>${initPass3On ? '3-Pass' : '2-Pass'} FBO</span>
+              <div class="studio-pass-pills" role="group" aria-label="Pipeline pass toggles">
+                <button type="button" class="studio-pass-pill" data-pass-toggle="1" data-pass-locked="true" aria-pressed="true" title="Pass 1: Base shader (texA)">Pass 1</button>
+                <button type="button" class="studio-pass-pill" data-pass-toggle="2" aria-pressed="true" title="Bypass or enable Pass 2 (texMid)">Pass 2</button>
+                <button type="button" class="studio-pass-pill" data-pass-toggle="3" aria-pressed="${initPass3On ? 'true' : 'false'}" title="Bypass or enable Pass 3 (finishing pass)">Pass 3</button>
+              </div>
+              <div class="lab-hud-acts">
+                <button type="button" class="lab-hud-btn" data-chain-pause aria-pressed="false">Pause</button>
+                <button type="button" class="lab-hud-btn" data-chain-ab aria-pressed="false">A/B</button>
+                <button type="button" class="lab-hud-btn" data-chain-hud-toggle aria-expanded="true">Hide</button>
+              </div>
             </div>
+            <div class="studio-timing" data-chain-ms>P1 — · P2 — · P3 —</div>
           </div>
           <div class="lab-hud lab-hud-bottom lab-panel" data-chain-panel>
-            <label class="studio-chain-mode">
-              <span>Chain Mode (Pass B sampling u_passA)</span>
-              <select class="studio-chain-select" data-chain-mode aria-label="Chain mode">
-                ${CHAIN_MODES.map((m) => `<option value="${esc(m.id)}"${m.id === curMode ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
+            <div class="studio-chain-selects">
+              <label class="studio-chain-mode">
+                <span>Pass 2 (Primary Chain)</span>
+                <select class="studio-chain-select" data-chain-mode aria-label="Pass 2 chain mode">
+                  ${CHAIN_MODES.map((m) => `<option value="${esc(m.id)}"${m.id === curMode ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="studio-chain-mode">
+                <span>Pass 3 (Finishing)</span>
+                <select class="studio-chain-select" data-chain-pass3 aria-label="Pass 3 finishing mode">
+                  ${PASS3_MODES.map((m) => `<option value="${esc(m.id)}"${m.id === curPass3 ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            <label class="studio-chain-inspect-row">
+              <span>Inspect</span>
+              <select class="studio-chain-select" data-chain-inspect aria-label="Buffer inspector">
+                ${INSPECT_MODES.map((m) => `<option value="${esc(m.id)}"${m.id === curInspect ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}
               </select>
             </label>
             <div class="lab-split-ctl" data-chain-split-ctl hidden>
-              <label><span>Pass A / Chain wipe<output data-chain-split-out>50%</output></span><input class="tx-range" type="range" min="0" max="100" value="50" data-chain-split></label>
+              <label><span>Pass 1 / Chain wipe<output data-chain-split-out>50%</output></span><input class="tx-range" type="range" min="0" max="100" value="50" data-chain-split></label>
             </div>
             <div class="lab-sliders cols-2">
               <label><span>Blend / Strength<output data-chain-str-out>${curStrength.toFixed(2)}</output></span><input class="tx-range" type="range" min="0" max="1" step="0.01" value="${curStrength}" data-chain-strength></label>
@@ -602,20 +902,30 @@ export async function initStudio() {
     gl.bindVertexArray(vao);
 
     let progA = null;
+    let progInspect = null;
     const progModes = {};
     try {
       progA = compileGL2(gl, passA.code);
       progModes[curMode] = compileChainPassB(gl, curMode);
+      if (initPass3On && !progModes[curPass3]) {
+        progModes[curPass3] = compileChainPassB(gl, curPass3);
+      }
+      progInspect = compileInspectPass(gl);
     } catch (e) {
       gl.deleteVertexArray(vao);
       if (progA) gl.deleteProgram(progA);
-      cv.replaceWith(Object.assign(document.createElement('p'), { className: 'lab-err', textContent: `2-pass chain compile error: ${e.message}` }));
+      if (progInspect) gl.deleteProgram(progInspect);
+      for (const p of Object.values(progModes)) gl.deleteProgram(p);
+      cv.replaceWith(Object.assign(document.createElement('p'), { className: 'lab-err', textContent: `N-pass chain compile error: ${e.message}` }));
       return;
     }
 
     const fboA = createFBO(gl, 512, 512);
+    const fboMid = createFBO(gl, 512, 512);
 
     const modeSel = chainWrap.querySelector('[data-chain-mode]');
+    const pass3Sel = chainWrap.querySelector('[data-chain-pass3]');
+    const inspectSel = chainWrap.querySelector('[data-chain-inspect]');
     const strInput = chainWrap.querySelector('[data-chain-strength]');
     const strOut = chainWrap.querySelector('[data-chain-str-out]');
     const scaleInput = chainWrap.querySelector('[data-chain-scale]');
@@ -628,6 +938,11 @@ export async function initStudio() {
     const hudToggleBtn = chainWrap.querySelector('[data-chain-hud-toggle]');
     const panel = chainWrap.querySelector('[data-chain-panel]');
     const msEl = chainWrap.querySelector('[data-chain-ms]');
+    const badgeEl = chainWrap.querySelector('[data-chain-badge]');
+    const passDescEl = chainWrap.querySelector('[data-chain-pass-desc]');
+    const pass1Pill = chainWrap.querySelector('[data-pass-toggle="1"]');
+    const pass2Pill = chainWrap.querySelector('[data-pass-toggle="2"]');
+    const pass3Pill = chainWrap.querySelector('[data-pass-toggle="3"]');
 
     chainState = {
       gl,
@@ -635,24 +950,40 @@ export async function initStudio() {
       vao,
       progA,
       progB: null,
+      progInspect,
+      passATitle: passA.t.title,
       passBCode: passB ? passB.code : null,
       passBTried: false,
       progModes,
       fboA,
       fboB: null,
+      fboMid,
+      fboFinal: null,
       paused: false,
       abEnabled: false,
+      pass2Enabled: true,
+      pass3Enabled: initPass3On,
+      lastSyncedPass3Mode: curPass3,
       split: 0.5,
       mouse: [0, 0, 0, 0],
       tNow: 1.5,
       modeSel,
+      pass3Sel,
+      inspectSel,
       strInput,
       strOut,
       scaleInput,
       scaleOut,
       msEl,
+      badgeEl,
+      passDescEl,
+      pass1Pill,
+      pass2Pill,
+      pass3Pill,
       frameCount: 0,
-      accumMs: 0,
+      emaP1: null,
+      emaP2: null,
+      emaP3: null,
     };
 
     const ensurePassB = () => {
@@ -668,6 +999,14 @@ export async function initStudio() {
       }
     };
     chainState.ensurePassB = ensurePassB;
+
+    const ensureFboFinal = () => {
+      if (!chainState.fboFinal) {
+        chainState.fboFinal = createFBO(gl, 512, 512);
+      }
+      return chainState.fboFinal;
+    };
+    chainState.ensureFboFinal = ensureFboFinal;
 
     const getModeProg = (m) => {
       if (!chainState.progModes[m]) {
@@ -688,8 +1027,47 @@ export async function initStudio() {
     modeSel.addEventListener('change', () => {
       const m = CHAIN_MODE_IDS.has(modeSel.value) ? modeSel.value : 'kuwahara';
       broadcastUpdate(crdt.set('chainMode', m));
+      updateChainMetaUi();
+      syncStarterActive();
       renderChainFrame(0);
     });
+    pass3Sel.addEventListener('change', () => {
+      const m = PASS3_MODE_IDS.has(pass3Sel.value) ? pass3Sel.value : 'none';
+      chainState.lastSyncedPass3Mode = m;
+      chainState.pass3Enabled = m !== 'none';
+      broadcastUpdate(crdt.set('pass3Mode', m));
+      updateChainMetaUi();
+      syncStarterActive();
+      renderChainFrame(0);
+    });
+    inspectSel.addEventListener('change', () => {
+      const m = INSPECT_MODE_IDS.has(inspectSel.value) ? inspectSel.value : 'final';
+      broadcastUpdate(crdt.set('inspectMode', m));
+      renderChainFrame(0);
+    });
+
+    pass2Pill?.addEventListener('click', () => {
+      chainState.pass2Enabled = !chainState.pass2Enabled;
+      updateChainMetaUi();
+      renderChainFrame(0);
+    });
+    pass3Pill?.addEventListener('click', () => {
+      const curP3 = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+      if (curP3 === 'none') {
+        const curP2 = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
+        const autoP3 = curP2 === 'xdog' ? 'kuwahara' : 'xdog';
+        chainState.lastSyncedPass3Mode = autoP3;
+        chainState.pass3Enabled = true;
+        if (pass3Sel) pass3Sel.value = autoP3;
+        broadcastUpdate(crdt.set('pass3Mode', autoP3));
+      } else {
+        chainState.pass3Enabled = !chainState.pass3Enabled;
+      }
+      updateChainMetaUi();
+      syncStarterActive();
+      renderChainFrame(0);
+    });
+
     strInput.addEventListener('input', () => {
       const v = Number(strInput.value);
       strOut.textContent = v.toFixed(2);
@@ -732,12 +1110,18 @@ export async function initStudio() {
     chainWrap.querySelector('[data-chain-reset]')?.addEventListener('click', () => {
       const defMode = defaultChainMode(crdt.get('nodes') || []);
       broadcastUpdate(crdt.set('chainMode', defMode));
+      broadcastUpdate(crdt.set('pass3Mode', 'none'));
+      broadcastUpdate(crdt.set('inspectMode', 'final'));
       broadcastUpdate(crdt.set('chainStrength', 0.85));
       broadcastUpdate(crdt.set('chainScale', 1.0));
+      chainState.pass2Enabled = true;
+      chainState.pass3Enabled = false;
+      chainState.lastSyncedPass3Mode = 'none';
       chainState.split = 0.5;
       splitInput.value = '50';
       splitOut.textContent = '50%';
       syncChainHudFromCrdt();
+      syncStarterActive();
       renderChainFrame(0);
     });
 
@@ -745,22 +1129,36 @@ export async function initStudio() {
       exportCrossProofJson();
       exportOut?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
+
+    updateChainMetaUi();
   }
 
   function renderChainFrame(dt) {
     if (!chainState) return;
     const st = chainState;
-    const { gl, cv, vao, progA, fboA } = st;
+    const { gl, cv, vao, progA, progInspect, fboA, fboMid } = st;
     if (!st.paused) st.tNow += dt;
     const t = st.tNow;
     const mode = CHAIN_MODE_IDS.has(crdt.get('chainMode')) ? crdt.get('chainMode') : 'kuwahara';
+    const pass3Mode = PASS3_MODE_IDS.has(crdt.get('pass3Mode')) ? crdt.get('pass3Mode') : 'none';
+    const inspectMode = INSPECT_MODE_IDS.has(crdt.get('inspectMode')) ? crdt.get('inspectMode') : 'final';
     const strength = Number(crdt.get('chainStrength') ?? 0.85);
     const scale = Number(crdt.get('chainScale') ?? 1.0);
-    const tStart = performance.now();
+    const p2Active = st.pass2Enabled;
+    const p3Active = st.pass3Enabled && pass3Mode !== 'none';
 
     gl.bindVertexArray(vao);
 
-    // Pass A -> offscreen 512x512 RGBA8 FBO (texA)
+    // Ensure no stale FBO textures are bound before Pass 1 writes fboA
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    // Pass 1 (Base Shader) -> offscreen 512x512 RGBA8 FBO (texA)
+    const t0 = performance.now();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboA.fbo);
     gl.viewport(0, 0, fboA.w, fboA.h);
     gl.useProgram(progA);
@@ -768,52 +1166,156 @@ export async function initStudio() {
     gl.uniform1f(gl.getUniformLocation(progA, 'iTime'), t);
     gl.uniform4f(gl.getUniformLocation(progA, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const dtP1 = performance.now() - t0;
 
-    // Optional Pass B source -> offscreen 512x512 RGBA8 FBO (texB) when needed for cross mode
-    const useB = mode === 'cross' && st.ensurePassB();
-    if (useB) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, st.fboB.fbo);
-      gl.viewport(0, 0, st.fboB.w, st.fboB.h);
-      gl.useProgram(st.progB);
-      gl.uniform3f(gl.getUniformLocation(st.progB, 'iResolution'), st.fboB.w, st.fboB.h, 1);
-      gl.uniform1f(gl.getUniformLocation(st.progB, 'iTime'), t);
-      gl.uniform4f(gl.getUniformLocation(st.progB, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
+    let renderedToScreen = false;
+    let dtP2 = 0;
+    let dtP3 = 0;
+
+    // Pass 2 (Primary Chain Stage) -> fboMid (texMid) or directly to screen
+    if (p2Active) {
+      const t1 = performance.now();
+      const useB = mode === 'cross' && st.ensurePassB();
+      if (useB) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, st.fboB.fbo);
+        gl.viewport(0, 0, st.fboB.w, st.fboB.h);
+        gl.useProgram(st.progB);
+        gl.uniform3f(gl.getUniformLocation(st.progB, 'iResolution'), st.fboB.w, st.fboB.h, 1);
+        gl.uniform1f(gl.getUniformLocation(st.progB, 'iTime'), t);
+        gl.uniform4f(gl.getUniformLocation(st.progB, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      const pass2ToScreen = !p3Active && inspectMode === 'final';
+      let progPass2;
+      try { progPass2 = st.getModeProg(mode); } catch { progPass2 = st.getModeProg('kuwahara'); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pass2ToScreen ? null : fboMid.fbo);
+      const outW = pass2ToScreen ? cv.width : fboMid.w;
+      const outH = pass2ToScreen ? cv.height : fboMid.h;
+      gl.viewport(0, 0, outW, outH);
+      gl.useProgram(progPass2);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(progPass2, 'u_passA'), 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, useB ? st.fboB.tex : fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(progPass2, 'u_passB'), 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(progPass2, 'u_baseA'), 2);
+      gl.uniform3f(gl.getUniformLocation(progPass2, 'iResolution'), outW, outH, 1);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'iTime'), t);
+      gl.uniform4f(gl.getUniformLocation(progPass2, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'u_strength'), strength);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'u_scale'), scale);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'u_split'), st.split);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'u_abEnabled'), (pass2ToScreen && st.abEnabled) ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(progPass2, 'u_hasB'), useB ? 1.0 : 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+
+      dtP2 = performance.now() - t1;
+      renderedToScreen = pass2ToScreen;
     }
 
-    // Final Pass B chain composite -> screen canvas
-    let progPassB;
-    try { progPassB = st.getModeProg(mode); } catch { progPassB = st.getModeProg('kuwahara'); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cv.width, cv.height);
-    gl.useProgram(progPassB);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
-    gl.uniform1i(gl.getUniformLocation(progPassB, 'u_passA'), 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, useB ? st.fboB.tex : fboA.tex);
-    gl.uniform1i(gl.getUniformLocation(progPassB, 'u_passB'), 1);
-    gl.uniform3f(gl.getUniformLocation(progPassB, 'iResolution'), cv.width, cv.height, 1);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'iTime'), t);
-    gl.uniform4f(gl.getUniformLocation(progPassB, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'u_strength'), strength);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'u_scale'), scale);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'u_split'), st.split);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'u_abEnabled'), st.abEnabled ? 1.0 : 0.0);
-    gl.uniform1f(gl.getUniformLocation(progPassB, 'u_hasB'), useB ? 1.0 : 0.0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Pass 3 (Optional Finishing Pass) -> reads texMid (or texA if P2 bypassed) -> screen or fboFinal
+    if (p3Active) {
+      const t2 = performance.now();
+      const srcTex = p2Active ? fboMid.tex : fboA.tex;
+      const pass3ToScreen = inspectMode === 'final';
+      const fboOut = pass3ToScreen ? null : st.ensureFboFinal();
+      let progPass3;
+      try { progPass3 = st.getModeProg(pass3Mode); } catch { progPass3 = st.getModeProg('kuwahara'); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pass3ToScreen ? null : fboOut.fbo);
+      const outW = pass3ToScreen ? cv.width : fboOut.w;
+      const outH = pass3ToScreen ? cv.height : fboOut.h;
+      gl.viewport(0, 0, outW, outH);
+      gl.useProgram(progPass3);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, srcTex);
+      gl.uniform1i(gl.getUniformLocation(progPass3, 'u_passA'), 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(progPass3, 'u_passB'), 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+      gl.uniform1i(gl.getUniformLocation(progPass3, 'u_baseA'), 2);
+      gl.uniform3f(gl.getUniformLocation(progPass3, 'iResolution'), outW, outH, 1);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'iTime'), t);
+      gl.uniform4f(gl.getUniformLocation(progPass3, 'iMouse'), st.mouse[0], st.mouse[1], st.mouse[2], st.mouse[3]);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'u_strength'), strength);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'u_scale'), scale);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'u_split'), st.split);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'u_abEnabled'), (pass3ToScreen && st.abEnabled) ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(progPass3, 'u_hasB'), 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // Unbind textures cleanly after draw
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
 
-    st.accumMs += performance.now() - tStart;
+      dtP3 = performance.now() - t2;
+      renderedToScreen = pass3ToScreen;
+    }
+
+    // Buffer Inspector or Passthrough (when inspecting intermediate buffers or both P2/P3 bypassed)
+    if (!renderedToScreen) {
+      let inspectTex = fboA.tex;
+      let uMode = 0;
+      const latestTex = p3Active && st.fboFinal
+        ? st.fboFinal.tex
+        : (p2Active ? fboMid.tex : fboA.tex);
+      if (inspectMode === 'pass1') {
+        inspectTex = fboA.tex;
+        uMode = 0;
+      } else if (inspectMode === 'pass2') {
+        inspectTex = p2Active ? fboMid.tex : fboA.tex;
+        uMode = 0;
+      } else if (inspectMode === 'luma') {
+        inspectTex = latestTex;
+        uMode = 1;
+      } else if (inspectMode === 'sobel') {
+        inspectTex = latestTex;
+        uMode = 2;
+      } else {
+        inspectTex = fboA.tex;
+        uMode = 0;
+      }
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.useProgram(progInspect);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, inspectTex);
+      gl.uniform1i(gl.getUniformLocation(progInspect, 'u_tex'), 0);
+      gl.uniform3f(gl.getUniformLocation(progInspect, 'iResolution'), cv.width, cv.height, 1);
+      gl.uniform1i(gl.getUniformLocation(progInspect, 'u_mode'), uMode);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+
+    // Smooth per-pass EMA timing readout (calm cadence, immediate first reading)
+    const alpha = 0.16;
+    st.emaP1 = st.emaP1 === null ? dtP1 : (st.emaP1 * (1 - alpha) + dtP1 * alpha);
+    if (p2Active) st.emaP2 = st.emaP2 === null ? dtP2 : (st.emaP2 * (1 - alpha) + dtP2 * alpha);
+    if (p3Active) st.emaP3 = st.emaP3 === null ? dtP3 : (st.emaP3 * (1 - alpha) + dtP3 * alpha);
     st.frameCount++;
-    if (st.msEl && st.frameCount % 15 === 0) {
-      st.msEl.textContent = `${(st.accumMs / 15).toFixed(1)} ms`;
-      st.accumMs = 0;
+    if (st.msEl && (st.frameCount === 1 || st.frameCount % 12 === 0)) {
+      const s1 = `P1 ${st.emaP1.toFixed(1)}ms`;
+      const s2 = p2Active ? `P2 ${(st.emaP2 ?? 0).toFixed(1)}ms` : 'P2 off';
+      const s3 = p3Active ? `P3 ${(st.emaP3 ?? 0).toFixed(1)}ms` : 'P3 off';
+      st.msEl.textContent = `${s1} · ${s2} · ${s3}`;
     }
   }
 
@@ -950,6 +1452,8 @@ export async function initStudio() {
     if (mixInput) mixInput.value = String(Math.round(mixVal * 100));
     if (mixOut) mixOut.textContent = `${Math.round(mixVal * 100)}%`;
     syncChainHudFromCrdt();
+    syncStarterActive();
+    if (chainState) renderChainFrame(0);
 
     nodeList.innerHTML = ts.map((t, i) => `
       <li class="studio-node">

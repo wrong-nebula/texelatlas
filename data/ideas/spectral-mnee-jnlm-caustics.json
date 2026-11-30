@@ -1,0 +1,63 @@
+{
+  "id": "spectral-mnee-jnlm-caustics",
+  "title": "Dispersive manifold caustics denoised with joint NLM",
+  "techniques": [
+    "continuous-wavelength-spectral-dispersion",
+    "manifold-next-event-estimation",
+    "joint-non-local-means-denoising"
+  ],
+  "pipeline": [
+    "continuous-wavelength-spectral-dispersion",
+    "manifold-next-event-estimation",
+    "joint-non-local-means-denoising"
+  ],
+  "edges": [
+    {
+      "from": "continuous-wavelength-spectral-dispersion",
+      "to": "manifold-next-event-estimation",
+      "type": "composite"
+    },
+    {
+      "from": "manifold-next-event-estimation",
+      "to": "joint-non-local-means-denoising",
+      "type": "hdr-image"
+    }
+  ],
+  "premise": "Rainbow glass caustics converged in seconds instead of hours. Hero-wavelength spectral dispersion supplies exact refractive indices per sample, manifold next-event estimation solves deterministic refractive chains straight to small lights, and joint non-local means removes residual fireflies without blurring sharp spectral fringes.",
+  "dataflow": "[[continuous-wavelength-spectral-dispersion]] draws continuous visible wavelengths and evaluates material Cauchy or Sellmeier dispersion curves for every dielectric interface. The hop to [[manifold-next-event-estimation]] is composite: each sampled wavelength fixes a distinct refractive index inside the Newton-Raphson specular manifold walk, which iteratively slides refractive vertices across smooth triangle meshes until the Snell constraints connect the shaded receiver to the light source. Accumulated spectral XYZ radiance is converted to a linear hdr-image alongside auxiliary albedo, normal, and depth feature buffers; [[joint-non-local-means-denoising]] compares patches across both radiance and feature guides to suppress Monte Carlo variance while keeping crisp dispersive caustic ribbons intact.",
+  "how": "Implement inside a WebGPU or CUDA progressive path tracer. At each primary ray, sample a continuous wavelength (or 4 hero wavelengths weighted by CIE matching functions) and split to single-wavelength transport after the first dispersive hit. When shading a diffuse receiver shadowed by glass, launch a manifold walk through tagged refractive interfaces using analytical tangent-frame derivatives of the half-vector constraint, bounding iterations to ~8-12 with step damping and validity checks. Accumulate radiance, squared radiance (sample variance), world normals, albedo, and linear depth into progressive float buffers. Run a separable or tiled joint non-local means compute pass periodically (or at display time) using variance-normalized color patch distance weighted by normal and depth similarity so caustic edges are preserved while flat diffuse noise vanishes.",
+  "risks": [
+    "Single-seed MNEE misses multi-modal caustic paths around high-curvature lenses unless coupled with specular manifold sampling or multi-start seeds.",
+    "Non-smooth normal interpolation across low-poly glass meshes breaks Newton-Raphson convergence and produces dark seams.",
+    "Aggressive NLM patch weights on variance-heavy spectral caustics can wash out fine red-to-violet fringe separation.",
+    "Hero-wavelength termination bias appears if MIS weights across the hero bundle are not updated after dispersive refraction."
+  ],
+  "budget": "Heavy: iterative manifold walks per refractive shadow query plus a patch-based joint NLM pass in compute (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "manifold next event estimation",
+      "spectral dispersion",
+      "caustics"
+    ],
+    [
+      "MNEE",
+      "non-local means",
+      "spectral path tracing"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "pissang/mutracer",
+      "url": "https://github.com/pissang/mutracer",
+      "authors": [
+        "pissang"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source WebGPU spectral path tracer combining continuous-wavelength dispersion, manifold next-event estimation for refractive caustics, and joint non-local means denoising; listed here as an open Arena cross awaiting a standalone WebGL2 proof."
+    }
+  ]
+}

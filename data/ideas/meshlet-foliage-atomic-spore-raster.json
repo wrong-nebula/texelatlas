@@ -1,0 +1,63 @@
+{
+  "id": "meshlet-foliage-atomic-spore-raster",
+  "title": "Meshlet foliage with compute-rasterized atomic spores",
+  "techniques": [
+    "meshlets",
+    "gpu-driven-rendering",
+    "atomic-fixed-point-compute-point-rasterization"
+  ],
+  "pipeline": [
+    "meshlets",
+    "gpu-driven-rendering",
+    "atomic-fixed-point-compute-point-rasterization"
+  ],
+  "edges": [
+    {
+      "from": "meshlets",
+      "to": "gpu-driven-rendering",
+      "type": "mesh"
+    },
+    {
+      "from": "gpu-driven-rendering",
+      "to": "atomic-fixed-point-compute-point-rasterization",
+      "type": "depth"
+    }
+  ],
+  "premise": "A split-path renderer for dense botanical worlds: macroscopic trunks and leaves flow through GPU-driven meshlets, while millions of sub-pixel drifting spores, pollen grains, and distant needle points bypass hardware triangle setup altogether via lock-free 64-bit compute atomics occluded against the meshlet depth buffer.",
+  "dataflow": "[[meshlets]] clusters branches, ferns, and broad leaves into compact triangle packets for per-cluster culling. [[gpu-driven-rendering]] culls visible clusters on the GPU, renders opaque foliage in a single indirect draw pass, and outputs the scene depth buffer and shaded canopy color. [[atomic-fixed-point-compute-point-rasterization]] reads that depth buffer for early occlusion rejection, simulates and projects millions of sub-pixel spores and fine micro-foliage particles in compute, and splats surviving points directly into a packed screen buffer using fixed-point depth+color atomic min (or additive fixed-point accumulation for glowing spores) before resolving over the opaque frame.",
+  "how": "In WebGPU (using 32-bit atomicMax/atomicAdd pairs) or Vulkan/D3D12 (native 64-bit image/buffer atomics), first run GPU-driven frustum and Hi-Z culling over meshlet-packed foliage and draw the opaque pass to populate color and linear/reverse-Z depth. Next, dispatch a compute shader over a million+ particle/spore buffer updated by curl-noise wind; transform each point to clip space, discard if outside the frustum or behind the opaque depth texture, and either commit a packed `(quantizedDepth << 32) | packedRGB` via `atomicMin` for opaque sub-pixel dust/needles or accumulate fixed-point RGB energy via `atomicAdd` for translucent sunlit spores. Finally, run a full-screen resolve pass that unpacks the atomic visibility/accumulation buffer and composites it with the opaque foliage frame.",
+  "risks": [
+    "Heavy atomic contention on densely overlapping spore clouds stalls GPU L2 caches unless particles are spatially pre-culled or early-rejected against a coarse depth value.",
+    "Single-pixel compute points shimmer severely under camera motion without temporal anti-aliasing or sub-pixel bilinear splatting.",
+    "WebGPU lacks native 64-bit buffer atomics on many devices, forcing either split 32-bit depth-then-color passes or additive-only accumulation.",
+    "Hard handoffs between meshlet leaves and point-rasterized distant needles pop visually if screen-size hysteresis is missing."
+  ],
+  "budget": "Medium: GPU-driven meshlets eliminate draw-call overhead and compute point rasterization beats hardware quads for sub-pixel particles by 3-5x (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "meshlets",
+      "compute point rasterization",
+      "atomics"
+    ],
+    [
+      "atomic fixed-point",
+      "software point rasterizer",
+      "foliage"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "mrdoob/codevember-2026",
+      "url": "https://github.com/mrdoob/codevember-2026",
+      "authors": [
+        "mrdoob"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source botanical demo combining GPU-driven meshlet foliage with atomic fixed-point compute point rasterization for drifting spores; listed here as an untested Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

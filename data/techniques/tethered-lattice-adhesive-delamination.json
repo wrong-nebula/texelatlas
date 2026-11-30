@@ -1,0 +1,86 @@
+{
+  "id": "tethered-lattice-adhesive-delamination",
+  "title": "Tethered Lattice Adhesive Peeling and Delamination Front",
+  "aliases": [
+    "taut membrane peeling",
+    "interactive adhesive delamination",
+    "cohesive front peeling simulation"
+  ],
+  "domain": "simulation",
+  "subdomain": "fracture and delamination",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "cpu"
+  ],
+  "year_introduced": 2026,
+  "inputs": [
+    "mesh",
+    "texture",
+    "uv-atlas"
+  ],
+  "outputs": [
+    "mesh",
+    "texture",
+    "visibility-mask"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Simulate interactive peeling of thin adhesive films over curved surfaces using a coarse particle lattice whose stuck nodes detach irreversibly along a load-sharing delamination front while loose nodes relax taut like a soap film.",
+  "how_it_works": "Simulating a peeling sticker, protective film, or biological membrane with ordinary cloth solvers creates distracting wrinkles and sails, while geometric page-curl deformations cannot navigate arbitrary hand-drawn cuts or multi-layer stacks.\n\nA tethered lattice formulation separates **surface coverage** from **peeling mechanics**. Each film layer stores its intact mask and connected-component IDs in a UV atlas (such as a cube-unwrapped sphere), letting knife cuts paint hairline grooves without remeshing; fragment discard hides removed regions. When the user grabs a cut edge, a coarse lattice of particles over that patch marks nodes as either *stuck* to the substrate or *loose*.\n\nA stuck node detaches irreversibly once a connected loose neighbor pulls past its adhesive peel threshold—anisotropically tuned so folding the film back over itself detaches easily in peel mode while dragging flat resists in shear, distributing tension across the entire active front so it naturally curves around the pointer and catches on cut tips. Rather than integrating velocity-driven cloth, loose nodes relax purely quasi-statically toward the mean of their graph neighbors while clamped within geodesic arc-length limits from both the grab point and the stuck front, and pushed outside the substrate surface. On release, flood-filling the detached region removes it cleanly without crossing cuts.",
+  "when_to_use": "Choose it for tactile interactive peeling of thin films, tape, decals, packaging, or layered membranes over curved 3D objects where arbitrary cuts and crisp delamination fronts are required.\n\nPrefer [position-based-dynamics](position-based-dynamics) or [xpbd](xpbd) when simulating slack, billowing, or gravity-draping fabric and ribbons that need inertia and wrinkling. Prefer [weathering-simulation](weathering-simulation) for non-interactive, aging-driven paint flaking and curling across large architectural scenes.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Quasi-static relaxation runs on a coarse particle lattice (hundreds to a few thousand nodes) per active peel, with atlas flood-fills triggered only when cuts or releases occur."
+  },
+  "failure_modes": [
+    "Coarse lattice spacing limits how tightly the peel front can conform to intricate narrow cuts or sharp acute corners",
+    "Purely quasi-static taut relaxation omits inertia, flapping, and elastic snap-back when a peeled flap tears free",
+    "Excessive pull width across a stuck front can cause abrupt tearing artifacts unless cohesive load sharing and tear thresholds are tuned together",
+    "Multi-layer film stacks require strict ordering constraints so lower layers cannot detach beneath intact upper layers"
+  ],
+  "sources": [
+    {
+      "key": "gh:ttillberg/codevember-2026",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.20380/gi2002.08",
+      "role": "secondary"
+    },
+    {
+      "key": "doi:10.1016/j.jmps.2019.103733",
+      "role": "secondary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "position-based-dynamics",
+    "verlet-integration-constraints",
+    "xpbd",
+    "cube-sphere-mapping",
+    "weathering-simulation"
+  ],
+  "extends": [
+    "position-based-dynamics"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "cube-sphere-mapping",
+      "why": "Cube-mapped coverage and component atlases track arbitrary curved knife cuts and peeled islands on spherical substrates without remeshing."
+    },
+    {
+      "id": "position-based-dynamics",
+      "why": "Iterative distance-clamping relaxation along lattice edges keeps the pulled fan taut and collision-free against the underlying mesh."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/simulation/tethered-lattice-adhesive-delamination.json"
+  }
+}

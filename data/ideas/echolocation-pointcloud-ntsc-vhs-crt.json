@@ -1,0 +1,56 @@
+{
+  "id": "echolocation-pointcloud-ntsc-vhs-crt",
+  "title": "Sonar echolocation point clouds on analog VHS-CRT",
+  "techniques": [
+    "acoustic-raytraced-echolocation-point-cloud",
+    "ntsc-composite-vhs-crt-signal-emulation"
+  ],
+  "pipeline": [
+    "acoustic-raytraced-echolocation-point-cloud",
+    "ntsc-composite-vhs-crt-signal-emulation"
+  ],
+  "edges": [
+    {
+      "from": "acoustic-raytraced-echolocation-point-cloud",
+      "to": "ntsc-composite-vhs-crt-signal-emulation",
+      "type": "ldr-image"
+    }
+  ],
+  "premise": "A dark world revealed only by expanding acoustic pings, displayed as if recorded onto worn magnetic tape and played back on a curved phosphor CRT. Sparse high-contrast sonar dots trigger authentic NTSC chroma ringing, tape tracking jitter, and blooming scanlines that turn bare point clouds into tactile analog telemetry.",
+  "dataflow": "[[acoustic-raytraced-echolocation-point-cloud]] traces primary and multi-bounce acoustic rays from an emitter, stamps hit positions with travel-time arrival timestamps and attenuation, and rasterizes active echoes into a dark, high-contrast ldr-image as expanding time-gated rings of decaying points. [[ntsc-composite-vhs-crt-signal-emulation]] takes that ldr-image, encodes it into luma and quadrature chroma on a band-limited composite carrier, injects VHS head-switching noise, chroma delay, and horizontal timebase wobble, then decodes and displays the signal through phosphor mask, scanline beam bloom, and subtle glass curvature.",
+  "how": "In WebGL2 or WebGPU, cast a burst of 10k-50k acoustic rays against a scene BVH or analytical SDF on each ping, recording up to two specular/diffuse wall bounces into a ring buffer of (position, arrivalTime, energy, surfaceTag). Each frame, project and draw points whose arrivalTime falls within the trailing acoustic decay window, fading brightness smoothly with time and distance into a 4:3 intermediate render target (e.g., 640x480). Run a two-pass composite signal post-process: Pass 1 converts RGB to YIQ, modulates chroma onto a subcarrier with phase alternating per scanline, low-pass filters chroma aggressively, and applies VHS luma sharpening plus per-line horizontal jitter; Pass 2 demodulates YIQ back to RGB, applies phosphor persistence/bloom for bright pings, and composites CRT scanlines and barrel curvature.",
+  "risks": [
+    "Single-pixel sonar points can alias or disappear completely between CRT scanlines unless points are drawn as soft 2-3 px splats before signal encoding.",
+    "Aggressive NTSC chroma low-pass filtering smears thin colored echoes sideways; keep primary acoustic intensity in luma and reserve color for material tags.",
+    "Excessive VHS horizontal wobble harms spatial legibility when navigating dark corridors by echo alone.",
+    "Multi-bounce acoustic rays can crowd the ring buffer in small enclosed rooms without distance or energy culling."
+  ],
+  "budget": "Cheap: ray-traced bursts happen only on ping events, and the 2-pass NTSC/VHS/CRT filter runs fast at retro internal resolution (qualitative)",
+  "difficulty": "weekend",
+  "search_terms": [
+    [
+      "echolocation point cloud",
+      "CRT",
+      "VHS shader"
+    ],
+    [
+      "acoustic ray tracing",
+      "NTSC composite",
+      "sonar rendering"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "spite/codevember-2026",
+      "url": "https://github.com/spite/codevember-2026",
+      "authors": [
+        "spite"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source interactive experiment pairing acoustic ray-traced echolocation point clouds with NTSC composite VHS/CRT signal emulation; listed here as an untested Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

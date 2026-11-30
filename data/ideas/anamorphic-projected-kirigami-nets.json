@@ -1,0 +1,56 @@
+{
+  "id": "anamorphic-projected-kirigami-nets",
+  "title": "Anamorphic kirigami nets that lock into one sightline",
+  "techniques": [
+    "polyhedron-spanning-tree-unfolding",
+    "anamorphic-sightline-halfspace-slicing"
+  ],
+  "pipeline": [
+    "polyhedron-spanning-tree-unfolding",
+    "anamorphic-sightline-halfspace-slicing"
+  ],
+  "edges": [
+    {
+      "from": "polyhedron-spanning-tree-unfolding",
+      "to": "anamorphic-sightline-halfspace-slicing",
+      "type": "mesh"
+    }
+  ],
+  "premise": "Flat paper-cut polyhedral nets unfold and crease dynamically in 3D space, yet from one hidden camera vantage their sliced tabs align into an impossible seamless figure or typographic sculpture. Combining spanning-tree hinge kinematics with sightline halfspace clipping produces kinetic optical illusions that are also physically cuttable.",
+  "dataflow": "[[polyhedron-spanning-tree-unfolding]] computes a cut-free spanning tree over a polyhedron's dual face graph and outputs a hinged articulated mesh whose panels rotate continuously between flat 2D net and folded 3D shell without self-intersection. [[anamorphic-sightline-halfspace-slicing]] takes that articulated mesh at a target keyframe (or continuously along the fold trajectory) and clips its panels against plane halfspaces defined by rays from the sweet-spot viewpoint through a target 2D silhouette, trimming kirigami slits and depth-staggered tabs that project cleanly onto the intended image from the sweet spot while fracturing into abstract origami from every other angle.",
+  "how": "Build a dual-graph spanning tree (e.g., steepest-edge or minimum-overlap heuristic) over a clean convex or star-shaped polyhedron to assign parent-child hinge axes and dihedral angles per face. Animate the fold parameter t in [0, 1] by cascading local hinge transforms down the tree so the net opens smoothly like papercraft. Define a sweet-spot camera frustum and a 2D polygon mask (letterform or silhouette), lift each mask edge into a clipping plane passing through the sweet-spot eye, and apply Sutherland-Hodgman halfspace slicing to every unfolded panel in world space (or clip analytically in a fragment/geometry pass for interactive editing). Export the clipped panels back into the flat t=0 net space as laser-cut kirigami SVG paths, or render live with paper-edge thickness, subtle crease AO, and a camera orbit that snaps into the reveal angle.",
+  "risks": [
+    "Arbitrary spanning-tree unfoldings can self-intersect mid-fold or overlap in the flat 2D net unless overlap checks guide edge cuts.",
+    "Aggressive halfspace slicing can sever a panel's shared hinge edge, leaving floating paper islands detached from the spanning tree.",
+    "Thin grazing-angle panels relative to the sweet-spot ray magnify numerical clipping slivers and produce ragged silhouette seams.",
+    "Non-convex target masks require decomposing the silhouette into convex pieces or unioning multiple halfspace CSG strips."
+  ],
+  "budget": "Cheap: dual-graph unfolding and halfspace polygon clipping run in microseconds on typical polyhedra (qualitative)",
+  "difficulty": "week",
+  "search_terms": [
+    [
+      "polyhedron unfolding",
+      "anamorphic",
+      "kirigami"
+    ],
+    [
+      "spanning tree unfolding",
+      "sightline slicing",
+      "optical illusion"
+    ]
+  ],
+  "status": "untested",
+  "score": 7,
+  "prior_art": [
+    {
+      "title": "ttillberg/codevember-2026",
+      "url": "https://github.com/ttillberg/codevember-2026",
+      "authors": [
+        "ttillberg"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source geometric study combining polyhedron spanning-tree unfolding with anamorphic sightline halfspace slicing; listed here as an open Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

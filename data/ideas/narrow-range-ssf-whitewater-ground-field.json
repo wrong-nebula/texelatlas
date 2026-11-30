@@ -1,0 +1,70 @@
+{
+  "id": "narrow-range-ssf-whitewater-ground-field",
+  "title": "Narrow-range SSF liquid with whitewater and wet-ground reaction field",
+  "techniques": [
+    "position-based-fluids",
+    "ihmsen-unified-whitewater",
+    "narrow-range-ssf-depth-filter",
+    "fp16-stochastic-rounding-reaction-field"
+  ],
+  "pipeline": [
+    "position-based-fluids",
+    "ihmsen-unified-whitewater",
+    "narrow-range-ssf-depth-filter",
+    "fp16-stochastic-rounding-reaction-field"
+  ],
+  "edges": [
+    {
+      "from": "position-based-fluids",
+      "to": "ihmsen-unified-whitewater",
+      "type": "particles"
+    },
+    {
+      "from": "ihmsen-unified-whitewater",
+      "to": "narrow-range-ssf-depth-filter",
+      "type": "composite"
+    },
+    {
+      "from": "narrow-range-ssf-depth-filter",
+      "to": "fp16-stochastic-rounding-reaction-field",
+      "type": "composite"
+    }
+  ],
+  "premise": "A complete real-time particle liquid pipeline from turbulent splash to stained wet ground. Position-based fluid particles spawn physically classified spray, foam, and bubbles; a narrow-range screen-space filter turns the particle depth into a smooth glass-like surface without silhouette halos; and water contact drives an fp16 stochastically rounded ground reaction field that absorbs, spreads, and dries smoothly without quantization stall.",
+  "dataflow": "[[position-based-fluids]] advances fluid particles via uniform-grid neighbor search and density constraint projection, outputting positions, velocities, and local neighbor densities. [[ihmsen-unified-whitewater]] reads those particles to evaluate trapped-air velocity differences and crest curvature, spawning and advecting secondary spray, foam, and bubble particles. The hop to [[narrow-range-ssf-depth-filter]] is composite: core fluid particles splat a raw screen-space depth and thickness buffer that the narrow-range filter smooths across contiguous fluid surfaces while strictly rejecting background jumps, and the whitewater particles depth-test and composite into that filtered liquid volume. The hop to [[fp16-stochastic-rounding-reaction-field]] is also composite: fluid contact depth and particle impacts stamp moisture and chemical activator into a world-space 2D ground texture stored in fp16, where stochastic rounding prevents tiny diffusion/evaporation deltas from underflowing to zero.",
+  "how": "Run all four stages in WebGPU compute and raster passes. Step PBF on a hashed 3D grid (2-4 density iterations plus XSPH viscosity), then in a companion compute kernel compute Ihmsen's trapped-air and wave-crest emission potentials to spawn ballistic spray, surface-advected foam, and buoyant bubbles in a secondary particle pool. Splat core fluid spheres to depth and additive thickness render targets, smooth depth with 2-4 separable passes of the narrow-range filter (clamping neighbor depths within a tight view-space band around the center pixel to avoid foreground/background bleeding), reconstruct view normals, and shade refraction, Beer-Lambert absorption, Fresnel, and depth-sorted whitewater. Simultaneously, rasterize or scatter fluid bottom-contact footprints into an fp16 ground field and update a capillary wetting / reaction-diffusion PDE each frame using hash-driven stochastic rounding before storing back to half-float.",
+  "risks": [
+    "Narrow-range depth filtering still exhibits minor screen-space flattening at grazing silhouette rims unless the depth threshold adapts to view-space particle radius.",
+    "Whitewater particle counts can spike explosively during high-energy splashes without strict emission caps and lifetime recycling.",
+    "Mismatch between the PBF collision heightfield and the world-space ground reaction UV map produces floating or offset wet trails.",
+    "Stochastic rounding introduces subtle high-frequency dither in fp16 ground fields that can read as grain on smooth specular wet puddles unless filtered on read."
+  ],
+  "budget": "Heavy: 3D neighbor-grid PBF + whitewater simulation, multi-pass narrow-range SSF smoothing, and a lightweight 2D fp16 ground PDE (qualitative)",
+  "difficulty": "month",
+  "search_terms": [
+    [
+      "narrow-range filter",
+      "screen space fluid",
+      "whitewater"
+    ],
+    [
+      "position based fluids",
+      "Ihmsen whitewater",
+      "stochastic rounding"
+    ]
+  ],
+  "status": "untested",
+  "score": 8,
+  "prior_art": [
+    {
+      "title": "Humpalumps/ultra-elements",
+      "url": "https://github.com/Humpalumps/ultra-elements",
+      "authors": [
+        "Humpalumps"
+      ],
+      "year": 2026,
+      "found_via": "toyware.org",
+      "relation": "Open-source WebGPU fluid and multi-element sandbox combining PBF, Ihmsen unified whitewater, narrow-range SSF depth filtering, and fp16 stochastically rounded ground reaction fields; listed here as an open Arena cross awaiting a standalone WebGL2 reproduction."
+    }
+  ]
+}

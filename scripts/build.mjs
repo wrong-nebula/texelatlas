@@ -33,6 +33,7 @@ const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
 const related = readJSON(p('site/rag/related.json'), {});
 const verifyReport = readJSON(p('data/_provenance/verify-report.json'), { summary: {} });
+const ogManifest = readJSON(p('data/_provenance/og-manifest.json'), {});
 const support = readJSON(p('data/_provenance/support.json'), {});
 const illustrations = readJSON(p('data/_provenance/illustrations.json'), {});
 const submissions = readJSON(p('data/_provenance/submissions.json'), { items: [] });
@@ -130,10 +131,13 @@ const idsToTitles = (txt = '') => String(txt)
   .replace(/\b([a-z0-9]+(?:-[a-z0-9]+)+)\b/g, (m) => techniques.get(m)?.title || m);
 function chooseTable() {
   return [...techniques.values()].map((t) => ({
-    id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime, platforms: t.platforms,
+    id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime, platforms: t.platforms || [],
     cost: t.cost?.class || null, style: t.style, dynamic: t.dynamic, inputs: t.inputs, outputs: t.outputs,
     authority: authority(t), url: `${SITE}/t/${t.id}/`,
     support: Object.fromEntries(Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]?.level || 'unknown'])),
+    support_how: Object.fromEntries(Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]?.how || '']).filter(([, h]) => h)),
+    tools: t._tools || [],
+    live: (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)),
     presets_rendered: (t.presets || []).filter((pr) => presetProofs[pr.id]?.ok).length,
     trade_offs: plain(idsToTitles(t.when_to_use)).slice(0, 400),
   }));
@@ -227,7 +231,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, tools, toolsList,
+    plateNumbers, support, illustrations, submissions, benchmarks, tools, toolsList, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };

@@ -107,40 +107,153 @@ document.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1400); } catch { b.textContent = 'Select and copy'; }
 });
 
-// ---------------------------------------------------------------- choose
+// ---------------------------------------------------------------- choose ("Pick My Stack")
 const chooseForm = document.querySelector('[data-choose]');
 if (chooseForm) {
   const out = document.querySelector('[data-choose-out]');
   const count = document.querySelector('[data-choose-count]');
+  const specBox = document.querySelector('[data-stack-spec]');
+  const autoBtn = document.querySelector('[data-stack-auto]');
+  const clearBtn = document.querySelector('[data-stack-clear]');
   const RANK = { builtin: 0, official: 1, plugin: 2, none: 3, 'n/a': 5, unknown: 4 };
   const LABEL = { builtin: 'Built in', official: 'Official add-on', plugin: 'Plugin', none: 'Implement it', 'n/a': 'Not applicable', unknown: 'Not researched' };
   const MARK = { builtin: 'm-builtin', official: 'm-official', plugin: 'm-plugin', none: 'm-none', 'n/a': 'm-na', unknown: 'm-unknown' };
   const SPEED = { realtime: 0, interactive: 1, offline: 2 };
+  const BUDGET_COSTS = { '8ms': new Set(['cheap']), '16ms': new Set(['cheap', 'medium']) };
   let rows = null;
+  let toolsMap = null;
+  let lastFiltered = [];
   const params = new URLSearchParams(location.search);
-  for (const [k, v] of params) if (chooseForm.elements[k]) chooseForm.elements[k].value = v;
+  const selected = new Set((params.get('stack') || '').split(',').filter(Boolean));
+  for (const [k, v] of params) if (k !== 'stack' && chooseForm.elements[k]) chooseForm.elements[k].value = v;
+
+  const ensureData = async () => {
+    if (!rows) {
+      const [c, tl] = await Promise.all([
+        fetch('/api/v1/choose.json').then((r) => r.json()),
+        fetch('/api/v1/tools.json').then((r) => r.json()).catch(() => ({ tools: [] })),
+      ]);
+      rows = c.rows;
+      toolsMap = Object.fromEntries((tl.tools || []).map((t) => [t.id, t]));
+    }
+  };
+
+  const renderSpec = (f) => {
+    if (!specBox) return;
+    if (!selected.size || !rows) { specBox.hidden = true; specBox.innerHTML = ''; return; }
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    const picks = [...selected].map((id) => byId[id]).filter(Boolean);
+    if (!picks.length) { specBox.hidden = true; specBox.innerHTML = ''; return; }
+    const eng = f.engine || '';
+    const engLabel = eng ? chooseForm.elements.engine.selectedOptions[0].text : 'Any engine';
+    const matchedToolIds = [...new Set(picks.flatMap((r) => r.tools || []))];
+    const matchedTools = matchedToolIds.map((id) => toolsMap?.[id]).filter(Boolean);
+    const liveIds = picks.filter((r) => r.live).map((r) => r.id);
+    const studioUrl = `/studio/#nodes=${encodeURIComponent(picks.slice(0, 4).map((r) => r.id).join(','))}`;
+
+    const mdLines = [
+      `# Render Pipeline Spec (${engLabel}${f.budget ? ` · ${f.budget}` : ''}${f.platform ? ` · ${f.platform}` : ''})`,
+      '',
+      ...picks.map((r, i) => {
+        const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
+        const how = eng ? (r.support_how?.[eng] || '') : '';
+        return `${i + 1}. **${r.title}** (\`${r.stage}\`, \`${r.cost || r.realtime}\`)${lvl ? ` — ${LABEL[lvl]}${how ? `: \`${how}\`` : ''}` : ''}\n   - Ref: ${r.url}${r.live ? ` ([Live WebGL2](${r.url}#live))` : ''}`;
+      }),
+      ...(matchedTools.length ? ['', '## Matched Tools & Hosted Runners', ...matchedTools.map((t) => `- [${t.name}](${t.url}) (${(t.access || []).join(', ')})`)] : []),
+      '',
+      `Studio link: https://texelatlas.vercel.app${studioUrl}`,
+    ].join('\n');
+
+    const jsonSpec = JSON.stringify({
+      constraints: Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
+      techniques: picks.map((r) => ({
+        id: r.id, title: r.title, stage: r.stage, cost: r.cost, realtime: r.realtime, live_shader: r.live,
+        ...(eng ? { engine_support: r.support?.[eng] || 'unknown', engine_switch: r.support_how?.[eng] || null } : {}),
+        url: r.url,
+      })),
+      tools: matchedTools.map((t) => ({ id: t.id, name: t.name, url: t.url, docs_url: t.docs_url || null, mcp: !!t.mcp })),
+      studio_url: `https://texelatlas.vercel.app${studioUrl}`,
+    }, null, 2);
+
+    specBox.hidden = false;
+    specBox.innerHTML = `<div class="stack-head">
+      <div><strong>Render Pipeline Spec (${picks.length} technique${picks.length === 1 ? '' : 's'})</strong><span class="stack-sub">${esc(engLabel)}${f.budget ? ` · ${esc(f.budget)}` : ''}${f.platform ? ` · ${esc(f.platform)}` : ''}${liveIds.length ? ` · ${liveIds.length} live WebGL2` : ''}</span></div>
+      <div class="stack-acts">
+        <button type="button" class="lab-btn" data-copy-spec-md>Copy Markdown</button>
+        <button type="button" class="lab-btn" data-copy-spec-json>Copy JSON</button>
+        <a class="lab-btn solid" href="${studioUrl}">Open stack in Studio →</a>
+      </div>
+    </div>
+    <ol class="stack-list">${picks.map((r) => {
+      const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
+      const how = eng ? (r.support_how?.[eng] || '') : '';
+      return `<li><span class="stack-stage">${esc(r.stage)}</span><a href="/t/${r.id}/">${esc(r.title)}</a>${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${lvl ? ` <span class="tool-tag">${esc(LABEL[lvl])}</span>` : ''}${how ? ` <code class="stack-how">${esc(how.slice(0, 72))}${how.length > 72 ? '…' : ''}</code>` : ''}<button type="button" class="stack-rm" data-stack-toggle="${esc(r.id)}" aria-label="Remove ${esc(r.title)}">×</button></li>`;
+    }).join('')}</ol>
+    ${matchedTools.length ? `<div class="stack-tools"><span>Matched tools:</span> ${matchedTools.slice(0, 8).map((t) => `<a href="/tools/#${esc(t.id)}">${esc(t.name)}</a>`).join(' · ')}</div>` : ''}`;
+
+    specBox.querySelector('[data-copy-spec-md]')?.addEventListener('click', async (ev) => {
+      try { await navigator.clipboard.writeText(mdLines); ev.target.textContent = 'Copied MD'; setTimeout(() => (ev.target.textContent = 'Copy Markdown'), 1400); } catch {}
+    });
+    specBox.querySelector('[data-copy-spec-json]')?.addEventListener('click', async (ev) => {
+      try { await navigator.clipboard.writeText(jsonSpec); ev.target.textContent = 'Copied JSON'; setTimeout(() => (ev.target.textContent = 'Copy JSON'), 1400); } catch {}
+    });
+  };
+
+  const syncUrl = (f) => {
+    const entries = Object.entries(f).filter(([, v]) => v);
+    if (selected.size) entries.push(['stack', [...selected].join(',')]);
+    const qs = new URLSearchParams(entries).toString();
+    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  };
+
   const run = async () => {
-    rows ||= (await (await fetch('/api/v1/choose.json')).json()).rows;
+    await ensureData();
     const f = Object.fromEntries(new FormData(chooseForm));
     const qt = (f.q || '').toLowerCase().split(/\s+/).filter(Boolean);
     let list = rows.filter((r) =>
       (!f.stage || r.stage === f.stage) &&
       (!f.realtime || (f.realtime === 'realtime' ? r.realtime === 'realtime' : f.realtime === 'interactive' ? SPEED[r.realtime] <= 1 : true)) &&
+      (!f.budget || (f.budget === 'offline' ? true : (r.realtime === 'realtime' && (!r.cost || BUDGET_COSTS[f.budget].has(r.cost))))) &&
+      (!f.platform || (f.platform === 'web' ? (r.platforms || []).some((p) => p === 'webgl' || p === 'webgpu' || p === 'web') : (r.platforms || []).includes(f.platform))) &&
+      (!f.live || r.live) &&
       (!f.style || r.style === f.style || r.style === 'both') &&
       (!f.dynamic || r.dynamic === f.dynamic || r.dynamic === 'both') &&
       (!f.engine || r.support?.[f.engine] !== 'n/a') &&
       (!qt.length || qt.every((t) => `${r.title} ${r.trade_offs} ${r.stage} ${r.domain}`.toLowerCase().includes(t))));
     const cost = { cheap: 0, medium: 1, heavy: 2, offline: 3 };
-    list.sort((a, b) => (f.engine ? RANK[a.support?.[f.engine] || 'unknown'] - RANK[b.support?.[f.engine] || 'unknown'] : 0) || (b.presets_rendered - a.presets_rendered) || ((cost[a.cost] ?? 2) - (cost[b.cost] ?? 2)) || a.title.localeCompare(b.title));
+    list.sort((a, b) => (f.engine ? RANK[a.support?.[f.engine] || 'unknown'] - RANK[b.support?.[f.engine] || 'unknown'] : 0) || (Number(b.live) - Number(a.live)) || (b.presets_rendered - a.presets_rendered) || ((cost[a.cost] ?? 2) - (cost[b.cost] ?? 2)) || a.title.localeCompare(b.title));
+    lastFiltered = list;
     const shown = list.slice(0, 60);
     count.textContent = `${list.length} technique${list.length === 1 ? '' : 's'} fit${f.engine ? `, ranked by support in ${chooseForm.elements.engine.selectedOptions[0].text}` : ''}${list.length > 60 ? ' (showing 60)' : ''}.`;
     out.innerHTML = shown.map((r) => {
       const lvl = f.engine ? (r.support?.[f.engine] || 'unknown') : null;
-      return `<li class="species-row" style="grid-template-columns:minmax(0,1fr) auto"><div><h3><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}</h3><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p><div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}</div></div>${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}</li>`;
+      const how = f.engine ? (r.support_how?.[f.engine] || '') : '';
+      const inStack = selected.has(r.id);
+      return `<li class="species-row" style="grid-template-columns:minmax(0,1fr) auto"><div><h3><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live WebGL2</a>` : ''}</h3><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}">${inStack ? 'In stack ✓' : '+ Stack'}</button></div></li>`;
     }).join('');
-    const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
-    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    renderSpec(f);
+    syncUrl(f);
   };
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-stack-toggle]');
+    if (!t) return;
+    const id = t.dataset.stackToggle;
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    run();
+  });
+  autoBtn?.addEventListener('click', () => {
+    selected.clear();
+    const stagesPicked = new Set();
+    for (const r of lastFiltered) {
+      if (stagesPicked.has(r.stage)) continue;
+      selected.add(r.id);
+      stagesPicked.add(r.stage);
+      if (selected.size >= 5) break;
+    }
+    run();
+  });
+  clearBtn?.addEventListener('click', () => { selected.clear(); run(); });
   chooseForm.addEventListener('input', run);
   chooseForm.addEventListener('submit', (e) => { e.preventDefault(); run(); });
   run();

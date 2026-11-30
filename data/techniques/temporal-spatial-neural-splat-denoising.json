@@ -1,0 +1,78 @@
+{
+  "id": "temporal-spatial-neural-splat-denoising",
+  "title": "Lightweight WGSL Temporal-Spatial Neural Denoiser for Stochastic Splatting",
+  "aliases": [
+    "stochastic splat neural denoiser",
+    "WGSL temporal-spatial denoiser",
+    "recurrent splat denoiser"
+  ],
+  "domain": "post",
+  "subdomain": "denoising",
+  "stage": "post",
+  "realtime": "realtime",
+  "platforms": [
+    "webgpu",
+    "webgl2",
+    "desktop-gpu",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2017,
+  "inputs": [
+    "hdr-image",
+    "depth",
+    "camera-poses"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Reconstructs temporally stable frames from noisy stochastic 3D Gaussian splats using a compact recurrent neural filter compiled directly into WGSL/GLSL shaders with packed vec4 feature targets and camera-reprojected history.",
+  "how_it_works": "Sort-free stochastic Gaussian splatting trades global sorting for high-frequency sub-pixel alpha stipple, while real-time browser renderers cannot afford multi-megabyte desktop denoisers like OIDN every frame. Drawing on recurrent Monte Carlo denoising autoencoders, a lightweight temporal-spatial neural denoiser executes a tiny convolutional/pointwise network directly inside standard **WGSL or GLSL fragment passes**.\n\nEach frame's noisy 4× MSAA stochastic color and depth buffer is paired with the previous frame's **camera-reprojected history** (computed from current and previous view-projection matrices and depth). Instead of shipping an external ML runtime, trained weights are baked straight into shader constants as groups of `mat4x4` pointwise convolutions and small spatial taps operating on packed `rgba16float` render targets—four hidden channels per attachment.\n\nA multi-scale spatial block aggregates neighborhood context to dissolve stipple while respecting depth edges, and a final residual head blends the spatial prediction with reprojected temporal history, rejecting stale history across disocclusions. Because the network has only a few tens of channels and runs purely in native shader passes, it achieves real-time frame rates in WebGPU and WebGL2, including stereo XR.",
+  "when_to_use": "Choose it when pairing sort-free stochastic Gaussian splatting with real-time interactive or XR camera motion in the browser and you need immediate noise suppression without heavy external ML runtimes.\n\nPrefer [temporal-anti-aliasing](temporal-anti-aliasing) when GPU budget is too tight for multi-pass neural inference and mild motion ghosting is acceptable. Prefer [svgf](svgf) when you have full path-traced G-buffers (normals, albedo, mesh IDs) and want an analytic spatiotemporal filter. Prefer [open-image-denoise](open-image-denoise) for offline or converged single-frame denoising.",
+  "cost": {
+    "class": "medium",
+    "notes": "Runs as a fixed sequence of fullscreen WGSL/GLSL fragment passes over packed rgba16float targets; lightweight enough for real-time desktop and WebGPU rendering, though fill-rate sensitive at 4K or high-resolution XR."
+  },
+  "failure_modes": [
+    "Disocclusion trails or brief stipple bursts when the camera moves rapidly and reprojected history is invalidated",
+    "Over-smoothing of sub-pixel high-frequency foliage or fine text that resembles stochastic alpha noise",
+    "Domain shift artifacts if applied to stylized or out-of-distribution splat opacity statistics not seen during training",
+    "Floating-point half-precision truncation can introduce faint color banding in dark gradients without rounding bias compensation"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3072959.3073601",
+      "role": "primary"
+    },
+    {
+      "key": "gh:williamliu-1997/gaussian-splat-lite",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "sort-free-stochastic-splatting-msaa",
+    "svgf",
+    "open-image-denoise",
+    "nvidia-nrd-relax-reblur",
+    "temporal-anti-aliasing"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "sort-free-stochastic-splatting-msaa",
+      "why": "Consumes noisy 4× MSAA stochastic splat color and depth targets to output smooth, temporally coherent frames."
+    },
+    {
+      "id": "agx-tonemapping",
+      "why": "Applies display tone mapping after temporal-spatial neural reconstruction completes in linear HDR space."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/post/temporal-spatial-neural-splat-denoising.json"
+  }
+}

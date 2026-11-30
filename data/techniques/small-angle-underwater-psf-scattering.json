@@ -1,0 +1,84 @@
+{
+  "id": "small-angle-underwater-psf-scattering",
+  "title": "Multi-Lobe Small-Angle Forward-Scattering Optical PSF Convolution",
+  "aliases": [
+    "underwater optical PSF",
+    "small-angle forward scattering glow",
+    "Wells-Jaffe underwater scattering"
+  ],
+  "domain": "volumes",
+  "subdomain": "underwater optics & participating media",
+  "stage": "volume",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "mobile-gpu",
+    "unity",
+    "unreal"
+  ],
+  "year_introduced": 1969,
+  "inputs": [
+    "hdr-image",
+    "depth",
+    "volume-density"
+  ],
+  "outputs": [
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Models underwater image blur and luminous halation by convolving the HDR scene with a depth-dependent multi-lobe point spread function derived from small-angle forward scattering theory.",
+  "how_it_works": "Underwater visibility degrades through three distinct radiative components (Jaffe 1990): exponentially attenuated direct radiance, ambient **backscatter** veiling light, and **small-angle forward scattering** of light leaving scene surfaces toward the camera. Because suspended marine particulates scatter strongly in the forward direction, photons deflected by small angles still reach nearby camera pixels, blurring distant edges and wrapping bright highlights in soft turquoise-gold haloes.\n\nFollowing **Wells' small-angle approximation**, the medium's optical transfer function decays exponentially with optical depth `b * z` and spatial frequency, yielding a radial **point spread function (PSF)** whose width grows with range `z` and scattering coefficient `b`. Because a real-time spatially varying convolution over arbitrary radii is expensive, the PSF is decomposed into a **weighted sum of concentric Gaussian lobes** (narrow core plus progressively wider forward-scatter tails) evaluated on a hierarchical HDR mip pyramid.\n\nDuring compositing, each pixel blends the sharp direct image with depth-weighted taps across pyramid levels—rejecting foreground bleed with bilateral depth weights—while applying wavelength-selective Beer-Lambert absorption (red fading first, then green, leaving blue-cyan) and in-scattered ambient veiling light.",
+  "when_to_use": "Choose it when rendering submerged scenes, kelp forests, reefs, or underwater ROV/camera optics where realistic range-dependent contrast loss and forward-scattered light haloes matter more than simple uniform fog.\n\nPrefer [exponential-height-fog](exponential-height-fog) when cheap distance tinting alone is sufficient and edge blurring is unnecessary. Prefer [froxel-volumetric-fog](froxel-volumetric-fog) or [volume-ray-marching](volume-ray-marching) when heterogeneous light shafts, local spotlights, and shadowed 3D turbidity plumes dominate over image-space forward blur.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Separable downsample/upsample pyramid passes plus depth-weighted multi-lobe compositing run well under 1 ms at 1080p on mid-range desktop GPUs."
+  },
+  "failure_modes": [
+    "Without bilateral depth weighting, bright foreground objects bleed halo energy onto dark backgrounds and distant bright highlights leak across sharp foreground silhouettes",
+    "Screen-space convolution cannot scatter light from bright submerged objects or sunbeams located just outside the camera frustum",
+    "Approximating the continuous range-dependent Wells PSF with too few discrete pyramid lobes creates visible depth banding across steep turbidity gradients",
+    "Ignoring spectral absorption coupling causes forward-scattered haloes to keep unnaturally warm red tones at long distances"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1364/josa.59.000686",
+      "role": "primary"
+    },
+    {
+      "key": "doi:10.1109/48.50695",
+      "role": "primary"
+    },
+    {
+      "key": "gh:mrdoob/codevember-2026",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "henyey-greenstein-phase-function",
+    "dual-filter-bloom",
+    "froxel-volumetric-fog",
+    "multiple-scattering-octaves",
+    "volumetric-light-scattering-god-rays"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "dual-filter-bloom",
+      "why": "Provides fast hierarchical downsample/upsample mip levels whose radii map directly onto the concentric underwater PSF lobes."
+    },
+    {
+      "id": "volumetric-light-scattering-god-rays",
+      "why": "Supplies directional sun shafts and backscatter veiling light that complement the forward-scattered image blur."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/volumes/small-angle-underwater-psf-scattering.json"
+  }
+}

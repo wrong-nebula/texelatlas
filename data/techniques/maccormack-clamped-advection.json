@@ -1,0 +1,81 @@
+{
+  "id": "maccormack-clamped-advection",
+  "title": "MacCormack Predictor-Corrector Clamped Fluid Advection",
+  "aliases": [
+    "unconditionally stable MacCormack",
+    "clamped MacCormack advection",
+    "predictor-corrector semi-Lagrangian advection"
+  ],
+  "domain": "simulation",
+  "subdomain": "grid fluids",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "webgl2",
+    "webgpu",
+    "desktop-gpu",
+    "cuda",
+    "cpu",
+    "houdini"
+  ],
+  "year_introduced": 2008,
+  "inputs": [
+    "voxels",
+    "volume-density"
+  ],
+  "outputs": [
+    "voxels",
+    "volume-density"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Upgrade first-order semi-Lagrangian fluid advection to second-order accuracy by taking a forward-then-backward prediction to estimate and subtract interpolation error, clamped to the surrounding source cell extrema for unconditional stability.",
+  "how_it_works": "First-order semi-Lagrangian advection in [stable-fluids](stable-fluids) is unconditionally stable, but repeated trilinear lookups blur away sharp smoke wisps, flame filaments, and small eddies. The unconditionally stable MacCormack scheme cancels the leading dissipative error in two cheap grid passes.\n\nFirst, a standard backward trace computes the forward-advected estimate $\\hat{\\phi}^{n+1} = A(\\phi^n)$. Next, a reverse-velocity trace advects that estimate backward to approximate the original field, $\\hat{\\phi}^n = A^R(\\hat{\\phi}^{n+1})$. Half of the round-trip discrepancy $(\\phi^n - \\hat{\\phi}^n)$ approximates the local truncation error and is added back: $\\phi^{n+1} = \\hat{\\phi}^{n+1} + \\tfrac{1}{2}(\\phi^n - \\hat{\\phi}^n)$.\n\nUnchecked, this correction can create new overshoots, ringing, or negative densities. To guarantee unconditional stability, the corrected value is clamped to the minimum and maximum of the $2\\times 2$ (2D) or $2\\times 2\\times 2$ (3D) stencil of source cells bracketing the backward departure point—or falls back to plain semi-Lagrangian advection whenever the limiter triggers near boundaries or sharp shocks. In real-time fire and smoke solvers, MacCormack is often applied to scalar density and temperature on a fine grid while velocity stays semi-Lagrangian to avoid blocky grid-aligned creases.",
+  "when_to_use": "Choose it when you need crisp smoke plumes, fire tendrils, or dye interfaces on an Eulerian grid without resorting to high-order splines or massively higher voxel resolution.\n\nPrefer [stable-fluids](stable-fluids) with plain semi-Lagrangian advection when smooth velocity fields matter more than scalar sharpness or GPU bandwidth is tightly constrained. Prefer [flip-pic-fluids](flip-pic-fluids) when simulating splashing liquids with sharp free surfaces using particles. Prefer [lattice-boltzmann-fluids](lattice-boltzmann-fluids) when you want local collision-streaming updates without global Poisson pressure solves.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Costs roughly two semi-Lagrangian advection passes plus a local 8-texel min/max lookup in 3D; usually a modest fraction of total solver time compared to pressure projection."
+  },
+  "failure_modes": [
+    "Applying MacCormack directly to the velocity field can produce grid-aligned staircasing and boxy creases in advected smoke",
+    "Clamping near solid obstacles or domain walls requires clean fallback to first-order advection, or values spike along boundaries",
+    "Sharp peaks smaller than one grid cell still flatten because the min/max limiter forbids creating extrema above the 2x2x2 stencil",
+    "Requires an extra ping-pong buffer to store the intermediate forward prediction before the reverse pass"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1007/s10915-007-9166-4",
+      "role": "primary"
+    },
+    {
+      "key": "gh:lejrimostfa/force-field-vfx-threejs",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "stable-fluids",
+    "flip-pic-fluids",
+    "lattice-boltzmann-fluids",
+    "curl-noise-flow"
+  ],
+  "extends": [
+    "stable-fluids"
+  ],
+  "supersedes": [],
+  "combines_with": [
+    {
+      "id": "stable-fluids",
+      "why": "Replaces the semi-Lagrangian scalar advection pass inside a projection-based Eulerian solver to keep smoke and flame detail sharp."
+    },
+    {
+      "id": "volume-ray-marching",
+      "why": "High-frequency density and temperature filaments preserved by MacCormack advection translate directly into crisp volumetric fire and smoke."
+    }
+  ],
+  "provenance": {
+    "prose": "original text written for this index (research draft, editorially reviewed)",
+    "sources_verified_at": "2026-11-30T17:59:51.239Z",
+    "draft": "data/drafts/simulation/maccormack-clamped-advection.json"
+  }
+}

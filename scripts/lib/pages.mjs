@@ -43,6 +43,14 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const url = `${ctx.SITE}${path}`;
   const fam = family ? `--fam:var(--c-${family});--fam-ink:var(--t-${family})` : '';
   const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/tools/', 'Tools', 'tools'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
+  const og = ctx.ogManifest?.[path] || (family && ctx.ogManifest?.[`/f/${family}/`]) || ctx.ogManifest?.['/'] || null;
+  const ogImg = og?.image ? `${ctx.SITE}${og.image}` : null;
+  const ogVid = og?.video ? `${ctx.SITE}${og.video}` : null;
+  const ogMeta = [
+    ogImg ? `<meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="${og.imageWidth || 1200}"><meta property="og:image:height" content="${og.imageHeight || 630}"><meta property="og:image:alt" content="${h(full)}">` : '',
+    ogVid ? `<meta property="og:video" content="${ogVid}"><meta property="og:video:secure_url" content="${ogVid}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${og.videoWidth || 720}"><meta property="og:video:height" content="${og.videoHeight || 405}">` : '',
+    `<meta name="twitter:card" content="${ogImg ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${h(full)}"><meta name="twitter:description" content="${h(description)}">${ogImg ? `<meta name="twitter:image" content="${ogImg}">` : ''}`,
+  ].filter(Boolean).join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -52,6 +60,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
 <meta name="description" content="${h(description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${h(full)}"><meta property="og:description" content="${h(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url}">
+${ogMeta}
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
@@ -508,20 +517,31 @@ export function choose(ctx) {
     return { k, label, n: cells.length };
   });
   const body = `<h1 class="page-title">Choose</h1>
-<p class="page-intro">Filter by engine, speed and look. Built-in options come first.</p>
+<p class="page-intro">Pick your target engine, frame budget, platform, and look — then assemble a copyable Render Pipeline Spec with engine switches, live WebGL2 shaders, and verified tools.</p>
 <div class="choose">
 <form data-choose aria-label="Constraints">
 <label>Engine<select name="engine"><option value="">Any</option>${ENGINES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+<label>Frame budget<select name="budget"><option value="">Any</option><option value="8ms">≤ 8 ms (120 fps / VR)</option><option value="16ms">≤ 16 ms (60 fps)</option><option value="offline">Offline / path-traced</option></select></label>
+<label>Platform<select name="platform"><option value="">Any</option><option value="web">Web (WebGL2 / WebGPU)</option><option value="mobile-gpu">Mobile GPU</option><option value="desktop-gpu">Desktop GPU</option></select></label>
 <label>Stage<select name="stage"><option value="">Any</option>${stages.map((s) => `<option value="${s}">${STAGE[s]}</option>`).join('')}</select></label>
 <label>Speed<select name="realtime"><option value="">Any</option><option value="realtime">Real-time</option><option value="interactive">Interactive or faster</option><option value="offline">Offline is fine</option></select></label>
 <label>Look<select name="style"><option value="">Any</option><option value="photoreal">Photoreal</option><option value="stylized">Stylized</option></select></label>
 <label>Scene<select name="dynamic"><option value="">Any</option><option value="dynamic">Dynamic geometry and lights</option><option value="static">Static is fine</option></select></label>
+<label>Shaders<select name="live"><option value="">All techniques</option><option value="1">Live WebGL2 shader only</option></select></label>
 <label>Contains<input name="q" type="search" placeholder="e.g. shadow, AO, splat" style="height:40px;border:1px solid var(--ink);border-radius:2px;padding:0 10px;font:500 14.5px var(--sans)"></label>
+<div class="choose-stack-bar">
+  <button type="button" class="lab-btn lg solid" data-stack-auto>Auto-pick stack</button>
+  <button type="button" class="lab-btn lg" data-stack-clear>Clear</button>
+</div>
 </form>
-<div><p class="count" data-choose-count>Built-in support per engine: ${top.map((x) => `${h(x.label)} ${x.n}`).join(' · ')}.</p><ul class="species-list" data-choose-out>${[...ctx.techniques.values()].slice(0, 0).join('')}</ul>
-<noscript><p>The ranking needs JavaScript. The same data is at <a href="/api/v1/choose.json">/api/v1/choose.json</a>.</p></noscript></div>
+<div>
+  <section class="stack-spec" data-stack-spec hidden aria-label="Selected render pipeline spec"></section>
+  <p class="count" data-choose-count>Built-in support per engine: ${top.map((x) => `${h(x.label)} ${x.n}`).join(' · ')}.</p>
+  <ul class="species-list" data-choose-out></ul>
+  <noscript><p>The ranking needs JavaScript. The same data is at <a href="/api/v1/choose.json">/api/v1/choose.json</a>.</p></noscript>
+</div>
 </div>`;
-  return shell(ctx, { title: 'Choose', description: 'Rank 3D techniques by engine, budget, look and scene type, with built-in support first.', path: '/choose/', body, active: 'choose' });
+  return shell(ctx, { title: 'Choose', description: 'Rank 3D techniques by engine, frame budget, platform, and look, and export a verified Render Pipeline Spec.', path: '/choose/', body, active: 'choose', json: '/api/v1/choose.json' });
 }
 
 // ------------------------------------------------------------------ sources
