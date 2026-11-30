@@ -82,8 +82,9 @@ for (const tl of toolsList) for (const id of tl.techniques || []) techniques.get
 // ------------------------------------------------------------------ citations
 function authorsShort(a = []) {
   if (!a.length) return '';
-  const last = (n) => n.split(/\s+/).slice(-1)[0];
-  if (a.length === 1) return last(a[0]);
+  const hasEtAl = (n) => /\bet\s+al\.?$/i.test(n.trim());
+  const last = (n) => n.replace(/\s+et\s+al\.?$/i, '').trim().split(/\s+/).slice(-1)[0];
+  if (a.length === 1) return hasEtAl(a[0]) ? `${last(a[0])} et al.` : last(a[0]);
   if (a.length === 2) return `${last(a[0])} & ${last(a[1])}`;
   return `${last(a[0])} et al.`;
 }

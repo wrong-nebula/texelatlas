@@ -309,12 +309,20 @@ if (benchPage) {
   const domainSel = benchPage.querySelector('[data-bench-domain]');
   const searchIn = benchPage.querySelector('[data-bench-search]');
   const sortSel = benchPage.querySelector('[data-bench-sort]');
+  const resetBtn = benchPage.querySelector('[data-bench-reset]');
+  const histSvg = benchPage.querySelector('[data-bench-histogram]');
+  const histMob = benchPage.querySelector('.bench-hist-mobile');
+  const histBands = [...benchPage.querySelectorAll('[data-bench-hist-tier]')];
   const tierBtns = [...benchPage.querySelectorAll('[data-bench-tier]')];
   const sortCols = [...benchPage.querySelectorAll('[data-bench-sort-col]')];
 
   if (controls && tbody) {
     controls.hidden = false;
     const allRows = [...tbody.querySelectorAll('tr')];
+    const emptyRow = document.createElement('tr');
+    emptyRow.className = 'bench-empty-row';
+    emptyRow.hidden = true;
+    emptyRow.innerHTML = '<td colspan="6" style="padding:20px 0;color:var(--ink-2)">No specimens match these filters.</td>';
     const state = { tier: 'all', domain: '', q: '', sort: 'weight-asc' };
 
     // Read initial query parameters if present
@@ -330,6 +338,17 @@ if (benchPage) {
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', String(active));
       }
+      if (histSvg) {
+        if (state.tier === 'all') delete histSvg.dataset.activeTier;
+        else histSvg.dataset.activeTier = state.tier;
+      }
+      if (histMob) {
+        if (state.tier === 'all') delete histMob.dataset.activeTier;
+        else histMob.dataset.activeTier = state.tier;
+        for (const el of histMob.querySelectorAll('.bench-mbar')) {
+          el.classList.toggle('active', el.dataset.benchHistTier === state.tier);
+        }
+      }
       if (sortSel && sortSel.value !== state.sort) sortSel.value = state.sort;
       const [colKey, colDir] = state.sort.split('-');
       for (const th of sortCols) {
@@ -339,9 +358,25 @@ if (benchPage) {
           th.setAttribute('aria-sort', 'none');
         }
       }
+      if (resetBtn) {
+        resetBtn.hidden = state.tier === 'all' && !state.domain && !state.q;
+      }
     };
 
-    const apply = () => {
+    const syncUrl = () => {
+      const next = new URLSearchParams();
+      if (state.tier !== 'all') next.set('tier', state.tier);
+      if (state.domain) next.set('domain', state.domain);
+      if (state.q) next.set('q', searchIn ? searchIn.value.trim() : state.q);
+      if (state.sort !== 'weight-asc') next.set('sort', state.sort);
+      const qs = next.toString();
+      const target = qs ? `${location.pathname}?${qs}${location.hash}` : `${location.pathname}${location.hash}`;
+      if (target !== `${location.pathname}${location.search}${location.hash}`) {
+        history.replaceState(null, '', target);
+      }
+    };
+
+    const apply = (pushUrl = true) => {
       syncControls();
       const toks = state.q ? state.q.split(/\s+/).filter(Boolean) : [];
       const visible = [];
@@ -369,11 +404,16 @@ if (benchPage) {
       allRows.sort(cmp);
       const frag = document.createDocumentFragment();
       for (const tr of allRows) frag.appendChild(tr);
+      emptyRow.hidden = visible.length > 0;
+      frag.appendChild(emptyRow);
       tbody.appendChild(frag);
 
       if (countEl) {
-        countEl.textContent = `Showing ${visible.length} of ${allRows.length} specimens.`;
+        countEl.textContent = visible.length === allRows.length
+          ? `${allRows.length} specimens`
+          : `${visible.length} of ${allRows.length} specimens`;
       }
+      if (pushUrl) syncUrl();
     };
 
     for (const b of tierBtns) {
@@ -382,6 +422,21 @@ if (benchPage) {
         apply();
       });
     }
+    for (const band of histBands) {
+      band.addEventListener('click', () => {
+        const t = band.dataset.benchHistTier || 'all';
+        state.tier = state.tier === t ? 'all' : t;
+        apply();
+      });
+    }
+    resetBtn?.addEventListener('click', () => {
+      state.tier = 'all';
+      state.domain = '';
+      state.q = '';
+      if (domainSel) domainSel.value = '';
+      if (searchIn) searchIn.value = '';
+      apply();
+    });
     domainSel?.addEventListener('change', () => { state.domain = domainSel.value; apply(); });
     searchIn?.addEventListener('input', () => { state.q = searchIn.value.trim().toLowerCase(); apply(); });
     sortSel?.addEventListener('change', () => { state.sort = sortSel.value || 'weight-asc'; apply(); });
@@ -401,7 +456,7 @@ if (benchPage) {
       });
     }
 
-    apply();
+    apply(false);
   }
 }
 

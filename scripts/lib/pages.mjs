@@ -714,21 +714,28 @@ ${sections || '<p class="page-intro">No tools indexed yet.</p>'}`;
 
 // ------------------------------------------------------------------ benchmarks (GPU Weight Atlas)
 const WEIGHT_TIERS = [
-  { id: 'feather', label: 'Feather', range: '<2×', lo: 0.5, hi: 2, sub: 3 },
-  { id: 'light', label: 'Light', range: '2–6×', lo: 2, hi: 6, sub: 3 },
-  { id: 'moderate', label: 'Moderate', range: '6–20×', lo: 6, hi: 20, sub: 3 },
-  { id: 'heavy', label: 'Heavy', range: '20–60×', lo: 20, hi: 60, sub: 3 },
-  { id: 'extreme', label: 'Extreme', range: '>60×', lo: 60, hi: 5000, sub: 6 },
+  { id: 'feather', label: 'Feather', range: '<2×', lo: 0.5, hi: 2, level: 1 },
+  { id: 'light', label: 'Light', range: '2–6×', lo: 2, hi: 6, level: 2 },
+  { id: 'moderate', label: 'Moderate', range: '6–20×', lo: 6, hi: 20, level: 3 },
+  { id: 'heavy', label: 'Heavy', range: '20–60×', lo: 20, hi: 60, level: 4 },
+  { id: 'extreme', label: 'Extreme', range: '>60×', lo: 60, hi: 5000, level: 5 },
 ];
+
+function cleanGpuName(raw, fallback = 'Tesla T4') {
+  return String(raw || fallback)
+    .replace(/\/PCIe\/SSE2$/i, '')
+    .replace(/^NVIDIA\s+NVIDIA\s+/i, 'NVIDIA ')
+    .trim();
+}
 
 function fmtBenchMs(v) {
   if (!Number.isFinite(v)) return '—';
-  return v < 1 ? v.toFixed(4) : v < 10 ? v.toFixed(3) : v.toFixed(2);
+  return v < 1 ? v.toFixed(3) : v < 10 ? v.toFixed(2) : v.toFixed(1);
 }
 
 function fmtBenchWeight(v) {
   if (!Number.isFinite(v)) return '—';
-  return v >= 100 ? v.toFixed(1) : v.toFixed(2);
+  return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
 }
 
 function fmtLogTick(v) {
@@ -736,7 +743,15 @@ function fmtLogTick(v) {
   return `${v}×`;
 }
 
-function renderWeightHistogramSvg(rows) {
+function tierOfWeight(w) {
+  if (w < 2) return 'feather';
+  if (w < 6) return 'light';
+  if (w < 20) return 'moderate';
+  if (w < 60) return 'heavy';
+  return 'extreme';
+}
+
+function renderWeightHistogramSvg(rows, baselineMsNum) {
   const weights = rows.map((r) => r.weight_x).filter((w) => Number.isFinite(w) && w > 0);
   if (!weights.length) return '';
   const maxW = Math.max(...weights);
@@ -745,8 +760,8 @@ function renderWeightHistogramSvg(rows) {
   const logMin = Math.log10(xMin);
   const logMax = Math.log10(xMax);
 
-  const W = 960, H = 286;
-  const padL = 42, padR = 18, padT = 46, padB = 48;
+  const W = 960, H = 228;
+  const padL = 36, padR = 16, padT = 50, padB = 38;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const xOf = (v) => padL + ((Math.log10(Math.max(xMin, Math.min(xMax, v))) - logMin) / (logMax - logMin)) * plotW;
@@ -758,31 +773,25 @@ function renderWeightHistogramSvg(rows) {
     count: rows.filter((r) => r.tier === b.id).length,
   }));
 
+  // Uniform log10 bins across [xMin, xMax] so every bar represents an identical multiplicative width
+  const NUM_BINS = 24;
   const bins = [];
-  for (const band of bands) {
-    const l0 = Math.log10(band.lo);
-    const l1 = Math.log10(band.hi);
-    for (let i = 0; i < band.sub; i++) {
-      const a = Math.pow(10, l0 + ((l1 - l0) * i) / band.sub);
-      const b = Math.pow(10, l0 + ((l1 - l0) * (i + 1)) / band.sub);
-      bins.push({ tier: band.id, label: band.label, a, b, count: 0 });
-    }
+  for (let i = 0; i < NUM_BINS; i++) {
+    const a = Math.pow(10, logMin + ((logMax - logMin) * i) / NUM_BINS);
+    const b = Math.pow(10, logMin + ((logMax - logMin) * (i + 1)) / NUM_BINS);
+    const mid = Math.sqrt(a * b);
+    const tier = tierOfWeight(mid);
+    const label = WEIGHT_TIERS.find((t) => t.id === tier)?.label || tier;
+    bins.push({ tier, label, a, b, count: 0 });
   }
   for (const w of weights) {
-    let placed = false;
-    for (let i = 0; i < bins.length; i++) {
-      const last = i === bins.length - 1;
-      if (w >= bins[i].a && (last ? w <= bins[i].b * 1.01 : w < bins[i].b)) {
-        bins[i].count++;
-        placed = true;
-        break;
-      }
-    }
-    if (!placed) bins[w < bins[0].a ? 0 : bins.length - 1].count++;
+    const pos = ((Math.log10(Math.max(xMin, Math.min(xMax, w))) - logMin) / (logMax - logMin)) * NUM_BINS;
+    const idx = Math.max(0, Math.min(NUM_BINS - 1, Math.floor(pos)));
+    bins[idx].count++;
   }
 
   const maxCount = Math.max(1, ...bins.map((b) => b.count));
-  const yMax = Math.ceil(maxCount / 5) * 5 || 5;
+  const yMax = Math.ceil((maxCount + 3) / 5) * 5 || 10;
   const yOf = (c) => padT + plotH - (c / yMax) * plotH;
   const yTicks = [0, Math.round(yMax / 2), yMax];
   const xTicks = [0.5, 1, 2, 6, 20, 60, 200, 1000, 5000, 10000].filter((v) => v >= xMin && v <= xMax);
@@ -790,31 +799,42 @@ function renderWeightHistogramSvg(rows) {
   const summary = bands.map((b) => `${b.label} ${b.range}: ${b.count}`).join(', ');
   let s = `<svg class="bench-hist" data-bench-histogram viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-scale GPU Weight distribution across ${rows.length} specimens (${h(summary)})">`;
 
-  // Tier band alternating backdrops & headers
+  // Tier band backdrops & headers (clickable when enhanced by JS)
   bands.forEach((b, idx) => {
     const x0 = xOf(b.lo);
     const x1 = xOf(b.hi);
     const cx = (x0 + x1) / 2;
-    s += `<rect x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${plotH}" fill="${idx % 2 === 0 ? '#ffffff' : '#f2f3ef'}"/>`;
+    s += `<g class="bench-hist-band" data-bench-hist-tier="${h(b.id)}">`;
+    s += `<rect class="bench-hist-bg" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${plotH}" fill="${idx % 2 === 0 ? '#ffffff' : '#f6f7f4'}"/>`;
+    s += `<rect class="bench-hist-hit" x="${x0.toFixed(1)}" y="2" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${padT - 14}" fill="transparent"/>`;
     if (idx > 0) {
-      s += `<line x1="${x0.toFixed(1)}" y1="${padT - 26}" x2="${x0.toFixed(1)}" y2="${padT + plotH}" stroke="#b8bbb5" stroke-width="1" stroke-dasharray="3 3"/>`;
+      s += `<line x1="${x0.toFixed(1)}" y1="6" x2="${x0.toFixed(1)}" y2="${padT + plotH}" stroke="#d9dbd6" stroke-width="1"/>`;
     }
-    s += `<text x="${cx.toFixed(1)}" y="17" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="700" font-size="11" letter-spacing="0.08em" fill="#15171a">${h(b.label.toUpperCase())}</text>`;
-    s += `<text x="${cx.toFixed(1)}" y="33" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#565c63">${h(b.range)} · n=${b.count}</text>`;
+    s += `<text class="bench-hist-tier-lbl" x="${cx.toFixed(1)}" y="15" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="700" font-size="10.5" letter-spacing="0.07em" fill="#15171a">${h(b.label.toUpperCase())}</text>`;
+    s += `<text x="${cx.toFixed(1)}" y="29" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#565c63">${h(b.range)} · ${b.count}</text>`;
+    s += '</g>';
   });
 
   // Horizontal gridlines & y-axis ticks
   for (const yt of yTicks) {
     const y = yOf(yt);
-    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${yt === 0 ? '#15171a' : '#d9dbd6'}" stroke-width="${yt === 0 ? 1.2 : 1}"/>`;
-    s += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#565c63">${yt}</text>`;
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${yt === 0 ? '#15171a' : '#e9eae6'}" stroke-width="${yt === 0 ? 1.2 : 1}"/>`;
+    s += `<text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#6e747b">${yt}</text>`;
   }
 
-  // 1.0x reference baseline mark
+  // Reference vertical markers (1.0x baseline + 60 fps 16.67ms frame budget) drawn BEHIND bars
   const xBase = xOf(1);
-  s += `<line x1="${xBase.toFixed(1)}" y1="${padT}" x2="${xBase.toFixed(1)}" y2="${padT + plotH}" stroke="#565c63" stroke-width="1" stroke-dasharray="2 2"/>`;
+  s += `<line x1="${xBase.toFixed(1)}" y1="${padT - 4}" x2="${xBase.toFixed(1)}" y2="${padT + plotH}" stroke="#8a9097" stroke-width="1" stroke-dasharray="2 2"/>`;
+  s += `<text x="${(xBase + 4).toFixed(1)}" y="${padT - 7}" text-anchor="start" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#565c63">1× baseline</text>`;
 
-  // Histogram bars
+  const fps60Weight = Number.isFinite(baselineMsNum) && baselineMsNum > 0 ? 16.6667 / baselineMsNum : null;
+  if (fps60Weight && fps60Weight > xMin && fps60Weight < xMax) {
+    const x60 = xOf(fps60Weight);
+    s += `<line x1="${x60.toFixed(1)}" y1="${padT - 4}" x2="${x60.toFixed(1)}" y2="${padT + plotH}" stroke="#15171a" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>`;
+    s += `<text x="${(x60 - 5).toFixed(1)}" y="${padT - 7}" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#15171a">60 fps (16.6 ms) →</text>`;
+  }
+
+  // Uniform-width histogram bars (rendered cleanly above grid & reference lines)
   for (const bin of bins) {
     if (!bin.count) continue;
     const x0 = xOf(bin.a) + 2;
@@ -822,20 +842,20 @@ function renderWeightHistogramSvg(rows) {
     const bw = Math.max(4, x1 - x0);
     const y = yOf(bin.count);
     const bh = Math.max(2, padT + plotH - y);
-    s += `<g><title>${h(bin.label)} (${fmtBenchWeight(bin.a)}×–${fmtBenchWeight(bin.b)}×): ${bin.count} specimen${bin.count === 1 ? '' : 's'}</title>`;
+    s += `<g class="bench-hist-bar" data-bench-bar-tier="${h(bin.tier)}"><title>${h(bin.label)} (${fmtBenchWeight(bin.a)}×–${fmtBenchWeight(bin.b)}×): ${bin.count} specimen${bin.count === 1 ? '' : 's'}</title>`;
     s += `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="#15171a" rx="1"/>`;
-    s += `<text x="${(x0 + bw / 2).toFixed(1)}" y="${Math.max(padT + 10, y - 5).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#565c63">${bin.count}</text>`;
+    s += `<text x="${(x0 + bw / 2).toFixed(1)}" y="${Math.max(padT + 10, y - 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#565c63" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${bin.count}</text>`;
     s += '</g>';
   }
 
   // X-axis ticks & label
   for (const xt of xTicks) {
     const x = xOf(xt);
-    s += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 5}" stroke="#15171a" stroke-width="1"/>`;
-    s += `<text x="${x.toFixed(1)}" y="${padT + plotH + 19}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="${xt === 1 ? '#15171a' : '#565c63'}"${xt === 1 ? ' font-weight="700"' : ''}>${h(fmtLogTick(xt))}</text>`;
+    s += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#15171a" stroke-width="1"/>`;
+    s += `<text x="${x.toFixed(1)}" y="${padT + plotH + 17}" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="${xt === 1 ? '#15171a' : '#565c63'}"${xt === 1 ? ' font-weight="700"' : ''}>${h(fmtLogTick(xt))}</text>`;
   }
-  s += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="11.5" letter-spacing="0.06em" fill="#565c63">GPU WEIGHT (× 1.0× LAMBERT BASELINE, LOG10 SCALE)</text>`;
-  s += `<text x="12" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 12 ${(padT + plotH / 2).toFixed(1)})" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="11" letter-spacing="0.06em" fill="#565c63">SPECIMENS</text>`;
+  s += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="10.5" letter-spacing="0.06em" fill="#6e747b">GPU WEIGHT (× 1.0× LAMBERT BASELINE, UNIFORM LOG10 BINS)</text>`;
+  s += `<text x="11" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 11 ${(padT + plotH / 2).toFixed(1)})" font-family="Archivo, ui-sans-serif, sans-serif" font-weight="600" font-size="10" letter-spacing="0.07em" fill="#6e747b">SPECIMENS</text>`;
   s += '</svg>';
   return s;
 }
@@ -844,56 +864,88 @@ function renderCrossArchComparison(ctx) {
   const cmp = ctx.gpuWeightsComparison;
   if (!cmp || typeof cmp !== 'object') return '';
   const hwLabel = (hw, fallback) => {
-    if (!hw) return fallback;
-    if (typeof hw === 'string') return hw;
-    return hw.gpu || hw.name || hw.label || fallback;
+    const raw = !hw ? fallback : typeof hw === 'string' ? hw : (hw.gpu || hw.name || hw.label || fallback);
+    return cleanGpuName(raw, fallback);
   };
-  const hwA = hwLabel(cmp.hardware_a, 'NVIDIA Tesla T4');
+  const hwA = hwLabel(cmp.hardware_a, 'Tesla T4');
   const hwB = hwLabel(cmp.hardware_b, 'NVIDIA L4');
   const corr = cmp.correlation || {};
-  const stats = [
-    Number.isFinite(Number(cmp.count)) ? ['Paired specimens', String(cmp.count)] : null,
-    Number.isFinite(Number(corr.log_r2)) ? ['Log-weight R²', Number(corr.log_r2).toFixed(4)] : null,
-    Number.isFinite(Number(corr.spearman_rho)) ? ['Spearman ρ', Number(corr.spearman_rho).toFixed(4)] : null,
-    Number.isFinite(Number(corr.pearson_r)) ? ['Pearson r', Number(corr.pearson_r).toFixed(4)] : null,
-    Number.isFinite(Number(cmp.median_ratio_l4_over_t4)) ? ['Median L4 / T4 ratio', `${Number(cmp.median_ratio_l4_over_t4).toFixed(2)}×`] : null,
+  const rawSp = cmp.raw_speedup || {};
+
+  const kpis = [
+    Number.isFinite(Number(corr.log_r2))
+      ? { label: 'Log-weight R²', val: Number(corr.log_r2).toFixed(4), note: Number.isFinite(Number(cmp.count)) ? `${cmp.count} paired specimens` : 'linear log fit' }
+      : null,
+    Number.isFinite(Number(corr.spearman_rho))
+      ? { labelHtml: 'Rank order (<span class="sym">ρ</span>)', val: Number(corr.spearman_rho).toFixed(4), note: 'Spearman correlation' }
+      : null,
+    Number.isFinite(Number(corr.tier_agreement_pct))
+      ? { label: 'Tier stability', val: `${Number(corr.tier_agreement_pct).toFixed(1)}%`, note: Number.isFinite(Number(corr.tier_adjacent_pct)) ? `${Math.round(Number(corr.tier_adjacent_pct))}% within ±1 tier` : 'exact tier match' }
+      : null,
+    Number.isFinite(Number(rawSp.median))
+      ? { label: 'Median L4 speedup', val: `${Number(rawSp.median).toFixed(2)}×`, note: Number.isFinite(Number(rawSp.p25)) && Number.isFinite(Number(rawSp.p75)) ? `IQR ${Number(rawSp.p25).toFixed(2)}×–${Number(rawSp.p75).toFixed(2)}×` : 'raw ms faster than T4' }
+      : (Number.isFinite(Number(cmp.median_ratio_l4_over_t4))
+        ? { label: 'Median L4 / T4 weight', val: `${Number(cmp.median_ratio_l4_over_t4).toFixed(2)}×`, note: 'relative to each baseline' }
+        : null),
   ].filter(Boolean);
 
-  const renderExamples = (title, items) => {
+  const renderDeltaTable = (title, subtitle, items) => {
     if (!Array.isArray(items) || !items.length) return '';
-    return `<div class="bench-cmp-box"><h3>${h(title)}</h3><ul>${items.slice(0, 8).map((item) => {
+    const rows = items.slice(0, 5).map((item) => {
       if (typeof item === 'string') {
         const t = ctx.techniques.get(item);
-        return t ? `<li><a href="/t/${h(t.id)}/">${h(t.title)}</a></li>` : `<li>${h(item)}</li>`;
+        return `<tr><td>${t ? `<a href="/t/${h(t.id)}/">${h(t.title)}</a>` : h(item)}</td><td class="num mono">—</td><td class="num mono">—</td></tr>`;
       }
       if (!item || typeof item !== 'object') return '';
       const id = item.id || item.technique_id || '';
       const t = id ? ctx.techniques.get(id) : null;
       const label = item.title || t?.title || id || 'Specimen';
       const link = t ? `<a href="/t/${h(t.id)}/">${h(label)}</a>` : h(label);
-      const ratio = Number.isFinite(Number(item.ratio ?? item.l4_over_t4)) ? `${Number(item.ratio ?? item.l4_over_t4).toFixed(2)}×` : '';
-      const wa = Number.isFinite(Number(item.weight_a ?? item.t4_weight_x)) ? `${fmtBenchWeight(Number(item.weight_a ?? item.t4_weight_x))}×` : '';
-      const wb = Number.isFinite(Number(item.weight_b ?? item.l4_weight_x)) ? `${fmtBenchWeight(Number(item.weight_b ?? item.l4_weight_x))}×` : '';
-      const detail = [wa && wb ? `${wa} → ${wb}` : '', ratio ? `L4/T4 ${ratio}` : '', item.note || ''].filter(Boolean).join(' · ');
-      return `<li>${link}${detail ? ` <span class="mono">${h(detail)}</span>` : ''}</li>`;
-    }).join('')}</ul></div>`;
+      const wa = Number(item.weight_a ?? item.t4_weight_x);
+      const wb = Number(item.weight_b ?? item.l4_weight_x);
+      const sp = Number(item.speedup_x);
+      const ratio = Number(item.ratio_l4_t4 ?? item.ratio ?? item.l4_over_t4);
+      const shift = Number.isFinite(wa) && Number.isFinite(wb) ? `${fmtBenchWeight(wa)}× → ${fmtBenchWeight(wb)}×` : '—';
+      const rightVal = Number.isFinite(sp) ? `${sp.toFixed(2)}×` : (Number.isFinite(ratio) ? `${ratio.toFixed(2)}×` : '—');
+      return `<tr><td class="bench-cmp-name">${link}</td><td class="num mono">${h(shift)}</td><td class="num mono strong">${h(rightVal)}</td></tr>`;
+    }).join('');
+    return `<div class="bench-cmp-col">
+      <div class="bench-cmp-col-head"><h3>${h(title)}</h3><p>${h(subtitle)}</p></div>
+      <table class="bench-mini-table">
+        <thead><tr><th scope="col">Specimen</th><th scope="col" class="num">T4 → L4 weight</th><th scope="col" class="num">L4 speedup</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
   };
 
   const examplesHtml = [
-    renderExamples('ALU-bound examples', cmp.alu_bound_examples),
-    renderExamples('Bandwidth-bound examples', cmp.bw_bound_examples),
+    renderDeltaTable('Biggest gains on Ada L4', 'ALU-heavy passes that outpace the 2.07× baseline speedup.', cmp.alu_bound_examples),
+    renderDeltaTable('Tightest scaling', 'Memory- and branch-heavy passes scaling closest to baseline.', cmp.bw_bound_examples),
   ].filter(Boolean).join('');
 
-  if (!stats.length && !examplesHtml) return '';
+  if (!kpis.length && !examplesHtml) return '';
+
+  const rhoStr = Number.isFinite(Number(corr.spearman_rho)) ? Number(corr.spearman_rho).toFixed(3) : null;
+  const agreeStr = Number.isFinite(Number(corr.tier_agreement_pct)) ? `${Math.round(Number(corr.tier_agreement_pct))}%` : null;
+  const speedStr = Number.isFinite(Number(rawSp.median)) ? `${Number(rawSp.median).toFixed(2)}×` : null;
+  const takeaway = (rhoStr && agreeStr && speedStr)
+    ? `Weights transfer cleanly from Turing (${hwA}) to Ada Lovelace (${hwB}): rank order holds at ρ = ${rhoStr}, ${agreeStr} stay in the exact same tier (100% within ±1), and ${hwB} runs ${speedStr} faster in raw time.`
+    : `Paired 1080p sweep comparing ${hwA} against ${hwB} to validate cross-architecture weight stability.`;
+
   return `<section id="cross-arch" class="bench-compare" aria-labelledby="bench-cmp-h">
-  <h2 id="bench-cmp-h" class="section-title">Cross-architecture invariance (${h(hwA)} vs ${h(hwB)})</h2>
-  ${stats.length ? `<div class="bench-cmp-stats">${stats.map(([k, v]) => `<div><span class="bench-cmp-k">${h(k)}</span><strong>${h(v)}</strong></div>`).join('')}</div>` : ''}
+  <div class="bench-section-head">
+    <h2 id="bench-cmp-h" class="section-title">Cross-architecture validation</h2>
+    <span class="bench-section-meta">${h(hwA)} vs. ${h(hwB)}</span>
+  </div>
+  <p class="bench-takeaway">${h(takeaway)}</p>
+  ${kpis.length ? `<dl class="bench-ledger bench-cmp-ledger">${kpis.map((k) => `<div class="bench-stat"><dt>${k.labelHtml || h(k.label)}</dt><dd><strong>${h(k.val)}</strong><span>${h(k.note)}</span></dd></div>`).join('')}</dl>` : ''}
   ${examplesHtml ? `<div class="bench-cmp-grid">${examplesHtml}</div>` : ''}
 </section>`;
 }
 
 export function benchmarksPage(ctx) {
   const gw = ctx.gpuWeights || { count: 0, by_technique: {} };
+  const cmp = ctx.gpuWeightsComparison || null;
   const colabUrl = ctx.COLAB_BENCH_URL || gw.notebook || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
   const byTech = gw.by_technique || {};
 
@@ -920,80 +972,129 @@ export function benchmarksPage(ctx) {
   const maxW = Math.max(100, ...rows.map((r) => r.weight_x));
   const logMin = Math.log10(0.5);
   const logMax = Math.log10(Math.max(100, maxW));
-  const barPct = (w) => Math.max(3, Math.min(100, Math.round(((Math.log10(Math.max(0.5, w)) - logMin) / Math.max(0.01, logMax - logMin)) * 100)));
+  const barPct = (w) => Math.max(6, Math.min(100, Math.round(((Math.log10(Math.max(0.5, w)) - logMin) / Math.max(0.01, logMax - logMin)) * 100)));
 
   const tierCounts = Object.fromEntries(WEIGHT_TIERS.map((ti) => [ti.id, rows.filter((r) => r.tier === ti.id).length]));
   const domainsPresent = [...new Set(rows.map((r) => r.domain))]
     .map((id) => ({ id, label: SHORT[id] || ctx.domainById?.get(id)?.title || id }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const gpuName = (gw.hardware?.gpu || 'NVIDIA Tesla T4').replace(/\/PCIe\/SSE2$/i, '');
-  const resolution = gw.hardware?.resolution || '1920x1080';
-  const baselineMs = Number.isFinite(gw.baseline?.p50_ms) ? gw.baseline.p50_ms.toFixed(4) : '0.0329';
-  const driftPct = Number.isFinite(gw.methodology?.thermal_drift_pct) ? gw.methodology.thermal_drift_pct.toFixed(2) : null;
+  const gpuName = cleanGpuName(gw.hardware?.gpu, 'Tesla T4');
+  const resolution = (gw.hardware?.resolution || '1920x1080').replace('x', '×');
+  const baselineMsNum = Number.isFinite(gw.baseline?.p50_ms) ? gw.baseline.p50_ms : 0.0329;
+  const baselineMs = baselineMsNum.toFixed(4);
+  const driftPct = Number.isFinite(gw.methodology?.thermal_drift_pct) ? gw.methodology.thermal_drift_pct.toFixed(1) : null;
   const timedFrames = gw.methodology?.timed_frames || 40;
   const probes = gw.methodology?.baseline_probes || null;
   const medianW = rows.length ? rows[Math.floor(rows.length / 2)].weight_x : null;
+  const under60 = rows.filter((r) => Number.isFinite(r.p50_ms) && r.p50_ms <= 16.6667).length;
+  const r2Val = Number.isFinite(Number(cmp?.correlation?.log_r2)) ? Number(cmp.correlation.log_r2).toFixed(4) : null;
 
-  const tableRowsHtml = rows.map((r) => `<tr data-id="${h(r.id)}" data-title="${h(`${r.title} ${r.id} ${r.domainLabel}`.toLowerCase())}" data-domain="${h(r.domain)}" data-tier="${h(r.tier)}" data-weight="${r.weight_x}" data-p50="${r.p50_ms}" data-p95="${r.p95_ms}" data-live="${r.live ? '1' : '0'}">
-  <td class="bench-tech">${r.exists ? `<a href="/t/${h(r.id)}/">${h(r.title)}</a>` : h(r.title)}${r.authority ? ` <span class="authority">${h(r.authority)}</span>` : ''}</td>
+  const maxTierCount = Math.max(1, ...WEIGHT_TIERS.map((ti) => tierCounts[ti.id]));
+  const mobileBarsHtml = `<div class="bench-hist-mobile" role="list" aria-label="Specimen counts by GPU weight tier">${WEIGHT_TIERS.map((ti) => {
+    const c = tierCounts[ti.id];
+    const pct = Math.max(6, Math.round((c / maxTierCount) * 100));
+    return `<button type="button" class="bench-mbar" data-bench-hist-tier="${h(ti.id)}" role="listitem">
+      <span class="bench-mbar-head"><strong>${h(ti.label)}</strong><span class="mono">${h(ti.range)}</span><span class="bench-mbar-n mono">${c}</span></span>
+      <span class="bench-mbar-track" aria-hidden="true"><span style="width:${pct}%"></span></span>
+    </button>`;
+  }).join('')}</div>`;
+
+  const tierPips = (tier) => {
+    const lv = WEIGHT_TIERS.find((x) => x.id === tier)?.level || 3;
+    return `<span class="bench-pips" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i${i <= lv ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  };
+
+  const tableRowsHtml = rows.map((r) => {
+    const over60 = Number.isFinite(r.p50_ms) && r.p50_ms > 16.6667;
+    return `<tr data-id="${h(r.id)}" data-title="${h(`${r.title} ${r.id} ${r.domainLabel}`.toLowerCase())}" data-domain="${h(r.domain)}" data-tier="${h(r.tier)}" data-weight="${r.weight_x}" data-p50="${r.p50_ms}" data-p95="${r.p95_ms}" data-live="${r.live ? '1' : '0'}">
+  <td class="bench-tech">
+    <div class="bench-tech-main">${r.exists ? `<a href="/t/${h(r.id)}/">${h(r.title)}</a>` : h(r.title)}${r.authority ? ` <span class="authority">${h(r.authority)}</span>` : ''}</div>
+    <div class="bench-tech-sub"><span class="fam-dot" style="background:var(--c-${h(r.domain)}, var(--ink-3))" aria-hidden="true"></span>${h(r.domainLabel)} · ${h(r.tier)}</div>
+  </td>
   <td class="bench-dom"><span class="fam-dot" style="background:var(--c-${h(r.domain)}, var(--ink-3))" aria-hidden="true"></span>${h(r.domainLabel)}</td>
-  <td class="bench-weight"><span class="bench-w-val"><strong>${fmtBenchWeight(r.weight_x)}×</strong></span><span class="bench-bar" aria-hidden="true"><span style="width:${barPct(r.weight_x)}%"></span></span></td>
-  <td class="bench-tier-cell"><span class="bench-tier tier-${h(r.tier)}">${h(r.tier)}</span></td>
-  <td class="bench-ms mono">${fmtBenchMs(r.p50_ms)} / ${fmtBenchMs(r.p95_ms)}</td>
-  <td class="bench-live">${r.live && r.exists ? `<a class="tool-tag" href="/t/${h(r.id)}/#live">Live →</a>` : '<span class="bench-muted">—</span>'}</td>
-</tr>`).join('\n');
+  <td class="bench-weight"><span class="bench-w-val">${fmtBenchWeight(r.weight_x)}×</span><span class="bench-bar tier-${h(r.tier)}" aria-hidden="true"><span style="width:${barPct(r.weight_x)}%"></span></span></td>
+  <td class="bench-tier-cell"><span class="bench-tier-lbl tier-${h(r.tier)}">${tierPips(r.tier)}${h(r.tier)}</span></td>
+  <td class="bench-ms mono${over60 ? ' is-over' : ''}"><span class="p50">${fmtBenchMs(r.p50_ms)}</span><span class="p95"> / ${fmtBenchMs(r.p95_ms)}</span></td>
+  <td class="bench-live">${r.live && r.exists ? `<a class="bench-inspect" href="/t/${h(r.id)}/#live">Inspect →</a>` : '<span class="bench-muted">—</span>'}</td>
+</tr>`;
+  }).join('\n');
 
   const body = `<div class="bench-page" data-bench-page>
-<h1 class="page-title">GPU Weight Atlas</h1>
-<p class="page-intro">Standardized hardware GPU cost across <strong>${rows.length}</strong> live shader specimens, measured on an NVIDIA ${h(gpuName)} at ${h(resolution.replace('x', '×'))} using OpenGL <code>GL_TIME_ELAPSED</code> timer queries (${timedFrames} frames each). Every specimen is expressed as a multiple of the <strong>1.0×</strong> fullscreen Lambert reference baseline (<code>${baselineMs} ms</code> median).</p>
-
-<div class="arena-strip bench-strip">
-  <div><strong>${rows.length}</strong> specimens</div>
-  <div><strong>${h(gpuName)}</strong> · ${h(resolution.replace('x', '×'))}</div>
-  <div><strong>${baselineMs} ms</strong> 1.0× baseline</div>
-  ${driftPct ? `<div><strong>${driftPct}%</strong> thermal drift${probes ? ` (${probes} probes)` : ''}</div>` : ''}
-  ${medianW ? `<div><strong>${fmtBenchWeight(medianW)}×</strong> median weight</div>` : ''}
-  <div class="arena-cta">
-    <a class="lab-btn lg solid" href="${h(colabUrl)}" target="_blank" rel="noopener">Open in Colab</a>
-    <a class="lab-btn lg" href="/api/v1/benchmarks.json">JSON API</a>
+<header class="bench-head">
+  <div class="bench-head-copy">
+    <h1 class="page-title">GPU Weight Atlas</h1>
+    <p class="page-intro">Hardware shader cost across <strong>${rows.length}</strong> live specimens, normalized to a <strong>1.0×</strong> fullscreen Lambert reference so relative weights transfer across GPUs.</p>
   </div>
-</div>
+  <div class="bench-head-acts">
+    <a class="lab-btn solid" href="${h(colabUrl)}" target="_blank" rel="noopener">Run in Colab ↗</a>
+    <a class="lab-btn" href="/api/v1/benchmarks.json">JSON API</a>
+  </div>
+</header>
+
+<dl class="bench-ledger" aria-label="Benchmark summary">
+  <div class="bench-stat">
+    <dt>Reference GPU</dt>
+    <dd><strong>${h(gpuName)}</strong><span>${h(resolution)} · GL_TIME_ELAPSED</span></dd>
+  </div>
+  <div class="bench-stat">
+    <dt>1.0× Baseline</dt>
+    <dd><strong>${baselineMs} ms</strong><span>Lambert sphere · ${timedFrames} frames</span></dd>
+  </div>
+  <div class="bench-stat">
+    <dt>Median Weight</dt>
+    <dd><strong>${medianW ? `${fmtBenchWeight(medianW)}×` : '—'}</strong><span>${under60} / ${rows.length} under 16.6 ms</span></dd>
+  </div>
+  <div class="bench-stat">
+    ${r2Val
+      ? `<dt>Cross-GPU Fit</dt><dd><strong><a href="#cross-arch">R² = ${r2Val}</a></strong><span>T4 vs. L4 · 100% ±1 tier</span></dd>`
+      : `<dt>Thermal Drift</dt><dd><strong>${driftPct ? `${driftPct}%` : '—'}</strong><span>${probes ? `${probes} baseline probes` : 'P0 clock locked'}</span></dd>`}
+  </div>
+</dl>
 
 <section class="bench-hist-section" aria-labelledby="bench-dist-h">
-  <h2 id="bench-dist-h" class="section-title">Distribution by GPU weight tier</h2>
+  <div class="bench-section-head">
+    <h2 id="bench-dist-h" class="section-title">Distribution by weight tier</h2>
+    <span class="bench-section-meta" data-bench-hist-hint>Click a tier to filter below</span>
+  </div>
   <figure class="bench-hist-plate">
-    ${renderWeightHistogramSvg(rows)}
-    <figcaption>Log-scale histogram of <code>weight_x = p50_ms / ${baselineMs} ms</code> across five tiers (${WEIGHT_TIERS.map((ti) => `${ti.label.toLowerCase()} ${ti.range}: ${tierCounts[ti.id]}`).join(' · ')}). Measured ${h(fmtDate(gw.generated_at)) || 'via Colab T4 sweep'}; see <a href="/about/">Method</a> for protocol details.</figcaption>
+    <div class="bench-hist-desktop">${renderWeightHistogramSvg(rows, baselineMsNum)}</div>
+    ${mobileBarsHtml}
+    <figcaption><code>weight_x = p50_ms / ${baselineMs} ms</code> · Measured <span class="nowrap">${h(fmtDate(gw.generated_at)) || 'via Colab T4 sweep'}</span>${driftPct ? ` · ${driftPct}% drift${probes ? ` (${probes} probes)` : ''}` : ''} · <a href="/about/">Method</a></figcaption>
   </figure>
 </section>
 
 ${renderCrossArchComparison(ctx)}
 
 <section class="bench-table-section" aria-labelledby="bench-table-h">
-  <h2 id="bench-table-h" class="section-title">All ${rows.length} timed specimens</h2>
+  <div class="bench-section-head">
+    <h2 id="bench-table-h" class="section-title">Specimen leaderboard</h2>
+    <span class="bench-count" data-bench-count aria-live="polite">${rows.length} of ${rows.length} specimens</span>
+  </div>
   <div class="bench-controls" data-bench-controls hidden>
-    <div class="bench-pills" role="group" aria-label="Filter by GPU weight tier">
-      <button type="button" class="studio-starter-btn active" data-bench-tier="all" aria-pressed="true">All (${rows.length})</button>
-      ${WEIGHT_TIERS.map((ti) => `<button type="button" class="studio-starter-btn" data-bench-tier="${h(ti.id)}" aria-pressed="false">${h(ti.label)} <span class="mono">${ti.range}</span> (${tierCounts[ti.id]})</button>`).join('')}
+    <div class="bench-toolbar-top">
+      <div class="bench-pills" role="group" aria-label="Filter by GPU weight tier">
+        <button type="button" class="bench-pill active" data-bench-tier="all" aria-pressed="true">All <span class="n">${rows.length}</span></button>
+        ${WEIGHT_TIERS.map((ti) => `<button type="button" class="bench-pill" data-bench-tier="${h(ti.id)}" aria-pressed="false">${h(ti.label)} <span class="n">${tierCounts[ti.id]}</span></button>`).join('')}
+      </div>
+      <button type="button" class="bench-reset" data-bench-reset hidden>Reset filters</button>
     </div>
     <div class="bench-filters">
-      <label><span>Family</span><select data-bench-domain aria-label="Filter by family"><option value="">All families</option>${domainsPresent.map((d) => `<option value="${h(d.id)}">${h(d.label)}</option>`).join('')}</select></label>
-      <label><span>Search</span><input type="search" data-bench-search placeholder="Filter techniques…" aria-label="Search timed techniques"></label>
-      <label><span>Sort</span><select data-bench-sort aria-label="Sort table"><option value="weight-asc">GPU Weight ↑ (lightest)</option><option value="weight-desc">GPU Weight ↓ (heaviest)</option><option value="p50-asc">p50 ms ↑</option><option value="p50-desc">p50 ms ↓</option><option value="title-asc">Title A–Z</option></select></label>
+      <label class="bench-search-wrap"><span class="vh">Search techniques</span><input type="search" data-bench-search placeholder="Search ${rows.length} techniques…" aria-label="Search timed techniques"></label>
+      <label><span class="vh">Filter by family</span><select data-bench-domain aria-label="Filter by family"><option value="">All families</option>${domainsPresent.map((d) => `<option value="${h(d.id)}">${h(d.label)}</option>`).join('')}</select></label>
+      <label><span class="vh">Sort table</span><select data-bench-sort aria-label="Sort table"><option value="weight-asc">Weight: lightest first</option><option value="weight-desc">Weight: heaviest first</option><option value="p50-asc">Frame time: fastest</option><option value="p50-desc">Frame time: slowest</option><option value="title-asc">Name: A–Z</option></select></label>
     </div>
-    <p class="bench-count" data-bench-count aria-live="polite">Showing ${rows.length} of ${rows.length} specimens.</p>
   </div>
   <div class="bench-table-wrap">
     <table class="range bench-table" data-bench-table>
       <thead>
         <tr>
           <th scope="col" data-bench-sort-col="title" aria-sort="none">Technique</th>
-          <th scope="col">Domain</th>
-          <th scope="col" data-bench-sort-col="weight" aria-sort="ascending">GPU Weight (× baseline)</th>
-          <th scope="col">Tier</th>
-          <th scope="col" data-bench-sort-col="p50" aria-sort="none">p50 / p95 (ms)</th>
-          <th scope="col">Live</th>
+          <th scope="col" class="bench-col-dom">Family</th>
+          <th scope="col" class="num" data-bench-sort-col="weight" aria-sort="ascending">Weight</th>
+          <th scope="col" class="bench-col-tier">Tier</th>
+          <th scope="col" class="num" data-bench-sort-col="p50" aria-sort="none">p50<span class="bench-hdr-p95"> / p95</span> ms</th>
+          <th scope="col" class="num bench-col-live">Lab</th>
         </tr>
       </thead>
       <tbody>
