@@ -262,7 +262,7 @@ export function initSpecimenLab() {
   let active = false;
   let raf = 0;
 
-  async function launch(initialValues = null) {
+  async function launch(initialValues = null, { fromHash = false } = {}) {
     if (active) return;
     active = true;
     const startBtn = bar.querySelector('[data-lab-start]');
@@ -307,7 +307,22 @@ export function initSpecimenLab() {
     stage.appendChild(splitWrap);
 
     img.hidden = true;
+    plate.classList.add('is-live');
     img.after(stage);
+
+    const syncCanvasSize = () => {
+      const w = stage.clientWidth || 512;
+      const h = stage.clientHeight || 512;
+      const nextW = 512;
+      const nextH = Math.max(256, Math.min(768, Math.round(512 * (h / Math.max(1, w)))));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
+    };
+    syncCanvasSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncCanvasSize) : null;
+    if (ro) ro.observe(stage);
 
     const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
     if (!gl) {
@@ -361,24 +376,51 @@ export function initSpecimenLab() {
     canvas.addEventListener('pointerdown', () => { mouse[2] = 1; });
     canvas.addEventListener('pointerup', () => { mouse[2] = 0; });
 
-    // Controls panel
-    const panel = document.createElement('div');
-    panel.className = 'lab-panel';
-    panel.innerHTML = `
-      <div class="lab-controls">
-        <button type="button" class="lab-btn" data-pause aria-pressed="false">Pause</button>
-        <button type="button" class="lab-btn" data-split aria-pressed="false">A/B</button>
-        <button type="button" class="lab-btn" data-bench>Benchmark</button>
-        <button type="button" class="lab-btn" data-share>Share</button>
-        <button type="button" class="lab-btn" data-copy-glsl>Copy GLSL</button>
-        ${paramDefs.length ? '<button type="button" class="lab-btn" data-reset>Reset</button>' : ''}
+    // Semi-transparent optical-instrument HUD overlaid directly on the live viewer
+    const hudTop = document.createElement('div');
+    hudTop.className = 'lab-hud lab-hud-top';
+    hudTop.innerHTML = `
+      <span class="lab-live-tag"><span class="dot" aria-hidden="true"></span>Live</span>
+      <div class="lab-hud-acts">
+        <button type="button" class="lab-hud-btn" data-pause aria-pressed="false">Pause</button>
+        <button type="button" class="lab-hud-btn" data-split aria-pressed="false">A/B</button>
+        <button type="button" class="lab-hud-btn" data-bench>Bench</button>
+        <button type="button" class="lab-hud-btn" data-hud-toggle aria-expanded="true">Hide</button>
+        <button type="button" class="lab-hud-btn" data-stop aria-label="Close live viewer">×</button>
       </div>
-      <div class="lab-split-ctl" hidden><label><span>A/B split<output data-split-out>50%</output></span><input class="tx-range" type="range" min="0" max="100" value="50" data-split-range></label></div>
-      ${paramDefs.length ? `<div class="lab-sliders">${paramDefs.map((d) => `<label><span>${esc(d.name)}<output data-out="${esc(d.name)}">${Number(values[d.name]).toFixed(d.type === 'int' ? 0 : 3)}</output></span><input class="tx-range" type="range" data-param="${esc(d.name)}" min="${d.min}" max="${d.max}" step="${d.step}" value="${values[d.name]}"></label>`).join('')}</div>` : '<p class="lab-note">Move pointer over canvas to interact.</p>'}
-      <div class="lab-bench-out" data-bench-out aria-live="polite"></div>
     `;
-    bar.innerHTML = `<span class="lab-live-tag"><span class="dot" aria-hidden="true"></span>Live</span><a class="lab-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Studio</a><button type="button" class="lab-btn" data-stop>Close</button>`;
-    bar.after(panel);
+
+    const panel = document.createElement('div');
+    panel.className = 'lab-hud lab-hud-bottom lab-panel';
+    panel.innerHTML = `
+      <div class="lab-split-ctl" hidden><label><span>A/B split<output data-split-out>50%</output></span><input class="tx-range" type="range" min="0" max="100" value="50" data-split-range></label></div>
+      ${paramDefs.length ? `<div class="lab-sliders${paramDefs.length >= 2 ? ' cols-2' : ''}">${paramDefs.map((d) => `<label><span>${esc(d.name)}<output data-out="${esc(d.name)}">${Number(values[d.name]).toFixed(d.type === 'int' ? 0 : 3)}</output></span><input class="tx-range" type="range" data-param="${esc(d.name)}" min="${d.min}" max="${d.max}" step="${d.step}" value="${values[d.name]}"></label>`).join('')}</div>` : '<p class="lab-note">Drag over canvas to interact.</p>'}
+      <div class="lab-bench-out" data-bench-out aria-live="polite"></div>
+      <div class="lab-hud-foot">
+        <button type="button" class="lab-hud-btn" data-share>Share</button>
+        <button type="button" class="lab-hud-btn" data-copy-glsl>Copy GLSL</button>
+        ${paramDefs.length ? '<button type="button" class="lab-hud-btn" data-reset>Reset</button>' : ''}
+        <a class="lab-hud-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Studio →</a>
+      </div>
+    `;
+
+    stage.appendChild(hudTop);
+    stage.appendChild(panel);
+    bar.hidden = true;
+
+    // Ensure the live viewer + HUD are fully visible in the viewport
+    const r = stage.getBoundingClientRect();
+    if (r.top < 20 || r.bottom > window.innerHeight - 20) {
+      stage.scrollIntoView({ behavior: fromHash ? 'instant' : 'smooth', block: 'center' });
+    }
+
+    const hudToggleBtn = hudTop.querySelector('[data-hud-toggle]');
+    const setHudOpen = (open) => {
+      panel.hidden = !open;
+      hudToggleBtn.setAttribute('aria-expanded', String(open));
+      hudToggleBtn.textContent = open ? 'Hide' : 'Controls';
+    };
+    hudToggleBtn.addEventListener('click', () => setHudOpen(panel.hidden));
 
     const syncHash = () => {
       const encoded = encodeState(values);
@@ -403,17 +445,20 @@ export function initSpecimenLab() {
       }
     });
 
-    panel.querySelector('[data-pause]').addEventListener('click', (e) => {
+    hudTop.querySelector('[data-pause]').addEventListener('click', (e) => {
       paused = !paused;
       e.target.textContent = paused ? 'Play' : 'Pause';
       e.target.setAttribute('aria-pressed', String(paused));
     });
 
-    panel.querySelector('[data-split]').addEventListener('click', (e) => {
+    hudTop.querySelector('[data-split]').addEventListener('click', (e) => {
       const show = splitWrap.hidden;
       splitWrap.hidden = !show;
       panel.querySelector('.lab-split-ctl').hidden = !show;
-      if (show) splitWrap.style.clipPath = 'inset(0 50% 0 0)';
+      if (show) {
+        splitWrap.style.clipPath = 'inset(0 50% 0 0)';
+        setHudOpen(true);
+      }
       e.target.setAttribute('aria-pressed', String(show));
     });
 
@@ -441,10 +486,11 @@ export function initSpecimenLab() {
       catch { e.target.textContent = 'Copy failed'; }
     });
 
-    panel.querySelector('[data-bench]').addEventListener('click', async (e) => {
+    hudTop.querySelector('[data-bench]').addEventListener('click', async (e) => {
       const outEl = panel.querySelector('[data-bench-out]');
+      setHudOpen(true);
       e.target.disabled = true;
-      e.target.textContent = 'Measuring…';
+      e.target.textContent = '…';
       cancelAnimationFrame(raf);
       const res = await runBenchmark(gl, drawFrame, canvas.width, canvas.height);
       const subJson = {
@@ -457,22 +503,24 @@ export function initSpecimenLab() {
         hardware: { gpu: res.gpu, resolution: res.resolution },
         measurement: { p50_ms: res.p50_ms, p95_ms: res.p95_ms, frames: res.frames, method: res.method },
       };
-      outEl.innerHTML = `<div class="bench-card"><div class="bench-head"><span><strong>${res.p50_ms} ms</strong> median · ${res.p95_ms} ms p95 · ~${res.fps_est} fps</span><button type="button" class="lab-btn" data-copy-bench>Copy JSON</button></div><span class="mono">${esc(res.gpu)} · ${res.resolution} · ${res.frames} frames</span></div>`;
+      outEl.innerHTML = `<div class="bench-card"><div class="bench-head"><span><strong>${res.p50_ms} ms</strong> p50 · ${res.p95_ms} ms p95 · ~${res.fps_est} fps</span><button type="button" class="lab-hud-btn" data-copy-bench>Copy JSON</button></div><span class="mono">${esc(res.gpu)} · ${res.resolution}</span></div>`;
       outEl.querySelector('[data-copy-bench]').addEventListener('click', async (ev) => {
         try { await navigator.clipboard.writeText(JSON.stringify(subJson, null, 2)); ev.target.textContent = 'Copied'; setTimeout(() => (ev.target.textContent = 'Copy JSON'), 1400); } catch {}
       });
       e.target.disabled = false;
-      e.target.textContent = 'Benchmark';
+      e.target.textContent = 'Bench';
       lastTs = performance.now();
       raf = requestAnimationFrame(tick);
     });
 
-    bar.querySelector('[data-stop]').addEventListener('click', () => {
+    hudTop.querySelector('[data-stop]').addEventListener('click', () => {
       cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
       if (prog) gl.deleteProgram(prog);
       stage.remove();
-      panel.remove();
+      plate.classList.remove('is-live');
       img.hidden = false;
+      bar.hidden = false;
       active = false;
       bar.innerHTML = `<button type="button" class="lab-btn solid" data-lab-start>Run live</button><a class="lab-btn" href="/studio/#nodes=${encodeURIComponent(techId)}">Open in Studio</a>`;
       bar.querySelector('[data-lab-start]').addEventListener('click', () => launch());
@@ -484,6 +532,6 @@ export function initSpecimenLab() {
   // Auto-launch if URL hash carries #live or #preset=...
   if (location.hash.includes('live') || location.hash.includes('preset=')) {
     const m = location.hash.match(/preset=([A-Za-z0-9_-]+)/);
-    launch(m ? decodeState(m[1]) : null);
+    launch(m ? decodeState(m[1]) : null, { fromHash: true });
   }
 }
