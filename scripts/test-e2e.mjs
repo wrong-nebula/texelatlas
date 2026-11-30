@@ -203,6 +203,8 @@ async function main() {
       assert.ok(arena.open_cross_bounties >= 1, `Expected open bounties >= 1, got ${arena.open_cross_bounties}`);
       const bench = await (await fetch(`${BASE}/api/v1/benchmarks.json`)).json();
       assert.equal(typeof bench.by_technique, 'object');
+      assert.ok(bench.colab_notebook?.includes('texel_gpu_bench.ipynb'), 'Expected colab_notebook link in /api/v1/benchmarks.json');
+      assert.equal(typeof bench.standardized_gpu_weights?.by_technique, 'object');
       const tools = await (await fetch(`${BASE}/api/v1/tools.json`)).json();
       assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
       const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();

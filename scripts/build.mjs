@@ -38,6 +38,25 @@ const support = readJSON(p('data/_provenance/support.json'), {});
 const illustrations = readJSON(p('data/_provenance/illustrations.json'), {});
 const submissions = readJSON(p('data/_provenance/submissions.json'), { items: [] });
 const benchmarks = readJSON(p('data/_provenance/benchmarks.json'), { count: 0, by_technique: {} });
+const COLAB_BENCH_URL = 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
+const gpuWeights = readJSON(p('data/_provenance/gpu-weights.json'), { count: 0, baseline: null, hardware: null, methodology: null, by_technique: {} });
+function gpuWeightOf(id) {
+  const row = gpuWeights?.by_technique?.[id];
+  if (!row) return null;
+  return {
+    weight_x: row.weight_x,
+    tier: row.tier,
+    p50_ms: row.p50_ms,
+    p95_ms: row.p95_ms,
+    baseline_p50_ms: gpuWeights.baseline?.p50_ms ?? null,
+    gpu: gpuWeights.hardware?.gpu || 'NVIDIA T4',
+    resolution: gpuWeights.hardware?.resolution || '1920x1080',
+    method: row.method || 'opengl-timer-query',
+    frames: row.frames || 40,
+    preset_id: row.preset_id,
+    generated_at: gpuWeights.generated_at || null,
+  };
+}
 const SOLVES = Object.assign({}, ...listJSON(p('data/enrich')).filter((f) => path.basename(f).startsWith('solves')).map((f) => readJSON(f)));
 const ENGINE_LABEL = { threejs: 'three.js', babylonjs: 'Babylon.js', godot: 'Godot', unity: 'Unity', unreal: 'Unreal Engine', blender: 'Blender', webgpu: 'WebGPU', metal: 'Metal' };
 const supportText = (id) => Object.entries(support).map(([eng, e]) => [eng, e.cells?.[id]]).filter(([, c]) => c && ['builtin', 'official', 'plugin'].includes(c.level)).map(([eng, c]) => `${ENGINE_LABEL[eng] || eng} ${c.level === 'builtin' ? 'built in' : c.level}${c.how ? ` (${c.how})` : ''}`).join('; ');
@@ -139,6 +158,7 @@ function chooseTable() {
     tools: t._tools || [],
     live: (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)),
     presets_rendered: (t.presets || []).filter((pr) => presetProofs[pr.id]?.ok).length,
+    gpu_weight: gpuWeightOf(t.id),
     trade_offs: plain(idsToTitles(t.when_to_use)).slice(0, 400),
   }));
 }
@@ -160,7 +180,8 @@ function techniqueMarkdown(t) {
   if (t.solves?.length) L.push('## Reach for it when', '', ...t.solves.map((x) => `- ${x}`), '');
   L.push('## How it works', '', linkIds(t.how_it_works), '');
   L.push('## When to use it', '', linkIds(t.when_to_use), '');
-  if (t.cost) L.push('## Cost', '', `${t.cost.class}${t.cost.notes ? ` — ${t.cost.notes}` : ''}`, '');
+  const gw = gpuWeightOf(t.id);
+  if (t.cost || gw) L.push('## Cost', '', ...(t.cost ? [`${t.cost.class}${t.cost.notes ? ` — ${t.cost.notes}` : ''}`] : []), ...(gw ? [`Measured GPU Weight: ${gw.weight_x}× baseline (${gw.tier}) — ${gw.p50_ms} ms median / ${gw.p95_ms} ms p95 on ${gw.gpu} @ ${gw.resolution} (${gw.method}).`] : []), '');
   if (t.failure_modes?.length) L.push('## Failure modes', '', ...t.failure_modes.map((f) => `- ${f}`), '');
   const sup = Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]]).filter(([, c]) => c && ['builtin', 'official', 'plugin'].includes(c.level));
   if (sup.length) L.push('## Engine support', '', ...sup.map(([eng, c]) => `- ${eng}: ${c.level}${c.how ? ` — \`${c.how}\`` : ''}${c.evidence ? ` (evidence: ${c.evidence.url}, checked ${c.evidence.checked_at.slice(0, 10)})` : ''}${c.note ? ` — ${c.note}` : ''}`), '');
@@ -231,7 +252,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, tools, toolsList, ogManifest,
+    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightOf, COLAB_BENCH_URL, tools, toolsList, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -270,7 +291,8 @@ function main() {
   for (const e of lineage.edges || []) edges.push({ ...e });
   out('api/v1/graph.json', JSON.stringify({ nodes: idx.map(({ id, title, domain, stage }) => ({ id, title, domain, stage })), edges }));
   for (const t of techniques.values()) {
-    const full = { ...t, authority: authority(t), url: `${SITE}/t/${t.id}/`, sources: t.sources.map((r) => ({ role: r.role, ...sources.get(r.key) })), presets: t.presets.map((pr) => ({ ...pr, proof: presetStatus(pr) })) };
+    const gw = gpuWeightOf(t.id);
+    const full = { ...t, authority: authority(t), url: `${SITE}/t/${t.id}/`, ...(gw ? { gpu_weight: gw } : {}), sources: t.sources.map((r) => ({ role: r.role, ...sources.get(r.key) })), presets: t.presets.map((pr) => ({ ...pr, proof: presetStatus(pr) })) };
     for (const k of Object.keys(full)) if (k.startsWith('_')) delete full[k];
     out(`api/v1/t/${t.id}.json`, JSON.stringify(full, null, 1));
     out(`t/${t.id}.md`, techniqueMarkdown(t));
@@ -278,7 +300,19 @@ function main() {
   out('api/v1/sources.json', JSON.stringify([...sources.values()]));
   out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
   out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList }));
-  out('api/v1/benchmarks.json', JSON.stringify({ built_at: BUILT_AT, ...benchmarks }));
+  out('api/v1/benchmarks.json', JSON.stringify({
+    built_at: BUILT_AT,
+    colab_notebook: COLAB_BENCH_URL,
+    standardized_gpu_weights: {
+      count: gpuWeights.count || 0,
+      generated_at: gpuWeights.generated_at || null,
+      hardware: gpuWeights.hardware || null,
+      baseline: gpuWeights.baseline || null,
+      methodology: gpuWeights.methodology || null,
+      by_technique: gpuWeights.by_technique || {},
+    },
+    ...benchmarks,
+  }));
   const arenaProofs = (submissions.items || []).filter((s) => s.kind === 'cross-proof');
   const openCrosses = [...ideas.values()].filter((i) => i.status === 'untested' && !arenaProofs.some((p) => p.idea_id === i.id)).map((i) => ({ id: i.id, title: i.title, techniques: i.techniques, difficulty: i.difficulty, budget: i.budget, url: `${SITE}/ideas/${i.id}/`, studio_url: `${SITE}/studio/#idea=${i.id}&nodes=${i.techniques.join(',')}` }));
   out('api/v1/arena.json', JSON.stringify({ built_at: BUILT_AT, verified_submissions: submissions.items?.length || 0, reproduced_crosses: arenaProofs.filter((p) => p.status === 'reproduced' || p.status === 'pareto-leader').length, open_cross_bounties: openCrosses.length, proofs: arenaProofs, open_bounties: openCrosses }));

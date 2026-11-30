@@ -218,9 +218,17 @@ function lineageHtml(ctx, t) {
 }
 
 function benchmarksHtml(ctx, t) {
+  const gw = ctx.gpuWeightOf?.(t.id);
   const rows = ctx.benchmarks?.by_technique?.[t.id] || [];
-  if (!rows.length) return '';
-  return `<section id="benchmarks"><h2>Measured GPU timing</h2><table class="range"><thead><tr><th scope="col">Preset</th><th scope="col">GPU</th><th scope="col">Median / p95</th><th scope="col">Method</th></tr></thead><tbody>${rows.map((b) => `<tr><td class="mono">${h(b.preset_id)}</td><td>${h(b.gpu)} <span class="ver">${h(b.resolution)}</span></td><td><strong>${b.p50_ms} ms</strong> / ${b.p95_ms} ms</td><td class="how"><code>${h(b.method)}</code> · ${b.frames} frames · by ${h(b.contributor)}</td></tr>`).join('')}</tbody></table></section>`;
+  const hasLive = (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime));
+  if (!gw && !rows.length && !hasLive) return '';
+  const colabUrl = ctx.COLAB_BENCH_URL || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
+  if (!gw && !rows.length) {
+    return `<section id="benchmarks"><h2>Measured GPU weight</h2><p style="font:450 14px/1.55 var(--sans);color:var(--ink-2)">Not yet timed in the standardized NVIDIA T4 sweep. Run the browser profiler above, or time all live specimens at 1080p in <a href="${h(colabUrl)}" rel="noopener">Google Colab (NVIDIA T4)</a>.</p></section>`;
+  }
+  const gwRow = gw ? `<tr><td class="mono">${h(gw.preset_id)}</td><td>${h(gw.gpu)} <span class="ver">${h(gw.resolution)}</span></td><td><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)})</span> · ${gw.p50_ms} ms / ${gw.p95_ms} ms</td><td class="how"><code>${h(gw.method)}</code> · ${gw.frames} frames · <a href="${h(colabUrl)}" rel="noopener">Colab T4 sweep</a></td></tr>` : '';
+  const subRows = rows.map((b) => `<tr><td class="mono">${h(b.preset_id)}</td><td>${h(b.gpu)} <span class="ver">${h(b.resolution)}</span></td><td>${typeof b.weight_x === 'number' ? `<strong>${b.weight_x}×</strong> · ` : ''}<strong>${b.p50_ms} ms</strong> / ${b.p95_ms} ms</td><td class="how"><code>${h(b.method)}</code> · ${b.frames} frames · by ${h(b.contributor)}</td></tr>`).join('');
+  return `<section id="benchmarks"><h2>Measured GPU weight &amp; timing</h2><table class="range"><thead><tr><th scope="col">Preset</th><th scope="col">GPU</th><th scope="col">Weight / p50 / p95</th><th scope="col">Method</th></tr></thead><tbody>${gwRow}${subRows}</tbody></table></section>`;
 }
 
 export function technique(ctx, t) {
@@ -253,6 +261,7 @@ ${plateFigure(ctx, t)}
 <dl class="facts">
 <dt>Stage</dt><dd>${h(STAGE[t.stage])}</dd>
 <dt>Speed</dt><dd>${h(REALTIME[t.realtime])}${t.cost?.class ? ` · ${h(COST[t.cost.class] || t.cost.class)}` : ''}</dd>
+${ctx.gpuWeightOf?.(t.id) ? (() => { const gw = ctx.gpuWeightOf(t.id); return `<dt>GPU weight</dt><dd><strong>${gw.weight_x}×</strong> baseline <span class="ver">(${h(gw.tier)} · ${gw.p50_ms} ms @ ${h(gw.resolution)})</span></dd>`; })() : ''}
 ${t.year_introduced ? `<dt>Introduced</dt><dd>${t.year_introduced}</dd>` : ''}
 <dt>Style</dt><dd>${h({ photoreal: 'Photoreal', stylized: 'Stylized', both: 'Photoreal or stylized' }[t.style] || t.style)}</dd>
 <dt>Scenes</dt><dd>${h({ dynamic: 'Dynamic', static: 'Static', both: 'Static or dynamic' }[t.dynamic] || t.dynamic)}</dd>
@@ -578,6 +587,8 @@ ${['builtin', 'official', 'plugin', 'none', 'unknown'].map((l) => `<tr><td>${dec
 <p>All prose is original. Abstracts are linked, never copied, and paper figures are never reproduced: the only images are plates rendered from presets written for, or licensed to, this guide. Code adapted from a repository keeps that repository’s license and copyright line. Measured material values come from <a href="https://physicallybased.info">physicallybased.info</a> (CC0).</p>
 <h2>Crosses</h2>
 <p>Combination ideas come from a stage × technique matrix. A pair qualifies when one technique’s output type is another’s input type. Candidates are then pruned for usefulness, and each one is searched for prior art on arXiv and GitHub, with the queries logged on its page.</p>
+<h2>Standardized GPU weight</h2>
+<p>Live WebGL2 specimens can be profiled on a standardized cloud GPU via <a href="${h(ctx.COLAB_BENCH_URL || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb')}" rel="noopener"><code>notebooks/texel_gpu_bench.ipynb</code> (Open in Google Colab)</a>. Using headless EGL and hardware <code>GL_TIME_ELAPSED</code> timer queries at 1920×1080, every shader is normalized against a fixed 1.0× reference baseline (analytic sphere Lambert + Blinn-Phong, 0 loops) with periodic thermal-drift checks: <strong>weight = p50_ms / baseline_p50_ms</strong> (tiers: <code>feather</code> &lt;2×, <code>light</code> 2–6×, <code>moderate</code> 6–20×, <code>heavy</code> 20–60×, <code>extreme</code> &gt;60×). Import exported results with <code>node scripts/import-gpu-weights.mjs gpu-weights.json</code>.</p>
 <h2>License</h2>
 <p>${h(ctx.CONFIG.license?.scope || '')} Texel's own text and data are licensed <a href="${h(ctx.CONFIG.license?.url || '#')}" rel="license">${h(ctx.CONFIG.license?.name || '')}</a>: reuse it, including in LLM pipelines, with attribution to Texel and to the original authors cited on each page. Author names are shown as the authority returned them, occasionally with a middle name reduced to an initial.</p>
 <h2>Credits</h2>
@@ -602,7 +613,7 @@ export function forAgents(ctx) {
 <tr><td><a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a></td><td>Verified external tools, hosted GPU inference APIs, model hubs, and DCCs mapped to Texel techniques.</td></tr>
 <tr><td><a href="/api/v1/graph.json"><code>/api/v1/graph.json</code></a></td><td>Lineage, related and combination edges.</td></tr>
 <tr><td><a href="/api/v1/arena.json"><code>/api/v1/arena.json</code></a></td><td>Untested Crosses and verified WebGL2 reproductions.</td></tr>
-<tr><td><a href="/api/v1/benchmarks.json"><code>/api/v1/benchmarks.json</code></a></td><td>Verified GPU timing submissions by technique and preset.</td></tr>
+<tr><td><a href="/api/v1/benchmarks.json"><code>/api/v1/benchmarks.json</code></a></td><td>Verified GPU timing submissions and standardized Colab T4 GPU Weights (<code>× baseline</code>, <code>p50_ms</code>, <code>p95_ms</code>) by technique and preset.</td></tr>
 <tr><td><a href="/rag/manifest.json"><code>/rag/manifest.json</code></a></td><td>Pre-chunked, pre-embedded corpus for retrieval (see below).</td></tr>
 <tr><td><a href="/refs.bib"><code>/refs.bib</code></a></td><td>BibTeX for every source.</td></tr>
 <tr><td><a href="/for-agents/SKILL.md"><code>/for-agents/SKILL.md</code></a></td><td>A Claude Code / OpenCode skill that makes this guide the first stop for 3D questions.</td></tr>

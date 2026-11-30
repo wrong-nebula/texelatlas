@@ -173,10 +173,16 @@ async function validateOne(filePath) {
     const m = sub.measurement || {};
     if (typeof m.p50_ms !== 'number' || m.p50_ms <= 0 || m.p50_ms > 5000) errors.push('measurement.p50_ms must be a positive number <= 5000');
     if (typeof m.p95_ms !== 'number' || m.p95_ms < m.p50_ms || m.p95_ms > 10000) errors.push('measurement.p95_ms must be >= p50_ms and <= 10000');
-    if (!['webgl2-timer-query', 'webgpu-timestamp', 'webgl2-finish-calibrated', 'native-gpu-profiler'].includes(m.method)) {
-      errors.push('measurement.method must be webgl2-timer-query | webgpu-timestamp | webgl2-finish-calibrated | native-gpu-profiler');
+    if (!['webgl2-timer-query', 'webgpu-timestamp', 'webgl2-finish-calibrated', 'opengl-timer-query', 'native-gpu-profiler'].includes(m.method)) {
+      errors.push('measurement.method must be webgl2-timer-query | webgpu-timestamp | webgl2-finish-calibrated | opengl-timer-query | native-gpu-profiler');
     }
     if (!m.frames || m.frames < 10) errors.push('measurement.frames must be >= 10');
+    if (m.weight_x !== undefined && (typeof m.weight_x !== 'number' || m.weight_x <= 0 || m.weight_x > 10000)) {
+      errors.push('measurement.weight_x must be a positive number <= 10000');
+    }
+    if (m.baseline_p50_ms !== undefined && (typeof m.baseline_p50_ms !== 'number' || m.baseline_p50_ms <= 0 || m.baseline_p50_ms > 5000)) {
+      errors.push('measurement.baseline_p50_ms must be a positive number <= 5000');
+    }
     checks.push(`benchmark:${m.p50_ms}ms@${hw.resolution}`);
   } else if (sub.kind === 'engine-support') {
     if (!sub.technique_id || !techniques.has(sub.technique_id)) errors.push(`unknown technique_id "${sub.technique_id}"`);
@@ -227,6 +233,8 @@ function aggregateBenchmarks(validSubs) {
       resolution: s.hardware.resolution,
       p50_ms: Number(s.measurement.p50_ms.toFixed(3)),
       p95_ms: Number(s.measurement.p95_ms.toFixed(3)),
+      ...(typeof s.measurement.weight_x === 'number' ? { weight_x: Number(s.measurement.weight_x.toFixed(2)) } : {}),
+      ...(typeof s.measurement.baseline_p50_ms === 'number' ? { baseline_p50_ms: Number(s.measurement.baseline_p50_ms.toFixed(4)) } : {}),
       method: s.measurement.method,
       frames: s.measurement.frames,
       contributor: s.contributor.handle,

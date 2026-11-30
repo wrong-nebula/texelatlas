@@ -47,6 +47,20 @@ Typical refresh: `sweep` → draft → `verify` → `verify-support` → `prove`
 
 Dev-only dependencies (`playwright`, `@huggingface/transformers`, `three`) are never needed by the Vercel build.
 
+## Standardized GPU Weight Benchmark (Google Colab)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb)
+
+Measure every live WebGL2 specimen in the corpus on a standardized cloud NVIDIA T4 GPU (`1920×1080`, hardware `GL_TIME_ELAPSED` timer queries via headless EGL) normalized against a fixed `1.0×` reference shader with periodic thermal-drift checks:
+
+1. Open `notebooks/texel_gpu_bench.ipynb` in Google Colab and select **Runtime → Change runtime type → T4 GPU**.
+2. Run all cells (~2 minutes for all 180 live specimens) and download `gpu-weights.json`.
+3. Import and rebuild locally:
+   ```bash
+   node scripts/import-gpu-weights.mjs ~/Downloads/gpu-weights.json
+   node scripts/build.mjs
+   ```
+
 ## Privacy rules enforced by the build
 - The build fails if a shipped file contains a local path, a non-allow-listed owner repository, or the owner's name.
 - Owner projects appear only when they are public, reusable resources: Fast-SDF-AO, AF-NTC, procgen-kit, potemkin3D, sillage3D.

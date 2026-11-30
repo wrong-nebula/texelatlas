@@ -157,7 +157,7 @@ if (chooseForm) {
       ...picks.map((r, i) => {
         const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
         const how = eng ? (r.support_how?.[eng] || '') : '';
-        return `${i + 1}. **${r.title}** (\`${r.stage}\`, \`${r.cost || r.realtime}\`)${lvl ? ` — ${LABEL[lvl]}${how ? `: \`${how}\`` : ''}` : ''}\n   - Ref: ${r.url}${r.live ? ` ([Live WebGL2](${r.url}#live))` : ''}`;
+        return `${i + 1}. **${r.title}** (\`${r.stage}\`, \`${r.cost || r.realtime}\`${r.gpu_weight ? `, \`${r.gpu_weight.weight_x}× baseline · ${r.gpu_weight.p50_ms} ms\`` : ''})${lvl ? ` — ${LABEL[lvl]}${how ? `: \`${how}\`` : ''}` : ''}\n   - Ref: ${r.url}${r.live ? ` ([Live WebGL2](${r.url}#live))` : ''}`;
       }),
       ...(matchedTools.length ? ['', '## Matched Tools & Hosted Runners', ...matchedTools.map((t) => `- [${t.name}](${t.url}) (${(t.access || []).join(', ')})`)] : []),
       '',
@@ -168,6 +168,7 @@ if (chooseForm) {
       constraints: Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
       techniques: picks.map((r) => ({
         id: r.id, title: r.title, stage: r.stage, cost: r.cost, realtime: r.realtime, live_shader: r.live,
+        ...(r.gpu_weight ? { gpu_weight: { weight_x: r.gpu_weight.weight_x, tier: r.gpu_weight.tier, p50_ms: r.gpu_weight.p50_ms, gpu: r.gpu_weight.gpu, resolution: r.gpu_weight.resolution } } : {}),
         ...(eng ? { engine_support: r.support?.[eng] || 'unknown', engine_switch: r.support_how?.[eng] || null } : {}),
         url: r.url,
       })),
@@ -221,7 +222,8 @@ if (chooseForm) {
       (!f.engine || r.support?.[f.engine] !== 'n/a') &&
       (!qt.length || qt.every((t) => `${r.title} ${r.trade_offs} ${r.stage} ${r.domain}`.toLowerCase().includes(t))));
     const cost = { cheap: 0, medium: 1, heavy: 2, offline: 3 };
-    list.sort((a, b) => (f.engine ? RANK[a.support?.[f.engine] || 'unknown'] - RANK[b.support?.[f.engine] || 'unknown'] : 0) || (Number(b.live) - Number(a.live)) || (b.presets_rendered - a.presets_rendered) || ((cost[a.cost] ?? 2) - (cost[b.cost] ?? 2)) || a.title.localeCompare(b.title));
+    const gwScore = (r) => (r.gpu_weight && typeof r.gpu_weight.weight_x === 'number' ? r.gpu_weight.weight_x : 1e6);
+    list.sort((a, b) => (f.engine ? RANK[a.support?.[f.engine] || 'unknown'] - RANK[b.support?.[f.engine] || 'unknown'] : 0) || (f.budget && f.budget !== 'offline' ? gwScore(a) - gwScore(b) : 0) || (Number(b.live) - Number(a.live)) || (b.presets_rendered - a.presets_rendered) || ((cost[a.cost] ?? 2) - (cost[b.cost] ?? 2)) || a.title.localeCompare(b.title));
     lastFiltered = list;
     const shown = list.slice(0, 60);
     count.textContent = `${list.length} technique${list.length === 1 ? '' : 's'} fit${f.engine ? `, ranked by support in ${chooseForm.elements.engine.selectedOptions[0].text}` : ''}${list.length > 60 ? ' (showing 60)' : ''}.`;
@@ -229,7 +231,8 @@ if (chooseForm) {
       const lvl = f.engine ? (r.support?.[f.engine] || 'unknown') : null;
       const how = f.engine ? (r.support_how?.[f.engine] || '') : '';
       const inStack = selected.has(r.id);
-      return `<li class="species-row" style="grid-template-columns:minmax(0,1fr) auto"><div><h3><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live WebGL2</a>` : ''}</h3><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}">${inStack ? 'In stack ✓' : '+ Stack'}</button></div></li>`;
+      const gwTag = r.gpu_weight ? `<span class="tool-tag" title="${esc(`${r.gpu_weight.p50_ms} ms p50 on ${r.gpu_weight.gpu} @ ${r.gpu_weight.resolution}`)}">${esc(r.gpu_weight.weight_x)}× GPU · ${esc(r.gpu_weight.p50_ms)} ms</span>` : '';
+      return `<li class="species-row" style="grid-template-columns:minmax(0,1fr) auto"><div><h3><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live WebGL2</a>` : ''}${gwTag ? ` ${gwTag}` : ''}</h3><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${r.gpu_weight ? `<span>weight: ${esc(r.gpu_weight.tier)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}">${inStack ? 'In stack ✓' : '+ Stack'}</button></div></li>`;
     }).join('');
     renderSpec(f);
     syncUrl(f);
