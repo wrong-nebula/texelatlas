@@ -6,6 +6,7 @@ import { p, readJSON, writeJSON, listJSON, escapeHtml, keyToFile, privacyViolati
 import { classifyTechniqueFidelity, classifyPresetFidelity } from './lib/fidelity.mjs';
 import { buildSymptomsIndex, buildCompareIndex } from './lib/diagnostics.mjs';
 import { PIPELINE_BLUEPRINTS, SCAFFOLD_ENGINES } from './lib/scaffolds.mjs';
+import { buildAllEvolutions } from './lib/evolution.mjs';
 import { md, plain } from './lib/md.mjs';
 import { buildIndex } from './lib/bm25.mjs';
 import * as pages from './lib/pages.mjs';
@@ -343,12 +344,13 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, fidelityOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
+    plateNumbers, support, lineage, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, fidelityOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
   ctx.symptomsIndex = buildSymptomsIndex(ctx);
   ctx.compareIndex = buildCompareIndex(ctx);
+  ctx.evolutionIndex = buildAllEvolutions(ctx);
 
   // ---- HTML
   out('index.html', pages.home(ctx));
@@ -426,6 +428,7 @@ function main() {
     archetypes: ctx.symptomsIndex.archetypes.map(({ svg, ...rest }) => rest),
   }));
   out('api/v1/compare-index.json', JSON.stringify(ctx.compareIndex));
+  out('api/v1/evolution.json', JSON.stringify(ctx.evolutionIndex));
   const gwWithFidelity = Object.fromEntries(
     Object.entries(gpuWeights.by_technique || {}).map(([id, row]) => {
       const fid = fidelityOf(id, row.preset_id || null);
@@ -463,7 +466,7 @@ function main() {
 
   // llms.txt (llmstxt.org): H1, blockquote summary, sections of links
   const L = [`# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`, '', `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`, '',
-    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Visual symptom diagnostics: ${SITE}/api/v1/symptoms.json. Head-to-head compare index: ${SITE}/api/v1/compare-index.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
+    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Visual symptom diagnostics: ${SITE}/api/v1/symptoms.json. Head-to-head compare index: ${SITE}/api/v1/compare-index.json. Family evolution trees: ${SITE}/api/v1/evolution.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
     '',
     `## Participate (AI Agents & Humans Welcome)`,
     '',

@@ -51,7 +51,7 @@
       "title": "Hosek-Wilkie analytic sky dome with circumsolar aureole, turbidity and ocean reflection",
       "runtime": "glsl-fragment",
       "params": {
-        "TURBIDITY": 3.0,
+        "TURBIDITY": 3,
         "SUN_ELEV": 0.24,
         "ALBEDO": 0.35,
         "EXPOSURE": 1.1
@@ -66,7 +66,9 @@
     "hillaire-sky-atmosphere",
     "precomputed-atmospheric-scattering"
   ],
-  "extends": [],
+  "extends": [
+    "preetham-sky"
+  ],
   "supersedes": [],
   "combines_with": [
     {

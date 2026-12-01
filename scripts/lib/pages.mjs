@@ -1,6 +1,7 @@
 // HTML templates. Pure functions of ctx; no client JS needed to read anything.
 import { escapeHtml as h } from './util.mjs';
 import { PIPELINE_BLUEPRINTS } from './scaffolds.mjs';
+import { renderEvolutionPlate } from './evolution.mjs';
 
 export const ENGINES = [
   ['threejs', 'three.js'], ['babylonjs', 'Babylon.js'], ['godot', 'Godot'], ['unity', 'Unity'],
@@ -412,6 +413,7 @@ export function family(ctx, d) {
   const flat = groups.length > d.techniques.length / 2.2; // too fragmented → single alphabetical list
   const body = `<h1 class="page-title">${h(d.title)}</h1>
 
+${renderEvolutionPlate(ctx, d)}
 ${legend()}
 ${flat ? `<ul class="species-list">${d.techniques.map((t) => speciesRow(ctx, t, 'h2')).join('')}</ul>` : groups.map(([g, ts]) => `<h2 class="subhead">${h(g)}</h2><ul class="species-list">${ts.map((t) => speciesRow(ctx, t)).join('')}</ul>`).join('')}`;
   return shell(ctx, { title: d.title, description: `${d.techniques.length} verified 3D techniques in ${d.title}, with sources, presets and engine support.`, path: `/f/${d.id}/`, family: d.id, body, active: 'families' });

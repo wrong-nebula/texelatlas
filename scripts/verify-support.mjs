@@ -35,7 +35,13 @@ async function fetchText(url) {
   return out;
 }
 
-const norm = (s) => s.toLowerCase().replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const isHtmlBody = (u, body) => {
+  if (/\.(fx|glsl|wgsl|hlsl|ts|tsx|js|mjs|cs|cpp|cc|c|h|hpp|metal|py|rs|xml|md|txt|json|shader|cginc|ush|usf)(\?|$)/i.test(u)) return false;
+  const head = body.slice(0, 512).trimStart().toLowerCase();
+  return head.startsWith('<!doctype html') || head.startsWith('<html') || /<html[\s>]/.test(head);
+};
+const normHtml = (s) => s.toLowerCase().replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const normRaw = (s) => s.toLowerCase().replace(/\s+/g, ' ');
 
 async function checkEvidence(ev) {
   const urls = [ev.url, rawUrl(ev.url)].filter(Boolean);
@@ -45,19 +51,30 @@ async function checkEvidence(ev) {
   for (const u of urls) {
     const r = await fetchText(u);
     if (!r.ok) continue;
-    const hay = norm(r.body);
-    const needle = norm(ev.match || '');
-    if (!needle.trim()) return { ok: false, reason: 'empty match string', url: u };
-    if (hay.includes(needle.trim())) return { ok: true, url: u, status: r.status };
+    const html = isHtmlBody(u, r.body);
+    const hay = html ? normHtml(r.body) : normRaw(r.body);
+    const needle = (html ? normHtml(ev.match || '') : normRaw(ev.match || '')).trim();
+    if (!needle) return { ok: false, reason: 'empty match string', url: u };
+    if (hay.includes(needle)) return { ok: true, url: u, status: r.status };
   }
   return { ok: false, reason: `match "${ev.match}" not found or page unreachable`, url: ev.url };
+}
+
+function supportSortKey(f) {
+  const base = path.basename(f, '.json');
+  const m = base.match(/^(.+?)-wave(\d+)$/);
+  return m ? [m[1], Number(m[2]), base] : [base, 0, base];
 }
 
 async function main() {
   const techIds = new Set(listJSON(p('data/techniques')).map((f) => path.basename(f, '.json')));
   const report = { generated_at: NOW, engines: {} };
   const support = {};
-  for (const f of listJSON(p('data/support'))) {
+  const files = listJSON(p('data/support')).sort((a, b) => {
+    const ka = supportSortKey(a), kb = supportSortKey(b);
+    return ka[0].localeCompare(kb[0]) || ka[1] - kb[1] || ka[2].localeCompare(kb[2]);
+  });
+  for (const f of files) {
     const doc = readJSON(f);
     const eng = doc.engine;
     if (!ENGINES.includes(eng)) { console.warn('unknown engine', eng); continue; }
@@ -80,12 +97,23 @@ async function main() {
         rep.failures.push({ id, level: cell.level, reason: proof?.reason || 'no evidence', url: evs[0]?.url });
       }
     }
-    // several files may carry the same engine (e.g. threejs.json + threejs-wave2.json): merge cells
+    // several files may carry the same engine (e.g. threejs.json + threejs-wave2.json): merge cells in wave order
     const prev = support[eng];
-    support[eng] = { engine_version: prev?.engine_version || doc.engine_version || null, checked: NOW.slice(0, 10), cells: { ...(prev?.cells || {}), ...cells } };
+    support[eng] = { engine_version: doc.engine_version || prev?.engine_version || null, checked: NOW.slice(0, 10), cells: { ...(prev?.cells || {}), ...cells } };
     if (report.engines[eng]) { for (const k of ['verified', 'downgraded', 'none']) report.engines[eng][k] += rep[k]; report.engines[eng].failures.push(...rep.failures); report.engines[eng].unknown_ids.push(...rep.unknown_ids); } else report.engines[eng] = rep;
-    console.log(`${eng.padEnd(10)} verified ${rep.verified}, none/n-a ${rep.none}, downgraded ${rep.downgraded}, unknown ids ${rep.unknown_ids.length}`);
+    console.log(`${path.basename(f, '.json').padEnd(20)} verified ${rep.verified}, none/n-a ${rep.none}, downgraded ${rep.downgraded}, unknown ids ${rep.unknown_ids.length}`);
   }
+  console.log('\n--- Merged Support Summary ---');
+  let grandTotal = 0;
+  for (const eng of ENGINES) {
+    const cells = support[eng]?.cells || {};
+    const total = Object.keys(cells).length;
+    const active = Object.values(cells).filter((c) => c.level !== 'none' && c.level !== 'n/a').length;
+    grandTotal += total;
+    if (report.engines[eng]) { report.engines[eng].merged_total = total; report.engines[eng].merged_active = active; }
+    console.log(`${eng.padEnd(10)} ${total}/${techIds.size} cells (${active} active, ${total - active} none/n-a)`);
+  }
+  console.log(`TOTAL      ${grandTotal}/${ENGINES.length * techIds.size} cells`);
   writeJSON(p('data/_provenance/support.json'), support);
   writeJSON(p('data/_provenance/support-report.json'), report);
 }

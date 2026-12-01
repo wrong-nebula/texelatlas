@@ -535,6 +535,77 @@ async function main() {
       await ctx.close();
     });
 
+    // 8. Step 5: 100% 8-Engine Support Coverage + Family Evolution Plates (/f/<family>/ & /api/v1/evolution.json)
+    await step('Step 5: 100% 8-engine support coverage & Family Evolution Plates (/f/materials/, /f/gi/, /api/v1/evolution.json)', async () => {
+      const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
+      const rows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
+      const engines = ['threejs', 'babylonjs', 'godot', 'unity', 'unreal', 'blender', 'webgpu', 'metal'];
+      const activeCounts = Object.fromEntries(engines.map((e) => [e, 0]));
+      let unknownCells = 0;
+      for (const r of rows) {
+        for (const eng of engines) {
+          const lvl = r.support?.[eng] || 'unknown';
+          if (lvl === 'unknown') unknownCells++;
+          if (['builtin', 'official', 'plugin'].includes(lvl)) activeCounts[eng]++;
+        }
+      }
+      assert.equal(rows.length, 434, `Expected 434 techniques in /api/v1/choose.json, got ${rows.length}`);
+      assert.equal(unknownCells, 0, `Expected 0 unknown engine cells across 3,472 cells, got ${unknownCells}`);
+      assert.ok(activeCounts.webgpu >= 11, `Expected webgpu active >= 11, got ${activeCounts.webgpu}`);
+      assert.ok(activeCounts.metal >= 20, `Expected metal active >= 20, got ${activeCounts.metal}`);
+      assert.ok(activeCounts.babylonjs >= 100, `Expected babylonjs active >= 100, got ${activeCounts.babylonjs}`);
+      assert.ok(activeCounts.unreal >= 160, `Expected unreal active >= 160, got ${activeCounts.unreal}`);
+      assert.ok(activeCounts.blender >= 136, `Expected blender active >= 136, got ${activeCounts.blender}`);
+
+      const evoApi = await (await fetch(`${BASE}/api/v1/evolution.json`)).json();
+      assert.equal(evoApi.family_count, 12, `Expected 12 families in /api/v1/evolution.json, got ${evoApi.family_count}`);
+      for (const [fid, fam] of Object.entries(evoApi.families)) {
+        assert.ok(fam.nodes.length >= 20, `Family ${fid} expected >= 20 nodes, got ${fam.nodes.length}`);
+        assert.ok(fam.keystones.length >= 2, `Family ${fid} expected >= 2 keystones, got ${fam.keystones.length}`);
+        assert.ok((fam.explicit_edge_count + fam.citation_edge_count) >= 10, `Family ${fid} expected >= 10 evolution edges`);
+      }
+
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      for (const famPath of ['/f/materials/', '/f/gi/']) {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`${BASE}${famPath}`, { waitUntil: 'networkidle' });
+        const plate = page.locator('[data-evo-plate]');
+        await plate.waitFor({ state: 'visible', timeout: 8000 });
+        const nodeCount = await plate.locator('.evo-node').count();
+        const edgeCount = await plate.locator('.evo-edge').count();
+        assert.ok(nodeCount >= 30, `Expected >= 30 nodes on ${famPath}, got ${nodeCount}`);
+        assert.ok(edgeCount >= 15, `Expected >= 15 edges on ${famPath}, got ${edgeCount}`);
+
+        // Interactive hover/focus highlight & specimen readout update
+        const keyNode = plate.locator('.evo-node.is-keystone').first();
+        await keyNode.focus();
+        await page.waitForTimeout(80);
+        const hasFocusClass = await plate.evaluate((el) => el.classList.contains('has-focus'));
+        assert.equal(hasFocusClass, true, `Expected .has-focus on ${famPath} after focusing keystone node`);
+        const readoutText = await plate.locator('[data-evo-readout]').textContent();
+        assert.ok((readoutText || '').includes('Compare lineage'), `Expected Compare lineage link in readout on ${famPath}, got: ${readoutText}`);
+
+        // Edge-mode toggle: Explicit extends hides citation hairlines
+        await plate.locator('[data-evo-mode="explicit"]').click();
+        assert.equal(await plate.getAttribute('data-mode'), 'explicit', `Expected data-mode="explicit" on ${famPath}`);
+        const visibleCites = await plate.locator('.evo-edge-cites').evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== 'none').length);
+        assert.equal(visibleCites, 0, `Expected citation edges hidden in explicit mode on ${famPath}`);
+        await plate.locator('[data-evo-mode="all"]').click();
+
+        // Mobile 390x844 zero horizontal page overflow
+        await page.setViewportSize({ width: 390, height: 844 });
+        const overflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+        assert.ok(overflow.sw <= overflow.iw, `Mobile 390x844 overflow on ${famPath}: ${JSON.stringify(overflow)}`);
+      }
+
+      assert.equal(errors.length, 0, `Evolution Plate page errors: ${errors.join('; ')}`);
+      await ctx.close();
+    });
+
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
   } finally {
     await browser.close();

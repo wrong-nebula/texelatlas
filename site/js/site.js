@@ -1036,6 +1036,111 @@ function initToolsWorkbench() {
 }
 initToolsWorkbench();
 
+// ---------------------------------------------------------------- family evolution plates (/f/<family>/)
+function initEvolutionPlate() {
+  const plate = document.querySelector('[data-evo-plate]');
+  if (!plate) return;
+  const dataEl = plate.querySelector('[data-evo-data]');
+  const readout = plate.querySelector('[data-evo-readout]');
+  const svg = plate.querySelector('.evo-svg');
+  if (!dataEl || !readout || !svg) return;
+
+  let data;
+  try { data = JSON.parse(dataEl.textContent || '{}'); } catch { return; }
+  const nodesMap = data.nodes || {};
+  const defaultHtml = readout.innerHTML;
+  const modeBtns = [...plate.querySelectorAll('[data-evo-mode]')];
+  const nodeEls = [...svg.querySelectorAll('[data-evo-node]')];
+  const edgeEls = [...svg.querySelectorAll('.evo-edge')];
+
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let mode = 'all';
+  let activeId = null;
+
+  const setMode = (nextMode) => {
+    mode = nextMode === 'explicit' ? 'explicit' : 'all';
+    plate.dataset.mode = mode;
+    for (const b of modeBtns) {
+      const on = b.dataset.evoMode === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    if (activeId) highlight(activeId);
+  };
+
+  const clearHighlight = () => {
+    activeId = null;
+    plate.classList.remove('has-focus');
+    for (const el of nodeEls) el.classList.remove('is-active', 'is-rel');
+    for (const el of edgeEls) el.classList.remove('is-rel');
+    readout.innerHTML = defaultHtml;
+  };
+
+  const highlight = (id) => {
+    const info = nodesMap[id];
+    if (!info) return;
+    activeId = id;
+    const ancs = mode === 'explicit' ? (info.ancestors_explicit || []) : (info.ancestors_all || []);
+    const descs = mode === 'explicit' ? (info.descendants_explicit || []) : (info.descendants_all || []);
+    const relSet = new Set([id, ...ancs, ...descs]);
+    const ancSet = new Set([id, ...ancs]);
+    const descSet = new Set([id, ...descs]);
+
+    plate.classList.add('has-focus');
+    for (const el of nodeEls) {
+      const nid = el.dataset.evoNode;
+      el.classList.toggle('is-active', nid === id);
+      el.classList.toggle('is-rel', relSet.has(nid));
+    }
+    for (const el of edgeEls) {
+      if (mode === 'explicit' && el.dataset.kind === 'cites') {
+        el.classList.remove('is-rel');
+        continue;
+      }
+      const f = el.dataset.from;
+      const t = el.dataset.to;
+      const onAncPath = ancSet.has(f) && ancSet.has(t);
+      const onDescPath = descSet.has(f) && descSet.has(t);
+      el.classList.toggle('is-rel', onAncPath || onDescPath);
+    }
+
+    const cmpIds = [id, ...((info.parents_explicit || []).slice(0, 1)), ...((info.children_explicit || []).slice(0, 2)), ...ancs, ...descs]
+      .filter((x, i, arr) => x && arr.indexOf(x) === i)
+      .slice(0, 4);
+    const cmpHref = cmpIds.length >= 2 ? `/compare/?t=${encodeURIComponent(cmpIds.join(','))}` : `/compare/?t=${encodeURIComponent(id)}`;
+    const metaBits = [
+      info.year ? `${info.year}` : 'Undated',
+      info.authority || '',
+      `${ancs.length} ancestor${ancs.length === 1 ? '' : 's'}`,
+      `${descs.length} descendant${descs.length === 1 ? '' : 's'}`,
+    ].filter(Boolean);
+
+    readout.innerHTML = `<div class="evo-readout-row">`
+      + `<span class="evo-readout-spec"><a href="/t/${esc(id)}/"><strong>${esc(info.title)}</strong></a>${info.keystone ? ' <span class="evo-key-badge">Keystone</span>' : ''}</span>`
+      + `<span class="evo-readout-meta mono">${esc(metaBits.join(' · '))}</span>`
+      + `<span class="evo-readout-acts"><a href="/t/${esc(id)}/">Account →</a><a class="evo-readout-cmp" href="${esc(cmpHref)}">Compare lineage →</a></span>`
+      + `</div>`
+      + (info.summary ? `<p class="evo-readout-sum">${esc(info.summary)}</p>` : '');
+  };
+
+  for (const b of modeBtns) {
+    b.addEventListener('click', () => setMode(b.dataset.evoMode));
+  }
+  for (const el of nodeEls) {
+    const nid = el.dataset.evoNode;
+    el.addEventListener('mouseenter', () => highlight(nid));
+    el.addEventListener('focus', () => highlight(nid));
+  }
+  svg.addEventListener('mouseleave', () => {
+    if (!svg.contains(document.activeElement)) clearHighlight();
+  });
+  plate.addEventListener('focusout', (e) => {
+    if (!plate.contains(e.relatedTarget)) clearHighlight();
+  });
+  setMode('all');
+}
+initEvolutionPlate();
+
 // ---------------------------------------------------------------- live specimen lab (progressive enhancement)
 if (document.querySelector('figure.plate[data-technique]')) {
   import('./specimen-lab.js').then((m) => m.initSpecimenLab()).catch(() => {});

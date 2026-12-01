@@ -1,0 +1,129 @@
+{
+  "engine": "webgpu",
+  "engine_version": "W3C CR 2025 + WGSL",
+  "checked": "2026-12-01",
+  "cells": {
+    "4d-stereographic-projection-turning": {
+      "level": "none"
+    },
+    "acoustic-raytraced-echolocation-point-cloud": {
+      "level": "none"
+    },
+    "anamorphic-sightline-halfspace-slicing": {
+      "level": "none"
+    },
+    "atomic-fixed-point-compute-point-rasterization": {
+      "level": "none"
+    },
+    "bit-packed-3d-morphological-voxels": {
+      "level": "none"
+    },
+    "continuous-wavelength-spectral-dispersion": {
+      "level": "none"
+    },
+    "deferred-shading": {
+      "level": "builtin",
+      "how": "GPURenderPassDescriptor.colorAttachments (up to maxColorAttachments=8 MRT targets in one pass)",
+      "evidence": [
+        {
+          "url": "https://www.w3.org/TR/webgpu/",
+          "match": "colorAttachments"
+        }
+      ],
+      "note": "Hardware MRT G-buffer output is native; lighting pass is authored in WGSL."
+    },
+    "directional-voxel-sky-ao-volumes": {
+      "level": "none"
+    },
+    "dynamic-swept-volume-slab-cutting": {
+      "level": "none"
+    },
+    "eikonal-coastal-wave-refraction-shoaling": {
+      "level": "none"
+    },
+    "fp16-stochastic-rounding-reaction-field": {
+      "level": "none"
+    },
+    "hdr-display-output-pq": {
+      "level": "builtin",
+      "how": "context.configure({ format: \"rgba16float\", toneMapping: { mode: \"extended\" } })",
+      "evidence": [
+        {
+          "url": "https://www.w3.org/TR/webgpu/",
+          "match": "extended"
+        }
+      ],
+      "note": "Extended dynamic range canvas presentation in supported browsers/displays."
+    },
+    "hierarchical-binary-tree-3dgs-lod": {
+      "level": "none"
+    },
+    "ihmsen-unified-whitewater": {
+      "level": "none"
+    },
+    "joint-non-local-means-denoising": {
+      "level": "none"
+    },
+    "least-squares-vertex-baking": {
+      "level": "none"
+    },
+    "ltc-cylindrical-tube-lights": {
+      "level": "none"
+    },
+    "maccormack-clamped-advection": {
+      "level": "none"
+    },
+    "manifold-next-event-estimation": {
+      "level": "none"
+    },
+    "margolus-3d-block-cellular-automata": {
+      "level": "none"
+    },
+    "modal-bessel-chladni-plate-vibration": {
+      "level": "none"
+    },
+    "multiscale-diffusive-volumetric-fire-irradiance": {
+      "level": "none"
+    },
+    "narrow-range-ssf-depth-filter": {
+      "level": "none"
+    },
+    "ntsc-composite-vhs-crt-signal-emulation": {
+      "level": "none"
+    },
+    "polyhedron-spanning-tree-unfolding": {
+      "level": "none"
+    },
+    "ray-traced-prism-displacement-mapping": {
+      "level": "n/a",
+      "note": "Core W3C WebGPU has no hardware ray-tracing acceleration structures yet."
+    },
+    "recursive-oblique-portal-rendering": {
+      "level": "none"
+    },
+    "schwarzschild-null-geodesic-lensing": {
+      "level": "none"
+    },
+    "self-organizing-gaussians-compression": {
+      "level": "none"
+    },
+    "silhouette-strip-octahedral-impostors": {
+      "level": "none"
+    },
+    "small-angle-underwater-psf-scattering": {
+      "level": "none"
+    },
+    "sort-free-stochastic-splatting-msaa": {
+      "level": "none"
+    },
+    "tangent-frame-diffraction-grating": {
+      "level": "none"
+    },
+    "temporal-spatial-neural-splat-denoising": {
+      "level": "none"
+    },
+    "tethered-lattice-adhesive-delamination": {
+      "level": "none"
+    }
+  }
+}
