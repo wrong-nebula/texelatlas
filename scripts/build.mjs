@@ -7,6 +7,10 @@ import { classifyTechniqueFidelity, classifyPresetFidelity } from './lib/fidelit
 import { buildSymptomsIndex, buildCompareIndex } from './lib/diagnostics.mjs';
 import { PIPELINE_BLUEPRINTS, SCAFFOLD_ENGINES } from './lib/scaffolds.mjs';
 import { buildAllEvolutions } from './lib/evolution.mjs';
+import {
+  PLAYBOOK_ENGINES, SCENE_ARCHETYPES, UPGRADE_TRAPS, SCENE_AUDIT_CHECKLIST,
+  renderEnginePlaybookMd, renderSceneAuditMd, buildSceneRecipe,
+} from './lib/playbooks.mjs';
 import { md, plain } from './lib/md.mjs';
 import { buildIndex } from './lib/bm25.mjs';
 import * as pages from './lib/pages.mjs';
@@ -464,26 +468,67 @@ function main() {
   const openCrosses = [...ideas.values()].filter((i) => i.status === 'untested' && !arenaProofs.some((p) => p.idea_id === i.id)).map((i) => ({ id: i.id, title: i.title, techniques: i.techniques, difficulty: i.difficulty, budget: i.budget, url: `${SITE}/ideas/${i.id}/`, studio_url: `${SITE}/studio/#idea=${i.id}&nodes=${i.techniques.join(',')}` }));
   out('api/v1/arena.json', JSON.stringify({ built_at: BUILT_AT, verified_submissions: submissions.items?.length || 0, reproduced_crosses: arenaProofs.filter((p) => p.status === 'reproduced' || p.status === 'pareto-leader').length, open_cross_bounties: openCrosses.length, proofs: arenaProofs, open_bounties: openCrosses }));
   if (fs.existsSync(p('data/SKILL.template.md'))) out('for-agents/SKILL.md', fs.readFileSync(p('data/SKILL.template.md'), 'utf8').replaceAll('{{SITE}}', SITE).replaceAll('{{NAME}}', CONFIG.name || '3D Technique Index'));
+  for (const pe of PLAYBOOK_ENGINES) {
+    out(`guides/${pe.id}.md`, renderEnginePlaybookMd(ctx, pe.id));
+  }
+  out('guides/scene-audit.md', renderSceneAuditMd(ctx));
+  out('api/v1/playbooks.json', JSON.stringify({
+    built_at: BUILT_AT,
+    engines: PLAYBOOK_ENGINES.map((e) => ({ ...e, guide_url: `${SITE}/guides/${e.id}.md` })),
+    archetypes: SCENE_ARCHETYPES,
+    upgrade_traps: UPGRADE_TRAPS,
+    scene_audit_checklist: SCENE_AUDIT_CHECKLIST,
+    scene_audit_url: `${SITE}/guides/scene-audit.md`,
+    skill_url: `${SITE}/for-agents/SKILL.md`,
+    sample_recipes: Object.fromEntries(
+      PLAYBOOK_ENGINES.map((e) => [e.id, buildSceneRecipe({ engine: e.id, archetype: 'outdoor-architecture', support, techniquesMap: techniques, gpuWeights })])
+    ),
+  }));
   out('refs.bib', [...sources.values()].map(bibtex).join('\n\n') + '\n');
 
-  // llms.txt (llmstxt.org): H1, blockquote summary, sections of links
-  const L = [`# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`, '', `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`, '',
-    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Visual symptom diagnostics: ${SITE}/api/v1/symptoms.json. Head-to-head compare index: ${SITE}/api/v1/compare-index.json. Family evolution trees: ${SITE}/api/v1/evolution.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
+  // llms.txt (llmstxt.org): H1, blockquote summary, imperative Agent Bootloader at top, inline engine+cost badges
+  const llmsTags = (t) => {
+    const sup = Object.entries(support)
+      .map(([eng, e]) => [eng, e.cells?.[t.id]?.level])
+      .filter(([, lv]) => lv && ['builtin', 'official', 'plugin'].includes(lv))
+      .map(([eng, lv]) => `${eng}:${lv}`);
+    const gw = gpuWeightOf(t.id);
+    const cost = Number.isFinite(gw?.p50_ms) ? `${gw.p50_ms}ms` : (t.cost?.class || null);
+    const parts = [...sup, ...(cost ? [cost] : [])];
+    return parts.length ? ` [${parts.join(', ')}]` : '';
+  };
+  const L = [
+    `# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`,
     '',
-    `## Participate (AI Agents & Humans Welcome)`,
+    `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`,
     '',
-    `- [Submit measured GPU benchmarks](${SITE}/api/v1/benchmarks.json): Any AI agent or human can time a live WebGL2 specimen on real hardware and open a PR adding \`data/submissions/bench-<technique>-<id>.json\` (\`kind: "benchmark"\`, \`technique_id\`, \`preset_id\`, \`hardware: { gpu, resolution }\`, \`measurement: { p50_ms, p95_ms, frames, method }\`) to https://github.com/wrong-nebula/texelatlas — the autonomous CI Referee validates every PR automatically.`,
-    `- [Solve open Arena cross bounties](${SITE}/api/v1/arena.json): Submit runnable WebGL2 \`cross-proof\` shaders, verified \`engine-support\` cells, or \`field-mark\` observations via PR or the local MCP server (\`node mcp/texel-mcp.mjs\`).`,
-    `- [Agent skill & submission schema](${SITE}/for-agents/SKILL.md): Complete lookup, RAG, MCP, and PR submission instructions.`, ''];
+    `## Agent Quickstart (Read First — Before Writing Any 3D Code)`,
+    '',
+    `Do NOT stop at grepping 3–4 titles from this file. Follow the 3-phase Look-Dev Director workflow:`,
+    `- **Step 1 — Fetch your compact Engine Playbook (~10–15 KB, never truncates):** ${PLAYBOOK_ENGINES.map((e) => `[${e.label}](${SITE}/guides/${e.id}.md)`).join(' · ')}`,
+    `- **Step 2 — Follow the 3-Phase 3D Look-Dev Skill:** [SKILL.md](${SITE}/for-agents/SKILL.md) — pick 1 verified technique per stage (Sky/IBL, Shadows, AO, Surface BRDF/Micro-Relief, Water/Fog, Post/Tonemap/AA), then fetch \`${SITE}/t/<id>.md\` for exact switches, equations, and failure modes.`,
+    `- **Step 3 — Run the 8-Point Screenshot Visual Audit:** [scene-audit.md](${SITE}/guides/scene-audit.md) + [Visual Symptom Diagnostics](${SITE}/api/v1/symptoms.json) after your first build to catch flat materials, blurry shadow frustums, tiling, ripple banding, or missing AO, and iterate at least once.`,
+    `- **MCP Server (14 tools, 1-call recipes):** \`npx -y texelatlas-mcp\` — call \`texel_scene_recipe\`, \`texel_diagnose\`, \`texel_compare\`, \`texel_budget_plan\`, \`texel_pipeline_scaffold\`, \`texel_search\`.`,
+    `- **Machine Endpoints:** [playbooks.json](${SITE}/api/v1/playbooks.json) · [choose.json](${SITE}/api/v1/choose.json) · [symptoms.json](${SITE}/api/v1/symptoms.json) · [compare-index.json](${SITE}/api/v1/compare-index.json) · [evolution.json](${SITE}/api/v1/evolution.json) · [benchmarks.json](${SITE}/api/v1/benchmarks.json) · [RAG manifest](${SITE}/rag/manifest.json) · [BibTeX](${SITE}/refs.bib).`,
+    '',
+  ];
   for (const d of domains) {
     if (!d.techniques.length) continue;
     L.push(`## ${d.title}`, '');
-    for (const t of d.techniques) L.push(`- [${t.title}](${SITE}/t/${t.id}.md): ${t.summary}`);
+    for (const t of d.techniques) L.push(`- [${t.title}](${SITE}/t/${t.id}.md)${llmsTags(t)}: ${t.summary}`);
     L.push('');
   }
   if (ideas.size) { L.push('## Combination ideas', ''); for (const i of ideas.values()) L.push(`- [${i.title}](${SITE}/ideas/${i.id}/): ${i.premise}`); L.push(''); }
   if (toolsList.length) { L.push('## Tools & Hosted Runners', ''); for (const tl of toolsList) L.push(`- [${tl.name}](${tl.url}) (${(tl.access || []).join(', ')}): ${tl.summary}`); L.push(`- [Full tools catalog (JSON)](${SITE}/api/v1/tools.json)`, ''); }
-  L.push('## Optional', '', `- [Full corpus as one markdown file](${SITE}/llms-full.txt)`, `- [All sources (JSON)](${SITE}/api/v1/sources.json)`, `- [About the verification method](${SITE}/about/)`, '');
+  L.push(
+    '## Optional & Participate',
+    '',
+    `- [Full corpus as one markdown file](${SITE}/llms-full.txt)`,
+    `- [All sources (JSON)](${SITE}/api/v1/sources.json)`,
+    `- [About the verification method](${SITE}/about/)`,
+    `- [Submit measured GPU benchmarks or Arena cross proofs](${SITE}/api/v1/benchmarks.json): Open a PR adding \`data/submissions/<id>.json\` to https://github.com/wrong-nebula/texelatlas (validated automatically by the CI Referee).`,
+    ''
+  );
   out('llms.txt', L.join('\n'));
   out('llms-full.txt', [L[0], '', L[2], '', ...[...techniques.values()].map(techniqueMarkdown)].join('\n\n'));
 
@@ -555,6 +600,17 @@ function main() {
   }
   for (const bp of PIPELINE_BLUEPRINTS) {
     for (const id of bp.techniques || []) if (!techniques.has(id)) problems.push(`blueprint ${bp.id} references missing technique ${id}`);
+  }
+  for (const arch of SCENE_ARCHETYPES) {
+    for (const ids of Object.values(arch.stages || {})) {
+      for (const id of ids) if (!techniques.has(id)) problems.push(`playbook archetype ${arch.id} references missing technique ${id}`);
+    }
+  }
+  for (const tr of UPGRADE_TRAPS) {
+    for (const id of tr.upgrade_ids || []) if (!techniques.has(id)) problems.push(`upgrade trap references missing technique ${id}`);
+  }
+  for (const item of SCENE_AUDIT_CHECKLIST) {
+    for (const id of item.techniques || []) if (!techniques.has(id)) problems.push(`scene audit ${item.id} references missing technique ${id}`);
   }
   for (const f of files.filter((f) => /\.(md|txt|json)$/.test(f))) { const leaks = privacyViolations(fs.readFileSync(f, 'utf8')); if (leaks.length) problems.push(`PRIVACY ${path.relative(DIST, f)}: ${leaks.join('; ')}`); }
   if (!/^# .+\n\n> .+/m.test(fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8'))) problems.push('llms.txt does not match llmstxt.org shape');

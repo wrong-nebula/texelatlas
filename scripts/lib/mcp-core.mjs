@@ -4,7 +4,7 @@
 //   2. Remote/cached static-API mode (fetches from https://texelatlas.vercel.app or --base-url
 //      and caches JSON artifacts under ~/.cache/texelatlas-mcp/ for offline reuse).
 //
-// Exposes 13 tools, 4 MCP resources, and 3 workflow prompts over stdio JSON-RPC 2.0.
+// Exposes 14 tools, 4 MCP resources, and 4 workflow prompts over stdio JSON-RPC 2.0.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,6 +16,7 @@ import { search as bm25Search, rerank as bm25Rerank } from './bm25.mjs';
 import { SYMPTOM_ARCHETYPES, SYMPTOM_CATEGORIES, CURATED_COMPARISONS } from './diagnostics.mjs';
 import { hybridSearch } from './retrieval.mjs';
 import { generatePipelineScaffold } from './scaffolds.mjs';
+import { buildSceneRecipe, PLAYBOOK_ENGINES, SCENE_ARCHETYPES } from './playbooks.mjs';
 
 export const SERVER_INFO = { name: 'texelatlas-mcp', version: '2.0.0' };
 const DEFAULT_BASE_URL = 'https://texelatlas.vercel.app';
@@ -529,6 +530,46 @@ export function createTexelServer(options = {}) {
             include_diagrams: { type: 'boolean', default: false },
           },
           required: ['stages'],
+        },
+      },
+      {
+        name: 'texel_scene_recipe',
+        description: 'Return a complete 6-stage 3D look-dev recipe (Sky/IBL, Shadows, AO/GI, Materials/Micro-Relief, Water/Atmosphere, Post/AA) with verified engine switches, GPU budget, shortcut-to-upgrade warnings, starter scaffold, 8-point visual audit checklist, and optional symptom diagnosis.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            engine: {
+              type: 'string',
+              enum: PLAYBOOK_ENGINES.map((e) => e.id),
+              default: 'threejs',
+              description: 'Target rendering engine (threejs, babylonjs, godot, unity, unreal, blender, webgpu)',
+            },
+            archetype: {
+              type: 'string',
+              description: `Scene archetype slug (${SCENE_ARCHETYPES.map((a) => a.id).join(', ')}) or free-text scene description (e.g. "Moorish courtyard at dusk with reflecting pool and cypress trees").`,
+              default: 'outdoor-architecture',
+            },
+            features: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Optional scene features/modifiers (e.g. ["water", "foliage", "carved-stone", "twilight", "glazed-tiles", "volumetric-fog", "interiors"])',
+            },
+            lighting: {
+              type: 'string',
+              description: 'Optional lighting mood (e.g. "twilight", "golden-hour", "overcast", "night", "interior")',
+            },
+            target_fps: {
+              type: 'number',
+              minimum: 15,
+              maximum: 240,
+              default: 60,
+            },
+            visual_flaws: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Optional observed screenshot flaws to diagnose and fold into upgrade recommendations (e.g. ["blurry shadows", "flat plastic tiles", "repeating stone pattern"])',
+            },
+          },
         },
       },
       {
@@ -1404,6 +1445,90 @@ export function createTexelServer(options = {}) {
       };
     }
 
+    if (name === 'texel_scene_recipe') {
+      const engNorm = normalizeEngine(args.engine) || 'threejs';
+      const targetEngine = PLAYBOOK_ENGINES.some((e) => e.id === engNorm) ? engNorm : 'threejs';
+      const archetype = String(args.archetype || 'outdoor-architecture').trim() || 'outdoor-architecture';
+      const features = Array.isArray(args.features)
+        ? args.features.map((s) => String(s || '').trim()).filter(Boolean)
+        : (typeof args.features === 'string' && args.features.trim()
+          ? args.features.split(',').map((s) => s.trim()).filter(Boolean)
+          : []);
+      const lighting = args.lighting ? String(args.lighting).trim() : '';
+      const targetFps = Number.isFinite(Number(args.target_fps)) && Number(args.target_fps) > 0 ? Number(args.target_fps) : 60;
+
+      const recipe = buildSceneRecipe({
+        engine: targetEngine,
+        archetype,
+        features,
+        lighting,
+        targetFps,
+        support: C.support,
+        techniquesMap: C.techniques,
+        gpuWeights: C.gpuWeights,
+      });
+
+      const rawFlaws = Array.isArray(args.visual_flaws)
+        ? args.visual_flaws.map((s) => String(s || '').trim()).filter(Boolean)
+        : (typeof args.visual_flaws === 'string' && args.visual_flaws.trim() ? [args.visual_flaws.trim()] : []);
+
+      const diagnosedUpgrades = [];
+      for (const flaw of rawFlaws.slice(0, 5)) {
+        const diag = await handleTool('texel_diagnose', { symptom: flaw, engine: targetEngine, limit: 3 });
+        diagnosedUpgrades.push({
+          flaw,
+          matched_archetypes: (diag.matched_archetypes || []).slice(0, 2).map((a) => ({
+            id: a.id,
+            title: a.title,
+            quick_check: a.quick_check,
+            remedies: a.remedies,
+          })),
+          recommended_techniques: (diag.recommended_techniques || []).slice(0, 3).map((r) => ({
+            id: r.id,
+            title: r.title,
+            engine_support: r.engine_support?.level || 'unknown',
+            engine_how: r.engine_support?.how || null,
+            url: `${C.siteUrl}/t/${r.id}.md`,
+          })),
+        });
+      }
+
+      let starterScaffold = null;
+      if (['threejs', 'webgpu', 'godot', 'unity', 'unreal'].includes(recipe.engine)) {
+        const scaffoldTechs = recipe.primary_technique_ids
+          .map((id) => C.techniques.get(id))
+          .filter(Boolean)
+          .slice(0, 4);
+        if (scaffoldTechs.length) {
+          const gen = generatePipelineScaffold(scaffoldTechs, {
+            engine: recipe.engine,
+            gpu: 't4',
+            siteUrl: C.siteUrl,
+            getSupport: (t, e) => C.support?.[e]?.cells?.[t.id] || { level: 'unknown' },
+            getMs: (t) => {
+              const gw = gpuWeightOf(C, t.id);
+              const fid = fidelityOf(C, t.id, gw?.preset_id || null);
+              return fid.benchmark_eligible && gw && Number.isFinite(gw.p50_ms) ? gw.p50_ms : null;
+            },
+          });
+          starterScaffold = {
+            engine: recipe.engine,
+            ext: gen.ext,
+            techniques: scaffoldTechs.map((t) => t.id),
+            code: gen.code,
+          };
+        }
+      }
+
+      return {
+        ...recipe,
+        playbook_url: `${C.siteUrl}/guides/${recipe.engine}.md`,
+        audit_guide_url: `${C.siteUrl}/guides/scene-audit.md`,
+        ...(diagnosedUpgrades.length ? { diagnosed_upgrades: diagnosedUpgrades } : {}),
+        ...(starterScaffold ? { starter_scaffold: starterScaffold } : {}),
+      };
+    }
+
     throw new Error(`Unknown tool: ${name}`);
   }
 
@@ -1440,6 +1565,15 @@ export function createTexelServer(options = {}) {
       description: 'Compare 2–4 candidate 3D techniques with execution fidelity, measured GPU weights, and engine support.',
       arguments: [
         { name: 'techniques', description: 'Comma-separated technique slugs', required: true },
+      ],
+    },
+    {
+      name: 'upgrade-3d-scene',
+      description: 'Run the 3-Phase Texel Atlas Look-Dev Director workflow (6-stage recipe → verified implementation → 8-point visual screenshot critique).',
+      arguments: [
+        { name: 'engine', description: 'Target engine (threejs, babylonjs, godot, unity, unreal, blender, webgpu)', required: true },
+        { name: 'scene_description', description: 'What the 3D scene depicts, key materials, and lighting mood', required: true },
+        { name: 'visual_flaws', description: 'Optional flaws spotted in screenshots of an existing scene', required: false },
       ],
     },
   ];
@@ -1515,6 +1649,27 @@ export function createTexelServer(options = {}) {
           content: {
             type: 'text',
             text: `Call texel_compare(techniques=${JSON.stringify(ids)}) and summarize trade-offs across execution_fidelity, verified GPU ms, engine support switches, and failure modes.`,
+          },
+        }],
+      };
+    }
+    if (name === 'upgrade-3d-scene') {
+      const eng = args.engine || 'threejs';
+      const desc = args.scene_description || '3D architectural scene';
+      const flaws = args.visual_flaws ? String(args.visual_flaws).trim() : '';
+      const flawsArg = flaws ? `, visual_flaws=${JSON.stringify(flaws.split(',').map((s) => s.trim()).filter(Boolean))}` : '';
+      return {
+        description: 'Architect and visually polish a 3D scene using the 3-Phase Texel Atlas Director workflow.',
+        messages: [{
+          role: 'user',
+          content: {
+            type: 'text',
+            text: [
+              `Follow the 3-Phase Texel Atlas Look-Dev Director workflow for ${eng}: "${desc}".`,
+              `Phase 1 (Architect): Call texel_scene_recipe(engine=${JSON.stringify(eng)}, archetype=${JSON.stringify(desc)}${flawsArg}) to pick a complete 6-stage rendering stack (Sky/IBL, Shadows, AO/GI, Materials/Micro-Relief, Water/Atmosphere, Post/AA) and avoid prototype shortcuts.`,
+              `Phase 2 (Implement): Call texel_get on the chosen techniques to verify exact engine API switches, equations, and known failure modes, then implement all 6 stages cleanly.`,
+              `Phase 3 (Visual Critique): Render and inspect screenshots at wide, close-up, and shadow-boundary angles against the 8-point visual_audit_checklist. For every flaw found, call texel_diagnose(symptom, engine=${JSON.stringify(eng)}), fix the root cause, and re-capture until all 8 checks pass.`,
+            ].join('\n'),
           },
         }],
       };
@@ -1617,7 +1772,7 @@ export async function runMcpCli(argv = process.argv.slice(2), defaults = {}) {
       `  --base-url=<url>   Fetch static API from URL (default: ${DEFAULT_BASE_URL})`,
       `  --cache-dir=<dir>  Directory for cached remote JSON artifacts`,
       `  --refresh          Bypass local cache TTL when using --base-url`,
-      `  --list-tools       Print all 13 MCP tool names and exit`,
+      `  --list-tools       Print all 14 MCP tool names and exit`,
       `  --self-test        Run an offline/online smoke check across core tools and exit`,
       `  --version, -v      Print version`,
       `  --help, -h         Show this help`,
@@ -1643,6 +1798,12 @@ export async function runMcpCli(argv = process.argv.slice(2), defaults = {}) {
     const cmpRes = await server.handleTool('texel_compare', { techniques: ['smaa', 'fxaa'] });
     const matRes = await server.handleTool('texel_engine_matrix', { engine: 'threejs', level: 'builtin', limit: 3 });
     const linRes = await server.handleTool('texel_lineage', { id: 'radiance-cascades', depth: 1 });
+    const recipeRes = await server.handleTool('texel_scene_recipe', {
+      engine: 'threejs',
+      archetype: 'outdoor-architecture',
+      features: ['water', 'foliage', 'twilight'],
+      visual_flaws: ['blurry shadows'],
+    });
     process.stdout.write(JSON.stringify({
       ok: true,
       server: SERVER_INFO,
@@ -1655,6 +1816,8 @@ export async function runMcpCli(argv = process.argv.slice(2), defaults = {}) {
         compare_items: cmpRes.items.length,
         engine_matrix_builtin: matRes.summary_counts.builtin,
         lineage_ancestors_plus_descendants: linRes.ancestors.length + linRes.descendants.length,
+        scene_recipe_stages: recipeRes.stages.length,
+        scene_recipe_diagnosed: (recipeRes.diagnosed_upgrades || []).length,
       },
     }, null, 2) + '\n');
     return;

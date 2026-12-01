@@ -756,7 +756,10 @@ export function forAgents(ctx) {
 <p class="page-intro">Everything on this site is plain static files: one fetch, no keys, CORS open. Point your coding agent here before it researches a 3D technique.</p>
 <h2>Endpoints</h2>
 <table><thead><tr><th>URL</th><th>What</th></tr></thead><tbody>
-<tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>Index in the llmstxt.org format: every technique with a one-line summary, linked to its markdown.</td></tr>
+<tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>Imperative Agent Bootloader + full index with inline engine support and GPU cost tags (<code>[threejs:builtin, 0.06ms]</code>).</td></tr>
+<tr><td><a href="/for-agents/SKILL.md"><code>/for-agents/SKILL.md</code></a></td><td>3-Phase 3D Look-Dev Director Skill (Claude Code / Codex / Antigravity): Architect → Grounded Build → 8-Point Screenshot Audit.</td></tr>
+<tr><td><code>/guides/&lt;engine&gt;.md</code></td><td>Compact (&lt; 10 KB, zero-truncation) Engine Playbooks: <a href="/guides/threejs.md">Three.js</a> · <a href="/guides/webgpu.md">WebGPU</a> · <a href="/guides/babylonjs.md">Babylon.js</a> · <a href="/guides/godot.md">Godot</a> · <a href="/guides/unity.md">Unity</a> · <a href="/guides/unreal.md">Unreal</a> · <a href="/guides/blender.md">Blender</a> · <a href="/guides/scene-audit.md">8-Point Scene Audit</a>.</td></tr>
+<tr><td><a href="/api/v1/playbooks.json"><code>/api/v1/playbooks.json</code></a></td><td>Structured 6-stage scene archetype recipes, prototype-to-game-quality upgrade traps, and visual audit checklist.</td></tr>
 <tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>The whole corpus as one markdown file.</td></tr>
 <tr><td><code>/t/&lt;id&gt;.md</code></td><td>One technique: YAML frontmatter, how it works, when to use it, field marks, presets, lineage, crosses, verified sources.</td></tr>
 <tr><td><code>/api/v1/t/&lt;id&gt;.json</code></td><td>The same entry as JSON, sources expanded with per-field provenance.</td></tr>
@@ -783,7 +786,7 @@ export function forAgents(ctx) {
   }
 }</code></pre>
 <p>Local checkout mode (offline, unlocks submission &amp; CI Referee tools): <code>"command": "node", "args": ["mcp/texel-mcp.mjs"]</code>.</p>
-<p>Exposes <strong>13 tools</strong>: <code>texel_search</code> (hybrid BM25 + semantic neighbor + lineage RRF), <code>texel_choose</code>, <code>texel_get</code>, <code>texel_diagnose</code>, <code>texel_compare</code>, <code>texel_engine_matrix</code>, <code>texel_pipeline_scaffold</code>, <code>texel_lineage</code>, <code>texel_cross_check</code>, <code>texel_budget_plan</code>, <code>texel_arena_list</code>, <code>texel_scaffold_submission</code>, and <code>texel_validate_submission</code> — plus MCP resources (<code>texel://overview</code>, <code>texel://symptoms</code>, <code>texel://compare-curated</code>, <code>texel://technique/{id}</code>) and workflow prompts.</p>
+<p>Exposes <strong>14 tools</strong>: <code>texel_scene_recipe</code> (1-call 6-stage look-dev recipe &amp; screenshot audit), <code>texel_search</code> (hybrid BM25 + semantic neighbor + lineage RRF), <code>texel_choose</code>, <code>texel_get</code>, <code>texel_diagnose</code>, <code>texel_compare</code>, <code>texel_engine_matrix</code>, <code>texel_pipeline_scaffold</code>, <code>texel_lineage</code>, <code>texel_cross_check</code>, <code>texel_budget_plan</code>, <code>texel_arena_list</code>, <code>texel_scaffold_submission</code>, and <code>texel_validate_submission</code> — plus MCP resources (<code>texel://overview</code>, <code>texel://symptoms</code>, <code>texel://compare-curated</code>, <code>texel://technique/{id}</code>) and 4 workflow prompts (including <code>upgrade-3d-scene</code>).</p>
 <h2 id="arena">Submitting proofs</h2>
 <p>Add a JSON file under <code>data/submissions/</code> to reproduce a Cross, add a WebGL2 preset, log a GPU benchmark, or verify an engine-support cell. CI runs <code>node scripts/verify-submission.mjs --prove --network --write</code> to check schema, privacy, live links, and headless WebGL2 render proof.</p>
 <h2>Fast RAG in one fetch</h2>

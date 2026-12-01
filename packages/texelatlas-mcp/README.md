@@ -19,10 +19,11 @@ Add to Claude Code, OpenCode, Cursor, or Windsurf:
 
 When invoked outside a local Texel Atlas checkout, `texelatlas-mcp` fetches the static JSON API from `https://texelatlas.vercel.app` and caches it locally in `~/.cache/texelatlas-mcp/` (24h TTL) for fast offline reuse. Inside a local checkout (or with `--repo=/path/to/texelatlas`), it runs 100% offline directly against `data/` and unlocks local submission & CI Referee tools.
 
-## 13 MCP Tools
+## 14 MCP Tools
 
 | Tool | Purpose |
 | --- | --- |
+| `texel_scene_recipe` | Complete 6-stage 3D look-dev recipe (Sky/IBL, Shadows, AO/GI, Materials, Water/Atmosphere, Post/AA), starter scaffold, upgrade traps, and 8-point screenshot audit |
 | `texel_search` | Hybrid retrieval (BM25 + facet rerank + `bge-small-en-v1.5` semantic neighbors + lineage graph RRF + symptom signals) |
 | `texel_choose` | Constraint solver (`engine`, `stage`, `realtime`, `style`, `dynamic`, `max_cost`, `max_weight_x`, `weight_tier`) |
 | `texel_get` | Full verified technique dossier with citations, presets, `execution_fidelity`, and T4/L4/A100 `gpu_weight` |
@@ -40,7 +41,7 @@ When invoked outside a local Texel Atlas checkout, `texelatlas-mcp` fetches the 
 ## MCP Resources & Prompts
 
 - **Resources**: `texel://overview`, `texel://symptoms`, `texel://compare-curated`, `texel://technique/{id}`
-- **Prompts**: `diagnose-artifact`, `design-render-pipeline`, `compare-techniques`
+- **Prompts**: `upgrade-3d-scene`, `diagnose-artifact`, `design-render-pipeline`, `compare-techniques`
 
 ## CLI Options
 

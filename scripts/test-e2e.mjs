@@ -355,8 +355,8 @@ async function main() {
       }
     });
 
-    // 6. Zero-Dependency MCP 2.0 Server E2E over stdio JSON-RPC (13 tools + resources + prompts + remote mode)
-    await step('Slice 3: texelatlas-mcp 2.0 stdio JSON-RPC (13 tools, hybrid search, resources, prompts & remote mode)', async () => {
+    // 6. Zero-Dependency MCP 2.0 Server E2E over stdio JSON-RPC (14 tools + resources + 4 prompts + remote mode)
+    await step('Slice 3: texelatlas-mcp 2.0 stdio JSON-RPC (14 tools, scene recipe, hybrid search, resources, prompts & remote mode)', async () => {
       const resps = await callMcpBatch([
         { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
         { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
@@ -377,12 +377,14 @@ async function main() {
         { jsonrpc: '2.0', id: 17, method: 'resources/read', params: { uri: 'texel://overview' } },
         { jsonrpc: '2.0', id: 18, method: 'prompts/list', params: {} },
         { jsonrpc: '2.0', id: 19, method: 'prompts/get', params: { name: 'diagnose-artifact', arguments: { symptom: 'ghosting', engine: 'godot' } } },
+        { jsonrpc: '2.0', id: 20, method: 'tools/call', params: { name: 'texel_scene_recipe', arguments: { engine: 'threejs', archetype: 'outdoor-architecture', features: ['water', 'foliage', 'twilight'], visual_flaws: ['blurry shadows and flat plastic tiles'] } } },
+        { jsonrpc: '2.0', id: 21, method: 'prompts/get', params: { name: 'upgrade-3d-scene', arguments: { engine: 'threejs', scene_description: 'Moorish courtyard at dusk' } } },
       ]);
       const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
       assert.equal(byId[1].result.serverInfo.name, 'texelatlas-mcp');
       assert.equal(byId[1].result.serverInfo.version, '2.0.0');
-      assert.equal(byId[2].result.tools.length, 13);
-      for (const reqTool of ['texel_budget_plan', 'texel_diagnose', 'texel_compare', 'texel_engine_matrix', 'texel_pipeline_scaffold', 'texel_lineage']) {
+      assert.equal(byId[2].result.tools.length, 14);
+      for (const reqTool of ['texel_scene_recipe', 'texel_budget_plan', 'texel_diagnose', 'texel_compare', 'texel_engine_matrix', 'texel_pipeline_scaffold', 'texel_lineage']) {
         assert.ok(byId[2].result.tools.some((t) => t.name === reqTool), `tools/list missing ${reqTool}`);
       }
       const searchHits = JSON.parse(byId[3].result.content[0].text);
@@ -436,8 +438,15 @@ async function main() {
       assert.equal(byId[16].result.resources.length, 3);
       const ov = JSON.parse(byId[17].result.contents[0].text);
       assert.equal(ov.techniques, 434);
-      assert.equal(byId[18].result.prompts.length, 3);
+      assert.equal(byId[18].result.prompts.length, 4);
       assert.ok(byId[19].result.messages[0].content.text.includes('texel_diagnose'));
+      const recipe = JSON.parse(byId[20].result.content[0].text);
+      assert.equal(recipe.engine, 'threejs');
+      assert.equal(recipe.stages.length, 6, 'texel_scene_recipe must return 6 rendering stages');
+      assert.equal(recipe.visual_audit_checklist.length, 8, 'texel_scene_recipe must return 8 visual audit checkpoints');
+      assert.ok(recipe.diagnosed_upgrades?.length === 1, 'texel_scene_recipe should diagnose visual_flaws');
+      assert.ok(recipe.starter_scaffold?.code?.includes('EffectComposer'), 'texel_scene_recipe(threejs) should attach EffectComposer starter scaffold');
+      assert.ok(byId[21].result.messages[0].content.text.includes('texel_scene_recipe'));
 
       // Standalone npx package running in remote-API mode against local HTTP server
       const remoteResps = await callMcpBatch(
@@ -445,16 +454,19 @@ async function main() {
           { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
           { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'texel_diagnose', arguments: { symptom: 'ghosting' } } },
           { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'texel_engine_matrix', arguments: { engine: 'threejs', level: 'builtin', limit: 3 } } },
+          { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'texel_scene_recipe', arguments: { engine: 'threejs', archetype: 'outdoor-architecture', features: ['water'] } } },
         ],
         p('packages/texelatlas-mcp/bin/texelatlas-mcp.mjs'),
         [`--base-url=${BASE}`, '--cache-dir=/private/var/folders/z5/6rm_mqdx6nz17tgp5kwpksb80000gn/T/opencode/e2e-mcp-cache', '--refresh'],
       );
       const rById = Object.fromEntries(remoteResps.map((r) => [r.id, r]));
-      assert.equal(rById[1].result.tools.length, 13, 'Standalone texelatlas-mcp remote mode expected 13 tools');
+      assert.equal(rById[1].result.tools.length, 14, 'Standalone texelatlas-mcp remote mode expected 14 tools');
       const rDiag = JSON.parse(rById[2].result.content[0].text);
       assert.equal(rDiag.matched_archetypes[0]?.id, 'temporal-ghosting');
       const rMat = JSON.parse(rById[3].result.content[0].text);
       assert.equal(rMat.summary_counts.builtin, mat.summary_counts.builtin, 'Remote mode and local mode support counts must match identically');
+      const rRecipe = JSON.parse(rById[4].result.content[0].text);
+      assert.equal(rRecipe.stages.length, 6, 'Remote mode texel_scene_recipe expected 6 stages');
     });
 
     // 7. Visual Artifact Diagnostics (/diagnose/) & Head-to-Head Comparator (/compare/)
@@ -695,6 +707,51 @@ async function main() {
 
       assert.equal(errors.length, 0, `Step 6 page errors: ${errors.join('; ')}`);
       await ctx.close();
+    });
+
+    // 10. Agent Director & Skill System (/llms.txt bootloader, zero-truncation /guides/*.md, SKILL.md, /api/v1/playbooks.json)
+    await step('Agent Director: llms.txt bootloader, compact /guides/*.md, 3-phase SKILL.md & playbooks.json', async () => {
+      const llmsRes = await fetch(`${BASE}/llms.txt`);
+      assert.equal(llmsRes.status, 200, '/llms.txt must return 200');
+      const llms = await llmsRes.text();
+      const qsIdx = llms.indexOf('## Agent Quickstart');
+      assert.ok(qsIdx > 0 && qsIdx < 1500, `Expected ## Agent Quickstart near top of /llms.txt (index=${qsIdx})`);
+      assert.ok(llms.includes('/guides/threejs.md'), '/llms.txt must link /guides/threejs.md');
+      assert.ok(llms.includes('[threejs:'), '/llms.txt technique lines must include inline [threejs:...] support tags');
+
+      const engines = ['threejs', 'babylonjs', 'godot', 'unity', 'unreal', 'blender', 'webgpu'];
+      for (const eng of engines) {
+        const res = await fetch(`${BASE}/guides/${eng}.md`);
+        assert.equal(res.status, 200, `/guides/${eng}.md returned ${res.status}`);
+        const md = await res.text();
+        assert.ok(Buffer.byteLength(md, 'utf8') < 18000, `/guides/${eng}.md too large (${Buffer.byteLength(md, 'utf8')} bytes) — must stay compact to avoid curl truncation`);
+        assert.ok(md.includes('scene-audit.md'), `/guides/${eng}.md must link scene-audit.md`);
+      }
+      const threeMd = await (await fetch(`${BASE}/guides/threejs.md`)).text();
+      assert.ok(threeMd.includes('Cascaded Shadow Maps'), '/guides/threejs.md missing Cascaded Shadow Maps');
+      assert.ok(threeMd.includes('MeshPhysicalMaterial'), '/guides/threejs.md missing MeshPhysicalMaterial');
+      assert.ok(threeMd.includes('EffectComposer'), '/guides/threejs.md missing EffectComposer');
+
+      const auditRes = await fetch(`${BASE}/guides/scene-audit.md`);
+      assert.equal(auditRes.status, 200, '/guides/scene-audit.md must return 200');
+      const auditMd = await auditRes.text();
+      for (let i = 1; i <= 8; i++) {
+        assert.ok(auditMd.includes(`### ${i}.`) || auditMd.includes(`${i}. **`), `/guides/scene-audit.md missing checkpoint ${i}`);
+      }
+
+      const skillRes = await fetch(`${BASE}/for-agents/SKILL.md`);
+      assert.equal(skillRes.status, 200, '/for-agents/SKILL.md must return 200');
+      const skillMd = await skillRes.text();
+      assert.ok(skillMd.includes('Phase 1') && skillMd.includes('Phase 2') && skillMd.includes('Phase 3'), '/for-agents/SKILL.md must describe 3-phase Director workflow');
+      assert.ok(skillMd.includes('/guides/scene-audit.md'), '/for-agents/SKILL.md must link /guides/scene-audit.md');
+
+      const pbRes = await fetch(`${BASE}/api/v1/playbooks.json`);
+      assert.equal(pbRes.status, 200, '/api/v1/playbooks.json must return 200');
+      const pb = await pbRes.json();
+      assert.equal(pb.engines.length, 7, 'Expected 7 engines in playbooks.json');
+      assert.equal(pb.archetypes.length, 6, 'Expected 6 archetypes in playbooks.json');
+      assert.ok(pb.upgrade_traps.length >= 6, 'Expected >= 6 upgrade traps in playbooks.json');
+      assert.equal(pb.scene_audit_checklist.length, 8, 'Expected 8 visual audit checkpoints in playbooks.json');
     });
 
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
