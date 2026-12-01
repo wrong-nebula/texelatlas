@@ -724,13 +724,16 @@ async function main() {
         const res = await fetch(`${BASE}/guides/${eng}.md`);
         assert.equal(res.status, 200, `/guides/${eng}.md returned ${res.status}`);
         const md = await res.text();
-        assert.ok(Buffer.byteLength(md, 'utf8') < 18000, `/guides/${eng}.md too large (${Buffer.byteLength(md, 'utf8')} bytes) — must stay compact to avoid curl truncation`);
+        assert.ok(Buffer.byteLength(md, 'utf8') < 22000, `/guides/${eng}.md too large (${Buffer.byteLength(md, 'utf8')} bytes) — must stay compact to avoid curl truncation`);
         assert.ok(md.includes('scene-audit.md'), `/guides/${eng}.md must link scene-audit.md`);
+        assert.ok(md.includes('Phase-2 Polish Pass'), `/guides/${eng}.md must include mandatory Phase-2 Polish Pass`);
       }
       const threeMd = await (await fetch(`${BASE}/guides/threejs.md`)).text();
       assert.ok(threeMd.includes('Cascaded Shadow Maps'), '/guides/threejs.md missing Cascaded Shadow Maps');
       assert.ok(threeMd.includes('MeshPhysicalMaterial'), '/guides/threejs.md missing MeshPhysicalMaterial');
       assert.ok(threeMd.includes('EffectComposer'), '/guides/threejs.md missing EffectComposer');
+      assert.ok(threeMd.includes('skipGTAO'), '/guides/threejs.md must include transparent-safe GTAOPass exclusion pattern');
+      assert.ok(threeMd.includes('PCFShadowMap'), '/guides/threejs.md must document Three.js r187 PCFShadowMap');
 
       const auditRes = await fetch(`${BASE}/guides/scene-audit.md`);
       assert.equal(auditRes.status, 200, '/guides/scene-audit.md must return 200');

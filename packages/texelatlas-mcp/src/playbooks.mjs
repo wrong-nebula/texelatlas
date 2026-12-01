@@ -243,18 +243,45 @@ export const SCENE_AUDIT_CHECKLIST = [
 export const ENGINE_NOTES = {
   threejs: {
     pipeline_order: [
-      '1. `WebGLRenderer({ antialias: true, powerPreference: "high-performance" })` (or `WebGPURenderer` for TSL/compute) with `toneMapping = THREE.AgXToneMapping` (or `NeutralToneMapping` for accurate product colors) and `outputColorSpace = THREE.SRGBColorSpace`.',
-      '2. Build coherent IBL once via `PMREMGenerator` (from an HDRI, `RoomEnvironment`, or your procedural sky/space scene) → assign to `scene.environment` so every PBR material shares consistent indirect light and reflections.',
-      '3. Match shadows to scene scale: tight orthographic shadow bounds or `PCSS` for small scenes/interiors (`< 20m`), or `CSM` (`three/addons/csm/CSM.js`) for large worlds (`> 20m`) so near-camera shadows stay crisp.',
-      '4. Author differentiated materials: `MeshPhysicalMaterial` (`clearcoat`, `sheen`, `anisotropy`, `iridescence`, `transmission`, `envMapIntensity`), `alphaToCoverage: true` for alpha cutouts (foliage, hair, fences), and `onBeforeCompile` / WebGPU TSL for `hex-tiling`, `triplanar-mapping`, `parallax-occlusion-mapping`, or stylized shading.',
-      '5. Optional scene-specific passes (before post): planar `Reflector` / oblique near-plane clip for flat mirrors or calm water (render linear HDR into `HalfFloatType`), `SSRPass` for glossy/wet floors, and `exponential-height-fog` / volumetric shafts for depth.',
-      '6. Desktop `EffectComposer`: pass a `WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })` → `RenderPass` → `GTAOPass` (or `n8ao` npm package for fast half-res multi-bounce AO) → selective `UnrealBloomPass(res, strength, radius, threshold >= 0.9)` → `OutputPass` (applies tone mapping + sRGB once).',
+      '1. `WebGLRenderer({ antialias: true, powerPreference: "high-performance" })` (or `WebGPURenderer` for TSL/compute) with `toneMapping = THREE.AgXToneMapping` (or `NeutralToneMapping` for color-exact products), `outputColorSpace = THREE.SRGBColorSpace`, and `shadowMap.type = THREE.PCFShadowMap`.',
+      '2. Build coherent IBL once via `PMREMGenerator.fromScene(envScene, 0.04)` (from an HDRI, `RoomEnvironment`, or a custom lighting-dome + emissive-card scene) → assign to `scene.environment` so every PBR material shares consistent indirect light and reflections.',
+      '3. Match shadows to scene scale: tight orthographic shadow bounds (`2048×2048`, `bias = -0.0004`, `normalBias = 0.025`) or `PCSS` for small scenes/interiors (`< 20m`), or `CSM` (`three/addons/csm/CSM.js`) for large worlds (`> 20m`). Pair with `RectAreaLight` (`RectAreaLightUniformsLib.init()`) on glowing windows, signage, or softboxes.',
+      '4. Author differentiated materials: `MeshPhysicalMaterial` (`clearcoat`, `sheen`, `anisotropy`, `iridescence`, `transmission`, `envMapIntensity`) backed by **paired procedural `<canvas>` PBR maps** (`map` + `roughnessMap` + Sobel `normalMap` + `clearcoatRoughnessMap`, `anisotropy = max`) and `alphaToCoverage: true` for alpha cutouts. Prefer paired PBR maps, standalone `ShaderMaterial`/`Reflector`, or WebGPU `three/tsl` over brittle `onBeforeCompile` chunk patching.',
+      '5. Optional scene-specific passes (before post): planar `Reflector` (or oblique near-plane clip) for flat mirrors/water with physical Schlick Fresnel (`F0 = 0.02`), `SSRPass` for wet/glossy floors, and `FogExp2` / soft radial atmospheric particles (`depthWrite: false`).',
+      '6. Desktop `EffectComposer`: allocate `WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })` → `RenderPass` → **transparent-safe `GTAOPass`** (or `n8ao`) → selective `UnrealBloomPass(res, 0.30, 0.45, 0.94)` → `OutputPass` (applies AgX + sRGB once).',
+    ],
+    starter_snippet: [
+      '```js',
+      '// Drop-in Three.js r187 HDR + 4x MSAA + transparent-safe GTAO + selective Bloom + AgX',
+      'const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });',
+      'renderer.outputColorSpace = THREE.SRGBColorSpace;',
+      'renderer.toneMapping = THREE.AgXToneMapping;',
+      'renderer.shadowMap.enabled = true;',
+      'renderer.shadowMap.type = THREE.PCFShadowMap; // r187 removed PCFSoftShadowMap; use shadow.radius',
+      'const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });',
+      'const composer = new EffectComposer(renderer, rt);',
+      'composer.addPass(new RenderPass(scene, camera));',
+      'const gtao = new GTAOPass(scene, camera, w, h);',
+      'gtao.updateGtaoMaterial({ radius: 0.45, samples: 12 });',
+      '// CRITICAL: hide transparent/particle/glass/Reflector meshes during GTAOPass or they turn solid black!',
+      'const _gtaoRender = gtao.render.bind(gtao);',
+      'gtao.render = (r, wb, rb, dt, ma) => {',
+      '  const hidden = [];',
+      '  scene.traverse((o) => { if (o.visible && (o.userData.skipGTAO || o.material?.transparent)) { o.visible = false; hidden.push(o); } });',
+      '  try { _gtaoRender(r, wb, rb, dt, ma); } finally { hidden.forEach((o) => { o.visible = true; }); }',
+      '};',
+      'composer.addPass(gtao);',
+      'composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.45, 0.94)); // threshold >= 0.92!',
+      'composer.addPass(new OutputPass()); // single AgX + sRGB pass at the very end',
+      '```',
     ],
     gotchas: [
+      '**GTAOPass black-box trap:** `GTAOPass` renders depth/normals with an override material that ignores `transparent: true`. Always hide steam/fog quads, particles, glass, and `Reflector` planes during `gtao.render(...)` (mark `userData.skipGTAO = true` as shown above), or use `n8ao`.',
+      '**Avoid brittle `onBeforeCompile` on `MeshPhysicalMaterial` in r187:** Internal GLSL chunks (`vNormal`, `perturbNormal2Arb`) changed signatures across Three.js releases and easily fail compilation. Use paired procedural `<canvas>` PBR maps (with Sobel height-to-normal), standalone `ShaderMaterial`/`Reflector`, or WebGPU `three/tsl` instead.',
+      '**Three.js r187 API removals:** `THREE.PCFSoftShadowMap` was **removed** (use `THREE.PCFShadowMap` + `light.shadow.radius`), and `THREE.Clock` is **deprecated** (use `THREE.Timer`).',
       'Never apply tone mapping inside a custom `ShaderMaterial` when using `EffectComposer` + `OutputPass` — output linear HDR radiance and let `OutputPass` tone-map once.',
       'Default `EffectComposer` uses `UnsignedByteType` (clips HDR bloom and causes banding). Always allocate a `HalfFloatType` render target with `samples: 4` (WebGL2 MSAA).',
-      'Shadow texel density drops quadratically with shadow-camera width: keep frustums tight to active gameplay/hero bounds, or switch to `CSM` for scenes wider than ~20m.',
-      'For mobile/low-power GPUs, skip heavy multi-pass post-processing (render directly with `AgXToneMapping`), keep `PMREM` IBL + `alphaToCoverage`, and halve offscreen reflection/AO target resolution.',
+      'Shadow texel density drops quadratically with shadow-camera width: keep frustums tight to active hero bounds, or switch to `CSM` for scenes wider than ~20m.',
     ],
   },
   babylonjs: {
@@ -508,6 +535,7 @@ export function renderEnginePlaybookMd(ctx, engineId) {
     `## 1. Recommended ${engMeta.label} Pipeline Architecture`,
     '',
     ...notes.pipeline_order.map((x) => `- ${x}`),
+    ...(notes.starter_snippet ? ['', ...notes.starter_snippet] : []),
     '',
     `## 2. Scene Archetype Recipes (Pick 1 Technique Per Stage)`,
     '',
@@ -563,9 +591,12 @@ export function renderEnginePlaybookMd(ctx, engineId) {
   }
 
   L.push(
-    '## 6. Mandatory Post-Render Visual Audit',
+    '## 6. Quantitative Look-Dev Gates & Mandatory Phase-2 Polish Pass',
     '',
-    `After capturing screenshots of your running ${engMeta.label} scene, run the 8-point audit at ${SITE}/guides/scene-audit.md and match any visual defect against ${SITE}/api/v1/symptoms.json (or MCP \`texel_diagnose\`).`,
+    '- **Roughness Contrast Gate:** Span `<= 0.06` (wet puddles, clearcoat, glass, polished metal) to `>= 0.88` (matte asphalt, plaster, fabric, dry bark) using paired PBR maps — never let a scene collapse into uniform `0.4–0.6` plastic.',
+    '- **Lighting & HDR Discipline:** Establish a clear warm-vs-cool focal hierarchy backed by prefiltered IBL + area lights; drive emissives at HDR `1.5–4.5` with bloom `threshold >= 0.92` so glow kisses sources without milky wash.',
+    '- **Silhouette & Framing Rule:** Never leave bare box primitives or unframed glowing rectangles; frame walls, eaves, signs, and openings with trim, bevels, conduits/cables, and grounded street/floor props, and verify curved UV orientation (`LatheGeometry` labels).',
+    `- **Mandatory Phase-2 Polish Pass:** After building v1, capture screenshots across Hero, Close-Up, and Grazing views, score all 8 checkpoints at ${SITE}/guides/scene-audit.md (matching defects against ${SITE}/api/v1/symptoms.json or MCP \`texel_diagnose\`), and execute a dedicated upgrade pass fixing your **3 weakest visual areas** before finishing.`,
     ''
   );
 

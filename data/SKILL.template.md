@@ -7,7 +7,7 @@ description: 3D Look-Dev Director & verified graphics technique guide powered by
 
 A verified index of 434 3D graphics techniques at {{SITE}} with 100% 8-engine support coverage (3,472 cells), measured GPU weights, visual artifact diagnostics, and executable WebGL2/WebGPU presets. Every citation is authority-verified (arXiv, Crossref, GitHub, official engine docs).
 
-> **Rule #1: Do NOT guess a prototype render stack from memory.** Before writing scene or shader code, fetch the compact playbook for your target engine (`~10–16 KB`, never truncates) and lock in a complete 6-stage rendering pipeline tailored to your scene.
+> **Rule #1: Do NOT guess a prototype render stack from memory.** Before writing scene or shader code, fetch the compact playbook for your target engine (`~12–20 KB`, never truncates) and lock in a complete 6-stage rendering pipeline tailored to your scene.
 
 ---
 
@@ -71,6 +71,8 @@ Never declare a 3D scene finished after the first build. Capture **at least 3 re
 - **Benchmarks & Contributing:** `{{SITE}}/api/v1/benchmarks.json` & `{{SITE}}/api/v1/arena.json` (PRs to `https://github.com/wrong-nebula/texelatlas` are validated automatically by the CI Referee).
 
 ## Don'ts
-- Don't read only 3–4 techniques from a `grep` of `llms.txt` and skip Shadows/AO/Materials/Post — always check `/guides/<engine>.md` first.
-- Don't treat `"none"` in engine support as "impossible" — it means no built-in switch was found; check `t/<id>.md` for shader presets.
-- Don't skip the Phase 3 screenshot audit.
+- **Don't** read only 3–4 techniques from a `grep` of `llms.txt` and skip Shadows/AO/Materials/Post — always check `/guides/<engine>.md` first.
+- **Don't** hand-patch `MeshPhysicalMaterial` with brittle `onBeforeCompile` GLSL chunks in Three.js `r187` (use paired procedural `<canvas>` PBR maps, standalone `ShaderMaterial`/`Reflector`, or WebGPU `three/tsl` instead).
+- **Don't** leave transparent/particle/glass/reflector meshes visible during Three.js `GTAOPass` (hide them during the AO pass or they render as solid black occlusion blocks).
+- **Don't** leave uniform `0.4–0.6` roughness plastic, bare box silhouettes, or unframed flat emissive slabs — enforce roughness spread (`<= 0.06` to `>= 0.88`), layered trim/props, and always execute a **Phase-2 Polish Pass** upgrading your 3 weakest visual areas.
+- **Don't** treat `"none"` in engine support as "impossible" — it means no built-in switch was found; check `t/<id>.md` for shader presets.

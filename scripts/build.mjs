@@ -505,7 +505,7 @@ function main() {
     `## Agent Quickstart (Read First — Before Writing Any 3D Code)`,
     '',
     `Do NOT stop at grepping 3–4 titles from this file. Follow the 3-phase Look-Dev Director workflow:`,
-    `- **Step 1 — Fetch your compact Engine Playbook (~10–16 KB, never truncates):** ${PLAYBOOK_ENGINES.map((e) => `[${e.label}](${SITE}/guides/${e.id}.md)`).join(' · ')}`,
+    `- **Step 1 — Fetch your compact Engine Playbook (~12–20 KB, never truncates):** ${PLAYBOOK_ENGINES.map((e) => `[${e.label}](${SITE}/guides/${e.id}.md)`).join(' · ')}`,
     `- **Step 2 — Follow the 3-Phase 3D Look-Dev Skill:** [SKILL.md](${SITE}/for-agents/SKILL.md) — pick 1 verified technique per stage (Environment/IBL, Shadows, AO, Surface BRDF/Micro-Detail, Reflections/Volumes, Post/Tonemap/AA), then fetch \`${SITE}/t/<id>.md\` for exact switches, equations, and failure modes.`,
     `- **Step 3 — Run the 8-Point Screenshot Visual Audit:** [scene-audit.md](${SITE}/guides/scene-audit.md) + [Visual Symptom Diagnostics](${SITE}/api/v1/symptoms.json) after your first build to catch flat materials, blurry shadows, missing AO, UV tiling, or clipped highlights, and iterate at least once.`,
     `- **MCP Server (14 tools, 1-call recipes):** \`npx -y texelatlas-mcp\` — call \`texel_scene_recipe\`, \`texel_diagnose\`, \`texel_compare\`, \`texel_budget_plan\`, \`texel_pipeline_scaffold\`, \`texel_search\`.`,
