@@ -2,7 +2,8 @@
 // compare-gpu-weights.mjs: cross-GPU comparison between T4 (Turing) and L4 (Ada Lovelace)
 // standardized GPU Weight benchmark runs.
 // Emits data/_provenance/gpu-weights-comparison.json.
-import { p, readJSON, writeJSON, privacyViolations } from './lib/util.mjs';
+import { p, readJSON, writeJSON, listJSON, privacyViolations } from './lib/util.mjs';
+import { classifyTechniqueFidelity } from './lib/fidelity.mjs';
 
 const TIER_ORDER = ['feather', 'light', 'moderate', 'heavy', 'extreme'];
 const tierIndex = (t) => TIER_ORDER.indexOf(t);
@@ -55,10 +56,44 @@ function spearman(xs, ys) {
   return pearson(averageRanks(xs), averageRanks(ys));
 }
 
-function classifyProfile(ratio) {
+function classifyProfile(ratio, memoryOps = 0) {
   if (ratio < 0.78) return 'alu-favoring';
-  if (ratio > 1.28) return 'bandwidth-bound';
+  if (ratio > 1.28) return memoryOps > 0 ? 'bandwidth-bound' : 'branch-or-register-bound';
   return 'balanced';
+}
+
+function summarizeSubset(items) {
+  if (!items.length) return { count: 0 };
+  const logA = items.map((r) => Math.log10(r.t4_weight_x));
+  const logB = items.map((r) => Math.log10(r.l4_weight_x));
+  const wA = items.map((r) => r.t4_weight_x);
+  const wB = items.map((r) => r.l4_weight_x);
+  const sps = items.map((r) => r.speedup_x).sort((x, y) => x - y);
+  const r = pearson(logA, logB);
+  let exact = 0;
+  let adj = 0;
+  for (const it of items) {
+    const a = tierIndex(it.t4_tier);
+    const b = tierIndex(it.l4_tier);
+    if (a >= 0 && b >= 0) {
+      if (a === b) exact++;
+      if (Math.abs(a - b) <= 1) adj++;
+    }
+  }
+  return {
+    count: items.length,
+    median_speedup_x: round(quantile(sps, 0.5), 2),
+    log_r2: round(r * r, 4),
+    spearman_rho: round(spearman(wA, wB), 4),
+    tier_agreement_pct: round((exact / items.length) * 100, 2),
+    tier_adjacent_pct: round((adj / items.length) * 100, 2),
+  };
+}
+
+const techniques = new Map();
+for (const f of listJSON(p('data/techniques'))) {
+  const t = readJSON(f);
+  techniques.set(t.id, t);
 }
 
 const fileA = p('data/_provenance/gpu-weights.json');
@@ -91,7 +126,7 @@ const ratios = [];
 
 let exactTierMatches = 0;
 let adjacentTierMatches = 0;
-const profileCounts = { 'alu-favoring': 0, balanced: 0, 'bandwidth-bound': 0 };
+const profileCounts = { 'alu-favoring': 0, balanced: 0, 'branch-or-register-bound': 0, 'bandwidth-bound': 0 };
 
 const perTechnique = {};
 const rows = [];
@@ -101,9 +136,15 @@ for (const id of sharedIds) {
   const b = mapB[id];
   if (!(a.weight_x > 0 && b.weight_x > 0 && a.p50_ms > 0 && b.p50_ms > 0)) continue;
 
+  const t = techniques.get(id) || null;
+  const fid = t ? classifyTechniqueFidelity(t, a.preset_id || null) : { execution_fidelity: 'unknown', benchmark_eligible: false, glsl: null };
+  const memoryOps = fid.glsl?.memory_ops ?? 0;
+  const textureCalls = fid.glsl?.texture_calls ?? 0;
+  const nestedLoopIters = fid.glsl?.nested_loop_iters ?? 0;
+
   const speedup = a.p50_ms / b.p50_ms;
   const ratio = b.weight_x / a.weight_x;
-  const profile = classifyProfile(ratio);
+  const profile = classifyProfile(ratio, memoryOps);
 
   logWeightsA.push(Math.log10(a.weight_x));
   logWeightsB.push(Math.log10(b.weight_x));
@@ -118,7 +159,7 @@ for (const id of sharedIds) {
     if (tiA === tiB) exactTierMatches++;
     if (Math.abs(tiA - tiB) <= 1) adjacentTierMatches++;
   }
-  profileCounts[profile]++;
+  profileCounts[profile] = (profileCounts[profile] || 0) + 1;
 
   const entry = {
     t4_weight_x: round(a.weight_x, 2),
@@ -128,6 +169,11 @@ for (const id of sharedIds) {
     speedup_x: round(speedup, 2),
     ratio_l4_t4: round(ratio, 3),
     profile,
+    execution_fidelity: fid.execution_fidelity,
+    benchmark_eligible: Boolean(fid.benchmark_eligible),
+    memory_ops: memoryOps,
+    texture_calls: textureCalls,
+    nested_loop_iters: nestedLoopIters,
   };
   perTechnique[id] = entry;
   rows.push({ id, t4_tier: a.tier, l4_tier: b.tier, ...entry });
@@ -141,8 +187,17 @@ const pearsonR = pearson(logWeightsA, logWeightsB);
 const logR2 = pearsonR * pearsonR;
 const spearmanRho = spearman(weightsA, weightsB);
 
-const byRatioAsc = [...rows].sort((x, y) => x.ratio_l4_t4 - y.ratio_l4_t4 || x.id.localeCompare(y.id));
-const byRatioDesc = [...rows].sort((x, y) => y.ratio_l4_t4 - x.ratio_l4_t4 || x.id.localeCompare(y.id));
+const verifiedRows = rows.filter((r) => r.benchmark_eligible);
+const examplePool = verifiedRows.length >= 8 ? verifiedRows : rows;
+const byRatioAsc = [...examplePool].sort((x, y) => x.ratio_l4_t4 - y.ratio_l4_t4 || x.id.localeCompare(y.id));
+const byRatioDesc = [...examplePool].sort((x, y) => y.ratio_l4_t4 - x.ratio_l4_t4 || x.id.localeCompare(y.id));
+
+const byFidelity = {
+  'faithful-pass': summarizeSubset(rows.filter((r) => r.execution_fidelity === 'faithful-pass')),
+  'reduced-sandbox': summarizeSubset(rows.filter((r) => r.execution_fidelity === 'reduced-sandbox')),
+  'conceptual-diagram': summarizeSubset(rows.filter((r) => r.execution_fidelity === 'conceptual-diagram')),
+  verified_shaders: summarizeSubset(verifiedRows),
+};
 
 let a100Block = null;
 const mapC = dataC?.by_technique || null;
@@ -240,7 +295,9 @@ const comparison = {
   },
   median_ratio_l4_over_t4: round(quantile(sortedRatios, 0.5), 3),
   profile_counts: profileCounts,
+  by_fidelity: byFidelity,
   alu_bound_examples: byRatioAsc.slice(0, 8),
+  tightest_scaling_examples: byRatioDesc.slice(0, 8),
   bw_bound_examples: byRatioDesc.slice(0, 8),
   per_technique: perTechnique,
   ...(a100Block ? { a100: a100Block } : {}),

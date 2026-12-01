@@ -10,9 +10,10 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { p, readJSON, writeJSON, listJSON, today } from '../scripts/lib/util.mjs';
+import { classifyTechniqueFidelity, classifyPresetFidelity } from '../scripts/lib/fidelity.mjs';
 import { search, rerank } from '../scripts/lib/bm25.mjs';
 
-const SERVER_INFO = { name: 'texel-mcp', version: '1.0.0' };
+const SERVER_INFO = { name: 'texel-mcp', version: '1.1.0' };
 
 // Lazy-loaded corpus cache (works offline directly from data/ & data/_build/)
 let CACHE = null;
@@ -36,9 +37,26 @@ function loadCorpus() {
   return CACHE;
 }
 
+function fidelityOf(C, id, preferredPresetId = null) {
+  const t = C.techniques.get(id);
+  if (!t) {
+    return {
+      preset_id: null,
+      execution_fidelity: 'none',
+      label: 'No Live Specimen',
+      benchmark_eligible: false,
+      budget_eligible: false,
+      reason: 'Unknown technique',
+      glsl: null,
+    };
+  }
+  return classifyTechniqueFidelity(t, preferredPresetId);
+}
+
 function gpuWeightOf(C, id) {
   const row = C.gpuWeights?.by_technique?.[id];
   if (!row) return null;
+  const fid = fidelityOf(C, id, row.preset_id || null);
   const l4 = C.gpuWeightsL4?.by_technique?.[id] || null;
   const a100 = C.gpuWeightsA100?.by_technique?.[id] || null;
   return {
@@ -49,6 +67,9 @@ function gpuWeightOf(C, id) {
     min_ms: row.min_ms,
     iqr_ms: row.iqr_ms,
     preset_id: row.preset_id,
+    execution_fidelity: fid.execution_fidelity,
+    fidelity_label: fid.label,
+    benchmark_eligible: fid.benchmark_eligible,
     frames: row.frames,
     method: row.method,
     gpu: C.gpuWeights.hardware?.gpu || 'NVIDIA Tesla T4',
@@ -101,10 +122,19 @@ function normalizeEngine(raw) {
   return s;
 }
 
+function buildToolList() {
+  const count = loadCorpus().techniques.size;
+  return TOOLS.map((t) => (
+    t.name === 'texel_search'
+      ? { ...t, description: `Search ${count} verified 3D graphics techniques using constraint-aware BM25 (engine, mobile/cheap, realtime, dynamic boosts), returning execution_fidelity and standardized T4 gpu_weight when measured.` }
+      : t
+  ));
+}
+
 const TOOLS = [
   {
     name: 'texel_search',
-    description: 'Search 401 verified 3D graphics techniques using constraint-aware BM25 (engine, mobile/cheap, realtime, dynamic boosts), returning standardized T4 gpu_weight when measured.',
+    description: 'Search verified 3D graphics techniques using constraint-aware BM25 (engine, mobile/cheap, realtime, dynamic boosts), returning execution_fidelity and standardized T4 gpu_weight when measured.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -215,6 +245,7 @@ const TOOLS = [
         gpu: { type: 'string', enum: ['t4', 'l4', 'a100'], default: 't4', description: 'Hardware GPU reference ("t4" for NVIDIA Tesla T4, "l4" for NVIDIA L4, or "a100" for NVIDIA A100 when available)' },
         engine: { type: 'string', description: 'Optional engine filter/boost (e.g. "three", "unreal", "unity", "godot", "blender", "webgpu", "metal")' },
         realtime: { type: 'boolean', default: true, description: 'Restrict to real-time techniques (default true)' },
+        include_diagrams: { type: 'boolean', default: false, description: 'If true, also allow educational conceptual-diagram proxy timings (default false: only verified faithful-pass / reduced-sandbox shaders)' },
       },
       required: ['stages'],
     },
@@ -231,6 +262,8 @@ function handleTool(name, args = {}) {
     const ranked = rerank(raw, args.query, (id) => C.facts[id]).slice(0, limit);
     return ranked.map(([id, score]) => {
       const t = C.techniques.get(id);
+      const gw = gpuWeightOf(C, id);
+      const fid = fidelityOf(C, id, gw?.preset_id || null);
       return {
         id,
         title: t.title,
@@ -238,7 +271,9 @@ function handleTool(name, args = {}) {
         stage: t.stage,
         realtime: t.realtime,
         cost: t.cost?.class || null,
-        gpu_weight: gpuWeightOf(C, id),
+        execution_fidelity: fid.execution_fidelity,
+        benchmark_eligible: fid.benchmark_eligible,
+        gpu_weight: gw,
         score: Number(score.toFixed(3)),
         has_live_preset: (t.presets || []).some((pr) => C.presetProofs[pr.id]?.ok),
         summary: t.summary,
@@ -251,6 +286,7 @@ function handleTool(name, args = {}) {
     const SPEED = { realtime: 0, interactive: 1, offline: 2 };
     const COST = { cheap: 0, medium: 1, heavy: 2, offline: 3 };
     const limit = Math.min(30, Math.max(1, Number(args.limit || 10)));
+    const engKey = normalizeEngine(args.engine);
     const qt = (args.contains || '').toLowerCase().split(/\s+/).filter(Boolean);
     const hasMaxWeight = args.max_weight_x !== undefined && args.max_weight_x !== null && args.max_weight_x !== '';
     const maxWeight = hasMaxWeight ? Number(args.max_weight_x) : null;
@@ -261,7 +297,7 @@ function handleTool(name, args = {}) {
       if (args.style && args.style !== 'both' && t.style !== args.style && t.style !== 'both') return false;
       if (args.dynamic && args.dynamic !== 'both' && t.dynamic !== args.dynamic && t.dynamic !== 'both') return false;
       if (args.max_cost && (COST[t.cost?.class] ?? 2) > COST[args.max_cost]) return false;
-      if (args.engine && C.support?.[args.engine]?.cells?.[t.id]?.level === 'n/a') return false;
+      if (engKey && C.support?.[engKey]?.cells?.[t.id]?.level === 'n/a') return false;
       const gw = gpuWeightOf(C, t.id);
       if (hasMaxWeight && Number.isFinite(maxWeight) && (!gw || !Number.isFinite(gw.weight_x) || gw.weight_x > maxWeight)) return false;
       if (args.weight_tier && (!gw || gw.tier !== args.weight_tier)) return false;
@@ -273,8 +309,8 @@ function handleTool(name, args = {}) {
       return typeof w === 'number' && Number.isFinite(w) ? w : Infinity;
     };
     list.sort((a, b) => {
-      const sa = args.engine ? RANK[C.support?.[args.engine]?.cells?.[a.id]?.level || 'unknown'] : 0;
-      const sb = args.engine ? RANK[C.support?.[args.engine]?.cells?.[b.id]?.level || 'unknown'] : 0;
+      const sa = engKey ? RANK[C.support?.[engKey]?.cells?.[a.id]?.level || 'unknown'] : 0;
+      const sb = engKey ? RANK[C.support?.[engKey]?.cells?.[b.id]?.level || 'unknown'] : 0;
       if (sa !== sb) return sa - sb;
       if (hasBudgetOrWeight) {
         const wa = weightVal(a);
@@ -286,18 +322,24 @@ function handleTool(name, args = {}) {
       if (pa !== pb) return pb - pa;
       return (COST[a.cost?.class] ?? 2) - (COST[b.cost?.class] ?? 2) || a.title.localeCompare(b.title);
     });
-    return list.slice(0, limit).map((t) => ({
-      id: t.id,
-      title: t.title,
-      stage: t.stage,
-      realtime: t.realtime,
-      cost: t.cost?.class || null,
-      gpu_weight: gpuWeightOf(C, t.id),
-      engine_support: args.engine ? (C.support?.[args.engine]?.cells?.[t.id] || { level: 'unknown' }) : undefined,
-      live_presets: (t.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).map((pr) => pr.id),
-      benchmarks: C.benchmarks.by_technique?.[t.id] || [],
-      summary: t.summary,
-    }));
+    return list.slice(0, limit).map((t) => {
+      const gw = gpuWeightOf(C, t.id);
+      const fid = fidelityOf(C, t.id, gw?.preset_id || null);
+      return {
+        id: t.id,
+        title: t.title,
+        stage: t.stage,
+        realtime: t.realtime,
+        cost: t.cost?.class || null,
+        execution_fidelity: fid.execution_fidelity,
+        benchmark_eligible: fid.benchmark_eligible,
+        gpu_weight: gw,
+        engine_support: engKey ? (C.support?.[engKey]?.cells?.[t.id] || { level: 'unknown' }) : undefined,
+        live_presets: (t.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).map((pr) => pr.id),
+        benchmarks: C.benchmarks.by_technique?.[t.id] || [],
+        summary: t.summary,
+      };
+    });
   }
 
   if (name === 'texel_get') {
@@ -307,12 +349,21 @@ function handleTool(name, args = {}) {
       Object.entries(C.support).map(([eng, e]) => [eng, e.cells?.[t.id] || { level: 'unknown' }])
     );
     const extraMarks = (C.submissions.items || []).filter((s) => s.kind === 'field-mark' && s.technique_id === t.id);
+    const gw = gpuWeightOf(C, t.id);
+    const fid = fidelityOf(C, t.id, gw?.preset_id || null);
     return {
       ...t,
+      execution_fidelity: fid.execution_fidelity,
+      fidelity_label: fid.label,
+      benchmark_eligible: fid.benchmark_eligible,
       engine_support: engSupport,
       sources: t.sources.map((r) => ({ role: r.role, ...C.sources.get(r.key) })),
-      presets: (t.presets || []).map((pr) => ({ ...pr, proof: C.presetProofs[pr.id] || null })),
-      gpu_weight: gpuWeightOf(C, t.id),
+      presets: (t.presets || []).map((pr) => ({
+        ...pr,
+        execution_fidelity: classifyPresetFidelity(t, pr).execution_fidelity,
+        proof: C.presetProofs[pr.id] || null,
+      })),
+      gpu_weight: gw,
       benchmarks: C.benchmarks.by_technique?.[t.id] || [],
       community_field_marks: extraMarks,
     };
@@ -377,7 +428,8 @@ function handleTool(name, args = {}) {
         .map((t) => ({ id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime }));
     }
     if (kind === 'unknown-support' || kind === 'all') {
-      const engs = args.engine ? [args.engine] : Object.keys(C.support);
+      const engNorm = normalizeEngine(args.engine);
+      const engs = engNorm ? [engNorm] : Object.keys(C.support);
       const gaps = [];
       for (const eng of engs) {
         const cells = C.support[eng]?.cells || {};
@@ -396,15 +448,24 @@ function handleTool(name, args = {}) {
   }
 
   if (name === 'texel_scaffold_submission') {
+    const rawId = String(args.id || '').trim();
+    if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(rawId)) {
+      throw new Error(`Invalid submission id "${rawId}": must match /^[a-z0-9][a-z0-9-]{1,80}$/ (lowercase slug only, no path separators).`);
+    }
+    const subDir = path.resolve(p('data/submissions'));
+    const rel = `data/submissions/${rawId}.json`;
+    const abs = path.resolve(p(rel));
+    if (!abs.startsWith(subDir + path.sep)) {
+      throw new Error(`Invalid submission path for id "${rawId}".`);
+    }
     const doc = {
-      id: args.id,
+      id: rawId,
       kind: args.kind,
       contributor: { handle: args.contributor_handle, type: args.contributor_type || 'agent' },
       submitted_at: today(),
       ...(args.payload || {}),
     };
-    const rel = `data/submissions/${args.id}.json`;
-    if (!args.dry_run) writeJSON(p(rel), doc);
+    if (!args.dry_run) writeJSON(abs, doc);
     return { file: rel, written: !args.dry_run, submission: doc };
   }
 
@@ -428,15 +489,25 @@ function handleTool(name, args = {}) {
     }
     const targetFps = Number.isFinite(Number(args.target_fps)) && Number(args.target_fps) > 0 ? Number(args.target_fps) : 60;
     const budgetMs = Number.isFinite(Number(args.budget_ms)) && Number(args.budget_ms) > 0 ? Number(args.budget_ms) : (1000 / targetFps);
-    const rawGpu = String(args.gpu || 't4').toLowerCase();
-    const reqGpu = rawGpu === 'a100' ? 'a100' : rawGpu === 'l4' ? 'l4' : 't4';
+    const rawGpu = args.gpu === undefined || args.gpu === null || args.gpu === '' ? 't4' : String(args.gpu).trim().toLowerCase();
+    const VALID_GPUS = new Set(['t4', 'l4', 'a100']);
+    if (!VALID_GPUS.has(rawGpu)) {
+      throw new Error(`Unsupported gpu "${args.gpu}". Measured GPU weight tables exist only for: t4, l4, a100.`);
+    }
     const hasA100 = Boolean(C.gpuWeightsA100?.by_technique && Object.keys(C.gpuWeightsA100.by_technique).length > 0);
     const hasL4 = Boolean(C.gpuWeightsL4?.by_technique && Object.keys(C.gpuWeightsL4.by_technique).length > 0);
-    const activeGpu = reqGpu === 'a100' && hasA100 ? 'a100' : (reqGpu === 'l4' || (reqGpu === 'a100' && !hasA100)) && hasL4 ? 'l4' : 't4';
+    if (rawGpu === 'a100' && !hasA100) {
+      throw new Error('NVIDIA A100 GPU weight table is not present in this checkout. Use gpu: "t4" or "l4".');
+    }
+    if (rawGpu === 'l4' && !hasL4) {
+      throw new Error('NVIDIA L4 GPU weight table is not present in this checkout. Use gpu: "t4".');
+    }
+    const activeGpu = rawGpu;
     const weightTable = activeGpu === 'a100' ? C.gpuWeightsA100 : activeGpu === 'l4' ? C.gpuWeightsL4 : C.gpuWeights;
     const byTech = weightTable?.by_technique || {};
     const engKey = normalizeEngine(args.engine);
     const onlyRealtime = args.realtime !== false;
+    const includeDiagrams = args.include_diagrams === true;
 
     const ENG_BONUS = { builtin: 45, official: 32, plugin: 18, unknown: 4, none: 0 };
     const timedPool = [];
@@ -444,20 +515,23 @@ function handleTool(name, args = {}) {
       const t = C.techniques.get(id);
       if (!t || !Number.isFinite(gw?.p50_ms) || !Number.isFinite(gw?.weight_x)) continue;
       if (engKey && C.support?.[engKey]?.cells?.[id]?.level === 'n/a') continue;
-      timedPool.push({ t, gw });
+      const fid = fidelityOf(C, id, gw.preset_id || null);
+      if (!includeDiagrams && !fid.benchmark_eligible) continue;
+      timedPool.push({ t, gw, fid });
     }
     const pool = onlyRealtime ? timedPool.filter((x) => x.t.realtime === 'realtime') : timedPool;
     const fallbackPool = onlyRealtime ? timedPool.filter((x) => x.t.realtime !== 'offline') : timedPool;
 
-    const qualityBonus = (t, gw) => {
+    const qualityBonus = (t, gw, fid) => {
       const engLvl = engKey ? (C.support?.[engKey]?.cells?.[t.id]?.level || 'unknown') : null;
       const engScore = engLvl ? (ENG_BONUS[engLvl] ?? 0) : 0;
       const liveCount = (t.presets || []).filter((pr) => C.presetProofs[pr.id]?.ok).length;
       const liveScore = liveCount > 0 ? 12 + Math.min(4, liveCount) : 0;
       const citeScore = Math.min(12, (t.sources?.length || 0) * 1.5 + (t.combines_with?.length || 0) * 1.5);
+      const fidBonus = fid?.execution_fidelity === 'faithful-pass' ? 10 : fid?.execution_fidelity === 'reduced-sandbox' ? 4 : -15;
       // Slight preference for practical real-time weights when relevance is tied
       const practical = gw.p50_ms <= budgetMs ? 6 : 0;
-      return engScore + liveScore + citeScore + practical;
+      return engScore + liveScore + citeScore + fidBonus + practical;
     };
 
     const candidatesForStage = (query) => {
@@ -466,13 +540,13 @@ function handleTool(name, args = {}) {
         if (DOMAIN_IDS.has(qNorm)) {
           return activePool
             .filter(({ t }) => t.domain === qNorm)
-            .map(({ t, gw }) => ({ t, gw, score: 100 + qualityBonus(t, gw) }))
+            .map(({ t, gw, fid }) => ({ t, gw, fid, score: 100 + qualityBonus(t, gw, fid) }))
             .sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
         }
         if (STAGE_IDS.has(qNorm)) {
           return activePool
             .filter(({ t }) => t.stage === qNorm)
-            .map(({ t, gw }) => ({ t, gw, score: 100 + qualityBonus(t, gw) }))
+            .map(({ t, gw, fid }) => ({ t, gw, fid, score: 100 + qualityBonus(t, gw, fid) }))
             .sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
         }
         const poolMap = new Map(activePool.map((x) => [x.t.id, x]));
@@ -485,13 +559,13 @@ function handleTool(name, args = {}) {
             const entry = poolMap.get(id);
             if (!entry) continue;
             const rel = (sc / topScore) * 100;
-            scoreMap.set(id, { ...entry, score: rel + qualityBonus(entry.t, entry.gw) * 0.45 });
+            scoreMap.set(id, { ...entry, score: rel + qualityBonus(entry.t, entry.gw, entry.fid) * 0.45 });
           }
         }
         const toks = qNorm.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
         if (toks.length) {
           for (const entry of activePool) {
-            const { t, gw } = entry;
+            const { t, gw, fid } = entry;
             const titleHay = `${t.id} ${t.title} ${(t.aliases || []).join(' ')}`.toLowerCase();
             const bodyHay = `${titleHay} ${t.domain} ${t.subdomain || ''} ${t.stage} ${t.summary || ''}`.toLowerCase();
             const titleHits = toks.filter((w) => titleHay.includes(w)).length;
@@ -500,17 +574,37 @@ function handleTool(name, args = {}) {
             const bonus = titleHits * 30 + bodyHits * 12;
             const prev = scoreMap.get(t.id);
             if (prev) prev.score += bonus * 0.5;
-            else scoreMap.set(t.id, { ...entry, score: bonus + qualityBonus(t, gw) * 0.45 });
+            else scoreMap.set(t.id, { ...entry, score: bonus + qualityBonus(t, gw, fid) * 0.45 });
           }
         }
         return [...scoreMap.values()].sort((a, b) => b.score - a.score || a.gw.p50_ms - b.gw.p50_ms || a.t.title.localeCompare(b.t.title));
       };
+      // If the user explicitly names an offline-only technique while realtime=true, fail closed on that stage
+      if (onlyRealtime && !DOMAIN_IDS.has(qNorm) && !STAGE_IDS.has(qNorm)) {
+        const directMatch = [...C.techniques.values()].find((t) => {
+          const idSpaces = t.id.replace(/-/g, ' ');
+          const titleNorm = t.title.toLowerCase();
+          return qNorm === t.id || qNorm === idSpaces || qNorm === titleNorm
+            || (t.aliases || []).some((a) => a.toLowerCase() === qNorm);
+        });
+        if (directMatch && directMatch.realtime === 'offline') {
+          return { cands: [], reason: `"${directMatch.title}" is an offline technique and excluded when realtime=true.` };
+        }
+      }
       let cands = searchIn(pool);
       if (!cands.length && fallbackPool !== pool) cands = searchIn(fallbackPool);
-      return cands;
+      if (!cands.length) {
+        return {
+          cands: [],
+          reason: includeDiagrams
+            ? `No GPU-timed technique matched "${query}" under current filters.`
+            : `No verified-shader (faithful-pass / reduced-sandbox) GPU-timed technique matched "${query}". Educational conceptual-diagram proxies are excluded by default.`,
+        };
+      }
+      return { cands, reason: null };
     };
 
-    const stageCands = rawStages.map((q) => ({ query: q, cands: candidatesForStage(q) }));
+    const stageCands = rawStages.map((q) => ({ query: q, ...candidatesForStage(q) }));
     const chosenIdx = stageCands.map(() => -1);
     const usedIds = new Set();
 
@@ -567,6 +661,7 @@ function handleTool(name, args = {}) {
       id: entry.t.id,
       title: entry.t.title,
       domain: entry.t.domain,
+      execution_fidelity: entry.fid.execution_fidelity,
       weight_x: entry.gw.weight_x,
       tier: entry.gw.tier,
       p50_ms: entry.gw.p50_ms,
@@ -577,14 +672,17 @@ function handleTool(name, args = {}) {
     const totalWeightX = stageCands.reduce((acc, _, i) => acc + (currentPick(i)?.gw.weight_x || 0), 0);
     const headroomMs = budgetMs - totalMs;
     const headroomPct = budgetMs > 0 ? (headroomMs / budgetMs) * 100 : 0;
+    const unmatchedStages = stageCands.filter((_, i) => !currentPick(i)).map((st) => ({ query: st.query, reason: st.reason }));
 
     return {
       gpu: activeGpu,
+      fidelity_policy: includeDiagrams ? 'all-timed-including-diagrams' : 'verified-shaders-only',
       target_fps: targetFps,
       budget_ms: Number(budgetMs.toFixed(2)),
       total_ms: Number(totalMs.toFixed(4)),
       total_weight_x: Number(totalWeightX.toFixed(2)),
-      fits_budget: totalMs <= budgetMs,
+      fits_budget: unmatchedStages.length === 0 && totalMs <= budgetMs,
+      unmatched_stages: unmatchedStages,
       headroom_ms: Number(headroomMs.toFixed(4)),
       headroom_pct: Number(headroomPct.toFixed(1)),
       stages: stageCands.map((st, i) => {
@@ -596,6 +694,7 @@ function handleTool(name, args = {}) {
         return {
           query: st.query,
           selected: sel ? formatPick(sel) : null,
+          ...(st.reason ? { reason: st.reason } : {}),
           alternatives: alts,
         };
       }),
@@ -631,7 +730,7 @@ rl.on('line', (line) => {
     } else if (method === 'ping') {
       send({ jsonrpc: '2.0', id, result: {} });
     } else if (method === 'tools/list') {
-      send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+      send({ jsonrpc: '2.0', id, result: { tools: buildToolList() } });
     } else if (method === 'tools/call') {
       const result = handleTool(params?.name, params?.arguments || {});
       send({

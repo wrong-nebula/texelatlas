@@ -374,7 +374,8 @@ if (chooseForm) {
       const gwTag = m
         ? `<span class="choose-gw" title="${esc(`${m.gpuName} @ 1920×1080${m.tier ? ` · ${m.tier} tier` : ''}`)}">${fmtW(m.weight_x)}× · ${fmtMs(m.p50_ms)} ms</span>`
         : '<span class="choose-gw is-untimed">unmeasured</span>';
-      return `<li class="species-row" data-choose-row="${esc(r.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><h3><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}</h3><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${m?.tier ? `<span>${esc(m.tier)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${gwTag}${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn choose-stack-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}" aria-pressed="${inStack}">${inStack ? '✓ In stack' : '+ Stack'}</button></div></li>`;
+      const fidTag = r.execution_fidelity === 'conceptual-diagram' ? ' <span class="tool-tag" title="Educational visual diagram proxy — excluded from verified shader benchmarks">Diagram</span>' : '';
+      return `<li class="species-row" data-choose-row="${esc(r.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><h2><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${fidTag}</h2><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${m?.tier ? `<span>${esc(m.tier)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${gwTag}${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn choose-stack-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}" aria-pressed="${inStack}">${inStack ? '✓ In stack' : '+ Stack'}</button></div></li>`;
     }).join('');
     renderBudgetBar(f);
     syncUrl(f);
@@ -406,7 +407,8 @@ if (chooseForm) {
     selected.clear();
     const stagesPicked = new Set();
     let accMs = 0;
-    for (const r of lastFiltered) {
+    const preferredPool = [...lastFiltered].sort((a, b) => Number(Boolean(b.benchmark_eligible)) - Number(Boolean(a.benchmark_eligible)));
+    for (const r of preferredPool) {
       if (stagesPicked.has(r.stage)) continue;
       const m = metricFor(r, gpu);
       if (hasBudget && m && accMs + m.p50_ms > budgetMs && selected.size > 0) continue;
@@ -468,6 +470,7 @@ if (benchPage) {
   const table = benchPage.querySelector('[data-bench-table]');
   const tbody = table?.querySelector('tbody');
   const countEl = benchPage.querySelector('[data-bench-count]');
+  const fidelitySel = benchPage.querySelector('[data-bench-fidelity]');
   const domainSel = benchPage.querySelector('[data-bench-domain]');
   const searchIn = benchPage.querySelector('[data-bench-search]');
   const sortSel = benchPage.querySelector('[data-bench-sort]');
@@ -477,6 +480,22 @@ if (benchPage) {
   const histBands = [...benchPage.querySelectorAll('[data-bench-hist-tier]')];
   const tierBtns = [...benchPage.querySelectorAll('[data-bench-tier]')];
   const sortCols = [...benchPage.querySelectorAll('[data-bench-sort-col]')];
+  const scatterSvg = benchPage.querySelector('[data-bench-scatter]');
+  const scatterReadout = benchPage.querySelector('[data-bench-scatter-readout]');
+
+  if (scatterSvg) {
+    scatterSvg.addEventListener('pointerover', (e) => {
+      const pt = e.target.closest?.('.bench-scatter-pt');
+      if (pt && scatterReadout) scatterReadout.textContent = pt.dataset.tip || '';
+    });
+    scatterSvg.addEventListener('pointerleave', () => {
+      if (scatterReadout) scatterReadout.textContent = '';
+    });
+    scatterSvg.addEventListener('click', (e) => {
+      const pt = e.target.closest?.('.bench-scatter-pt');
+      if (pt?.dataset.href) location.href = pt.dataset.href;
+    });
+  }
 
   if (controls && tbody) {
     controls.hidden = false;
@@ -485,11 +504,12 @@ if (benchPage) {
     emptyRow.className = 'bench-empty-row';
     emptyRow.hidden = true;
     emptyRow.innerHTML = '<td colspan="6" style="padding:20px 0;color:var(--ink-2)">No specimens match these filters.</td>';
-    const state = { tier: 'all', domain: '', q: '', sort: 'weight-asc' };
+    const state = { tier: 'all', fidelity: 'all', domain: '', q: '', sort: 'weight-asc' };
 
     // Read initial query parameters if present
     const params = new URLSearchParams(location.search);
     if (params.get('tier') && tierBtns.some((b) => b.dataset.benchTier === params.get('tier'))) state.tier = params.get('tier');
+    if (params.get('fidelity') && fidelitySel) { fidelitySel.value = params.get('fidelity'); if (fidelitySel.value) state.fidelity = fidelitySel.value; }
     if (params.get('domain') && domainSel) { domainSel.value = params.get('domain'); state.domain = domainSel.value; }
     if (params.get('q') && searchIn) { searchIn.value = params.get('q'); state.q = searchIn.value.trim().toLowerCase(); }
     if (params.get('sort') && sortSel) { sortSel.value = params.get('sort'); if (sortSel.value) state.sort = sortSel.value; }
@@ -521,13 +541,14 @@ if (benchPage) {
         }
       }
       if (resetBtn) {
-        resetBtn.hidden = state.tier === 'all' && !state.domain && !state.q;
+        resetBtn.hidden = state.tier === 'all' && state.fidelity === 'all' && !state.domain && !state.q;
       }
     };
 
     const syncUrl = () => {
       const next = new URLSearchParams();
       if (state.tier !== 'all') next.set('tier', state.tier);
+      if (state.fidelity !== 'all') next.set('fidelity', state.fidelity);
       if (state.domain) next.set('domain', state.domain);
       if (state.q) next.set('q', searchIn ? searchIn.value.trim() : state.q);
       if (state.sort !== 'weight-asc') next.set('sort', state.sort);
@@ -544,9 +565,10 @@ if (benchPage) {
       const visible = [];
       for (const tr of allRows) {
         const okTier = state.tier === 'all' || tr.dataset.tier === state.tier;
+        const okFid = state.fidelity === 'all' || tr.dataset.fidelity === state.fidelity;
         const okDomain = !state.domain || tr.dataset.domain === state.domain;
         const okQuery = !toks.length || toks.every((t) => (tr.dataset.title || '').includes(t));
-        const show = okTier && okDomain && okQuery;
+        const show = okTier && okFid && okDomain && okQuery;
         tr.hidden = !show;
         if (show) visible.push(tr);
       }
@@ -593,12 +615,15 @@ if (benchPage) {
     }
     resetBtn?.addEventListener('click', () => {
       state.tier = 'all';
+      state.fidelity = 'all';
       state.domain = '';
       state.q = '';
+      if (fidelitySel) fidelitySel.value = 'all';
       if (domainSel) domainSel.value = '';
       if (searchIn) searchIn.value = '';
       apply();
     });
+    fidelitySel?.addEventListener('change', () => { state.fidelity = fidelitySel.value || 'all'; apply(); });
     domainSel?.addEventListener('change', () => { state.domain = domainSel.value; apply(); });
     searchIn?.addEventListener('input', () => { state.q = searchIn.value.trim().toLowerCase(); apply(); });
     sortSel?.addEventListener('change', () => { state.sort = sortSel.value || 'weight-asc'; apply(); });

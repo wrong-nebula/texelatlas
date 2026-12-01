@@ -1388,24 +1388,62 @@ export async function initStudio() {
     const compMsEl = previewWrap.querySelector('[data-comp-ms]');
     activeCanvases = compiled;
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    let previewVisible = true;
+    const visibleMap = new Map();
+    let previewObserver = null;
+    if (typeof IntersectionObserver === 'function') {
+      previewObserver = new IntersectionObserver((entries) => {
+        for (const e of entries) visibleMap.set(e.target, e.isIntersecting);
+        const wasVisible = previewVisible;
+        previewVisible = [...visibleMap.values()].some(Boolean);
+        if (previewVisible && !wasVisible && seq === previewSeq && !previewRaf && !reducedMotion) {
+          lastNow = performance.now();
+          previewRaf = requestAnimationFrame(loop);
+        }
+      }, { rootMargin: '80px' });
+      if (previewWrap) { visibleMap.set(previewWrap, true); previewObserver.observe(previewWrap); }
+      if (chainWrap) { visibleMap.set(chainWrap, true); previewObserver.observe(chainWrap); }
+    }
+
     const scheduleNext = (frameMs) => {
-      if (seq !== previewSeq) return;
-      if (frameMs > 35) {
+      if (seq !== previewSeq) { previewObserver?.disconnect(); return; }
+      if (reducedMotion || document.hidden || !previewVisible) { previewRaf = 0; return; }
+      // Pace smoothly on software renderers (SwiftShader/mobile) so the main thread stays responsive
+      const delay = frameMs > 24 ? Math.min(350, Math.round(frameMs * 2.2)) : 0;
+      if (delay > 0) {
+        previewRaf = 0;
         previewTimer = setTimeout(() => {
-          if (seq === previewSeq) previewRaf = requestAnimationFrame(loop);
-        }, Math.min(180, Math.round(frameMs * 1.2)));
+          if (seq === previewSeq && !document.hidden && previewVisible) previewRaf = requestAnimationFrame(loop);
+        }, delay);
       } else {
         previewRaf = requestAnimationFrame(loop);
       }
     };
+
+    const onVisChange = () => {
+      if (seq !== previewSeq) {
+        document.removeEventListener('visibilitychange', onVisChange);
+        return;
+      }
+      if (!document.hidden && previewVisible && !reducedMotion && !previewRaf) {
+        lastNow = performance.now();
+        previewRaf = requestAnimationFrame(loop);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
 
     let t0 = performance.now();
     let lastNow = t0;
     let frameCount = 0;
     let accumMs = 0;
     const loop = (now) => {
-      if (seq !== previewSeq) return;
-      if (document.hidden) { lastNow = now; previewRaf = requestAnimationFrame(loop); return; }
+      if (seq !== previewSeq) {
+        previewObserver?.disconnect();
+        document.removeEventListener('visibilitychange', onVisChange);
+        return;
+      }
+      if (document.hidden || !previewVisible) { previewRaf = 0; return; }
       const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       const t = 1.5 + (now - t0) / 1000;
@@ -1447,6 +1485,8 @@ export async function initStudio() {
         compMsEl.textContent = `${(accumMs / 15).toFixed(1)} ms`;
         accumMs = 0;
       }
+      // After initial paint, yield if reduced-motion or slow headless renderer has painted 2 crisp frames
+      if (reducedMotion && frameCount >= 1) { previewRaf = 0; return; }
       scheduleNext(performance.now() - totalStart);
     };
     previewRaf = requestAnimationFrame(loop);

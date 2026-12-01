@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { p, readJSON, writeJSON, listJSON, escapeHtml, keyToFile, privacyViolations } from './lib/util.mjs';
+import { classifyTechniqueFidelity, classifyPresetFidelity } from './lib/fidelity.mjs';
 import { md, plain } from './lib/md.mjs';
 import { buildIndex } from './lib/bm25.mjs';
 import * as pages from './lib/pages.mjs';
 
-const SITE = (process.env.SITE_URL || readJSON(p('site.config.json'), {}).url || 'https://3d-database.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || readJSON(p('site.config.json'), {}).url || 'https://texelatlas.vercel.app').replace(/\/$/, '');
 const CONFIG = readJSON(p('site.config.json'), {});
 const DIST = p('dist');
 const BUILT_AT = new Date().toISOString();
@@ -46,9 +47,21 @@ const gpuWeightsL4 = readJSON(p('data/_provenance/gpu-weights-l4.json'), null);
 const gpuWeightsA100 = readJSON(p('data/_provenance/gpu-weights-a100.json'), null);
 const gpuWeightsComparison = readJSON(p('data/_provenance/gpu-weights-comparison.json'), null);
 const crossGpuWeights = readJSON(p('data/_provenance/gpu-weights-crosses.json'), null);
+const fidelityCache = new Map();
+function fidelityOf(id, preferredPresetId = null) {
+  const key = `${id}::${preferredPresetId || ''}`;
+  if (fidelityCache.has(key)) return fidelityCache.get(key);
+  const t = techniques.get(id);
+  const info = t ? classifyTechniqueFidelity(t, preferredPresetId) : {
+    preset_id: null, execution_fidelity: 'none', label: 'No Live Specimen', benchmark_eligible: false, budget_eligible: false, reason: 'Unknown technique', glsl: null,
+  };
+  fidelityCache.set(key, info);
+  return info;
+}
 function gpuWeightOf(id) {
   const row = gpuWeights?.by_technique?.[id];
   if (!row) return null;
+  const fid = fidelityOf(id, row.preset_id || null);
   const l4 = gpuWeightsL4?.by_technique?.[id] || null;
   const a100 = gpuWeightsA100?.by_technique?.[id] || null;
   const l4Ok = l4 && Number.isFinite(l4.p50_ms) && Number.isFinite(l4.weight_x);
@@ -64,6 +77,9 @@ function gpuWeightOf(id) {
     method: row.method || 'opengl-timer-query',
     frames: row.frames || 40,
     preset_id: row.preset_id,
+    execution_fidelity: fid.execution_fidelity,
+    fidelity_label: fid.label,
+    benchmark_eligible: fid.benchmark_eligible,
     generated_at: gpuWeights.generated_at || null,
     ...(l4Ok ? {
       l4: {
@@ -204,6 +220,8 @@ function chooseTable() {
   return [...techniques.values()].map((t) => {
     const l4 = gpuWeightsL4?.by_technique?.[t.id] || null;
     const a100 = gpuWeightsA100?.by_technique?.[t.id] || null;
+    const gw = gpuWeightOf(t.id);
+    const fid = fidelityOf(t.id, gw?.preset_id || null);
     return {
       id: t.id, title: t.title, domain: t.domain, stage: t.stage, realtime: t.realtime, platforms: t.platforms || [],
       cost: t.cost?.class || null, style: t.style, dynamic: t.dynamic, inputs: t.inputs, outputs: t.outputs,
@@ -213,7 +231,9 @@ function chooseTable() {
       tools: t._tools || [],
       live: (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)),
       presets_rendered: (t.presets || []).filter((pr) => presetProofs[pr.id]?.ok).length,
-      gpu_weight: gpuWeightOf(t.id),
+      execution_fidelity: fid.execution_fidelity,
+      benchmark_eligible: fid.benchmark_eligible,
+      gpu_weight: gw,
       l4_p50_ms: Number.isFinite(l4?.p50_ms) ? l4.p50_ms : null,
       l4_weight_x: Number.isFinite(l4?.weight_x) ? l4.weight_x : null,
       a100_p50_ms: Number.isFinite(a100?.p50_ms) ? a100.p50_ms : null,
@@ -320,7 +340,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
+    plateNumbers, support, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, fidelityOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -342,10 +362,15 @@ function main() {
   out('404.html', pages.notFound(ctx));
 
   // ---- machine endpoints
-  const idx = [...techniques.values()].map((t) => ({
-    id: t.id, title: t.title, aliases: t.aliases, authority: authority(t), domain: t.domain, stage: t.stage, realtime: t.realtime,
-    platforms: t.platforms, year_introduced: t.year_introduced, summary: t.summary, url: `${SITE}/t/${t.id}/`, md: `${SITE}/t/${t.id}.md`, json: `${SITE}/api/v1/t/${t.id}.json`,
-  }));
+  const idx = [...techniques.values()].map((t) => {
+    const fid = fidelityOf(t.id);
+    return {
+      id: t.id, title: t.title, aliases: t.aliases, authority: authority(t), domain: t.domain, stage: t.stage, realtime: t.realtime,
+      platforms: t.platforms, year_introduced: t.year_introduced, summary: t.summary,
+      execution_fidelity: fid.execution_fidelity, benchmark_eligible: fid.benchmark_eligible,
+      url: `${SITE}/t/${t.id}/`, md: `${SITE}/t/${t.id}.md`, json: `${SITE}/api/v1/t/${t.id}.json`,
+    };
+  });
   out('api/v1/index.json', JSON.stringify({ name: CONFIG.name, url: SITE, built_at: BUILT_AT, count: idx.length, techniques: idx }));
   out('api/v1/taxonomy.json', JSON.stringify(taxonomy));
   out('api/v1/choose.json', JSON.stringify({
@@ -368,7 +393,18 @@ function main() {
   out('api/v1/graph.json', JSON.stringify({ nodes: idx.map(({ id, title, domain, stage }) => ({ id, title, domain, stage })), edges }));
   for (const t of techniques.values()) {
     const gw = gpuWeightOf(t.id);
-    const full = { ...t, authority: authority(t), url: `${SITE}/t/${t.id}/`, ...(gw ? { gpu_weight: gw } : {}), sources: t.sources.map((r) => ({ role: r.role, ...sources.get(r.key) })), presets: t.presets.map((pr) => ({ ...pr, proof: presetStatus(pr) })) };
+    const fid = fidelityOf(t.id, gw?.preset_id || null);
+    const full = {
+      ...t,
+      authority: authority(t),
+      url: `${SITE}/t/${t.id}/`,
+      execution_fidelity: fid.execution_fidelity,
+      fidelity_label: fid.label,
+      benchmark_eligible: fid.benchmark_eligible,
+      ...(gw ? { gpu_weight: gw } : {}),
+      sources: t.sources.map((r) => ({ role: r.role, ...sources.get(r.key) })),
+      presets: t.presets.map((pr) => ({ ...pr, execution_fidelity: classifyPresetFidelity(t, pr).execution_fidelity, proof: presetStatus(pr) })),
+    };
     for (const k of Object.keys(full)) if (k.startsWith('_')) delete full[k];
     out(`api/v1/t/${t.id}.json`, JSON.stringify(full, null, 1));
     out(`t/${t.id}.md`, techniqueMarkdown(t));
@@ -376,16 +412,28 @@ function main() {
   out('api/v1/sources.json', JSON.stringify([...sources.values()]));
   out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
   out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList, pipelines: toolPipelines }));
+  const gwWithFidelity = Object.fromEntries(
+    Object.entries(gpuWeights.by_technique || {}).map(([id, row]) => {
+      const fid = fidelityOf(id, row.preset_id || null);
+      return [id, { ...row, execution_fidelity: fid.execution_fidelity, benchmark_eligible: fid.benchmark_eligible }];
+    })
+  );
+  const fidelityBreakdown = Object.values(gwWithFidelity).reduce((acc, r) => {
+    acc[r.execution_fidelity] = (acc[r.execution_fidelity] || 0) + 1;
+    return acc;
+  }, {});
   out('api/v1/benchmarks.json', JSON.stringify({
     built_at: BUILT_AT,
     colab_notebook: COLAB_BENCH_URL,
     standardized_gpu_weights: {
       count: gpuWeights.count || 0,
+      verified_shader_count: Object.values(gwWithFidelity).filter((r) => r.benchmark_eligible).length,
+      fidelity_breakdown: fidelityBreakdown,
       generated_at: gpuWeights.generated_at || null,
       hardware: gpuWeights.hardware || null,
       baseline: gpuWeights.baseline || null,
       methodology: gpuWeights.methodology || null,
-      by_technique: gpuWeights.by_technique || {},
+      by_technique: gwWithFidelity,
     },
     ...(gpuWeightsComparison ? { cross_architecture_comparison: gpuWeightsComparison } : {}),
     ...benchmarks,
@@ -446,6 +494,18 @@ function main() {
   // RAG chunk source (embed.mjs embeds these; build copies site/rag/* above)
   const chunks = [...[...techniques.values()].flatMap(chunksFor), ...[...ideas.values()].map(ideaChunk)];
   writeJSON(p('data/_build/chunks.json'), chunks);
+
+  // RAG freshness check
+  const ragManifest = readJSON(p('site/rag/manifest.json'), null);
+  const ragStaleMsg = !ragManifest
+    ? 'site/rag/manifest.json missing — run `node scripts/embed.mjs && node scripts/build.mjs`'
+    : ragManifest.count !== chunks.length
+      ? `RAG pack stale: site/rag/manifest.json has ${ragManifest.count} chunks vs ${chunks.length} built chunks — run \`node scripts/embed.mjs && node scripts/build.mjs\``
+      : null;
+  if (ragStaleMsg) {
+    console.warn(`WARN: ${ragStaleMsg}`);
+    if (process.env.STRICT_RAG === '1') problems.push(ragStaleMsg);
+  }
 
   // sitemap / robots / headers
   const urls = ['/', '/index/', '/ideas/', '/studio/', '/benchmarks/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];

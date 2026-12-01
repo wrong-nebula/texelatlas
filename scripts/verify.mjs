@@ -18,6 +18,7 @@ const run = promisify(execFile);
 const args = new Set(process.argv.slice(2));
 const OFFLINE = args.has('--offline');
 const REFRESH = args.has('--refresh');
+const AUDIT_CORPUS = args.has('--audit-corpus');
 const ONLY = [...args].find((a) => a.startsWith('--only='))?.slice(7);
 const ONLY_IDS_ARG = [...args].find((a) => a.startsWith('--only-ids='))?.slice(11);
 const ONLY_IDS = ONLY_IDS_ARG ? new Set(ONLY_IDS_ARG.split(',').map((s) => s.trim()).filter(Boolean)) : null;
@@ -300,7 +301,63 @@ function validateDraft(d, file) {
 }
 
 // ---------------------------------------------------------------- main
+function auditPromotedCorpus() {
+  const techFiles = listJSON(p('data/techniques'));
+  const sourceFiles = listJSON(p('data/sources'));
+  const sources = new Map();
+  const byAuthority = {};
+  for (const f of sourceFiles) {
+    const s = readJSON(f);
+    sources.set(s.key, s);
+    const auth = s.provenance?.url?.authority || 'unknown';
+    byAuthority[auth] = (byAuthority[auth] || 0) + 1;
+  }
+  const invalid = [];
+  const warnings = [];
+  const techIds = new Set(techFiles.map((f) => path.basename(f, '.json')));
+  for (const f of techFiles) {
+    const t = readJSON(f);
+    const errs = validateDraft(t, f);
+    const hard = errs.filter((e) => /^missing|PRIVACY|bad id|unknown /.test(e));
+    if (hard.length) invalid.push({ file: path.relative(p(), f), id: t.id, errors: hard });
+    else if (errs.length) warnings.push({ file: path.relative(p(), f), id: t.id, errors: errs });
+    const hasPrimary = (t.sources || []).some((r) => r.role === 'primary' && sources.has(r.key));
+    if (!hasPrimary) invalid.push({ file: path.relative(p(), f), id: t.id, errors: ['missing verified primary source'] });
+    const dangling = [...(t.related || []), ...(t.extends || []), ...(t.supersedes || []), ...(t.combines_with || []).map((c) => c.id)].filter((x) => !techIds.has(x));
+    if (dangling.length) warnings.push({ id: t.id, dangling: [...new Set(dangling)] });
+  }
+  const prev = readJSON(p('data/_provenance/verify-report.json'), {});
+  const report = {
+    generated_at: NOW,
+    mode: 'audit-corpus',
+    drafts: techFiles.length,
+    invalid,
+    duplicates: [],
+    rejected_sources: prev.rejected_sources || [],
+    rejected_techniques: prev.rejected_techniques || [],
+    warnings,
+    summary: {
+      techniques_promoted: techFiles.length,
+      techniques_rejected: (prev.rejected_techniques || []).length,
+      sources_unique: sources.size,
+      sources_verified: sources.size,
+      sources_rejected: (prev.rejected_sources || []).length,
+      by_authority: byAuthority,
+    },
+  };
+  writeJSON(p('data/_provenance/verify-report.json'), report);
+  console.log(JSON.stringify(report.summary, null, 2));
+  if (invalid.length) {
+    console.error(`audit-corpus found ${invalid.length} invalid technique(s):`, invalid.slice(0, 10));
+    process.exitCode = 1;
+  }
+}
+
 async function main() {
+  if (AUDIT_CORPUS) {
+    auditPromotedCorpus();
+    return;
+  }
   const files = listJSON(p('data/drafts')).filter((f) => {
     if (ONLY && !f.includes(`/drafts/${ONLY}/`)) return false;
     if (ONLY_IDS && !ONLY_IDS.has(path.basename(f, '.json'))) return false;
@@ -312,7 +369,7 @@ async function main() {
   for (const f of files) {
     let d; try { d = readJSON(f); } catch (e) { report.invalid.push({ file: path.relative(p(), f), errors: [e.message] }); continue; }
     const errs = validateDraft(d, f);
-    const hard = errs.filter((e) => /^missing|PRIVACY|bad id/.test(e));
+    const hard = errs.filter((e) => /^missing|PRIVACY|bad id|unknown /.test(e));
     if (errs.length) report[hard.length ? 'invalid' : 'warnings'].push({ file: path.relative(p(), f), errors: errs });
     if (hard.length) continue;
     if (byId.has(d.id)) {
@@ -378,18 +435,36 @@ async function main() {
     writeJSON(p('data/sources', keyToFile(rec.key)), rec);
   }
 
+  // Preserve technique-only presets (e.g. *-live presets) already in data/techniques/ so full verify never drops them
+  const EXISTING_PRESETS = {};
+  for (const f of listJSON(p('data/techniques'))) {
+    try {
+      const existing = readJSON(f);
+      if (existing?.id && Array.isArray(existing.presets) && existing.presets.length) {
+        EXISTING_PRESETS[existing.id] = existing.presets;
+      }
+    } catch { /* ignore unreadable prior file */ }
+  }
+
   // extra presets written after drafting (data/enrich/presets-*.json: { techniqueId: [preset, ...] })
   const EXTRA_PRESETS = {};
   for (const f of listJSON(p('data/enrich')).filter((f) => path.basename(f).startsWith('presets'))) for (const [id, ps] of Object.entries(readJSON(f))) (EXTRA_PRESETS[id] ||= []).push(...ps);
-  for (const d of drafts) if (EXTRA_PRESETS[d.id]) { const have = new Set((d.presets || []).map((x) => x.id)); d.presets = [...(d.presets || []), ...EXTRA_PRESETS[d.id].filter((x) => !have.has(x.id))]; }
+  for (const d of drafts) {
+    const merged = [...(d.presets || [])];
+    const have = new Set(merged.map((x) => x.id));
+    for (const src of [EXTRA_PRESETS[d.id] || [], EXISTING_PRESETS[d.id] || []]) {
+      for (const x of src) if (!have.has(x.id)) { have.add(x.id); merged.push(x); }
+    }
+    d.presets = merged;
+  }
 
-  // promote techniques
-  if (!ONLY_IDS) fs.rmSync(p('data/techniques'), { recursive: true, force: true });
-  else fs.mkdirSync(p('data/techniques'), { recursive: true });
+  // promote techniques non-destructively (write verified promotions, only remove stale files if --prune is passed)
+  fs.mkdirSync(p('data/techniques'), { recursive: true });
+  const PRUNE = process.argv.includes('--prune');
   let promoted = 0;
   const ids = new Set([
     ...drafts.map((d) => d.id),
-    ...(ONLY_IDS ? listJSON(p('data/techniques')).map((f) => path.basename(f, '.json')) : []),
+    ...listJSON(p('data/techniques')).map((f) => path.basename(f, '.json')),
   ]);
   for (const d of drafts) {
     const seen = new Set();
@@ -426,6 +501,13 @@ async function main() {
     promoted++;
   }
 
+  if (PRUNE && !ONLY_IDS && !ONLY) {
+    const promotedSet = new Set(drafts.filter((d) => !report.rejected_techniques.some((r) => r.id === d.id)).map((d) => d.id));
+    for (const f of listJSON(p('data/techniques'))) {
+      if (!promotedSet.has(path.basename(f, '.json'))) fs.rmSync(f, { force: true });
+    }
+  }
+
   report.summary = {
     techniques_promoted: promoted, techniques_rejected: report.rejected_techniques.length,
     sources_unique: keys.length, sources_verified: [...results.values()].filter((r) => r.status === 'verified').length,
@@ -436,6 +518,7 @@ async function main() {
   writeJSON(reportPath, report);
   console.log(JSON.stringify(report.summary, null, 2));
   if (report.invalid.length) console.log(`invalid drafts: ${report.invalid.length} (see report)`);
+  if (report.invalid.length || report.rejected_techniques.length) process.exitCode = 1;
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

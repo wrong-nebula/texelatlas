@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { p, readJSON, writeJSON, listJSON, privacyViolations } from './lib/util.mjs';
+import { classifyTechniqueFidelity } from './lib/fidelity.mjs';
 
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry');
@@ -31,9 +32,11 @@ if (!data.baseline || typeof data.baseline.p50_ms !== 'number' || data.baseline.
 if (!data.by_technique || typeof data.by_technique !== 'object') errors.push('missing by_technique object');
 
 const validTechniques = new Map();
+const techniqueDocs = new Map();
 for (const f of listJSON(p('data/techniques'))) {
   const t = readJSON(f);
   validTechniques.set(t.id, new Set((t.presets || []).map((pr) => pr.id)));
+  techniqueDocs.set(t.id, t);
 }
 
 const TIERS = new Set(['feather', 'light', 'moderate', 'heavy', 'extreme']);
@@ -63,9 +66,12 @@ for (const [tid, row] of Object.entries(data.by_technique || {})) {
   }
   const weightX = Number((row.p50_ms / baseMs).toFixed(2));
   const tier = TIERS.has(row.tier) ? row.tier : tierOf(weightX);
+  const fid = classifyTechniqueFidelity(techniqueDocs.get(tid), row.preset_id);
   cleaned[tid] = {
     preset_id: row.preset_id,
     runtime: row.runtime || 'glsl-fragment',
+    execution_fidelity: fid.execution_fidelity,
+    benchmark_eligible: fid.benchmark_eligible,
     p50_ms: Number(row.p50_ms.toFixed(4)),
     p95_ms: Number(row.p95_ms.toFixed(4)),
     ...(typeof row.min_ms === 'number' ? { min_ms: Number(row.min_ms.toFixed(4)) } : {}),
