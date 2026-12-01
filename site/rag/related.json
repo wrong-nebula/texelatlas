@@ -63,11 +63,11 @@
     "hybrid-ray-traced-reflections",
     "volume-ray-marching",
     "light-propagation-volumes",
-    "multi-bounce-ambient-occlusion",
-    "ray-traced-ambient-occlusion",
     "sphere-tracing",
+    "enhanced-sphere-tracing",
+    "ray-traced-ambient-occlusion",
     "voxel-cone-tracing",
-    "3d-gaussian-ray-tracing"
+    "multi-bounce-ambient-occlusion"
   ],
   "agx-tonemapping": [
     "linear-color-workflow",
@@ -77,12 +77,12 @@
     "chromatic-aberration",
     "fxaa",
     "film-emulation",
-    "auto-exposure-histogram"
+    "fidelityfx-super-resolution"
   ],
   "alchemy-ambient-obscurance": [
     "ssao",
-    "hbao",
     "ray-traced-ambient-occlusion",
+    "hbao",
     "ground-truth-ambient-occlusion",
     "visibility-bitmask-ssao",
     "ground-truth-specular-occlusion",
@@ -93,10 +93,10 @@
     "geometry-clipmaps-terrain",
     "recursive-oblique-portal-rendering",
     "dynamic-swept-volume-slab-cutting",
-    "ray-traced-prism-displacement-mapping",
     "planar-reflections-oblique-clipping",
     "visual-hull",
     "parallax-occlusion-mapping",
+    "ray-traced-prism-displacement-mapping",
     "relief-mapping"
   ],
   "anisotropic-ggx": [
@@ -106,16 +106,16 @@
     "mipmapping-anisotropic-filtering",
     "cook-torrance-brdf",
     "clearcoat-layer",
-    "real-time-glints",
-    "normal-distribution-filtering"
+    "normal-distribution-filtering",
+    "real-time-glints"
   ],
   "anisotropic-kuwahara": [
     "kuwahara-filter",
     "mipmapping-anisotropic-filtering",
-    "painterly-curved-brush-strokes",
     "stroke-based-rendering",
-    "stylized-nonlinear-monte-carlo",
+    "painterly-curved-brush-strokes",
     "normal-distribution-filtering",
+    "stylized-nonlinear-monte-carlo",
     "painterly-animation-meier",
     "pixel-art-3d-rendering"
   ],
@@ -124,30 +124,30 @@
     "ligne-claire-moebius-shading",
     "stroke-based-rendering",
     "gooch-shading",
+    "toon-shading",
     "tonal-art-maps",
     "halftone-screen",
-    "toon-shading",
     "sillage-brush-splatting"
   ],
   "atomic-fixed-point-compute-point-rasterization": [
     "visibility-buffer",
     "gpu-driven-rendering",
     "clustered-forward-shading",
-    "gpu-particle-systems",
     "mesh-shaders",
-    "procedural-cross-hatching",
+    "gpu-particle-systems",
     "deferred-shading",
+    "procedural-cross-hatching",
     "ray-offsetting-self-intersection"
   ],
   "atrous-wavelet-filter": [
     "svgf",
     "normal-distribution-filtering",
-    "nvidia-nrd-relax-reblur",
     "per-object-motion-blur",
-    "contrast-adaptive-sharpening",
+    "nvidia-nrd-relax-reblur",
     "temporal-anti-aliasing",
     "percentage-closer-filtering",
-    "temporal-spatial-neural-splat-denoising"
+    "narrow-range-ssf-depth-filter",
+    "contrast-adaptive-sharpening"
   ],
   "auto-exposure-histogram": [
     "reinhard-tonemapping",
@@ -156,8 +156,8 @@
     "film-emulation",
     "linear-color-workflow",
     "screen-space-gi",
-    "smaa",
-    "chromatic-aberration"
+    "chromatic-aberration",
+    "smaa"
   ],
   "basis-universal-ktx2": [
     "block-texture-compression",
@@ -202,12 +202,12 @@
   "bit-packed-3d-morphological-voxels": [
     "trellis-2",
     "greedy-voxel-meshing",
-    "meshanything",
     "geometry-images",
     "marching-cubes",
+    "meshlets",
     "progressive-meshes",
     "voxel-cone-tracing",
-    "hardware-tessellation-pn-triangles"
+    "meshanything"
   ],
   "blend-shapes-morph-targets": [
     "linear-blend-skinning",
@@ -217,37 +217,37 @@
     "dual-quaternion-skinning",
     "rotation-minimizing-frames",
     "instant-meshes",
-    "neus"
+    "dual-contouring"
   ],
   "blenderalchemy": [
     "blendergym",
     "ll3m",
     "hunyuan3d-2-1",
-    "meshanything",
-    "text2tex",
     "syncmvd",
+    "meshanything",
     "meshflow",
-    "hunyuan3d-2"
+    "text2tex",
+    "texfusion"
   ],
   "blendergym": [
     "blenderalchemy",
     "ll3m",
     "hunyuan3d-2-1",
-    "meshanything",
     "shap-e",
+    "meshanything",
+    "syncmvd",
     "text2tex",
-    "shapelib",
-    "instantmesh"
+    "shapelib"
   ],
   "blinn-phong-reflection": [
     "toon-shading",
     "ligne-claire-moebius-shading",
     "gooch-shading",
-    "ggx-trowbridge-reitz",
-    "cook-torrance-brdf",
     "oren-nayar",
+    "cook-torrance-brdf",
+    "ggx-trowbridge-reitz",
     "kulla-conty-multiscatter",
-    "split-sum-ibl"
+    "normal-distribution-filtering"
   ],
   "block-texture-compression": [
     "basis-universal-ktx2",
@@ -265,28 +265,28 @@
     "ordered-dithering-bayer",
     "blue-noise-screen-space-sampler",
     "image-quilting",
+    "posterization",
     "obra-dinn-1bit-dithered-3d",
-    "improved-perlin-noise",
-    "histogram-preserving-blending"
+    "hardware-hatching-tone-control"
   ],
   "blue-noise-screen-space-sampler": [
-    "blue-noise-dithering",
     "multiple-importance-sampling",
+    "blue-noise-dithering",
     "procedural-noise-texturing",
     "next-event-estimation",
     "owen-scrambled-sobol-sampling",
     "dual-filter-bloom",
-    "reinhard-tonemapping",
-    "normal-distribution-filtering"
+    "normal-distribution-filtering",
+    "reinhard-tonemapping"
   ],
   "boids": [
     "physarum-transport-networks",
     "poisson-disk-sampling",
     "position-based-dynamics",
-    "chaotic-attractor-density-rendering",
     "particle-systems",
+    "chaotic-attractor-density-rendering",
     "gray-scott-reaction-diffusion",
-    "sequential-impulses",
+    "gpu-particle-systems",
     "hierarchical-binary-tree-3dgs-lod"
   ],
   "bsp-dungeon-generation": [
@@ -314,10 +314,10 @@
     "dual-contouring",
     "semi-sharp-creases",
     "instant-meshes",
-    "progressive-meshes",
-    "quadriflow",
     "surface-nets",
-    "hardware-tessellation-pn-triangles"
+    "progressive-meshes",
+    "hardware-tessellation-pn-triangles",
+    "quadriflow"
   ],
   "cdlod-terrain": [
     "geometry-clipmaps-terrain",
@@ -326,8 +326,8 @@
     "geometry-images",
     "meshoptimizer",
     "gpu-driven-rendering",
-    "mesh-shaders",
-    "visibility-buffer"
+    "visibility-buffer",
+    "nanite-virtualized-geometry"
   ],
   "cellular-automata-cave-generation": [
     "model-synthesis",
@@ -336,8 +336,8 @@
     "wang-tiles",
     "margolus-3d-block-cellular-automata",
     "procedural-city-roads",
-    "l-systems",
-    "markov-junior-rewrite-rules"
+    "mesh-neural-cellular-automata",
+    "l-systems"
   ],
   "cga-shape-grammar": [
     "model-synthesis",
@@ -354,9 +354,9 @@
     "gray-scott-reaction-diffusion",
     "painterly-animation-meier",
     "position-based-dynamics",
+    "dreamgaussian",
     "reaction-diffusion-textures",
     "particle-systems",
-    "dreamgaussian",
     "fractal-brownian-motion"
   ],
   "charlie-sheen": [
@@ -366,28 +366,28 @@
     "disney-principled-brdf",
     "clearcoat-layer",
     "anisotropic-ggx",
-    "disney-hair-bsdf",
-    "cook-torrance-brdf"
+    "oren-nayar",
+    "disney-hair-bsdf"
   ],
   "christensen-burley-sss": [
     "separable-sss",
     "oren-nayar",
-    "ggx-trowbridge-reitz",
     "leadr-mapping",
+    "ggx-trowbridge-reitz",
     "openpbr-surface",
     "kulla-conty-multiscatter",
     "reaction-diffusion-textures",
     "cook-torrance-brdf"
   ],
   "chromatic-aberration": [
-    "film-emulation",
     "smaa",
     "reinhard-tonemapping",
+    "film-emulation",
     "fxaa",
+    "normal-distribution-filtering",
     "continuous-wavelength-spectral-dispersion",
-    "agx-tonemapping",
     "linear-color-workflow",
-    "normal-distribution-filtering"
+    "lens-flare"
   ],
   "clay": [
     "hunyuan3d-2-1",
@@ -397,16 +397,16 @@
     "instantmesh",
     "texfusion",
     "point-e",
-    "dreamgaussian"
+    "syncmvd"
   ],
   "clearcoat-layer": [
     "disney-principled-brdf",
     "openpbr-surface",
     "anisotropic-ggx",
     "christensen-burley-sss",
+    "separable-sss",
     "thin-film-iridescence",
     "ggx-trowbridge-reitz",
-    "separable-sss",
     "fresnel-schlick-approximation"
   ],
   "climbing-plants-simulation": [
@@ -421,8 +421,8 @@
   ],
   "cloth-simulation-filter": [
     "percentage-closer-filtering",
-    "narrow-range-ssf-depth-filter",
     "separable-sss",
+    "narrow-range-ssf-depth-filter",
     "neus",
     "neuralangelo",
     "dust3r",
@@ -432,8 +432,8 @@
   "clustered-forward-shading": [
     "tiled-deferred-shading",
     "deferred-shading",
-    "visibility-buffer",
     "lightcuts",
+    "visibility-buffer",
     "meshlets",
     "mesh-shaders",
     "lightmap-baking",
@@ -441,33 +441,33 @@
   ],
   "coacd-convex-decomposition": [
     "progressive-meshes",
-    "dynamic-swept-volume-slab-cutting",
     "dual-contouring",
+    "dynamic-swept-volume-slab-cutting",
     "hardware-tessellation-pn-triangles",
-    "instant-meshes",
-    "qem-mesh-simplification",
     "gjk-epa-collision-detection",
+    "qem-mesh-simplification",
+    "instant-meshes",
     "isotropic-remeshing"
   ],
   "contact-shadows": [
-    "shadow-mapping",
     "ray-traced-shadows",
+    "shadow-mapping",
+    "ray-traced-ambient-occlusion",
     "ssao",
     "percentage-closer-soft-shadows",
-    "ray-traced-ambient-occlusion",
     "shadow-volumes",
     "shadow-map-bias-slope-scale-normal-offset",
-    "hbao"
+    "screen-space-gi"
   ],
   "continuous-wavelength-spectral-dispersion": [
     "chromatic-aberration",
     "spectral-upsampling-sigmoid",
     "tangent-frame-diffraction-grating",
-    "ggx-trowbridge-reitz",
     "separable-sss",
+    "ggx-trowbridge-reitz",
     "kulla-conty-multiscatter",
-    "film-emulation",
-    "reinhard-tonemapping"
+    "reinhard-tonemapping",
+    "film-emulation"
   ],
   "contrast-adaptive-sharpening": [
     "reinhard-tonemapping",
@@ -487,34 +487,34 @@
     "separable-sss",
     "real-time-glints",
     "disney-principled-brdf",
-    "frostbite-pbr"
+    "oren-nayar"
   ],
   "cube-sphere-mapping": [
     "geometry-images",
     "environment-mapping-cubemaps",
-    "sphere-tracing",
     "normal-mapping-mikktspace",
+    "sphere-tracing",
+    "enhanced-sphere-tracing",
     "cdlod-terrain",
-    "ray-traced-prism-displacement-mapping",
     "geometry-clipmaps-terrain",
     "dual-contouring"
   ],
   "curl-noise-flow": [
     "improved-perlin-noise",
     "flip-pic-fluids",
+    "simplex-noise",
     "perlin-noise",
     "procedural-noise-texturing",
-    "simplex-noise",
-    "position-based-fluids",
     "stable-fluids",
+    "position-based-fluids",
     "sph-fluids"
   ],
   "curvature-map-baking": [
     "geometry-images",
     "lscm-uv-unwrapping",
     "leadr-mapping",
-    "screen-space-edge-outline",
     "dual-contouring",
+    "screen-space-edge-outline",
     "relief-mapping",
     "parallax-occlusion-mapping",
     "normal-mapping-mikktspace"
@@ -525,8 +525,8 @@
     "irradiance-volumes",
     "voxel-cone-tracing",
     "radiance-cascades",
-    "instant-radiosity",
     "lumen-gi",
+    "instant-radiosity",
     "surfel-gi"
   ],
   "deep-shadow-maps": [
@@ -547,17 +547,17 @@
     "dual-contouring",
     "sdf-csg-smooth-min",
     "marching-cubes",
-    "sphere-tracing"
+    "neus"
   ],
   "deferred-and-projected-decals": [
     "deferred-shading",
     "separable-sss",
-    "tiled-deferred-shading",
     "paint3d",
+    "tiled-deferred-shading",
     "relief-mapping",
     "frostbite-pbr",
-    "visibility-buffer",
-    "pixel-art-3d-rendering"
+    "posterization",
+    "visibility-buffer"
   ],
   "deferred-shading": [
     "tiled-deferred-shading",
@@ -565,8 +565,8 @@
     "clustered-forward-shading",
     "screen-space-gi",
     "lightmap-baking",
-    "deferred-and-projected-decals",
     "gpu-driven-rendering",
+    "deferred-and-projected-decals",
     "voxel-cone-tracing"
   ],
   "delta-tracking": [
@@ -574,9 +574,9 @@
     "nubis-volumetric-clouds",
     "next-event-estimation",
     "multiple-scattering-octaves",
-    "precomputed-atmospheric-scattering",
-    "path-guiding",
     "path-tracing",
+    "path-guiding",
+    "precomputed-atmospheric-scattering",
     "openvdb"
   ],
   "depth-anything-v2": [
@@ -584,8 +584,8 @@
     "neus",
     "neuralangelo",
     "vggt",
-    "segment-anything",
     "dust3r",
+    "segment-anything",
     "2d-gaussian-splatting",
     "multi-view-stereo-patchmatch"
   ],
@@ -604,19 +604,19 @@
     "multi-view-stereo-patchmatch",
     "neuralangelo",
     "neus",
-    "moge",
     "dust3r",
+    "moge",
     "photometric-stereo",
     "vggt"
   ],
   "directional-voxel-sky-ao-volumes": [
     "visibility-bitmask-ssao",
-    "ssao",
     "ground-truth-ambient-occlusion",
+    "ssao",
     "hbao",
     "ground-truth-specular-occlusion",
-    "shadow-volumes",
     "sdf-ambient-occlusion",
+    "shadow-volumes",
     "ray-traced-ambient-occlusion"
   ],
   "discrete-elastic-rods": [
@@ -624,15 +624,15 @@
     "position-based-dynamics",
     "strand-based-real-time-hair",
     "shape-matching-deformation",
-    "dual-quaternion-skinning",
     "verlet-integration-constraints",
+    "dual-quaternion-skinning",
     "implicit-cloth-integration",
     "rotation-minimizing-frames"
   ],
   "disney-hair-bsdf": [
     "marschner-hair-scattering",
-    "kajiya-kay-hair-shading",
     "shell-fur-rendering",
+    "kajiya-kay-hair-shading",
     "disney-principled-brdf",
     "strand-based-real-time-hair",
     "separable-sss",
@@ -653,10 +653,10 @@
     "fidelityfx-super-resolution",
     "nvidia-nrd-relax-reblur",
     "intel-xess",
-    "per-object-motion-blur",
     "hdr-display-output-pq",
-    "neus",
+    "per-object-motion-blur",
     "temporal-anti-aliasing",
+    "neus",
     "aces-tonemapping"
   ],
   "domain-warping": [
@@ -671,11 +671,11 @@
   ],
   "draco-mesh-compression": [
     "meshoptimizer",
-    "mesh-shaders",
     "progressive-meshes",
     "nanite-virtualized-geometry",
-    "gltf-2-0",
+    "mesh-shaders",
     "meshlets",
+    "gltf-2-0",
     "visibility-buffer",
     "block-texture-compression"
   ],
@@ -683,11 +683,11 @@
     "score-distillation-sampling",
     "hunyuan3d-2",
     "instantmesh",
-    "zero-1-to-3",
     "hunyuan3d-2-1",
+    "zero-1-to-3",
     "gaussian-splatting-3dgs",
     "clay",
-    "text2tex"
+    "shap-e"
   ],
   "dual-contouring": [
     "manifold-dual-contouring",
@@ -707,7 +707,7 @@
     "multiple-importance-sampling",
     "per-object-motion-blur",
     "chromatic-aberration",
-    "atrous-wavelet-filter"
+    "blue-noise-screen-space-sampler"
   ],
   "dual-quaternion-skinning": [
     "linear-blend-skinning",
@@ -723,11 +723,11 @@
     "mast3r",
     "structure-from-motion-colmap",
     "gaussian-splatting-3dgs",
-    "neus",
     "neuralangelo",
+    "neus",
     "depth-pro",
-    "3dgut",
-    "multi-view-stereo-patchmatch"
+    "multi-view-stereo-patchmatch",
+    "3dgut"
   ],
   "dynamic-swept-volume-slab-cutting": [
     "mesh-boolean-manifold",
@@ -736,8 +736,8 @@
     "dual-contouring",
     "segment-tracing",
     "geometry-images",
-    "instant-meshes",
-    "sphere-tracing"
+    "surface-nets",
+    "instant-meshes"
   ],
   "ecosystem-plant-distribution": [
     "climbing-plants-simulation",
@@ -774,8 +774,8 @@
     "lightmap-baking",
     "split-sum-ibl",
     "reflection-probes-parallax-corrected-cubemaps",
-    "photon-mapping",
     "shadow-mapping",
+    "photon-mapping",
     "screen-space-gi",
     "voxel-cone-tracing"
   ],
@@ -783,8 +783,8 @@
     "blue-noise-dithering",
     "ordered-dithering-bayer",
     "posterization",
-    "clay",
     "text2tex",
+    "clay",
     "score-distillation-sampling",
     "reaction-diffusion-textures",
     "zero-1-to-3"
@@ -792,8 +792,8 @@
   "exact-euclidean-distance-transform": [
     "geometry-images",
     "marching-cubes",
-    "dual-contouring",
     "heat-method-geodesics",
+    "dual-contouring",
     "surface-nets",
     "xatlas",
     "sphere-tracing",
@@ -804,10 +804,10 @@
     "precomputed-atmospheric-scattering",
     "exponential-variance-shadow-maps",
     "hillaire-sky-atmosphere",
-    "multiple-scattering-octaves",
     "hbao",
+    "multiple-scattering-octaves",
     "preetham-sky",
-    "hosek-wilkie-sky"
+    "henyey-greenstein-phase-function"
   ],
   "exponential-variance-shadow-maps": [
     "variance-shadow-maps",
@@ -824,27 +824,27 @@
     "sequential-impulses",
     "xpbd",
     "mujoco-articulated-dynamics",
-    "dual-quaternion-skinning",
     "linear-blend-skinning",
     "shape-matching-deformation",
-    "rotation-minimizing-frames"
+    "rotation-minimizing-frames",
+    "dual-quaternion-skinning"
   ],
   "fft-ocean": [
     "jonswap-spectrum",
     "gerstner-waves",
     "eikonal-coastal-wave-refraction-shoaling",
     "shallow-water-equations",
-    "multiple-scattering-octaves",
     "precomputed-atmospheric-scattering",
+    "multiple-scattering-octaves",
     "openvdb",
-    "rayleigh-mie-single-scattering"
+    "water-caustics-realtime"
   ],
   "fidelityfx-super-resolution": [
     "dlss",
     "reinhard-tonemapping",
     "contrast-adaptive-sharpening",
-    "intel-xess",
     "fxaa",
+    "intel-xess",
     "agx-tonemapping",
     "smaa",
     "linear-color-workflow"
@@ -853,10 +853,10 @@
     "reinhard-tonemapping",
     "film-grain-synthesis",
     "chromatic-aberration",
-    "agx-tonemapping",
     "spectral-upsampling-sigmoid",
-    "lut-color-grading",
     "linear-color-workflow",
+    "agx-tonemapping",
+    "lut-color-grading",
     "per-object-motion-blur"
   ],
   "film-grain-synthesis": [
@@ -864,18 +864,18 @@
     "per-object-motion-blur",
     "reinhard-tonemapping",
     "image-quilting",
-    "gray-scott-reaction-diffusion",
-    "blue-noise-dithering",
     "procedural-noise-texturing",
-    "chromatic-aberration"
+    "blue-noise-dithering",
+    "dual-filter-bloom",
+    "gray-scott-reaction-diffusion"
   ],
   "fixed-timestep-integration": [
     "position-based-dynamics",
     "xpbd",
     "verlet-integration-constraints",
     "fp16-stochastic-rounding-reaction-field",
-    "sequential-impulses",
     "soft-step-solver",
+    "sequential-impulses",
     "unified-particle-physics",
     "gpu-particle-systems"
   ],
@@ -887,7 +887,7 @@
     "screen-space-fluid-rendering",
     "lattice-boltzmann-fluids",
     "particle-systems",
-    "ihmsen-unified-whitewater"
+    "watercolor-rendering-curtis"
   ],
   "flow-map-water": [
     "water-caustics-realtime",
@@ -896,15 +896,15 @@
     "tonal-art-maps",
     "watercolor-rendering-curtis",
     "hydraulic-erosion-stava",
-    "openvdb",
-    "stable-fluids"
+    "stable-fluids",
+    "openvdb"
   ],
   "foliage-wind-animation": [
     "grass-blade-rendering",
     "climbing-plants-simulation",
     "improved-perlin-noise",
-    "procedural-cross-hatching",
     "weber-penn-tree-generation",
+    "procedural-cross-hatching",
     "ecosystem-plant-distribution",
     "cdlod-terrain",
     "greebling"
@@ -914,8 +914,8 @@
     "gray-scott-reaction-diffusion",
     "fractal-brownian-motion",
     "procedural-noise-texturing",
-    "neus",
     "reaction-diffusion-textures",
+    "neus",
     "stylized-nonlinear-monte-carlo",
     "improved-perlin-noise"
   ],
@@ -934,16 +934,16 @@
     "real-time-glints",
     "ggx-trowbridge-reitz",
     "thin-film-iridescence",
-    "separable-sss",
     "kulla-conty-multiscatter",
+    "separable-sss",
     "normal-distribution-filtering",
-    "openpbr-surface"
+    "christensen-burley-sss"
   ],
   "frostbite-pbr": [
     "ggx-trowbridge-reitz",
     "openpbr-surface",
-    "deferred-and-projected-decals",
     "kulla-conty-multiscatter",
+    "deferred-and-projected-decals",
     "cook-torrance-brdf",
     "real-time-glints",
     "visibility-buffer",
@@ -963,9 +963,9 @@
     "smaa",
     "temporal-anti-aliasing",
     "chromatic-aberration",
-    "agx-tonemapping",
     "aces-tonemapping",
     "fidelityfx-super-resolution",
+    "agx-tonemapping",
     "reinhard-tonemapping",
     "visibility-buffer"
   ],
@@ -977,7 +977,7 @@
     "point-e",
     "blendergym",
     "hunyuan3d-2",
-    "gray-scott-reaction-diffusion"
+    "meshflow"
   ],
   "gaussian-splatting-3dgs": [
     "2d-gaussian-splatting",
@@ -995,8 +995,8 @@
     "ll3m",
     "hunyuan3d-2-1",
     "zero-1-to-3",
-    "gamengen",
     "dreamgaussian",
+    "gamengen",
     "blendergym"
   ],
   "geometry-clipmaps-terrain": [
@@ -1006,8 +1006,8 @@
     "meshoptimizer",
     "visibility-buffer",
     "nanite-virtualized-geometry",
-    "mesh-shaders",
-    "hierarchical-binary-tree-3dgs-lod"
+    "hierarchical-binary-tree-3dgs-lod",
+    "octahedral-impostors"
   ],
   "geometry-images": [
     "xatlas",
@@ -1032,12 +1032,12 @@
   "ggx-trowbridge-reitz": [
     "anisotropic-ggx",
     "vndf-sampling",
-    "normal-distribution-filtering",
     "kulla-conty-multiscatter",
+    "normal-distribution-filtering",
     "cook-torrance-brdf",
     "real-time-glints",
     "smith-masking-shadowing",
-    "frostbite-pbr"
+    "separable-sss"
   ],
   "gjk-epa-collision-detection": [
     "coacd-convex-decomposition",
@@ -1053,20 +1053,20 @@
     "basis-universal-ktx2",
     "visibility-buffer",
     "ggx-trowbridge-reitz",
-    "deferred-shading",
     "openpbr-surface",
+    "deferred-shading",
     "materialx",
     "kulla-conty-multiscatter",
-    "mesh-shaders"
+    "frostbite-pbr"
   ],
   "gooch-shading": [
     "toon-shading",
     "ligne-claire-moebius-shading",
     "pixel-art-3d-rendering",
     "reinhard-tonemapping",
+    "posterization",
     "hardware-hatching-tone-control",
     "halftone-screen",
-    "procedural-cross-hatching",
     "pre-integrated-skin-shading"
   ],
   "gpu-driven-rendering": [
@@ -1074,10 +1074,10 @@
     "visibility-buffer",
     "hierarchical-z-occlusion-culling",
     "meshlets",
-    "mesh-shaders",
     "gpu-particle-systems",
     "masked-software-occlusion-culling",
-    "meshoptimizer"
+    "mesh-shaders",
+    "deferred-shading"
   ],
   "gpu-particle-systems": [
     "particle-systems",
@@ -1097,7 +1097,7 @@
     "gpu-driven-rendering",
     "hydrology-terrain-synthesis",
     "progressive-meshes",
-    "position-based-fluids"
+    "stable-fluids"
   ],
   "grass-blade-rendering": [
     "gpu-driven-rendering",
@@ -1125,16 +1125,16 @@
     "wave-function-collapse",
     "procedural-cross-hatching",
     "cga-shape-grammar",
-    "inverted-hull-outline",
     "space-colonization-trees",
+    "inverted-hull-outline",
     "infinigen"
   ],
   "greedy-voxel-meshing": [
     "marching-cubes",
-    "progressive-meshes",
     "surface-nets",
-    "three-mesh-bvh",
+    "progressive-meshes",
     "dual-contouring",
+    "three-mesh-bvh",
     "instant-meshes",
     "geometry-images",
     "hardware-tessellation-pn-triangles"
@@ -1145,8 +1145,8 @@
     "n8ao",
     "visibility-bitmask-ssao",
     "ground-truth-specular-occlusion",
-    "sdf-ambient-occlusion",
     "ray-traced-ambient-occlusion",
+    "sdf-ambient-occlusion",
     "multi-bounce-ambient-occlusion"
   ],
   "ground-truth-specular-occlusion": [
@@ -1175,25 +1175,25 @@
     "pixel-art-3d-rendering",
     "linear-blend-skinning",
     "gooch-shading",
-    "procedural-cross-hatching",
+    "paint3d",
     "visibility-buffer",
-    "gltf-2-0"
+    "procedural-cross-hatching"
   ],
   "hable-filmic-tonemapping": [
     "aces-tonemapping",
     "reinhard-tonemapping",
+    "posterization",
     "hardware-hatching-tone-control",
     "contrast-adaptive-sharpening",
     "chromatic-aberration",
-    "posterization",
     "per-object-motion-blur",
     "film-emulation"
   ],
   "halftone-screen": [
     "pixel-art-3d-rendering",
     "gooch-shading",
-    "procedural-cross-hatching",
     "posterization",
+    "procedural-cross-hatching",
     "hardware-hatching-tone-control",
     "toon-shading",
     "screen-space-reflections",
@@ -1204,10 +1204,10 @@
     "procedural-cross-hatching",
     "reinhard-tonemapping",
     "stroke-based-rendering",
-    "procedural-noise-texturing",
-    "aces-tonemapping",
+    "posterization",
     "painterly-animation-meier",
-    "posterization"
+    "procedural-noise-texturing",
+    "aces-tonemapping"
   ],
   "hardware-occlusion-queries": [
     "masked-software-occlusion-culling",
@@ -1215,9 +1215,9 @@
     "gpu-driven-rendering",
     "visibility-buffer",
     "portal-pvs-culling",
+    "ray-traced-ambient-occlusion",
     "ground-truth-specular-occlusion",
-    "visibility-bitmask-ssao",
-    "ray-traced-ambient-occlusion"
+    "visibility-bitmask-ssao"
   ],
   "hardware-tessellation-pn-triangles": [
     "geometry-images",
@@ -1227,7 +1227,7 @@
     "instant-meshes",
     "surface-nets",
     "greedy-voxel-meshing",
-    "ray-traced-prism-displacement-mapping"
+    "progressive-meshes"
   ],
   "hashed-alpha-testing": [
     "ground-truth-specular-occlusion",
@@ -1237,7 +1237,7 @@
     "visibility-bitmask-ssao",
     "ssao",
     "normal-distribution-filtering",
-    "ray-traced-shadows"
+    "ground-truth-ambient-occlusion"
   ],
   "hbao": [
     "ground-truth-ambient-occlusion",
@@ -1247,7 +1247,7 @@
     "ground-truth-specular-occlusion",
     "sdf-ambient-occlusion",
     "n8ao",
-    "alchemy-ambient-obscurance"
+    "multi-bounce-ambient-occlusion"
   ],
   "hdr-display-output-pq": [
     "reinhard-tonemapping",
@@ -1261,13 +1261,13 @@
   ],
   "heat-method-geodesics": [
     "exact-euclidean-distance-transform",
-    "sphere-tracing",
     "geometry-images",
     "segment-tracing",
     "intrinsic-delaunay-triangulation",
+    "sphere-tracing",
     "progressive-meshes",
     "poisson-surface-reconstruction",
-    "dual-contouring"
+    "isotropic-remeshing"
   ],
   "henyey-greenstein-phase-function": [
     "precomputed-atmospheric-scattering",
@@ -1275,9 +1275,9 @@
     "rayleigh-mie-single-scattering",
     "volumetric-light-scattering-god-rays",
     "preetham-sky",
+    "hillaire-sky-atmosphere",
     "volume-ray-marching",
-    "light-propagation-volumes",
-    "nubis-volumetric-clouds"
+    "gerstner-waves"
   ],
   "hex-tiling": [
     "histogram-preserving-blending",
@@ -1326,18 +1326,18 @@
     "blue-noise-dithering",
     "wang-tiles",
     "syncmvd",
-    "mipmapping-anisotropic-filtering",
-    "ggx-trowbridge-reitz"
+    "reaction-diffusion-textures",
+    "mipmapping-anisotropic-filtering"
   ],
   "hosek-wilkie-sky": [
     "preetham-sky",
-    "precomputed-atmospheric-scattering",
     "hillaire-sky-atmosphere",
+    "precomputed-atmospheric-scattering",
     "rayleigh-mie-single-scattering",
     "nubis-volumetric-clouds",
     "volumetric-light-scattering-god-rays",
     "multiple-scattering-octaves",
-    "spherical-harmonics-lighting"
+    "openvdb"
   ],
   "hunyuan3d-2-1": [
     "hunyuan3d-2",
@@ -1357,7 +1357,7 @@
     "dreamgaussian",
     "clay",
     "text2tex",
-    "instantmesh"
+    "syncmvd"
   ],
   "hunyuan3d-paint": [
     "hunyuan3d-2",
@@ -1392,8 +1392,8 @@
   "hydrology-terrain-synthesis": [
     "stream-power-erosion",
     "hydraulic-erosion-stava",
-    "model-synthesis",
     "procedural-city-roads",
+    "model-synthesis",
     "gpu-pipe-model-erosion",
     "cdlod-terrain",
     "ecosystem-plant-distribution",
@@ -1427,7 +1427,7 @@
     "neural-texture-compression",
     "blue-noise-dithering",
     "film-grain-synthesis",
-    "relief-mapping"
+    "text2tex"
   ],
   "implicit-cloth-integration": [
     "position-based-dynamics",
@@ -1457,15 +1457,15 @@
     "reaction-diffusion-textures",
     "blendergym",
     "neural-cellular-automata-textures",
-    "ecosystem-plant-distribution"
+    "climbing-plants-simulation"
   ],
   "instant-meshes": [
     "quadriflow",
-    "geometry-images",
     "surface-nets",
-    "dual-contouring",
+    "geometry-images",
     "marching-cubes",
     "progressive-meshes",
+    "dual-contouring",
     "isotropic-remeshing",
     "three-mesh-bvh"
   ],
@@ -1475,18 +1475,18 @@
     "neuralangelo",
     "nerfstudio",
     "neus",
-    "instantmesh",
     "shap-e",
+    "instantmesh",
     "gaussian-splatting-3dgs"
   ],
   "instant-radiosity": [
     "light-propagation-volumes",
     "radiosity",
-    "voxel-cone-tracing",
     "screen-space-gi",
+    "voxel-cone-tracing",
     "lightcuts",
-    "precomputed-radiance-transfer",
     "reflective-shadow-maps",
+    "precomputed-radiance-transfer",
     "photon-mapping"
   ],
   "instantmesh": [
@@ -1496,8 +1496,8 @@
     "meshanything",
     "dreamgaussian",
     "shap-e",
-    "hunyuan3d-2",
-    "clay"
+    "clay",
+    "hunyuan3d-2"
   ],
   "intel-xess": [
     "dlss",
@@ -1524,18 +1524,18 @@
     "screen-space-edge-outline",
     "visual-hull",
     "procedural-cross-hatching",
-    "dual-contouring",
     "planar-reflections-oblique-clipping",
-    "toon-shading",
-    "ligne-claire-moebius-shading"
+    "dual-contouring",
+    "ligne-claire-moebius-shading",
+    "toon-shading"
   ],
   "irradiance-caching": [
     "neural-radiance-caching",
     "irradiance-volumes",
     "photon-mapping",
     "lightmap-baking",
-    "light-propagation-volumes",
     "spherical-harmonics-lighting",
+    "light-propagation-volumes",
     "radiance-cascades",
     "lightcuts"
   ],
@@ -1566,8 +1566,8 @@
     "neus",
     "path-tracing",
     "open-image-denoise",
-    "temporal-spatial-neural-splat-denoising",
-    "mip-nerf-360"
+    "mip-nerf-360",
+    "temporal-spatial-neural-splat-denoising"
   ],
   "jonswap-spectrum": [
     "fft-ocean",
@@ -1575,25 +1575,25 @@
     "eikonal-coastal-wave-refraction-shoaling",
     "shallow-water-equations",
     "rayleigh-mie-single-scattering",
-    "multiple-scattering-octaves",
     "precomputed-atmospheric-scattering",
+    "multiple-scattering-octaves",
     "spectral-upsampling-sigmoid"
   ],
   "jump-flood-outline": [
     "jump-flooding-algorithm",
     "inverted-hull-outline",
     "screen-space-edge-outline",
+    "posterization",
     "procedural-cross-hatching",
     "segment-tracing",
-    "geometry-clipmaps-terrain",
-    "geometry-images",
-    "toon-shading"
+    "toon-shading",
+    "geometry-images"
   ],
   "jump-flooding-algorithm": [
     "jump-flood-outline",
     "progressive-meshes",
-    "geometry-images",
     "exact-euclidean-distance-transform",
+    "geometry-images",
     "segment-tracing",
     "neus",
     "neuralangelo",
@@ -1605,9 +1605,9 @@
     "disney-hair-bsdf",
     "shell-fur-rendering",
     "blinn-phong-reflection",
-    "toon-shading",
     "ligne-claire-moebius-shading",
-    "pre-integrated-skin-shading"
+    "toon-shading",
+    "kuwahara-filter"
   ],
   "khronos-pbr-neutral": [
     "reinhard-tonemapping",
@@ -1617,7 +1617,7 @@
     "spectral-upsampling-sigmoid",
     "leadr-mapping",
     "linear-color-workflow",
-    "oklab"
+    "dual-filter-bloom"
   ],
   "kulla-conty-multiscatter": [
     "ggx-trowbridge-reitz",
@@ -1626,7 +1626,7 @@
     "real-time-glints",
     "anisotropic-ggx",
     "frostbite-pbr",
-    "chromatic-aberration",
+    "gltf-2-0",
     "fresnel-schlick-approximation"
   ],
   "kuwahara-filter": [
@@ -1634,10 +1634,10 @@
     "normal-distribution-filtering",
     "painterly-curved-brush-strokes",
     "stroke-based-rendering",
-    "chromatic-aberration",
+    "posterization",
     "watercolor-bousseau-realtime",
-    "split-sum-ibl",
-    "pixel-art-3d-rendering"
+    "chromatic-aberration",
+    "split-sum-ibl"
   ],
   "l-systems": [
     "procedural-city-roads",
@@ -1682,8 +1682,8 @@
   "least-squares-vertex-baking": [
     "lightmap-baking",
     "voxel-cone-tracing",
-    "irradiance-volumes",
     "ltc-area-lights",
+    "irradiance-volumes",
     "lightcuts",
     "light-propagation-volumes",
     "vertex-connection-and-merging",
@@ -1694,16 +1694,16 @@
     "screen-space-reflections",
     "real-time-glints",
     "volumetric-light-scattering-god-rays",
+    "dual-filter-bloom",
     "screen-space-gi",
     "split-sum-ibl",
-    "dual-filter-bloom",
     "rayleigh-mie-single-scattering"
   ],
   "light-bvh-many-lights": [
     "lightcuts",
     "multiple-importance-sampling",
-    "path-guiding",
     "next-event-estimation",
+    "path-guiding",
     "light-propagation-volumes",
     "path-tracing",
     "vertex-connection-and-merging",
@@ -1726,8 +1726,8 @@
     "screen-space-gi",
     "path-tracing",
     "next-event-estimation",
-    "precomputed-radiance-transfer",
-    "multiple-importance-sampling"
+    "multiple-importance-sampling",
+    "precomputed-radiance-transfer"
   ],
   "lightcuts": [
     "light-bvh-many-lights",
@@ -1737,7 +1737,7 @@
     "lightmap-baking",
     "metropolis-light-transport",
     "irradiance-volumes",
-    "instant-radiosity"
+    "clustered-forward-shading"
   ],
   "lightglue-feature-matching": [
     "mast3r",
@@ -1745,8 +1745,8 @@
     "photometric-stereo",
     "neus",
     "structure-from-motion-colmap",
-    "light-stage-reflectance-capture",
     "multi-view-stereo-patchmatch",
+    "light-stage-reflectance-capture",
     "dust3r"
   ],
   "lightmap-baking": [
@@ -1776,26 +1776,26 @@
     "progressive-meshes",
     "vertex-animation-textures",
     "deferred-and-projected-decals",
-    "semi-sharp-creases",
-    "position-based-dynamics"
+    "position-based-dynamics",
+    "semi-sharp-creases"
   ],
   "linear-color-workflow": [
     "screen-space-gi",
     "agx-tonemapping",
     "reinhard-tonemapping",
     "ltc-area-lights",
-    "oklab",
     "deferred-shading",
-    "smaa",
-    "split-sum-ibl"
+    "oklab",
+    "split-sum-ibl",
+    "smaa"
   ],
   "ll3m": [
     "blendergym",
     "procgen-kit-llm-harness",
     "shapelib",
     "blenderalchemy",
-    "meshanything",
     "meshflow",
+    "meshanything",
     "hunyuan3d-2-1",
     "text2tex"
   ],
@@ -1803,9 +1803,9 @@
     "catmull-clark-subdivision",
     "progressive-meshes",
     "isotropic-remeshing",
+    "surface-nets",
     "quadriflow",
     "qem-mesh-simplification",
-    "surface-nets",
     "dual-contouring",
     "instant-meshes"
   ],
@@ -1821,32 +1821,32 @@
   ],
   "ltc-area-lights": [
     "ltc-cylindrical-tube-lights",
-    "light-propagation-volumes",
     "spherical-harmonics-lighting",
+    "light-propagation-volumes",
     "screen-space-gi",
     "split-sum-ibl",
     "least-squares-vertex-baking",
-    "radiosity",
-    "precomputed-radiance-transfer"
+    "precomputed-radiance-transfer",
+    "radiosity"
   ],
   "ltc-cylindrical-tube-lights": [
     "ltc-area-lights",
     "light-propagation-volumes",
-    "screen-space-gi",
     "spherical-harmonics-lighting",
+    "screen-space-gi",
     "radiosity",
     "irradiance-volumes",
     "precomputed-radiance-transfer",
-    "split-sum-ibl"
+    "least-squares-vertex-baking"
   ],
   "lumen-gi": [
     "voxel-cone-tracing",
     "surfel-gi",
-    "screen-space-gi",
     "ddgi",
+    "screen-space-gi",
     "path-tracing",
-    "hybrid-ray-traced-reflections",
     "light-propagation-volumes",
+    "hybrid-ray-traced-reflections",
     "lightmap-baking"
   ],
   "lut-color-grading": [
@@ -1855,9 +1855,9 @@
     "reinhard-tonemapping",
     "spectral-upsampling-sigmoid",
     "chromatic-aberration",
-    "agx-tonemapping",
     "paint3d",
-    "fxaa"
+    "fxaa",
+    "agx-tonemapping"
   ],
   "maccormack-clamped-advection": [
     "stable-fluids",
@@ -1875,8 +1875,8 @@
     "surface-nets",
     "geometry-images",
     "instant-meshes",
-    "marching-cubes",
     "intrinsic-delaunay-triangulation",
+    "marching-cubes",
     "segment-tracing"
   ],
   "manifold-next-event-estimation": [
@@ -1887,7 +1887,7 @@
     "path-guiding",
     "light-propagation-volumes",
     "voxel-cone-tracing",
-    "lightcuts"
+    "radiance-cascades"
   ],
   "map-elites": [
     "model-synthesis",
@@ -1903,26 +1903,26 @@
     "worldgen",
     "genie-world-models",
     "clay",
-    "instantmesh",
     "model-synthesis",
     "wang-tiles",
+    "instantmesh",
     "sam-3d-objects",
     "hunyuan3d-2-1"
   ],
   "marching-cubes": [
     "surface-nets",
-    "dual-contouring",
     "marching-tetrahedra",
-    "geometry-images",
+    "dual-contouring",
     "instant-meshes",
+    "geometry-images",
     "sphere-tracing",
     "segment-tracing",
     "greedy-voxel-meshing"
   ],
   "marching-tetrahedra": [
     "marching-cubes",
-    "dual-contouring",
     "surface-nets",
+    "dual-contouring",
     "segment-tracing",
     "isotropic-remeshing",
     "geometry-images",
@@ -1966,8 +1966,8 @@
     "gpu-driven-rendering",
     "visibility-bitmask-ssao",
     "visibility-buffer",
-    "mesh-shaders",
-    "meshlets"
+    "meshlets",
+    "ray-traced-ambient-occlusion"
   ],
   "mast3r": [
     "dust3r",
@@ -1981,8 +1981,8 @@
   ],
   "matcap-shading": [
     "toon-shading",
-    "clustered-forward-shading",
     "spherical-harmonics-lighting",
+    "clustered-forward-shading",
     "lightmap-baking",
     "gooch-shading",
     "pixel-art-3d-rendering",
@@ -2004,9 +2004,9 @@
     "manifold-dual-contouring",
     "instant-meshes",
     "geometry-images",
-    "dual-contouring",
     "tufted-laplacian",
     "dynamic-swept-volume-slab-cutting",
+    "dual-contouring",
     "marching-cubes"
   ],
   "mesh-neural-cellular-automata": [
@@ -2043,11 +2043,11 @@
     "meshanything",
     "meshgpt",
     "polygen",
-    "instantmesh",
     "hunyuan3d-2",
+    "instantmesh",
     "clay",
     "mesh-neural-cellular-automata",
-    "shap-e"
+    "quadriflow"
   ],
   "meshgpt": [
     "meshanything",
@@ -2055,8 +2055,8 @@
     "polygen",
     "instantmesh",
     "shap-e",
-    "zero-1-to-3",
     "clay",
+    "zero-1-to-3",
     "hunyuan3d-2"
   ],
   "meshlets": [
@@ -2070,8 +2070,8 @@
     "progressive-meshes"
   ],
   "meshoptimizer": [
-    "draco-mesh-compression",
     "meshlets",
+    "draco-mesh-compression",
     "mesh-shaders",
     "progressive-meshes",
     "nanite-virtualized-geometry",
@@ -2094,8 +2094,8 @@
     "nerf",
     "nerfstudio",
     "neus",
-    "instant-ngp",
     "structure-from-motion-colmap",
+    "instant-ngp",
     "gaussian-splatting-3dgs",
     "neuralangelo"
   ],
@@ -2112,8 +2112,8 @@
   "mipmapping-anisotropic-filtering": [
     "normal-distribution-filtering",
     "mip-splatting",
-    "leadr-mapping",
     "toksvig-mipmapping",
+    "leadr-mapping",
     "anisotropic-kuwahara",
     "neural-texture-compression",
     "smaa",
@@ -2126,8 +2126,8 @@
     "fractal-brownian-motion",
     "shape-matching-deformation",
     "gray-scott-reaction-diffusion",
-    "sequential-impulses",
-    "hardware-hatching-tone-control"
+    "hardware-hatching-tone-control",
+    "reaction-diffusion-textures"
   ],
   "model-synthesis": [
     "wave-function-collapse",
@@ -2183,8 +2183,8 @@
     "snow-terrain-deformation",
     "position-based-fluids",
     "sph-fluids",
-    "unified-particle-physics",
     "position-based-dynamics",
+    "unified-particle-physics",
     "shape-matching-deformation",
     "flip-pic-fluids",
     "particle-systems"
@@ -2194,9 +2194,9 @@
     "sdf-ambient-occlusion",
     "geometry-images",
     "deepsdf-neural-sdf",
-    "lumen-gi",
     "sphere-tracing",
     "screen-space-edge-outline",
+    "lumen-gi",
     "xatlas"
   ],
   "mujoco-articulated-dynamics": [
@@ -2237,7 +2237,7 @@
     "lightcuts",
     "path-guiding",
     "light-propagation-volumes",
-    "bidirectional-path-tracing"
+    "irradiance-volumes"
   ],
   "multiple-scattering-octaves": [
     "precomputed-atmospheric-scattering",
@@ -2245,8 +2245,8 @@
     "hillaire-sky-atmosphere",
     "volumetric-light-scattering-god-rays",
     "henyey-greenstein-phase-function",
-    "volume-ray-marching",
     "small-angle-underwater-psf-scattering",
+    "volume-ray-marching",
     "nubis-volumetric-clouds"
   ],
   "multiscale-diffusive-volumetric-fire-irradiance": [
@@ -2266,18 +2266,18 @@
     "visibility-bitmask-ssao",
     "sdf-ambient-occlusion",
     "ray-traced-ambient-occlusion",
-    "ground-truth-specular-occlusion",
-    "alchemy-ambient-obscurance"
+    "multi-bounce-ambient-occlusion",
+    "ground-truth-specular-occlusion"
   ],
   "nanite-virtualized-geometry": [
     "visibility-buffer",
-    "meshoptimizer",
     "mesh-shaders",
+    "meshoptimizer",
     "progressive-meshes",
-    "geometry-clipmaps-terrain",
     "meshlets",
-    "clustered-forward-shading",
-    "gpu-driven-rendering"
+    "geometry-clipmaps-terrain",
+    "gpu-driven-rendering",
+    "clustered-forward-shading"
   ],
   "nanovdb": [
     "openvdb",
@@ -2294,8 +2294,8 @@
     "separable-sss",
     "atrous-wavelet-filter",
     "ssao",
-    "percentage-closer-filtering",
     "normal-distribution-filtering",
+    "percentage-closer-filtering",
     "per-object-motion-blur",
     "small-angle-underwater-psf-scattering"
   ],
@@ -2311,8 +2311,8 @@
   ],
   "nerfstudio": [
     "mip-nerf-360",
-    "neus",
     "nerf",
+    "neus",
     "gsplat",
     "gaussian-splatting-3dgs",
     "neuralangelo",
@@ -2344,8 +2344,8 @@
     "mipmapping-anisotropic-filtering",
     "virtual-texturing",
     "image-quilting",
-    "svbrdf-single-photo-capture",
     "openpbr-surface",
+    "svbrdf-single-photo-capture",
     "neural-cellular-automata-textures",
     "procedural-noise-texturing"
   ],
@@ -2385,8 +2385,8 @@
     "leadr-mapping",
     "mipmapping-anisotropic-filtering",
     "percentage-closer-filtering",
-    "ground-truth-specular-occlusion",
     "real-time-glints",
+    "ground-truth-specular-occlusion",
     "smaa"
   ],
   "normal-map-baking": [
@@ -2403,10 +2403,10 @@
     "surface-gradient-bump-mapping",
     "toksvig-mipmapping",
     "normal-map-baking",
-    "reoriented-normal-mapping",
     "hex-tiling",
-    "lightmap-baking",
+    "reoriented-normal-mapping",
     "leadr-mapping",
+    "lightmap-baking",
     "geometry-images"
   ],
   "ntsc-composite-vhs-crt-signal-emulation": [
@@ -2414,17 +2414,17 @@
     "reinhard-tonemapping",
     "chromatic-aberration",
     "fidelityfx-super-resolution",
-    "linear-color-workflow",
     "hybrid-ray-traced-reflections",
-    "dlss",
-    "hdr-display-output-pq"
+    "linear-color-workflow",
+    "hdr-display-output-pq",
+    "dlss"
   ],
   "nubis-volumetric-clouds": [
     "volume-ray-marching",
     "rayleigh-mie-single-scattering",
-    "precomputed-atmospheric-scattering",
-    "multiple-scattering-octaves",
     "hillaire-sky-atmosphere",
+    "multiple-scattering-octaves",
+    "precomputed-atmospheric-scattering",
     "openvdb",
     "volumetric-light-scattering-god-rays",
     "environment-mapping-cubemaps"
@@ -2444,10 +2444,10 @@
     "blue-noise-dithering",
     "pixel-art-3d-rendering",
     "error-diffusion-dithering",
-    "zero-1-to-3",
     "posterization",
+    "zero-1-to-3",
     "instantmesh",
-    "text2tex"
+    "paint3d"
   ],
   "octahedral-impostors": [
     "silhouette-strip-octahedral-impostors",
@@ -2456,18 +2456,18 @@
     "meshoptimizer",
     "progressive-meshes",
     "nanite-virtualized-geometry",
-    "mesh-shaders",
-    "cdlod-terrain"
+    "cdlod-terrain",
+    "geometry-images"
   ],
   "oklab-palette-quantization": [
     "oklab",
     "kuwahara-filter",
+    "posterization",
     "spectral-upsampling-sigmoid",
     "linear-color-workflow",
-    "posterization",
     "pixel-art-3d-rendering",
     "anisotropic-kuwahara",
-    "paint3d"
+    "chromatic-aberration"
   ],
   "oklab": [
     "oklab-palette-quantization",
@@ -2477,77 +2477,77 @@
     "khronos-pbr-neutral",
     "reinhard-tonemapping",
     "screen-space-gi",
-    "aces-tonemapping"
+    "split-sum-ibl"
   ],
   "omnidirectional-shadow-maps": [
     "shadow-mapping",
     "cascaded-shadow-maps",
     "deep-shadow-maps",
-    "shadow-volumes",
     "moment-shadow-maps",
-    "variance-shadow-maps",
+    "shadow-volumes",
     "virtual-shadow-maps",
+    "variance-shadow-maps",
     "reflective-shadow-maps"
   ],
   "open-image-denoise": [
     "nvidia-nrd-relax-reblur",
     "svgf",
     "intel-xess",
-    "temporal-spatial-neural-splat-denoising",
     "chromatic-aberration",
-    "ray-traced-ambient-occlusion",
     "atrous-wavelet-filter",
-    "ground-truth-ambient-occlusion"
+    "dlss",
+    "temporal-spatial-neural-splat-denoising",
+    "ray-traced-ambient-occlusion"
   ],
   "openpbr-surface": [
     "materialx",
     "cook-torrance-brdf",
     "clearcoat-layer",
     "disney-principled-brdf",
-    "ggx-trowbridge-reitz",
     "separable-sss",
     "frostbite-pbr",
+    "ggx-trowbridge-reitz",
     "gltf-2-0"
   ],
   "openvdb": [
     "nanovdb",
     "screen-space-fluid-rendering",
     "volume-ray-marching",
-    "shadow-volumes",
     "deep-shadow-maps",
     "nubis-volumetric-clouds",
+    "shadow-volumes",
     "sdf-ambient-occlusion",
     "directional-voxel-sky-ao-volumes"
   ],
   "ordered-dithering-bayer": [
-    "error-diffusion-dithering",
     "blue-noise-dithering",
+    "error-diffusion-dithering",
     "obra-dinn-1bit-dithered-3d",
     "pixel-art-3d-rendering",
-    "ggx-trowbridge-reitz",
     "posterization",
-    "relief-mapping",
-    "screen-space-reflections"
+    "ggx-trowbridge-reitz",
+    "separable-sss",
+    "relief-mapping"
   ],
   "oren-nayar": [
     "christensen-burley-sss",
-    "separable-sss",
     "pre-integrated-skin-shading",
+    "separable-sss",
     "cook-torrance-brdf",
     "leadr-mapping",
     "ggx-trowbridge-reitz",
     "kulla-conty-multiscatter",
-    "fresnel-schlick-approximation"
+    "blinn-phong-reflection"
   ],
   "owen-scrambled-sobol-sampling": [
     "blue-noise-screen-space-sampler",
     "multiple-importance-sampling",
-    "screen-space-edge-outline",
     "split-sum-ibl",
-    "light-bvh-many-lights",
+    "screen-space-edge-outline",
     "dual-filter-bloom",
+    "light-bvh-many-lights",
     "next-event-estimation",
-    "wavelet-all-frequency-relighting"
+    "fractal-brownian-motion"
   ],
   "paint3d": [
     "hunyuan3d-paint",
@@ -2567,7 +2567,7 @@
     "watercolor-bousseau-realtime",
     "sillage-brush-splatting",
     "tonal-art-maps",
-    "paint3d"
+    "hardware-hatching-tone-control"
   ],
   "painterly-curved-brush-strokes": [
     "stroke-based-rendering",
@@ -2586,8 +2586,8 @@
     "shadow-mapping",
     "reflection-probes-parallax-corrected-cubemaps",
     "contact-shadows",
-    "silhouette-strip-octahedral-impostors",
-    "hbao"
+    "hbao",
+    "silhouette-strip-octahedral-impostors"
   ],
   "particle-systems": [
     "gpu-particle-systems",
@@ -2596,7 +2596,7 @@
     "position-based-fluids",
     "lattice-boltzmann-fluids",
     "stable-fluids",
-    "screen-space-fluid-rendering",
+    "soft-particles",
     "position-based-dynamics"
   ],
   "path-guiding": [
@@ -2624,9 +2624,9 @@
     "atrous-wavelet-filter",
     "gaussian-splatting-3dgs",
     "depth-anything-v2",
+    "dual-filter-bloom",
     "chromatic-aberration",
     "separable-sss",
-    "dual-filter-bloom",
     "film-grain-synthesis"
   ],
   "percentage-closer-filtering": [
@@ -2684,8 +2684,8 @@
     "boids",
     "path-guiding",
     "reaction-diffusion-textures",
-    "ecosystem-plant-distribution",
     "metropolis-light-transport",
+    "ecosystem-plant-distribution",
     "l-systems",
     "clay"
   ],
@@ -2694,18 +2694,18 @@
     "spherical-harmonics-lighting",
     "light-propagation-volumes",
     "screen-space-gi",
-    "precomputed-radiance-transfer",
     "ltc-area-lights",
+    "precomputed-radiance-transfer",
     "auto-exposure-histogram",
     "lightmap-baking"
   ],
   "pixel-art-3d-rendering": [
     "stroke-based-rendering",
-    "paint3d",
     "posterization",
+    "paint3d",
     "painterly-animation-meier",
-    "painterly-curved-brush-strokes",
     "stylized-nonlinear-monte-carlo",
+    "painterly-curved-brush-strokes",
     "text2tex",
     "hunyuan3d-paint"
   ],
@@ -2726,18 +2726,18 @@
     "instantmesh",
     "clay",
     "hunyuan3d-2-1",
-    "hunyuan3d-2",
-    "meshanything"
+    "texfusion",
+    "hunyuan3d-2"
   ],
   "poisson-disk-sampling": [
     "screened-poisson-surface-reconstruction",
     "poisson-surface-reconstruction",
     "ecosystem-plant-distribution",
     "map-elites",
-    "owen-scrambled-sobol-sampling",
     "multiple-importance-sampling",
+    "owen-scrambled-sobol-sampling",
     "fractal-brownian-motion",
-    "worley-noise"
+    "simplex-noise"
   ],
   "poisson-surface-reconstruction": [
     "screened-poisson-surface-reconstruction",
@@ -2762,16 +2762,16 @@
   "polyhedron-spanning-tree-unfolding": [
     "surface-nets",
     "progressive-meshes",
-    "hardware-tessellation-pn-triangles",
     "dual-contouring",
+    "hardware-tessellation-pn-triangles",
     "greedy-voxel-meshing",
     "catmull-clark-subdivision",
     "geometry-images",
     "instant-meshes"
   ],
   "portal-pvs-culling": [
-    "masked-software-occlusion-culling",
     "recursive-oblique-portal-rendering",
+    "masked-software-occlusion-culling",
     "hierarchical-z-occlusion-culling",
     "hardware-occlusion-queries",
     "gpu-driven-rendering",
@@ -2781,8 +2781,8 @@
   ],
   "position-based-dynamics": [
     "xpbd",
-    "position-based-fluids",
     "shape-matching-deformation",
+    "position-based-fluids",
     "sequential-impulses",
     "unified-particle-physics",
     "verlet-integration-constraints",
@@ -2794,8 +2794,8 @@
     "stable-fluids",
     "position-based-dynamics",
     "flip-pic-fluids",
-    "lattice-boltzmann-fluids",
     "unified-particle-physics",
+    "lattice-boltzmann-fluids",
     "gpu-particle-systems",
     "xpbd"
   ],
@@ -2803,11 +2803,11 @@
     "pixel-art-3d-rendering",
     "stylized-nonlinear-monte-carlo",
     "error-diffusion-dithering",
-    "paint3d",
     "reinhard-tonemapping",
-    "stroke-based-rendering",
+    "paint3d",
     "hardware-hatching-tone-control",
-    "toon-shading"
+    "toon-shading",
+    "stroke-based-rendering"
   ],
   "pre-integrated-skin-shading": [
     "separable-sss",
@@ -2847,13 +2847,13 @@
     "multiple-scattering-octaves",
     "spherical-harmonics-lighting",
     "environment-mapping-cubemaps",
-    "split-sum-ibl"
+    "irradiance-volumes"
   ],
   "procedural-city-roads": [
     "l-systems",
     "model-synthesis",
-    "cga-shape-grammar",
     "hydrology-terrain-synthesis",
+    "cga-shape-grammar",
     "map-elites",
     "cellular-automata-cave-generation",
     "wave-function-collapse",
@@ -2863,8 +2863,8 @@
     "tonal-art-maps",
     "hardware-hatching-tone-control",
     "ligne-claire-moebius-shading",
-    "inverted-hull-outline",
     "toon-shading",
+    "inverted-hull-outline",
     "stroke-based-rendering",
     "pixel-art-3d-rendering",
     "reaction-diffusion-textures"
@@ -2895,9 +2895,9 @@
     "shapelib",
     "blendergym",
     "model-synthesis",
-    "meshanything",
     "meshflow",
-    "blenderalchemy"
+    "blenderalchemy",
+    "meshanything"
   ],
   "progressive-meshes": [
     "geometry-images",
@@ -2934,10 +2934,10 @@
     "qem-mesh-simplification",
     "dual-contouring",
     "meshflow",
-    "isotropic-remeshing",
     "surface-nets",
-    "geometry-images",
-    "progressive-meshes"
+    "isotropic-remeshing",
+    "progressive-meshes",
+    "geometry-images"
   ],
   "quaternion-slerp-interpolation": [
     "dual-quaternion-skinning",
@@ -2951,12 +2951,12 @@
   ],
   "radiance-cascades": [
     "light-propagation-volumes",
-    "neural-radiance-caching",
     "irradiance-volumes",
+    "neural-radiance-caching",
     "irradiance-caching",
+    "ddgi",
     "screen-space-gi",
     "precomputed-radiance-transfer",
-    "ddgi",
     "voxel-cone-tracing"
   ],
   "radiosity": [
@@ -2966,25 +2966,25 @@
     "spherical-harmonics-lighting",
     "lightcuts",
     "ltc-area-lights",
-    "environment-mapping-cubemaps",
-    "irradiance-volumes"
+    "irradiance-volumes",
+    "environment-mapping-cubemaps"
   ],
   "ray-offsetting-self-intersection": [
     "ray-traced-shadows",
     "ray-traced-ambient-occlusion",
-    "shadow-map-bias-slope-scale-normal-offset",
     "hybrid-ray-traced-reflections",
     "precomputed-radiance-transfer",
+    "shadow-map-bias-slope-scale-normal-offset",
     "ground-truth-specular-occlusion",
     "radiance-cascades",
-    "manifold-next-event-estimation"
+    "voxel-cone-tracing"
   ],
   "ray-traced-ambient-occlusion": [
     "ray-traced-shadows",
     "ssao",
-    "hbao",
     "visibility-bitmask-ssao",
     "ground-truth-ambient-occlusion",
+    "hbao",
     "sdf-ambient-occlusion",
     "ground-truth-specular-occlusion",
     "alchemy-ambient-obscurance"
@@ -2993,21 +2993,21 @@
     "parallax-occlusion-mapping",
     "relief-mapping",
     "relaxed-cone-step-mapping",
-    "segment-tracing",
     "hybrid-ray-traced-reflections",
+    "segment-tracing",
     "leadr-mapping",
     "ray-traced-ambient-occlusion",
     "progressive-photon-mapping"
   ],
   "ray-traced-shadows": [
     "ray-traced-ambient-occlusion",
-    "shadow-mapping",
     "contact-shadows",
+    "shadow-mapping",
     "shadow-volumes",
     "percentage-closer-soft-shadows",
     "hybrid-ray-traced-reflections",
-    "visibility-bitmask-ssao",
-    "deep-shadow-maps"
+    "deep-shadow-maps",
+    "visibility-bitmask-ssao"
   ],
   "rayleigh-mie-single-scattering": [
     "precomputed-atmospheric-scattering",
@@ -3025,8 +3025,8 @@
     "clay",
     "hunyuan3d-2",
     "wang-tiles",
-    "procedural-cross-hatching",
     "texfusion",
+    "procedural-cross-hatching",
     "watercolor-rendering-curtis"
   ],
   "real-time-glints": [
@@ -3042,11 +3042,11 @@
   "recursive-oblique-portal-rendering": [
     "portal-pvs-culling",
     "planar-reflections-oblique-clipping",
-    "inverted-hull-outline",
     "visibility-bitmask-ssao",
+    "inverted-hull-outline",
     "hbao",
-    "ssao",
     "directional-voxel-sky-ao-volumes",
+    "ray-traced-ambient-occlusion",
     "path-tracing"
   ],
   "reflection-probes-parallax-corrected-cubemaps": [
@@ -3075,8 +3075,8 @@
     "film-emulation",
     "agx-tonemapping",
     "hardware-hatching-tone-control",
-    "hable-filmic-tonemapping",
     "hdr-display-output-pq",
+    "hable-filmic-tonemapping",
     "contrast-adaptive-sharpening"
   ],
   "relaxed-cone-step-mapping": [
@@ -3113,10 +3113,10 @@
     "restir-gi",
     "restir-pt",
     "multiple-importance-sampling",
+    "next-event-estimation",
     "ddgi",
     "light-propagation-volumes",
     "screen-space-gi",
-    "next-event-estimation",
     "lightcuts"
   ],
   "restir-gi": [
@@ -3124,9 +3124,9 @@
     "restir-di",
     "path-tracing",
     "light-propagation-volumes",
-    "path-guiding",
-    "bidirectional-path-tracing",
     "next-event-estimation",
+    "bidirectional-path-tracing",
+    "path-guiding",
     "screen-space-gi"
   ],
   "restir-pt": [
@@ -3147,15 +3147,15 @@
     "screen-space-edge-outline",
     "neus",
     "openvdb",
-    "geometry-clipmaps-terrain"
+    "ssao"
   ],
   "rignet-neural-rigging": [
     "polygen",
     "meshanything",
     "meshgpt",
     "meshflow",
-    "linear-blend-skinning",
     "mesh-neural-cellular-automata",
+    "linear-blend-skinning",
     "instantmesh",
     "text2tex"
   ],
@@ -3163,10 +3163,10 @@
     "quaternion-slerp-interpolation",
     "blend-shapes-morph-targets",
     "dual-contouring",
-    "shape-matching-deformation",
     "sdf-csg-smooth-min",
-    "instant-meshes",
+    "shape-matching-deformation",
     "lscm-uv-unwrapping",
+    "instant-meshes",
     "geometry-images"
   ],
   "sah-bvh-construction": [
@@ -3183,11 +3183,11 @@
     "zero-1-to-3",
     "sam2",
     "hunyuan3d-2-1",
-    "instantmesh",
     "segment-anything",
+    "instantmesh",
     "clay",
     "meshanything",
-    "shap-e"
+    "dreamgaussian"
   ],
   "sam2": [
     "segment-anything",
@@ -3202,8 +3202,8 @@
   "sample-distribution-shadow-maps": [
     "cascaded-shadow-maps",
     "shadow-mapping",
-    "deep-shadow-maps",
     "variance-shadow-maps",
+    "deep-shadow-maps",
     "moment-shadow-maps",
     "exponential-variance-shadow-maps",
     "virtual-shadow-maps",
@@ -3216,7 +3216,7 @@
     "photon-mapping",
     "screen-space-fluid-rendering",
     "progressive-photon-mapping",
-    "nanovdb",
+    "radiance-cascades",
     "environment-mapping-cubemaps"
   ],
   "score-distillation-sampling": [
@@ -3224,8 +3224,8 @@
     "zero-1-to-3",
     "texfusion",
     "clay",
-    "shap-e",
     "text2tex",
+    "shap-e",
     "point-e",
     "instantmesh"
   ],
@@ -3247,7 +3247,7 @@
     "flip-pic-fluids",
     "separable-sss",
     "soft-particles",
-    "screen-space-gi"
+    "openvdb"
   ],
   "screen-space-gi": [
     "light-propagation-volumes",
@@ -3256,8 +3256,8 @@
     "voxel-cone-tracing",
     "hybrid-ray-traced-reflections",
     "path-tracing",
-    "ssao",
-    "lightmap-baking"
+    "lightmap-baking",
+    "ssao"
   ],
   "screen-space-reflections": [
     "hybrid-ray-traced-reflections",
@@ -3267,7 +3267,7 @@
     "reflection-probes-parallax-corrected-cubemaps",
     "ssao",
     "volumetric-light-scattering-god-rays",
-    "ray-traced-shadows"
+    "ray-traced-ambient-occlusion"
   ],
   "screened-poisson-surface-reconstruction": [
     "poisson-surface-reconstruction",
@@ -3305,8 +3305,8 @@
     "sdf-csg-smooth-min",
     "percentage-closer-filtering",
     "ray-traced-shadows",
-    "contact-shadows",
     "sample-distribution-shadow-maps",
+    "contact-shadows",
     "variance-shadow-maps"
   ],
   "segment-anything": [
@@ -3314,8 +3314,8 @@
     "sam-3d-objects",
     "depth-anything-v2",
     "neus",
-    "neuralangelo",
     "dust3r",
+    "neuralangelo",
     "depth-pro",
     "visual-hull"
   ],
@@ -3324,9 +3324,9 @@
     "enhanced-sphere-tracing",
     "marching-cubes",
     "dual-contouring",
-    "ray-traced-prism-displacement-mapping",
-    "geometry-images",
     "instant-meshes",
+    "geometry-images",
+    "ray-traced-prism-displacement-mapping",
     "marching-tetrahedra"
   ],
   "self-organizing-gaussians-compression": [
@@ -3337,7 +3337,7 @@
     "web-gaussian-splat-viewers",
     "sort-free-stochastic-splatting-msaa",
     "mip-splatting",
-    "temporal-spatial-neural-splat-denoising"
+    "draco-mesh-compression"
   ],
   "semi-sharp-creases": [
     "catmull-clark-subdivision",
@@ -3354,36 +3354,36 @@
     "kulla-conty-multiscatter",
     "cook-torrance-brdf",
     "ggx-trowbridge-reitz",
-    "narrow-range-ssf-depth-filter",
     "pre-integrated-skin-shading",
-    "marschner-hair-scattering",
-    "deferred-and-projected-decals"
+    "narrow-range-ssf-depth-filter",
+    "deferred-and-projected-decals",
+    "real-time-glints"
   ],
   "sequential-impulses": [
     "soft-step-solver",
     "position-based-dynamics",
     "xpbd",
     "mujoco-articulated-dynamics",
-    "fabrik-ik",
     "unified-particle-physics",
-    "verlet-integration-constraints",
-    "shape-matching-deformation"
+    "fabrik-ik",
+    "shape-matching-deformation",
+    "verlet-integration-constraints"
   ],
   "shadow-map-bias-slope-scale-normal-offset": [
     "shadow-mapping",
     "variance-shadow-maps",
     "deep-shadow-maps",
+    "exponential-variance-shadow-maps",
     "percentage-closer-filtering",
     "cascaded-shadow-maps",
-    "exponential-variance-shadow-maps",
     "contact-shadows",
     "virtual-shadow-maps"
   ],
   "shadow-mapping": [
     "virtual-shadow-maps",
     "variance-shadow-maps",
-    "shadow-map-bias-slope-scale-normal-offset",
     "deep-shadow-maps",
+    "shadow-map-bias-slope-scale-normal-offset",
     "cascaded-shadow-maps",
     "shadow-volumes",
     "omnidirectional-shadow-maps",
@@ -3395,19 +3395,19 @@
     "deep-shadow-maps",
     "ray-traced-shadows",
     "variance-shadow-maps",
+    "cascaded-shadow-maps",
     "percentage-closer-filtering",
-    "percentage-closer-soft-shadows",
-    "cascaded-shadow-maps"
+    "percentage-closer-soft-shadows"
   ],
   "shallow-water-equations": [
     "water-caustics-realtime",
     "hydraulic-erosion-stava",
-    "eikonal-coastal-wave-refraction-shoaling",
     "fft-ocean",
+    "eikonal-coastal-wave-refraction-shoaling",
     "gerstner-waves",
     "screen-space-fluid-rendering",
     "flow-map-water",
-    "precomputed-atmospheric-scattering"
+    "multiple-scattering-octaves"
   ],
   "shap-e": [
     "point-e",
@@ -3426,8 +3426,8 @@
     "linear-blend-skinning",
     "instant-meshes",
     "unified-particle-physics",
-    "dual-quaternion-skinning",
-    "progressive-meshes"
+    "progressive-meshes",
+    "dual-quaternion-skinning"
   ],
   "shapelib": [
     "ll3m",
@@ -3456,8 +3456,8 @@
     "marschner-hair-scattering",
     "cook-torrance-brdf",
     "inverted-hull-outline",
-    "ggx-trowbridge-reitz",
-    "gltf-2-0"
+    "gltf-2-0",
+    "ggx-trowbridge-reitz"
   ],
   "silhouette-strip-octahedral-impostors": [
     "octahedral-impostors",
@@ -3492,22 +3492,22 @@
   "smaa": [
     "fxaa",
     "temporal-anti-aliasing",
-    "agx-tonemapping",
-    "chromatic-aberration",
     "normal-distribution-filtering",
+    "chromatic-aberration",
+    "agx-tonemapping",
     "mipmapping-anisotropic-filtering",
     "visibility-buffer",
     "linear-color-workflow"
   ],
   "small-angle-underwater-psf-scattering": [
     "multiple-scattering-octaves",
-    "narrow-range-ssf-depth-filter",
     "multiscale-diffusive-volumetric-fire-irradiance",
+    "narrow-range-ssf-depth-filter",
     "dual-filter-bloom",
     "precomputed-atmospheric-scattering",
     "volumetric-light-scattering-god-rays",
     "svbrdf-single-photo-capture",
-    "svgf"
+    "neus"
   ],
   "smith-masking-shadowing": [
     "ggx-trowbridge-reitz",
@@ -3516,18 +3516,18 @@
     "normal-distribution-filtering",
     "kulla-conty-multiscatter",
     "fresnel-schlick-approximation",
-    "real-time-glints",
-    "percentage-closer-filtering"
+    "percentage-closer-filtering",
+    "real-time-glints"
   ],
   "snow-terrain-deformation": [
     "mpm-snow",
     "geometry-clipmaps-terrain",
     "cdlod-terrain",
-    "linear-blend-skinning",
     "progressive-meshes",
-    "thermal-erosion",
+    "linear-blend-skinning",
     "shape-matching-deformation",
-    "position-based-dynamics"
+    "position-based-dynamics",
+    "thermal-erosion"
   ],
   "soft-particles": [
     "screen-space-fluid-rendering",
@@ -3571,13 +3571,13 @@
   ],
   "spectral-upsampling-sigmoid": [
     "reinhard-tonemapping",
-    "continuous-wavelength-spectral-dispersion",
     "linear-color-workflow",
+    "continuous-wavelength-spectral-dispersion",
     "chromatic-aberration",
     "film-emulation",
     "agx-tonemapping",
-    "oklab-palette-quantization",
-    "spherical-harmonics-lighting"
+    "spherical-harmonics-lighting",
+    "normal-distribution-filtering"
   ],
   "sph-fluids": [
     "position-based-fluids",
@@ -3593,11 +3593,11 @@
     "enhanced-sphere-tracing",
     "segment-tracing",
     "marching-cubes",
-    "instant-meshes",
     "geometry-images",
-    "dual-contouring",
+    "instant-meshes",
     "4d-stereographic-projection-turning",
-    "heat-method-geodesics"
+    "dual-contouring",
+    "path-tracing"
   ],
   "spherical-harmonics-lighting": [
     "irradiance-volumes",
@@ -3605,19 +3605,19 @@
     "light-propagation-volumes",
     "irradiance-caching",
     "precomputed-radiance-transfer",
-    "wavelet-all-frequency-relighting",
     "split-sum-ibl",
-    "lightmap-baking"
+    "wavelet-all-frequency-relighting",
+    "ltc-area-lights"
   ],
   "split-sum-ibl": [
     "environment-mapping-cubemaps",
     "spherical-harmonics-lighting",
     "ltc-area-lights",
-    "screen-space-gi",
     "temporal-anti-aliasing",
+    "screen-space-gi",
     "light-bvh-many-lights",
-    "wavelet-all-frequency-relighting",
-    "lightmap-baking"
+    "lightmap-baking",
+    "wavelet-all-frequency-relighting"
   ],
   "ssao": [
     "hbao",
@@ -3640,11 +3640,11 @@
     "screen-space-fluid-rendering"
   ],
   "stopthepop": [
-    "gaussian-splatting-3dgs",
     "sort-free-stochastic-splatting-msaa",
+    "gaussian-splatting-3dgs",
     "2d-gaussian-splatting",
-    "4d-gaussian-splatting",
     "web-gaussian-splat-viewers",
+    "4d-gaussian-splatting",
     "mip-splatting",
     "hierarchical-binary-tree-3dgs-lod",
     "3d-gaussian-ray-tracing"
@@ -3657,7 +3657,7 @@
     "discrete-elastic-rods",
     "linear-blend-skinning",
     "stroke-based-rendering",
-    "screen-space-edge-outline"
+    "ggx-trowbridge-reitz"
   ],
   "stream-power-erosion": [
     "hydraulic-erosion-stava",
@@ -3666,8 +3666,8 @@
     "thermal-erosion",
     "geometry-clipmaps-terrain",
     "cdlod-terrain",
-    "jump-flood-outline",
-    "snow-terrain-deformation"
+    "snow-terrain-deformation",
+    "jump-flood-outline"
   ],
   "stroke-based-rendering": [
     "painterly-curved-brush-strokes",
@@ -3705,8 +3705,8 @@
     "pixel-art-3d-rendering",
     "path-tracing",
     "path-guiding",
-    "painterly-curved-brush-strokes",
     "posterization",
+    "painterly-curved-brush-strokes",
     "light-propagation-volumes"
   ],
   "suggestive-contours": [
@@ -3717,17 +3717,17 @@
     "posterization",
     "pixel-art-3d-rendering",
     "dual-contouring",
-    "stylized-nonlinear-monte-carlo"
+    "jump-flood-outline"
   ],
   "surface-gradient-bump-mapping": [
     "normal-mapping-mikktspace",
-    "hex-tiling",
     "leadr-mapping",
+    "hex-tiling",
     "triplanar-mapping",
     "relief-mapping",
     "curvature-map-baking",
     "toksvig-mipmapping",
-    "reoriented-normal-mapping"
+    "parallax-occlusion-mapping"
   ],
   "surface-nets": [
     "marching-cubes",
@@ -3735,8 +3735,8 @@
     "instant-meshes",
     "geometry-images",
     "marching-tetrahedra",
-    "quadriflow",
     "greedy-voxel-meshing",
+    "quadriflow",
     "manifold-dual-contouring"
   ],
   "surfel-gi": [
@@ -3757,15 +3757,15 @@
     "neus",
     "svgf",
     "cook-torrance-brdf",
-    "light-stage-reflectance-capture"
+    "openpbr-surface"
   ],
   "svgf": [
     "atrous-wavelet-filter",
-    "temporal-spatial-neural-splat-denoising",
     "nvidia-nrd-relax-reblur",
+    "temporal-spatial-neural-splat-denoising",
     "dual-filter-bloom",
-    "per-object-motion-blur",
     "normal-distribution-filtering",
+    "per-object-motion-blur",
     "linear-color-workflow",
     "joint-non-local-means-denoising"
   ],
@@ -3784,28 +3784,28 @@
     "ggx-trowbridge-reitz",
     "kulla-conty-multiscatter",
     "cook-torrance-brdf",
-    "real-time-glints",
     "thin-film-iridescence",
-    "chromatic-aberration",
-    "hybrid-ray-traced-reflections"
+    "real-time-glints",
+    "hybrid-ray-traced-reflections",
+    "chromatic-aberration"
   ],
   "taubin-smoothing": [
     "tufted-laplacian",
     "dual-contouring",
     "progressive-meshes",
     "sdf-csg-smooth-min",
-    "rotation-minimizing-frames",
     "isotropic-remeshing",
-    "poisson-surface-reconstruction",
-    "segment-tracing"
+    "rotation-minimizing-frames",
+    "segment-tracing",
+    "poisson-surface-reconstruction"
   ],
   "temporal-anti-aliasing": [
     "smaa",
     "fxaa",
     "split-sum-ibl",
-    "atrous-wavelet-filter",
-    "chromatic-aberration",
     "normal-distribution-filtering",
+    "chromatic-aberration",
+    "atrous-wavelet-filter",
     "svgf",
     "per-object-motion-blur"
   ],
@@ -3813,31 +3813,31 @@
     "sort-free-stochastic-splatting-msaa",
     "gaussian-splatting-3dgs",
     "svgf",
-    "neuralangelo",
     "4d-gaussian-splatting",
+    "neuralangelo",
     "hierarchical-binary-tree-3dgs-lod",
     "mip-splatting",
     "2d-gaussian-splatting"
   ],
   "tethered-lattice-adhesive-delamination": [
-    "linear-blend-skinning",
     "discrete-elastic-rods",
+    "linear-blend-skinning",
     "shape-matching-deformation",
     "ordered-dithering-bayer",
     "histogram-preserving-blending",
     "blue-noise-dithering",
-    "separable-sss",
-    "2d-gaussian-splatting"
+    "2d-gaussian-splatting",
+    "gray-scott-reaction-diffusion"
   ],
   "texfusion": [
-    "text2tex",
     "syncmvd",
-    "paint3d",
+    "text2tex",
     "clay",
+    "paint3d",
     "score-distillation-sampling",
-    "hunyuan3d-2-1",
     "point-e",
-    "hunyuan3d-paint"
+    "hunyuan3d-2-1",
+    "meshflow"
   ],
   "text2tex": [
     "syncmvd",
@@ -3846,8 +3846,8 @@
     "hunyuan3d-paint",
     "hunyuan3d-2-1",
     "point-e",
-    "hunyuan3d-2",
-    "clay"
+    "clay",
+    "hunyuan3d-2"
   ],
   "thermal-erosion": [
     "hydraulic-erosion-stava",
@@ -3861,13 +3861,13 @@
   ],
   "thin-film-iridescence": [
     "fresnel-schlick-approximation",
-    "separable-sss",
-    "cook-torrance-brdf",
     "real-time-glints",
+    "separable-sss",
     "film-emulation",
-    "ggx-trowbridge-reitz",
+    "cook-torrance-brdf",
+    "chromatic-aberration",
     "kulla-conty-multiscatter",
-    "chromatic-aberration"
+    "ggx-trowbridge-reitz"
   ],
   "three-mesh-bvh": [
     "mesh-boolean-manifold",
@@ -3877,7 +3877,7 @@
     "quadriflow",
     "marching-cubes",
     "segment-tracing",
-    "sphere-tracing"
+    "geometry-images"
   ],
   "tiled-deferred-shading": [
     "deferred-shading",
@@ -3885,9 +3885,9 @@
     "visibility-buffer",
     "lightmap-baking",
     "deferred-and-projected-decals",
-    "light-propagation-volumes",
     "screen-space-gi",
-    "irradiance-caching"
+    "light-propagation-volumes",
+    "gpu-driven-rendering"
   ],
   "toksvig-mipmapping": [
     "normal-distribution-filtering",
@@ -3895,16 +3895,16 @@
     "normal-mapping-mikktspace",
     "mipmapping-anisotropic-filtering",
     "percentage-closer-filtering",
+    "variance-shadow-maps",
     "reoriented-normal-mapping",
-    "ggx-trowbridge-reitz",
-    "variance-shadow-maps"
+    "ggx-trowbridge-reitz"
   ],
   "tonal-art-maps": [
     "hardware-hatching-tone-control",
     "procedural-cross-hatching",
     "stroke-based-rendering",
-    "lightmap-baking",
     "painterly-animation-meier",
+    "lightmap-baking",
     "view-projected-texture-painting",
     "stylized-nonlinear-monte-carlo",
     "pixel-art-3d-rendering"
@@ -3913,11 +3913,11 @@
     "gooch-shading",
     "ligne-claire-moebius-shading",
     "procedural-cross-hatching",
+    "posterization",
     "pixel-art-3d-rendering",
     "screen-space-edge-outline",
-    "inverted-hull-outline",
-    "deferred-shading",
-    "posterization"
+    "clustered-forward-shading",
+    "blinn-phong-reflection"
   ],
   "trellis-2": [
     "trellis",
@@ -3935,9 +3935,9 @@
     "dreamgaussian",
     "zero-1-to-3",
     "hunyuan3d-2-1",
-    "meshgpt",
     "instantmesh",
-    "text2tex"
+    "text2tex",
+    "meshgpt"
   ],
   "triplanar-mapping": [
     "leadr-mapping",
@@ -3945,9 +3945,9 @@
     "environment-mapping-cubemaps",
     "parallax-occlusion-mapping",
     "normal-map-baking",
-    "ggx-trowbridge-reitz",
-    "normal-mapping-mikktspace",
-    "relaxed-cone-step-mapping"
+    "normal-distribution-filtering",
+    "surface-gradient-bump-mapping",
+    "normal-mapping-mikktspace"
   ],
   "triposr": [
     "instantmesh",
@@ -3957,13 +3957,13 @@
     "shap-e",
     "meshflow",
     "sam-3d-objects",
-    "hunyuan3d-2"
+    "dreamgaussian"
   ],
   "tufted-laplacian": [
     "intrinsic-delaunay-triangulation",
     "mesh-boolean-manifold",
-    "dual-contouring",
     "manifold-dual-contouring",
+    "dual-contouring",
     "surface-nets",
     "geometry-images",
     "lscm-uv-unwrapping",
@@ -4023,9 +4023,9 @@
     "position-based-dynamics",
     "xpbd",
     "unified-particle-physics",
+    "jump-flooding-algorithm",
     "meshoptimizer",
     "shape-matching-deformation",
-    "jump-flooding-algorithm",
     "progressive-meshes",
     "implicit-cloth-integration"
   ],
@@ -4042,12 +4042,12 @@
   "vggt": [
     "depth-anything-v2",
     "depth-pro",
-    "structure-from-motion-colmap",
     "dust3r",
+    "structure-from-motion-colmap",
     "neuralangelo",
     "multi-view-stereo-patchmatch",
     "moge",
-    "mast3r"
+    "meshgpt"
   ],
   "view-projected-texture-painting": [
     "paint3d",
@@ -4075,9 +4075,9 @@
     "virtual-shadow-maps",
     "mipmapping-anisotropic-filtering",
     "nanite-virtualized-geometry",
+    "syncmvd",
     "gltf-2-0",
-    "gpu-driven-rendering",
-    "clustered-forward-shading"
+    "gpu-driven-rendering"
   ],
   "visibility-bitmask-ssao": [
     "hbao",
@@ -4094,16 +4094,16 @@
     "gpu-driven-rendering",
     "tiled-deferred-shading",
     "clustered-forward-shading",
-    "mesh-shaders",
     "nanite-virtualized-geometry",
+    "mesh-shaders",
     "hardware-occlusion-queries",
     "meshoptimizer"
   ],
   "visual-hull": [
     "inverted-hull-outline",
     "multi-view-stereo-patchmatch",
-    "geometry-images",
     "neus",
+    "geometry-images",
     "neuralangelo",
     "structure-from-motion-colmap",
     "photometric-stereo",
@@ -4167,17 +4167,17 @@
     "hybrid-ray-traced-reflections",
     "path-tracing",
     "irradiance-volumes",
-    "progressive-photon-mapping"
+    "lumen-gi"
   ],
   "voxel-grid-dda-traversal": [
     "greedy-voxel-meshing",
     "ray-traced-prism-displacement-mapping",
     "voxel-cone-tracing",
-    "dual-contouring",
     "marching-cubes",
+    "dual-contouring",
+    "radiance-cascades",
     "directional-voxel-sky-ao-volumes",
-    "bit-packed-3d-morphological-voxels",
-    "radiance-cascades"
+    "bit-packed-3d-morphological-voxels"
   ],
   "wang-tiles": [
     "wave-function-collapse",
@@ -4185,8 +4185,8 @@
     "reaction-diffusion-textures",
     "model-synthesis",
     "cellular-automata-cave-generation",
-    "perlin-noise",
     "histogram-preserving-blending",
+    "perlin-noise",
     "procedural-noise-texturing"
   ],
   "water-caustics-realtime": [
@@ -4195,19 +4195,19 @@
     "photon-mapping",
     "flow-map-water",
     "volume-ray-marching",
-    "eikonal-coastal-wave-refraction-shoaling",
     "irradiance-caching",
-    "flip-pic-fluids"
+    "flip-pic-fluids",
+    "eikonal-coastal-wave-refraction-shoaling"
   ],
   "watercolor-bousseau-realtime": [
     "watercolor-rendering-curtis",
     "stroke-based-rendering",
-    "painterly-curved-brush-strokes",
     "painterly-animation-meier",
+    "painterly-curved-brush-strokes",
     "paint3d",
     "pixel-art-3d-rendering",
-    "kuwahara-filter",
-    "hardware-hatching-tone-control"
+    "hardware-hatching-tone-control",
+    "posterization"
   ],
   "watercolor-rendering-curtis": [
     "watercolor-bousseau-realtime",
@@ -4233,8 +4233,8 @@
     "precomputed-radiance-transfer",
     "spherical-harmonics-lighting",
     "shadow-mapping",
-    "ray-traced-shadows",
     "environment-mapping-cubemaps",
+    "ray-traced-shadows",
     "screen-space-gi",
     "light-propagation-volumes",
     "lightmap-baking"
@@ -4247,7 +4247,7 @@
     "gray-scott-reaction-diffusion",
     "mpm-snow",
     "leadr-mapping",
-    "paint3d"
+    "image-quilting"
   ],
   "web-gaussian-splat-viewers": [
     "gaussian-splatting-3dgs",
@@ -4273,8 +4273,8 @@
     "shadow-volumes",
     "percentage-closer-filtering",
     "ground-truth-ambient-occlusion",
-    "multiple-importance-sampling",
     "dual-filter-bloom",
+    "multiple-importance-sampling",
     "ground-truth-specular-occlusion",
     "percentage-closer-soft-shadows",
     "visibility-buffer"
@@ -4284,8 +4284,8 @@
     "hunyuan3d-2-1",
     "text2tex",
     "hunyuan3d-paint",
-    "instantmesh",
     "hunyuan3d-2",
+    "instantmesh",
     "point-e",
     "blendergym"
   ],
@@ -4302,22 +4302,22 @@
   "xatlas": [
     "geometry-images",
     "lscm-uv-unwrapping",
-    "dual-contouring",
     "lightmap-baking",
     "instant-meshes",
+    "dual-contouring",
     "marching-cubes",
     "exact-euclidean-distance-transform",
     "sphere-tracing"
   ],
   "xdog-stylization": [
     "screen-space-edge-outline",
-    "kuwahara-filter",
     "contrast-adaptive-sharpening",
+    "kuwahara-filter",
     "mipmapping-anisotropic-filtering",
     "smaa",
+    "normal-distribution-filtering",
     "stroke-based-rendering",
-    "stylized-nonlinear-monte-carlo",
-    "percentage-closer-filtering"
+    "stylized-nonlinear-monte-carlo"
   ],
   "xpbd": [
     "position-based-dynamics",
