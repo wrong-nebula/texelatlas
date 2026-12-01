@@ -15,8 +15,8 @@ export const PLAYBOOK_ENGINES = [
 export const SCENE_ARCHETYPES = [
   {
     id: 'outdoor-architecture',
-    title: 'Outdoor Worlds, Cities & Architecture',
-    summary: 'Daylight or dusk exteriors, streets, plazas, ruins, and walkable environments with crisp near-to-far shadows and atmospheric depth.',
+    title: 'Outdoor Architecture',
+    summary: 'Daylight or dusk exteriors, streets, plazas, buildings, and walkable outdoor spaces with crisp near-to-far shadows and atmospheric depth.',
     keywords: ['architecture', 'exterior', 'city', 'street', 'plaza', 'monument', 'castle', 'temple', 'courtyard', 'outdoor', 'building', 'urban', 'ruins'],
     stages: {
       sky_ibl: ['hillaire-sky-atmosphere', 'rayleigh-mie-single-scattering', 'split-sum-ibl'],
