@@ -69,6 +69,18 @@
       "basis": "original",
       "license_note": "written for this index. Technique described by Inigo Quilez; code is original.",
       "code": "// GLSL ES 3.0, Shadertoy-style. f(p + 4*q + 4*r) with animated warp fields.\nconst int   OCTAVES = 5;\nconst float WARP = 4.0;\n\nfloat hash21(vec2 p){\n  p = fract(p * vec2(123.34, 456.21));\n  p += dot(p, p + 45.32);\n  return fract(p.x * p.y);\n}\nfloat vnoise(vec2 p){\n  vec2 i = floor(p), f = fract(p);\n  vec2 u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),\n             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);\n}\nfloat fbm(vec2 p){\n  float s = 0.0, a = 0.5;\n  for (int i = 0; i < OCTAVES; i++) {\n    s += a * vnoise(p);\n    p = mat2(1.6, 1.2, -1.2, 1.6) * p;\n    a *= 0.5;\n  }\n  return s;\n}\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y * 3.0;\n  float t = iTime * 0.15;\n  vec2 q = vec2(fbm(p + vec2(0.0, 0.0)), fbm(p + vec2(5.2, 1.3)));\n  vec2 r = vec2(fbm(p + WARP * q + vec2(1.7, 9.2) + t),\n                fbm(p + WARP * q + vec2(8.3, 2.8) - t));\n  float f = fbm(p + WARP * r);\n  vec3 col = mix(vec3(0.10, 0.12, 0.30), vec3(0.85, 0.35, 0.15), smoothstep(0.2, 0.8, f));\n  col = mix(col, vec3(0.95, 0.90, 0.75), clamp(length(r) * 0.8, 0.0, 1.0) * f);\n  col = mix(col, vec3(0.02, 0.05, 0.12), clamp(q.x * q.x * 2.0, 0.0, 1.0) * 0.5);\n  fragColor = vec4(col * (0.3 + 1.1 * f), 1.0);\n}"
+    },
+    {
+      "id": "domain-warping-wgsl",
+      "title": "Multi-octave FBM domain warping (WGSL)",
+      "runtime": "webgpu-wgsl",
+      "basis": "original",
+      "license_note": "written for this index",
+      "params": {
+        "WARP": 3.2,
+        "OCTAVES": 5
+      },
+      "code": "// WebGPU WGSL fragment specimen: iterated f(p + WARP * q + WARP * r) domain warping\nconst WARP: f32 = 3.2000; // P\nconst OCTAVES: i32 = 5; // P\n\nfn hash21(p_in: vec2f) -> f32 {\n  var p = fract(p_in * vec2f(123.34, 456.21));\n  p = p + dot(p, p + 45.32);\n  return fract(p.x * p.y);\n}\n\nfn vnoise(p: vec2f) -> f32 {\n  let i = floor(p);\n  let f = fract(p);\n  let u = f * f * (3.0 - 2.0 * f);\n  let a = hash21(i);\n  let b = hash21(i + vec2f(1.0, 0.0));\n  let c = hash21(i + vec2f(0.0, 1.0));\n  let d = hash21(i + vec2f(1.0, 1.0));\n  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);\n}\n\nfn fbm(p_in: vec2f) -> f32 {\n  var p = p_in;\n  var acc: f32 = 0.0;\n  var amp: f32 = 0.5;\n  let rot = mat2x2f(vec2f(0.8, 0.6), vec2f(-0.6, 0.8));\n  for (var i: i32 = 0; i < OCTAVES; i = i + 1) {\n    acc = acc + amp * vnoise(p);\n    p = rot * p * 2.02;\n    amp = amp * 0.5;\n  }\n  return acc;\n}\n\n@fragment\nfn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {\n  let uv = (pos.xy / u.resolution.y) * 2.6;\n  let t = u.time * 0.14;\n  let q = vec2f(fbm(uv + vec2f(0.0, t)), fbm(uv + vec2f(5.2, 1.3 - t)));\n  let r = vec2f(fbm(uv + WARP * q + vec2f(1.7, 9.2)), fbm(uv + WARP * q + vec2f(8.3, 2.8)));\n  let f = fbm(uv + WARP * r);\n  var col = mix(vec3f(0.09, 0.18, 0.24), vec3f(0.68, 0.48, 0.30), clamp(f * 1.4, 0.0, 1.0));\n  col = mix(col, vec3f(0.94, 0.92, 0.86), smoothstep(0.55, 0.92, length(q) * 0.75 + f * 0.4));\n  return vec4f(col, 1.0);\n}"
     }
   ],
   "related": [

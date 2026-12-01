@@ -77,6 +77,19 @@
       },
       "basis": 2,
       "license_note": "written for this index; colour, IOR and metalness from physicallybased.info (CC0), roughness chosen here"
+    },
+    {
+      "id": "ggx-trowbridge-reitz-wgsl",
+      "title": "GGX / Trowbridge-Reitz microfacet BRDF (WGSL)",
+      "runtime": "webgpu-wgsl",
+      "basis": "original",
+      "license_note": "written for this index",
+      "params": {
+        "ROUGHNESS": 0.28,
+        "METALNESS": 0.85,
+        "IOR": 1.5
+      },
+      "code": "// WebGPU WGSL fragment specimen: GGX NDF + Smith G2 + Schlick Fresnel\nconst ROUGHNESS: f32 = 0.2800; // P\nconst METALNESS: f32 = 0.8500; // P\nconst IOR: f32 = 1.5000; // P\n\nfn d_ggx(nh: f32, a: f32) -> f32 {\n  let a2 = a * a;\n  let d = nh * nh * (a2 - 1.0) + 1.0;\n  return a2 / (3.1415926 * d * d + 1e-5);\n}\n\nfn f_schlick(uVal: f32, f0: vec3f) -> vec3f {\n  return f0 + (vec3f(1.0) - f0) * pow(clamp(1.0 - uVal, 0.0, 1.0), 5.0);\n}\n\nfn studio_env(d: vec3f) -> vec3f {\n  let y = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);\n  let key = smoothstep(0.82, 0.96, dot(d, normalize(vec3f(0.55, 0.72, 0.42)))) * 2.6;\n  let rim = smoothstep(0.80, 0.95, dot(d, normalize(vec3f(-0.72, 0.40, 0.56)))) * 1.4;\n  return mix(vec3f(0.18, 0.19, 0.21), vec3f(0.82, 0.84, 0.86), pow(y, 1.2)) + vec3f(key + rim * 0.85);\n}\n\n@fragment\nfn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {\n  let uv = (pos.xy - 0.5 * u.resolution) / u.resolution.y;\n  let ro = vec3f(0.0, 0.12, 2.6);\n  let rd = normalize(vec3f(uv.x, -uv.y, -1.45));\n  let b = dot(ro, rd);\n  let c = dot(ro, ro) - 0.62;\n  let h = b * b - c;\n  if (h < 0.0) {\n    let bg = mix(vec3f(0.86, 0.87, 0.85), vec3f(0.75, 0.76, 0.78), clamp(-uv.y + 0.5, 0.0, 1.0));\n    return vec4f(pow(bg, vec3f(1.0 / 2.2)), 1.0);\n  }\n  let p = ro + rd * (-b - sqrt(h));\n  let n = normalize(p);\n  let v = -rd;\n  let l = normalize(vec3f(cos(u.time * 0.4) * 0.75, 0.72, 0.62));\n  let hv = normalize(l + v);\n  let nl = max(dot(n, l), 0.0);\n  let nv = max(dot(n, v), 0.001);\n  let nh = max(dot(n, hv), 0.0);\n  let vh = max(dot(v, hv), 0.0);\n  let base = vec3f(0.88, 0.71, 0.46);\n  let f0s = pow((IOR - 1.0) / (IOR + 1.0), 2.0);\n  let f0 = mix(vec3f(f0s), base, METALNESS);\n  let a = max(0.04, ROUGHNESS * ROUGHNESS);\n  let F = f_schlick(vh, f0);\n  let D = d_ggx(nh, a);\n  let G = 1.0 / (4.0 * max(nl * nv, 0.05));\n  let spec = D * F * G * nl * 2.5;\n  let diff = (vec3f(1.0) - F) * (1.0 - METALNESS) * base / 3.1415926 * nl * 2.2;\n  let ibl = studio_env(reflect(-v, n)) * f_schlick(nv, f0) * mix(1.0, 0.25, ROUGHNESS) + studio_env(n) * (1.0 - METALNESS) * base * 0.35;\n  let col = diff + spec + ibl;\n  let mapped = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);\n  return vec4f(pow(clamp(mapped, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), 1.0);\n}"
     }
   ],
   "related": [

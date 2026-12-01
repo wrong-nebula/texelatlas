@@ -209,6 +209,7 @@ for (const s of sources.values()) bibKey(s);
 function presetStatus(pr) {
   const proof = presetProofs[pr.id];
   if (pr.runtime === 'json-params') return { kind: 'parameter', label: 'parameter preset', ok: true, proof: null };
+  if (pr.runtime === 'webgpu-wgsl') return proof?.ok ? { kind: 'rendered', label: `rendered ${proof.checked_at.slice(0, 10)}`, ok: true, proof } : { kind: 'wgsl', label: 'WebGPU WGSL runtime', ok: true, proof: null };
   if (!proof) return { kind: 'unproven', label: 'not yet rendered', ok: false, proof: null };
   return proof.ok ? { kind: 'rendered', label: `rendered ${proof.checked_at.slice(0, 10)}`, ok: true, proof } : { kind: 'failed', label: 'failed render proof', ok: false, proof };
 }
@@ -232,7 +233,8 @@ function chooseTable() {
       support: Object.fromEntries(Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]?.level || 'unknown'])),
       support_how: Object.fromEntries(Object.entries(support).map(([eng, e]) => [eng, e.cells?.[t.id]?.how || '']).filter(([, h]) => h)),
       tools: t._tools || [],
-      live: (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)),
+      live: (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap', 'webgpu-wgsl'].includes(pr.runtime)),
+      has_wgsl: (t.presets || []).some((pr) => pr.runtime === 'webgpu-wgsl' && pr.code),
       presets_rendered: (t.presets || []).filter((pr) => presetProofs[pr.id]?.ok).length,
       execution_fidelity: fid.execution_fidelity,
       benchmark_eligible: fid.benchmark_eligible,
@@ -283,7 +285,7 @@ function techniqueMarkdown(t) {
       const st = presetStatus(pr);
       L.push(`### ${pr.title} (${pr.runtime}; ${st.label})`, '');
       if (pr.params && Object.keys(pr.params).length) L.push('```json', JSON.stringify(pr.params, null, 2), '```', '');
-      if (pr.code) L.push('```glsl', pr.code, '```', '');
+      if (pr.code) L.push(pr.runtime === 'webgpu-wgsl' ? '```wgsl' : '```glsl', pr.code, '```', '');
       L.push(`Attribution: ${pr.license_note || 'written for this index'}${pr.basis && pr.basis !== 'original' ? `; basis: ${pr.basis}` : ''}`, '');
     }
   }

@@ -2030,6 +2030,97 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: var(--s4); }
   .evo-readout-acts, .evo-readout-cmp { margin-left: 0; }
 }
 
+/* ------------------------------------------------------------------ Step 6: 3D Specimen Stage, WebGPU WGSL & Studio Pass-1 Sliders */
+.lab-rt-switch { display: inline-flex; gap: 2px; margin-right: 2px; }
+.lab-hud-btn.is-on,
+.lab-hud-btn.is-on:hover,
+.lab-hud-btn.is-on:focus-visible {
+  background: var(--ink) !important;
+  color: #ffffff !important;
+  border-color: var(--ink) !important;
+  font-weight: 700;
+}
+.lab-stage-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+  padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--hair);
+}
+.lab-stage-grp { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.lab-stage:has(.lab-wgsl-fallback) {
+  display: flex; flex-direction: column; background: #15171a; aspect-ratio: auto !important;
+}
+.lab-stage:has(.lab-wgsl-fallback) .lab-hud-top,
+.lab-stage:has(.lab-wgsl-fallback) .lab-hud-bottom {
+  position: static; margin: 0; border-radius: 0; width: 100%; max-width: none;
+}
+.lab-stage:has(.lab-wgsl-fallback) .lab-hud-top { order: 1; border-bottom: 1px solid var(--hair); }
+.lab-stage:has(.lab-wgsl-fallback) .lab-wgsl-fallback { order: 2; min-height: auto; padding: 14px; }
+.lab-stage:has(.lab-wgsl-fallback) .lab-hud-bottom { order: 3; border-top: 1px solid var(--hair); }
+.lab-wgsl-fallback {
+  position: relative; width: 100%; padding: 14px;
+  background: #15171a; color: #f2f3ef; display: flex; align-items: center; justify-content: center;
+}
+.lab-wgsl-fb-card {
+  width: 100%; max-width: 100%; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 2px; padding: 12px; display: grid; gap: 6px;
+}
+.lab-wgsl-pill {
+  justify-self: start; padding: 2px 7px; border-radius: 2px; background: #ffffff; color: #15171a;
+  font: 700 10.5px/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.lab-wgsl-fb-msg { margin: 0; font: 600 12.5px/1.35 var(--sans); color: #ffffff; }
+.lab-wgsl-fb-sub { margin: 0; font: 450 11.5px/1.35 var(--sans); color: #d6dadf; }
+.lab-wgsl-preview {
+  margin: 4px 0 0; padding: 8px; max-height: 150px; overflow: auto;
+  background: #0d0f12; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 2px;
+  font: 400 10.5px/1.4 var(--mono); color: #e7e9e3; white-space: pre;
+}
+
+/* Studio N-Pass FBO: dock top bar and control panel cleanly above/below canvas so 100% of the FBO output & controls stay visible */
+.studio-chain-stage {
+  display: flex; flex-direction: column; aspect-ratio: auto !important;
+  height: auto !important; max-height: none !important; overflow: visible !important;
+  border: 1px solid var(--hair); background: var(--page);
+}
+.studio-chain-stage .studio-chain-top {
+  position: static; order: 1; margin: 0; width: 100%; border-radius: 0;
+  border-bottom: 1px solid var(--hair); background: var(--plate);
+}
+.studio-chain-stage > canvas[data-chain-canvas] {
+  order: 2; width: 100%; aspect-ratio: 16 / 10; max-height: 360px; height: auto; display: block; object-fit: cover;
+}
+.studio-chain-stage .lab-hud-bottom {
+  position: static; order: 3; margin: 0; width: 100%; max-width: none; border-radius: 0;
+  border-top: 1px solid var(--hair); background: var(--plate);
+}
+.studio-p1-sliders {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair);
+  display: grid; gap: 6px;
+}
+.studio-p1-kicker {
+  font: 700 11px/1.2 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2);
+}
+
+@media (max-width: 520px) {
+  .lab-stage {
+    display: flex; flex-direction: column; aspect-ratio: auto !important;
+    height: auto !important; max-height: none !important; overflow: visible !important;
+  }
+  .lab-stage .lab-hud-top {
+    position: static; order: 1; margin: 0; width: 100%; border-radius: 0;
+    border-bottom: 1px solid var(--hair); background: var(--plate);
+  }
+  .lab-stage > canvas {
+    order: 2; width: 100%; aspect-ratio: 1 / 1; height: auto; display: block;
+  }
+  .lab-stage .lab-hud-bottom {
+    position: static; order: 3; margin: 0; width: 100%; max-width: none; border-radius: 0;
+    border-top: 1px solid var(--hair); background: var(--plate);
+  }
+  .lab-sliders.cols-2 { grid-template-columns: 1fr; }
+  .lab-sliders label { min-width: 0; }
+  .studio-chain-selects { grid-template-columns: 1fr; }
+}
+
 @media print {
   body { padding: 0; }
   .tabs, .identify, nav.primary, .copy { display: none; }

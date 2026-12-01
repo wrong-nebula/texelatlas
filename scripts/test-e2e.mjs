@@ -606,6 +606,97 @@ async function main() {
       await ctx.close();
     });
 
+    // 9. Step 6: 3D Specimen Stage + Auto-Wired Sliders + webgpu-wgsl Runtime + True Multi-Pass /studio/
+    await step('Step 6: 3D Specimen Stage, auto-wired sliders, webgpu-wgsl runtime & true multi-pass /studio/', async () => {
+      const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
+      const rows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
+      const wgslIds = rows.filter((r) => r.has_wgsl).map((r) => r.id);
+      assert.ok(wgslIds.length >= 6, `Expected >= 6 webgpu-wgsl techniques in choose.json, got ${wgslIds.length}`);
+      for (const reqId of ['radiance-cascades', 'ggx-trowbridge-reitz', 'agx-tonemapping', 'ordered-dithering-bayer', 'domain-warping', 'sphere-tracing']) {
+        assert.ok(wgslIds.includes(reqId), `Expected ${reqId} to have has_wgsl=true`);
+      }
+
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      // 6a. 3D Specimen Stage (4 geometries + 3 light rigs + live WebGL2 pixel delta)
+      await page.goto(`${BASE}/t/clearcoat-layer/#live`, { waitUntil: 'networkidle' });
+      await page.locator('[data-3d-stage-bar]').waitFor({ state: 'visible', timeout: 10000 });
+      assert.equal(await page.locator('[data-stage-shape]').count(), 4, 'Expected 4 3D Specimen Stage geometries');
+      assert.equal(await page.locator('[data-stage-env]').count(), 3, 'Expected 3 Studio lighting environments');
+      await page.waitForTimeout(200);
+      const sampleCenter = () => page.evaluate(() => {
+        const c = document.querySelector('.lab-stage canvas');
+        const gl = c.getContext('webgl2');
+        const px = new Uint8Array(32 * 32 * 4);
+        gl.readPixels(240, 240, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
+        return sum;
+      });
+      const sumSphere = await sampleCenter();
+      assert.ok(sumSphere > 500, `Expected non-blank 3D Specimen Stage canvas (sum=${sumSphere})`);
+      await page.locator('[data-stage-shape="1"]').click(); // Shaderball
+      await page.locator('[data-stage-env="2"]').click();   // Warm
+      await page.waitForTimeout(150);
+      const sumShaderballWarm = await sampleCenter();
+      assert.ok(sumShaderballWarm > 500 && sumShaderballWarm !== sumSphere, `Expected geometry/lighting switch to update 3D Stage pixels (${sumSphere} vs ${sumShaderballWarm})`);
+
+      // 6b. Auto-wired sliders on preset without // P comments (blinn-phong-reflection)
+      await page.goto(`${BASE}/t/blinn-phong-reflection/#live`, { waitUntil: 'networkidle' });
+      await page.locator('.lab-stage canvas').waitFor({ state: 'visible', timeout: 10000 });
+      const autoSliders = await page.locator('[data-param]').count();
+      assert.ok(autoSliders >= 2, `Expected >= 2 auto-wired sliders on blinn-phong-reflection, got ${autoSliders}`);
+
+      // 6c. webgpu-wgsl runtime switcher + WGSL sliders + graceful fallback when headless lacks WebGPU
+      await page.goto(`${BASE}/t/ggx-trowbridge-reitz/#live`, { waitUntil: 'networkidle' });
+      await page.locator('[data-lab-runtime="webgpu"]').waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator('[data-lab-runtime="webgpu"]').click();
+      await page.waitForFunction(() => (document.querySelector('[data-copy-glsl]')?.textContent || '').trim() === 'Copy WGSL', null, { timeout: 10000 });
+      const wgslSliders = await page.locator('[data-param]').count();
+      assert.ok(wgslSliders >= 3, `Expected >= 3 WGSL auto-wired sliders on ggx-trowbridge-reitz, got ${wgslSliders}`);
+      const copyText = await page.locator('[data-copy-glsl]').textContent();
+      assert.equal((copyText || '').trim(), 'Copy WGSL', `Expected Copy WGSL button in WGSL mode, got ${copyText}`);
+      const hasWgslLiveOrFallback = (await page.locator('.lab-stage canvas:not([hidden])').count()) > 0
+        || (await page.locator('[data-wgsl-fallback]').count()) > 0;
+      assert.equal(hasWgslLiveOrFallback, true, 'Expected either live WebGPU canvas or graceful WGSL fallback card');
+
+      // 6d. True Multi-Pass /studio/ (Technique FBO Chain + Pass 1 sliders + Pass 3 Buffer Inspector)
+      await page.goto(`${BASE}/studio/`, { waitUntil: 'networkidle' });
+      await page.locator('[data-starter-id="ggx-kuwahara-agx"]').waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator('[data-starter-id="ggx-kuwahara-agx"]').click();
+      await page.locator('[data-chain-canvas]').waitFor({ state: 'visible', timeout: 10000 });
+      await page.waitForTimeout(300);
+      const chainBadge = await page.locator('[data-chain-badge]').textContent();
+      assert.ok((chainBadge || '').includes('3-Pass FBO'), `Expected 3-Pass FBO badge on GGX->Kuwahara->AgX starter, got ${chainBadge}`);
+      const p1SliderCount = await page.locator('[data-chain-p1-sliders] [data-p1-param]').count();
+      assert.ok(p1SliderCount >= 2, `Expected >= 2 auto-wired Pass 1 sliders in Studio, got ${p1SliderCount}`);
+      await page.locator('[data-chain-inspect]').selectOption('pass3');
+      await page.waitForTimeout(100);
+      await page.locator('[data-chain-inspect]').selectOption('final');
+      await page.waitForTimeout(100);
+      const chainNonBlank = await page.evaluate(() => {
+        const c = document.querySelector('[data-chain-canvas]');
+        const gl = c.getContext('webgl2');
+        const px = new Uint8Array(32 * 32 * 4);
+        gl.readPixels(240, 240, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
+        return sum > 500;
+      });
+      assert.equal(chainNonBlank, true, 'Expected non-blank 3-pass Studio technique FBO chain canvas');
+
+      // Mobile 390x844 zero overflow on Studio & 3D Stage
+      await page.setViewportSize({ width: 390, height: 844 });
+      const studioOv = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(studioOv.sw <= studioOv.iw, `Mobile 390x844 overflow on /studio/: ${JSON.stringify(studioOv)}`);
+
+      assert.equal(errors.length, 0, `Step 6 page errors: ${errors.join('; ')}`);
+      await ctx.close();
+    });
+
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
   } finally {
     await browser.close();

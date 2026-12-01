@@ -44,7 +44,7 @@ const markSvg = (id, label) => `<svg class="mark" role="img" aria-label="${esc(l
 function compileGl2(gl, fragBody) {
   const vs = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.0-1.0,0,1);}';
   const cleaned = fragBody.replace(/^\s*#version[^\n]*\n/, '').replace(/^\s*precision[^\n]*\n/gm, '');
-  const fs = `#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec3 iResolution;\nuniform float iTime;\nuniform vec4 iMouse;\nuniform float uSplit;\nout vec4 fragOutColor;\n${cleaned}\nvoid main(){vec4 c=vec4(0.0);mainImage(c,gl_FragCoord.xy);fragOutColor=vec4(c.rgb,1.0);}`;
+  const fs = `#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec3 iResolution;\nuniform float iTime;\nuniform vec4 iMouse;\nuniform float uSplit;\nuniform vec4 uStageCam;\nuniform vec4 uStageMeta;\nout vec4 fragOutColor;\n${cleaned}\nvoid main(){vec4 c=vec4(0.0);mainImage(c,gl_FragCoord.xy);fragOutColor=vec4(c.rgb,1.0);}`;
   const mk = (type, src) => {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
@@ -170,6 +170,10 @@ async function initCompare() {
       if (uTime) gl.uniform1f(uTime, tSec);
       if (uMouse) gl.uniform4f(uMouse, 0, 0, 0, 0);
       if (uSplit) gl.uniform1f(uSplit, 0.5);
+      const uCam = gl.getUniformLocation(prog, 'uStageCam');
+      if (uCam) gl.uniform4f(uCam, 0.35, 0.22, 2.65, 0);
+      const uMeta = gl.getUniformLocation(prog, 'uStageMeta');
+      if (uMeta) gl.uniform4f(uMeta, 0, 0, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   }

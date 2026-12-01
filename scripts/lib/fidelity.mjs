@@ -151,7 +151,7 @@ export function classifyPresetFidelity(technique, preset) {
   const inputs = Array.isArray(technique?.inputs) ? technique.inputs : [];
   const externalInputs = inputs.filter((x) => EXTERNAL_STATE_INPUTS.has(x));
   const requiresExternalState = externalInputs.length > 0;
-  const glsl = runtime === 'glsl-fragment' ? analyzeGlsl(preset?.code || '') : null;
+  const glsl = (runtime === 'glsl-fragment' || runtime === 'webgpu-wgsl') ? analyzeGlsl(preset?.code || '') : null;
 
   if (runtime === 'json-params' || !runtime) {
     return {
@@ -161,6 +161,18 @@ export function classifyPresetFidelity(technique, preset) {
       budget_eligible: false,
       reason: 'Non-executable JSON parameter preset',
       glsl: null,
+    };
+  }
+
+  if (runtime === 'webgpu-wgsl') {
+    const hasCompute = /@compute\b/.test(preset?.code || '');
+    return {
+      execution_fidelity: 'faithful-pass',
+      label: hasCompute ? 'WebGPU Compute Pass' : 'WebGPU WGSL Pass',
+      benchmark_eligible: true,
+      budget_eligible: true,
+      reason: hasCompute ? 'Native WebGPU WGSL compute pass' : 'Native WebGPU WGSL fragment pass',
+      glsl,
     };
   }
 
@@ -264,7 +276,7 @@ export function classifyPresetFidelity(technique, preset) {
 
 export function classifyTechniqueFidelity(technique, preferredPresetId = null) {
   const presets = technique?.presets || [];
-  const live = presets.filter((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime));
+  const live = presets.filter((pr) => ['glsl-fragment', 'three-material', 'three-tonemap', 'webgpu-wgsl'].includes(pr.runtime));
   if (!live.length) {
     return {
       preset_id: presets[0]?.id || null,

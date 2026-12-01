@@ -59,6 +59,18 @@
       "code": "// GLSL ES 3.0, Shadertoy-style: 4x4 Bayer ordered dithering of a procedural gradient\nconst float LEVELS = 2.0;   // output levels per channel (2 = pure 1-bit look)\nconst float PIXEL  = 3.0;   // size of one dither cell in screen pixels\nconst vec3  INK    = vec3(0.07, 0.06, 0.12);\nconst vec3  PAPER  = vec3(0.93, 0.90, 0.78);\nconst int BAYER4[16] = int[16](0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);\n\nfloat bayer4(ivec2 p){\n  return (float(BAYER4[(p.y & 3)*4 + (p.x & 3)]) + 0.5) / 16.0;\n}\nfloat scene(vec2 uv){\n  vec2 c = uv - vec2(0.0, 0.02);\n  float r = length(c);\n  float sphere = 0.0;\n  if(r < 0.32){\n    vec3 n = vec3(c, sqrt(0.32*0.32 - r*r)) / 0.32;\n    vec3 l = normalize(vec3(-0.5 + 0.2*sin(iTime), 0.6, 0.7));\n    sphere = clamp(dot(n, l), 0.0, 1.0);\n  }\n  float bg = 0.15 + 0.5*smoothstep(-0.5, 0.5, uv.x + 0.4*uv.y);\n  return mix(bg, 0.05 + 0.95*sphere, step(r, 0.32));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord){\n  vec2 uv = (fragCoord - 0.5*iResolution.xy) / iResolution.y;\n  ivec2 cell = ivec2(floor(fragCoord / PIXEL));\n  vec2 uvq = (vec2(cell)*PIXEL + 0.5*PIXEL - 0.5*iResolution.xy) / iResolution.y;\n  float lum = scene(uvq);\n  float th = bayer4(cell);\n  float q = floor(lum*(LEVELS-1.0) + th) / (LEVELS-1.0);\n  fragColor = vec4(mix(INK, PAPER, clamp(q, 0.0, 1.0)), 1.0);\n}\n",
       "basis": "original",
       "license_note": "written for this index"
+    },
+    {
+      "id": "ordered-dithering-bayer-wgsl",
+      "title": "8×8 Bayer ordered dithering (WGSL)",
+      "runtime": "webgpu-wgsl",
+      "basis": "original",
+      "license_note": "written for this index",
+      "params": {
+        "LEVELS": 3,
+        "CELL_SIZE": 3
+      },
+      "code": "// WebGPU WGSL fragment specimen: recursive 8x8 Bayer threshold matrix\nconst LEVELS: f32 = 3.0000; // P\nconst CELL_SIZE: f32 = 3.0000; // P\n\nfn bayer2(a: vec2f) -> f32 {\n  let f = floor(a);\n  return fract(dot(f, vec2f(0.5, f.y * 0.75)));\n}\n\nfn bayer8(p: vec2f) -> f32 {\n  let f = floor(p) - 8.0 * floor(floor(p) / 8.0);\n  let b2 = bayer2(f);\n  let b4 = bayer2(floor(f * 0.5));\n  let b8 = bayer2(floor(f * 0.25));\n  return (b8 * 0.25 + b4) * 0.25 + b2;\n}\n\n@fragment\nfn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {\n  let cell = max(1.0, floor(CELL_SIZE + 0.5));\n  let p = floor(pos.xy / cell) * cell + 0.5 * cell;\n  let uv = (p - 0.5 * u.resolution) / u.resolution.y;\n  let d = length(uv);\n  var src = mix(vec3f(0.95, 0.94, 0.90), vec3f(0.14, 0.17, 0.22), clamp(uv.x + 0.55, 0.0, 1.0));\n  if (d < 0.36) {\n    let n = normalize(vec3f(uv.x, -uv.y, sqrt(max(0.0, 0.36 * 0.36 - d * d))));\n    let l = normalize(vec3f(cos(u.time * 0.5) * 0.7, 0.65, 0.6));\n    let shade = max(dot(n, l), 0.0) * 0.85 + 0.12;\n    src = vec3f(shade * 0.96, shade * 0.86, shade * 0.72);\n  }\n  let thr = bayer8(pos.xy / cell) - 0.5;\n  let lv = max(1.0, floor(LEVELS + 0.5));\n  let q = clamp(floor(src * lv + 0.5 + thr) / lv, vec3f(0.0), vec3f(1.0));\n  return vec4f(q, 1.0);\n}"
     }
   ],
   "related": [

@@ -56,6 +56,18 @@
       },
       "basis": "original",
       "license_note": "written for this index"
+    },
+    {
+      "id": "agx-tonemapping-wgsl",
+      "title": "AgX inset-matrix HDR tonemapper (WGSL)",
+      "runtime": "webgpu-wgsl",
+      "basis": "original",
+      "license_note": "written for this index",
+      "params": {
+        "EXPOSURE": 1,
+        "PUNCH": 1.15
+      },
+      "code": "// WebGPU WGSL fragment specimen: AgX log-encoding + sigmoid look curve\nconst EXPOSURE: f32 = 1.0000; // P\nconst PUNCH: f32 = 1.1500; // P\n\nfn agx_map(x_in: vec3f) -> vec3f {\n  let m = mat3x3f(\n    vec3f(0.842479, 0.042328, 0.042376),\n    vec3f(0.078434, 0.878469, 0.078434),\n    vec3f(0.079224, 0.079166, 0.879143)\n  );\n  let x = max(m * max(x_in * EXPOSURE, vec3f(1e-5)), vec3f(1e-5));\n  let lv = clamp((log2(x) + 12.47393) / 16.5, vec3f(0.0), vec3f(1.0));\n  let s = lv * lv * (3.0 - 2.0 * lv);\n  return pow(clamp(s, vec3f(0.0), vec3f(1.0)), vec3f(PUNCH));\n}\n\n@fragment\nfn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {\n  let uv = (pos.xy - 0.5 * u.resolution) / u.resolution.y;\n  var col = vec3f(0.05, 0.055, 0.065);\n  var hues = array<vec3f, 5>(\n    vec3f(1.0, 0.22, 0.12),\n    vec3f(1.0, 0.76, 0.12),\n    vec3f(0.18, 0.82, 0.42),\n    vec3f(0.12, 0.54, 1.0),\n    vec3f(0.70, 0.30, 1.0)\n  );\n  for (var i: i32 = 0; i < 5; i = i + 1) {\n    let c = vec2f((f32(i) - 2.0) * 0.30, -0.06);\n    let d = uv - c;\n    let r2 = dot(d, d);\n    if (r2 < 0.018) {\n      let n = normalize(vec3f(d.x, -d.y, sqrt(0.018 - r2)));\n      let l = max(dot(n, normalize(vec3f(0.4, 0.6, 0.7))), 0.12);\n      col = hues[i] * (l * 0.75 + pow(2.0, f32(i) - 0.4));\n    }\n  }\n  if (uv.y > 0.20 && uv.y < 0.34 && abs(uv.x) < 0.72) {\n    let ev = mix(-3.0, 5.0, (uv.x + 0.72) / 1.44);\n    col = vec3f(pow(2.0, ev));\n  }\n  return vec4f(agx_map(col), 1.0);\n}"
     }
   ],
   "related": [

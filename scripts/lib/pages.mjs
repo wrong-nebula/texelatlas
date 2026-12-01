@@ -189,7 +189,8 @@ const MODEL_NAME = (m = '') => ({ 'google/gemini-3.1-flash-image': 'Nano Banana 
 function plateFigure(ctx, t, { eager = false } = {}) {
   const pl = plateOf(ctx, t); if (!pl) return '';
   const no = ctx.plateNumbers?.get(t.id);
-  const liveAttrs = pl.kind === 'render' && pl.pf?.pr?.id ? ` data-technique="${h(t.id)}" data-preset="${h(pl.pf.pr.id)}"` : '';
+  const hasWgsl = (t.presets || []).some((pr) => pr.runtime === 'webgpu-wgsl' && pr.code);
+  const liveAttrs = pl.kind === 'render' && pl.pf?.pr?.id ? ` data-technique="${h(t.id)}" data-preset="${h(pl.pf.pr.id)}"${hasWgsl ? ' data-has-wgsl="1"' : ''}` : '';
   const cap = pl.kind === 'render'
     ? `<b>Plate ${no || ''}.</b> ${h(pl.title)}. <span class="proof">${deco('m-render')}Rendered from the preset</span>`
     : `<b>Plate ${no || ''}.</b> ${h(t.title)}. <span class="proof">${deco('m-illus')}Illustration, generated with ${h(MODEL_NAME(pl.model))}, not a render</span>`;
@@ -238,10 +239,12 @@ function presetsHtml(ctx, t) {
   if (!t.presets?.length) return '';
   return `<section id="presets"><h2>Presets</h2>${t.presets.map((pr) => {
     const st = ctx.presetStatus(pr);
-    const stMark = st.kind === 'rendered' ? deco('m-render') : st.kind === 'parameter' ? deco('m-param') : deco('m-none');
-    const stText = st.kind === 'rendered' ? `Rendered ${fmtDate(st.proof.checked_at)}` : st.kind === 'parameter' ? 'Parameters' : st.kind === 'failed' ? 'Failed to render' : 'Not rendered yet';
+    const stMark = st.kind === 'rendered' ? deco('m-render') : st.kind === 'wgsl' ? deco('m-render') : st.kind === 'parameter' ? deco('m-param') : deco('m-none');
+    const stText = st.kind === 'rendered' ? `Rendered ${fmtDate(st.proof.checked_at)}` : st.kind === 'wgsl' ? 'WebGPU WGSL' : st.kind === 'parameter' ? 'Parameters' : st.kind === 'failed' ? 'Failed to render' : 'Not rendered yet';
     const params = pr.params && Object.keys(pr.params).length ? `<div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="lang-json">${h(JSON.stringify(pr.params, null, 2))}</code></pre></div>` : '';
-    const code = pr.code ? `<details><summary>Show ${h(pr.runtime === 'glsl-fragment' ? 'GLSL' : 'code')} (${pr.code.split('\n').length} lines)</summary><div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="lang-glsl">${h(pr.code)}</code></pre></div></details>` : '';
+    const langLabel = pr.runtime === 'webgpu-wgsl' ? 'WGSL' : pr.runtime === 'glsl-fragment' ? 'GLSL' : 'code';
+    const langClass = pr.runtime === 'webgpu-wgsl' ? 'lang-wgsl' : 'lang-glsl';
+    const code = pr.code ? `<details><summary>Show ${h(langLabel)} (${pr.code.split('\n').length} lines)</summary><div class="codewrap"><button class="copy" type="button" data-copy>Copy</button><pre><code class="${langClass}">${h(pr.code)}</code></pre></div></details>` : '';
     return `<div class="preset" id="preset-${h(pr.id)}"><h3>${h(pr.title)}</h3><div class="meta"><span class="st">${stMark}${h(stText)}</span><span class="mono">${h(pr.runtime)}</span></div>${params}${code}<p style="font:450 13px/1.45 var(--sans);color:var(--ink-2);margin:0">Attribution: ${h(pr.license_note || 'written for this index')}${pr.basis && pr.basis !== 'original' ? ` · basis: ${h(String(pr.basis))}` : ''}</p></div>`;
   }).join('')}</section>`;
 }
@@ -263,7 +266,7 @@ function lineageHtml(ctx, t) {
 function benchmarksHtml(ctx, t) {
   const gw = ctx.gpuWeightOf?.(t.id);
   const rows = ctx.benchmarks?.by_technique?.[t.id] || [];
-  const hasLive = (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime));
+  const hasLive = (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap', 'webgpu-wgsl'].includes(pr.runtime));
   if (!gw && !rows.length && !hasLive) return '';
   const colabUrl = ctx.COLAB_BENCH_URL || 'https://colab.research.google.com/github/wrong-nebula/texelatlas/blob/main/notebooks/texel_gpu_bench.ipynb';
   if (!gw && !rows.length) {
