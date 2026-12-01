@@ -128,12 +128,22 @@ if (chooseForm) {
   const fmtW = (v) => (!Number.isFinite(v) ? '—' : v >= 100 ? v.toFixed(0) : v.toFixed(1));
   const fmtMs = (v) => (!Number.isFinite(v) ? '—' : v < 0.1 ? v.toFixed(3) : v < 10 ? v.toFixed(2) : v.toFixed(1));
 
+  const FIDELITY_LABEL = {
+    'faithful-pass': 'Faithful',
+    'reduced-sandbox': 'Sandbox',
+    'conceptual-diagram': 'Diagram',
+    'parameter-only': 'Params only',
+  };
   let rows = null;
   let hasL4 = false;
   let hasA100 = false;
   let toolsMap = null;
+  let scaffoldsMod = null;
   let lastFiltered = [];
   let stackCollapsed = false;
+  let scaffoldOpen = true;
+  let scaffoldEngine = '';
+  let activeBlueprint = '';
 
   const params = new URLSearchParams(location.search);
   const selected = new Set((params.get('stack') || '').split(',').filter(Boolean));
@@ -150,14 +160,16 @@ if (chooseForm) {
 
   const ensureData = async () => {
     if (!rows) {
-      const [c, tl] = await Promise.all([
+      const [c, tl, sc] = await Promise.all([
         fetch('/api/v1/choose.json').then((r) => r.json()),
         fetch('/api/v1/tools.json').then((r) => r.json()).catch(() => ({ tools: [] })),
+        import('./scaffolds.js'),
       ]);
       rows = c.rows;
       hasL4 = Boolean(c.has_l4 || rows.some((r) => Number.isFinite(r.l4_p50_ms)));
       hasA100 = Boolean(c.has_a100 || rows.some((r) => Number.isFinite(r.a100_p50_ms)));
       toolsMap = Object.fromEntries((tl.tools || []).map((t) => [t.id, t]));
+      scaffoldsMod = sc;
     }
   };
 
@@ -196,11 +208,13 @@ if (chooseForm) {
 
   const renderBudgetBar = (f) => {
     if (!budgetBar) return;
-    if (!selected.size || !rows) { budgetBar.hidden = true; budgetBar.innerHTML = ''; return; }
+    if (!selected.size || !rows || !scaffoldsMod) { budgetBar.hidden = true; budgetBar.innerHTML = ''; return; }
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-    const picks = [...selected].map((id) => byId[id]).filter(Boolean);
-    if (!picks.length) { budgetBar.hidden = true; budgetBar.innerHTML = ''; return; }
+    const rawPicks = [...selected].map((id) => byId[id]).filter(Boolean);
+    if (!rawPicks.length) { budgetBar.hidden = true; budgetBar.innerHTML = ''; return; }
 
+    const pipe = scaffoldsMod.orderPipeline(rawPicks);
+    const picks = pipe.order;
     const gpu = activeGpu(f);
     const eng = f.engine || '';
     const engLabel = eng ? chooseForm.elements.engine.selectedOptions[0].text : 'Any engine';
@@ -217,6 +231,7 @@ if (chooseForm) {
     const activeTotal = gpu === 'a100' && a100Timed.length ? a100Total : gpu === 'l4' && l4Timed.length ? l4Total : t4Total;
     const activeTimedCount = gpu === 'a100' ? a100Timed.length : gpu === 'l4' ? l4Timed.length : t4Timed.length;
     const unmeasuredCount = picks.length - activeTimedCount;
+    const diagramCount = picks.filter((r) => r.execution_fidelity === 'conceptual-diagram').length;
 
     const pct = Math.round((activeTotal / target.ms) * 100);
     const fillPct = Math.min(100, Math.max(0, (activeTotal / target.ms) * 100));
@@ -225,19 +240,61 @@ if (chooseForm) {
     const studioUrl = picks.length >= 2
       ? `/studio/?a=${encodeURIComponent(picks[0].id)}&b=${encodeURIComponent(picks[1].id)}#nodes=${encodeURIComponent(picks.slice(0, 4).map((r) => r.id).join(','))}`
       : `/studio/#nodes=${encodeURIComponent(picks[0].id)}`;
+    const compareUrl = picks.length >= 2
+      ? `/compare/?t=${encodeURIComponent(picks.slice(0, 4).map((r) => r.id).join(','))}`
+      : '';
+
+    const validScaffoldIds = scaffoldsMod.SCAFFOLD_ENGINES.map((e) => e.id);
+    const activeScafEng = validScaffoldIds.includes(scaffoldEngine)
+      ? scaffoldEngine
+      : (validScaffoldIds.includes(eng) ? eng : 'threejs');
+    const activeScafMeta = scaffoldsMod.SCAFFOLD_ENGINES.find((se) => se.id === activeScafEng) || { id: activeScafEng, label: activeScafEng };
+    const scaffold = scaffoldsMod.generatePipelineScaffold(picks, {
+      engine: activeScafEng,
+      gpu,
+      getSupport: (r, e) => (e === 'glsl' ? null : { level: r.support?.[e] || 'unknown', how: r.support_how?.[e] || '' }),
+      getMs: (r, g) => metricFor(r, g)?.p50_ms ?? null,
+    });
+
+    const bridgeCount = pipe.edges.filter((e) => e.shared_io.length === 0).length;
+    const flowStatus = picks.length <= 1
+      ? 'Single pass'
+      : bridgeCount === 0
+        ? 'Connected end-to-end'
+        : `${bridgeCount} I/O bridge${bridgeCount === 1 ? '' : 's'} needed`;
+
+    const flowChainHtml = picks.map((r, i) => {
+      const node = `<span class="stack-flow-node">${esc(r.title)}</span>`;
+      const edge = i < picks.length - 1 ? pipe.edges[i] : null;
+      if (!edge) return `<span class="stack-flow-seg">${node}</span>`;
+      const hasShared = edge.shared_io.length > 0;
+      const edgeLbl = hasShared ? edge.shared_io.slice(0, 2).join(', ') : 'bridge';
+      return `<span class="stack-flow-seg">${node}<span class="stack-flow-edge${hasShared ? ' is-ok' : ' is-gap'}" title="${hasShared ? `Direct dataflow: ${esc(edge.shared_io.join(', '))}` : 'No direct outputs ∩ inputs match — insert adapter or intermediate pass'}"><span aria-hidden="true">→</span><code>${esc(edgeLbl)}</code><span aria-hidden="true">→</span></span></span>`;
+    }).join('');
 
     const mdLines = [
       `# Render Pipeline Spec (${engLabel} · ${fmtMs(activeTotal)} ms / ${target.ms} ms ${target.label}${f.platform ? ` · ${f.platform}` : ''})`,
+      '',
+      `Dataflow status: ${flowStatus}. Required scene buffers: ${pipe.required_scene_inputs.join(', ') || 'color'}.`,
       '',
       ...picks.map((r, i) => {
         const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
         const how = eng ? (r.support_how?.[eng] || '') : '';
         const m = metricFor(r, gpu);
-        return `${i + 1}. **${r.title}** (\`${r.stage}\`, \`${r.cost || r.realtime}\`${m ? `, \`${fmtW(m.weight_x)}× · ${fmtMs(m.p50_ms)} ms on ${gpu.toUpperCase()}\`` : ''})${lvl ? ` — ${LABEL[lvl]}${how ? `: \`${how}\`` : ''}` : ''}\n   - Ref: ${r.url}${r.live ? ` ([Live WebGL2](${r.url}#live))` : ''}`;
+        const edge = i > 0 ? pipe.edges[i - 1] : null;
+        const linkNote = edge ? (edge.shared_io.length ? ` · receives \`${edge.shared_io.join(', ')}\`` : ' · bridge needed from previous pass') : '';
+        return `${i + 1}. **${r.title}** (\`${r.stage}\`, \`${r.execution_fidelity || 'unknown'}\`, \`${r.cost || r.realtime}\`${m ? `, \`${fmtW(m.weight_x)}× · ${fmtMs(m.p50_ms)} ms on ${gpu.toUpperCase()}\`` : ''})${lvl ? ` — ${LABEL[lvl]}${how ? `: \`${how}\`` : ''}` : ''}${linkNote}\n   - Ref: ${r.url}${r.live ? ` ([Live WebGL2](${r.url}#live))` : ''}`;
       }),
       ...(matchedTools.length ? ['', '## Matched Tools & Hosted Runners', ...matchedTools.map((t) => `- [${t.name}](${t.url}) (${(t.access || []).join(', ')})`)] : []),
       '',
+      `## Starter Scaffold (${activeScafEng})`,
+      '',
+      '```' + scaffold.ext,
+      scaffold.code,
+      '```',
+      '',
       `Studio link: https://texelatlas.vercel.app${studioUrl}`,
+      ...(compareUrl ? [`Compare link: https://texelatlas.vercel.app${compareUrl}`] : []),
     ].join('\n');
 
     const jsonSpec = JSON.stringify({
@@ -251,8 +308,19 @@ if (chooseForm) {
         pct_of_budget: pct,
         fits_budget: !overBudget,
       },
+      dataflow: {
+        ordered_ids: picks.map((r) => r.id),
+        connects_end_to_end: pipe.connects_end_to_end,
+        edges: pipe.edges,
+        required_scene_inputs: pipe.required_scene_inputs,
+        final_outputs: pipe.final_outputs,
+      },
       techniques: picks.map((r) => ({
         id: r.id, title: r.title, stage: r.stage, cost: r.cost, realtime: r.realtime, live_shader: r.live,
+        execution_fidelity: r.execution_fidelity || null,
+        benchmark_eligible: Boolean(r.benchmark_eligible),
+        inputs: r.inputs || [],
+        outputs: r.outputs || [],
         ...(r.gpu_weight ? { gpu_weight: { weight_x: r.gpu_weight.weight_x, tier: r.gpu_weight.tier, p50_ms: r.gpu_weight.p50_ms, gpu: r.gpu_weight.gpu, resolution: r.gpu_weight.resolution } } : {}),
         ...(Number.isFinite(r.l4_p50_ms) ? { l4_p50_ms: r.l4_p50_ms, l4_weight_x: r.l4_weight_x } : {}),
         ...(Number.isFinite(r.a100_p50_ms) ? { a100_p50_ms: r.a100_p50_ms, a100_weight_x: r.a100_weight_x } : {}),
@@ -260,7 +328,9 @@ if (chooseForm) {
         url: r.url,
       })),
       tools: matchedTools.map((t) => ({ id: t.id, name: t.name, url: t.url, docs_url: t.docs_url || null, mcp: !!t.mcp })),
+      scaffold_engine: activeScafEng,
       studio_url: `https://texelatlas.vercel.app${studioUrl}`,
+      ...(compareUrl ? { compare_url: `https://texelatlas.vercel.app${compareUrl}` } : {}),
     }, null, 2);
 
     budgetBar.hidden = false;
@@ -268,11 +338,12 @@ if (chooseForm) {
       <div class="stack-bar-top">
         <div class="stack-bar-title">
           <span class="stack-bar-kicker">Frame Stack Budget</span>
-          <span class="stack-bar-count">${picks.length} pass${picks.length === 1 ? '' : 'es'}${unmeasuredCount ? ` · ${unmeasuredCount} unmeasured` : ''}</span>
+          <span class="stack-bar-count">${picks.length} pass${picks.length === 1 ? '' : 'es'} · ${esc(flowStatus)}${unmeasuredCount ? ` · ${unmeasuredCount} unmeasured` : ''}${diagramCount ? ` · ${diagramCount} diagram` : ''}</span>
         </div>
         <div class="stack-bar-acts">
-          <button type="button" class="stack-collapse-btn" data-stack-collapse aria-expanded="${!stackCollapsed}">${stackCollapsed ? 'Show passes' : 'Hide passes'}</button>
+          <button type="button" class="stack-collapse-btn" data-stack-collapse aria-expanded="${!stackCollapsed}">${stackCollapsed ? 'Show passes & code' : 'Hide passes'}</button>
           <button type="button" class="lab-btn" data-stack-clear>Clear stack</button>
+          ${compareUrl ? `<a class="lab-btn" href="${compareUrl}">Compare →</a>` : ''}
           <a class="lab-btn solid" href="${studioUrl}">Open in Studio →</a>
         </div>
       </div>
@@ -287,9 +358,14 @@ if (chooseForm) {
       <div class="stack-meter${overBudget ? ' is-over' : ''}" role="progressbar" aria-valuenow="${Math.min(100, pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Frame budget utilization: ${pct}%"><span style="width:${fillPct.toFixed(1)}%"></span></div>
     </div>
     <div class="stack-bar-body"${stackCollapsed ? ' hidden' : ''}>
-      <ol class="stack-pass-list">${picks.map((r) => {
+      <div class="stack-flow" data-stack-flow>
+        <div class="stack-flow-chain"><span class="stack-foot-lbl">Dataflow order</span> ${flowChainHtml}</div>
+        <div class="stack-flow-io"><span class="stack-foot-lbl">Scene buffers</span> <code>${esc(pipe.required_scene_inputs.join(', ') || 'color')}</code></div>
+      </div>
+      <ol class="stack-pass-list">${picks.map((r, idx) => {
         const lvl = eng ? (r.support?.[eng] || 'unknown') : null;
         const how = eng ? (r.support_how?.[eng] || '') : '';
+        const fidLabel = FIDELITY_LABEL[r.execution_fidelity] || '';
         const t4m = Number.isFinite(r.gpu_weight?.p50_ms) ? `T4 ${fmtMs(r.gpu_weight.p50_ms)} ms` : null;
         const l4m = Number.isFinite(r.l4_p50_ms) ? `L4 ${fmtMs(r.l4_p50_ms)} ms` : null;
         const a100m = Number.isFinite(r.a100_p50_ms) ? `A100 ${fmtMs(r.a100_p50_ms)} ms` : null;
@@ -297,8 +373,32 @@ if (chooseForm) {
         const msCell = parts.length
           ? `<span class="stack-pass-ms">${parts.join(' · ')}</span>`
           : '<span class="stack-pass-ms is-untimed">unmeasured</span>';
-        return `<li><span class="stack-stage">${esc(r.stage)}</span><a class="stack-pass-name" href="/t/${r.id}/">${esc(r.title)}</a>${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${lvl ? ` <span class="tool-tag">${esc(LABEL[lvl])}</span>` : ''}${how ? ` <code class="stack-how">${esc(how.slice(0, 56))}${how.length > 56 ? '…' : ''}</code>` : ''}${msCell}<button type="button" class="stack-rm" data-stack-toggle="${esc(r.id)}" aria-label="Remove ${esc(r.title)}">×</button></li>`;
+        return `<li>
+          <span class="stack-pass-gutter"><span class="stack-pass-idx mono">${idx + 1}.</span><span class="stack-stage">${esc(r.stage)}</span></span>
+          <div class="stack-pass-main">
+            <div class="stack-pass-top"><a class="stack-pass-name" href="/t/${r.id}/">${esc(r.title)}</a>${fidLabel ? `<span class="tool-tag">${esc(fidLabel)}</span>` : ''}${r.live ? `<a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${lvl ? `<span class="tool-tag">${esc(LABEL[lvl])}</span>` : ''}</div>
+            ${how ? `<code class="stack-how" title="${esc(how)}">${esc(how)}</code>` : ''}
+          </div>
+          ${msCell}
+          <button type="button" class="stack-rm" data-stack-toggle="${esc(r.id)}" aria-label="Remove ${esc(r.title)}">×</button>
+        </li>`;
       }).join('')}</ol>
+      <div class="stack-scaffold" data-scaffold-panel>
+        <div class="stack-scaffold-head">
+          <div class="stack-scaffold-left">
+            <span class="stack-foot-lbl">Starter code</span>
+            <div class="stack-scaffold-tabs" role="tablist" aria-label="Starter scaffold engine">
+              ${scaffoldsMod.SCAFFOLD_ENGINES.map((se) => `<button type="button" role="tab" class="stack-scaf-tab${se.id === activeScafEng ? ' active' : ''}" data-scaffold-tab="${esc(se.id)}" aria-selected="${se.id === activeScafEng}">${esc(se.label)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="stack-scaffold-acts">
+            <button type="button" class="stack-collapse-btn" data-scaffold-toggle aria-expanded="${scaffoldOpen}">${scaffoldOpen ? 'Hide code' : 'Show code'}</button>
+            <button type="button" class="lab-btn" data-copy-scaffold>Copy ${esc(activeScafMeta.label)}</button>
+            <button type="button" class="lab-btn" data-download-scaffold>.${esc(scaffold.ext)}</button>
+          </div>
+        </div>
+        <pre class="stack-scaffold-code" data-scaffold-code tabindex="0" aria-label="Generated ${esc(activeScafEng)} starter code"${scaffoldOpen ? '' : ' hidden'}><code>${esc(scaffold.code)}</code></pre>
+      </div>
       <div class="stack-bar-foot">
         <div class="stack-spec-exports">
           <span class="stack-foot-lbl">Render Pipeline Spec</span>
@@ -314,6 +414,22 @@ if (chooseForm) {
     });
     budgetBar.querySelector('[data-copy-spec-json]')?.addEventListener('click', async (ev) => {
       try { await navigator.clipboard.writeText(jsonSpec); ev.target.textContent = 'Copied JSON'; setTimeout(() => (ev.target.textContent = 'Copy JSON'), 1400); } catch {}
+    });
+    budgetBar.querySelector('[data-copy-scaffold]')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      const orig = btn.textContent;
+      try { await navigator.clipboard.writeText(scaffold.code); btn.textContent = 'Copied code'; setTimeout(() => (btn.textContent = orig), 1400); } catch {}
+    });
+    budgetBar.querySelector('[data-download-scaffold]')?.addEventListener('click', () => {
+      const blob = new Blob([scaffold.code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `texel-pipeline-${activeScafEng}.${scaffold.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   };
 
@@ -334,6 +450,9 @@ if (chooseForm) {
 
     let list = rows.filter((r) => {
       if (f.stage && r.stage !== f.stage) return false;
+      if (f.fidelity) {
+        if (f.fidelity === 'verified-shaders' ? !r.benchmark_eligible : r.execution_fidelity !== f.fidelity) return false;
+      }
       if (f.realtime && (f.realtime === 'realtime' ? r.realtime !== 'realtime' : f.realtime === 'interactive' ? SPEED[r.realtime] > 1 : false)) return false;
       if (hasBudget) {
         const m = metricFor(r, gpu);
@@ -374,22 +493,66 @@ if (chooseForm) {
       const gwTag = m
         ? `<span class="choose-gw" title="${esc(`${m.gpuName} @ 1920×1080${m.tier ? ` · ${m.tier} tier` : ''}`)}">${fmtW(m.weight_x)}× · ${fmtMs(m.p50_ms)} ms</span>`
         : '<span class="choose-gw is-untimed">unmeasured</span>';
-      const fidTag = r.execution_fidelity === 'conceptual-diagram' ? ' <span class="tool-tag" title="Educational visual diagram proxy — excluded from verified shader benchmarks">Diagram</span>' : '';
+      const fidTag = r.execution_fidelity === 'faithful-pass'
+        ? ' <span class="tool-tag" title="Faithful shader implementation verified on hardware">Faithful</span>'
+        : r.execution_fidelity === 'reduced-sandbox'
+          ? ' <span class="tool-tag" title="Reduced interactive shader sandbox">Sandbox</span>'
+          : r.execution_fidelity === 'conceptual-diagram'
+            ? ' <span class="tool-tag" title="Educational visual diagram proxy — excluded from verified shader benchmarks">Diagram</span>'
+            : '';
       return `<li class="species-row" data-choose-row="${esc(r.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><h2><a href="/t/${r.id}/">${esc(r.title)}</a>${r.authority ? ` <span class="authority">${esc(r.authority)}</span>` : ''}${r.live ? ` <a class="tool-tag" href="/t/${r.id}/#live">Live</a>` : ''}${fidTag}</h2><p>${esc(r.trade_offs.slice(0, 220))}${r.trade_offs.length > 220 ? '…' : ''}</p>${how ? `<p class="choose-how"><code>${esc(how)}</code></p>` : ''}<div class="tags"><span>${esc(r.realtime)}</span><span>${esc(r.stage)}</span>${r.cost ? `<span>${esc(r.cost)}</span>` : ''}${m?.tier ? `<span>${esc(m.tier)}</span>` : ''}${(r.tools || []).slice(0, 2).map((tid) => toolsMap?.[tid] ? `<span>${esc(toolsMap[tid].name)}</span>` : '').join('')}</div></div><div class="choose-row-right">${gwTag}${lvl ? `<span class="row-lvl"><svg class="mark" aria-hidden="true"><use href="#${MARK[lvl]}"/></svg>${LABEL[lvl]}</span>` : ''}<button type="button" class="lab-btn choose-stack-btn${inStack ? ' solid' : ''}" data-stack-toggle="${esc(r.id)}" aria-pressed="${inStack}">${inStack ? '✓ In stack' : '+ Stack'}</button></div></li>`;
     }).join('');
+    for (const bpEl of document.querySelectorAll('[data-blueprint]')) {
+      bpEl.classList.toggle('is-active', bpEl.dataset.blueprint === activeBlueprint);
+    }
     renderBudgetBar(f);
     syncUrl(f);
   };
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
+    const bpEl = e.target.closest('[data-blueprint]');
+    if (bpEl) {
+      e.preventDefault();
+      await ensureData();
+      const bp = scaffoldsMod?.PIPELINE_BLUEPRINTS.find((b) => b.id === bpEl.dataset.blueprint);
+      if (!bp) return;
+      activeBlueprint = bp.id;
+      for (const name of ['stage', 'platform', 'realtime', 'style', 'dynamic', 'live', 'fidelity', 'q']) {
+        if (chooseForm.elements[name]) chooseForm.elements[name].value = '';
+      }
+      if (chooseForm.elements.engine) chooseForm.elements.engine.value = bp.engine || '';
+      if (chooseForm.elements.budget) chooseForm.elements.budget.value = bp.budget || '';
+      scaffoldEngine = scaffoldsMod.SCAFFOLD_ENGINES.some((se) => se.id === bp.engine) ? bp.engine : 'threejs';
+      selected.clear();
+      for (const id of bp.techniques) selected.add(id);
+      stackCollapsed = false;
+      scaffoldOpen = true;
+      await run();
+      budgetBar?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+      return;
+    }
+    const scafTab = e.target.closest('[data-scaffold-tab]');
+    if (scafTab) {
+      scaffoldEngine = scafTab.dataset.scaffoldTab || 'threejs';
+      scaffoldOpen = true;
+      renderBudgetBar(Object.fromEntries(new FormData(chooseForm)));
+      return;
+    }
+    if (e.target.closest('[data-scaffold-toggle]')) {
+      scaffoldOpen = !scaffoldOpen;
+      renderBudgetBar(Object.fromEntries(new FormData(chooseForm)));
+      return;
+    }
     const toggleBtn = e.target.closest('[data-stack-toggle]');
     if (toggleBtn) {
+      activeBlueprint = '';
       const id = toggleBtn.dataset.stackToggle;
       if (selected.has(id)) selected.delete(id); else selected.add(id);
       run();
       return;
     }
     if (e.target.closest('[data-stack-clear]')) {
+      activeBlueprint = '';
       selected.clear();
       run();
       return;
@@ -833,6 +996,43 @@ function initToolsWorkbench() {
   });
 
   apply(false);
+
+  // Production pipelines category filter
+  const pipeBar = document.querySelector('[data-pipeline-bar]');
+  if (pipeBar) {
+    const pipeBtns = [...pipeBar.querySelectorAll('[data-pipe-filter]')];
+    const pipeCards = [...document.querySelectorAll('.pipeline-card[data-pipe-cat]')];
+    const pipeCount = pipeBar.querySelector('[data-pipeline-count]');
+    let pcat = params.get('pcat') || '';
+    if (pcat && !pipeBtns.some((b) => b.dataset.pipeFilter === pcat)) pcat = '';
+    const applyPipes = (pushUrl = true) => {
+      let shown = 0;
+      for (const b of pipeBtns) {
+        const on = (b.dataset.pipeFilter || '') === pcat;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      for (const c of pipeCards) {
+        const ok = !pcat || c.dataset.pipeCat === pcat;
+        c.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (pipeCount) pipeCount.textContent = `Showing ${shown} of ${pipeCards.length} pipelines`;
+      if (pushUrl) {
+        const next = new URLSearchParams(location.search);
+        if (pcat) next.set('pcat', pcat); else next.delete('pcat');
+        const qs = next.toString();
+        history.replaceState(null, '', qs ? `${location.pathname}?${qs}${location.hash}` : `${location.pathname}${location.hash}`);
+      }
+    };
+    for (const b of pipeBtns) {
+      b.addEventListener('click', () => {
+        pcat = b.dataset.pipeFilter || '';
+        applyPipes(true);
+      });
+    }
+    applyPipes(false);
+  }
 }
 initToolsWorkbench();
 

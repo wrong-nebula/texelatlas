@@ -5,6 +5,7 @@ import path from 'node:path';
 import { p, readJSON, writeJSON, listJSON, escapeHtml, keyToFile, privacyViolations } from './lib/util.mjs';
 import { classifyTechniqueFidelity, classifyPresetFidelity } from './lib/fidelity.mjs';
 import { buildSymptomsIndex, buildCompareIndex } from './lib/diagnostics.mjs';
+import { PIPELINE_BLUEPRINTS, SCAFFOLD_ENGINES } from './lib/scaffolds.mjs';
 import { md, plain } from './lib/md.mjs';
 import { buildIndex } from './lib/bm25.mjs';
 import * as pages from './lib/pages.mjs';
@@ -336,6 +337,7 @@ function main() {
   fs.rmSync(DIST, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   fs.mkdirSync(DIST, { recursive: true });
   copyDir(p('site'), DIST);
+  out('js/scaffolds.js', fs.readFileSync(p('scripts/lib/scaffolds.mjs'), 'utf8'));
 
   const plateNumbers = new Map();
   let plate = 0;
@@ -384,6 +386,8 @@ function main() {
     cost_rank: COST_RANK,
     has_l4: Boolean(gpuWeightsL4 && Object.keys(gpuWeightsL4.by_technique || {}).length > 0),
     has_a100: Boolean(gpuWeightsA100 && Object.keys(gpuWeightsA100.by_technique || {}).length > 0),
+    blueprints: PIPELINE_BLUEPRINTS,
+    scaffold_engines: SCAFFOLD_ENGINES,
     rows: chooseTable(),
   }));
   out('api/v1/ideas.json', JSON.stringify([...ideas.values()].map((i) => ({ ...i, url: `${SITE}/ideas/${i.id}/` }))));
@@ -540,6 +544,13 @@ function main() {
   }
   for (const t of techniques.values()) if (!t.sources.some((s) => s.role === 'primary' && sources.has(s.key))) problems.push(`technique without verified primary: ${t.id}`);
   for (const i of ideas.values()) for (const id of i.techniques) if (!techniques.has(id)) problems.push(`idea ${i.id} references missing technique ${id}`);
+  for (const pipe of toolPipelines) {
+    for (const step of pipe.steps || []) if (step.tool && !tools.has(step.tool)) problems.push(`pipeline ${pipe.id} references missing tool ${step.tool}`);
+    for (const id of pipe.techniques || []) if (!techniques.has(id)) problems.push(`pipeline ${pipe.id} references missing technique ${id}`);
+  }
+  for (const bp of PIPELINE_BLUEPRINTS) {
+    for (const id of bp.techniques || []) if (!techniques.has(id)) problems.push(`blueprint ${bp.id} references missing technique ${id}`);
+  }
   for (const f of files.filter((f) => /\.(md|txt|json)$/.test(f))) { const leaks = privacyViolations(fs.readFileSync(f, 'utf8')); if (leaks.length) problems.push(`PRIVACY ${path.relative(DIST, f)}: ${leaks.join('; ')}`); }
   if (!/^# .+\n\n> .+/m.test(fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8'))) problems.push('llms.txt does not match llmstxt.org shape');
 

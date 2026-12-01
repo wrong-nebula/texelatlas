@@ -15,6 +15,7 @@ import { classifyTechniqueFidelity, classifyPresetFidelity } from './fidelity.mj
 import { search as bm25Search, rerank as bm25Rerank } from './bm25.mjs';
 import { SYMPTOM_ARCHETYPES, SYMPTOM_CATEGORIES, CURATED_COMPARISONS } from './diagnostics.mjs';
 import { hybridSearch } from './retrieval.mjs';
+import { generatePipelineScaffold } from './scaffolds.mjs';
 
 export const SERVER_INFO = { name: 'texelatlas-mcp', version: '2.0.0' };
 const DEFAULT_BASE_URL = 'https://texelatlas.vercel.app';
@@ -985,45 +986,22 @@ export function createTexelServer(options = {}) {
         warnings.push(`Dataflow bridge needed between ${e.from} -> ${e.to} (no direct outputs ∩ inputs match).`);
       }
 
-      const scaffoldLines = [];
-      if (targetEngine === 'threejs') {
-        scaffoldLines.push(
-          `// Texel Atlas Pipeline Scaffold (three.js WebGL2 / EffectComposer)`,
-          `// Passes: ${passes.map((x) => x.title).join(' -> ')}`,
-          `// Required scene buffers: ${[...requiredInputs].join(', ') || 'color'}`,
-          `import * as THREE from 'three';`,
-          `import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';`,
-          `import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';`,
-          `import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';`,
-          ``,
-          `export function buildPipeline(renderer, scene, camera) {`,
-          `  const composer = new EffectComposer(renderer);`,
-          `  composer.addPass(new RenderPass(scene, camera));`,
-          ...passes.map((ps) => `  // Pass ${ps.pass}: ${ps.title} (${ps.stage}) — three.js: ${ps.engine_switch?.level || 'custom'}${ps.engine_switch?.how ? ` (${ps.engine_switch.how})` : ''}`),
-          `  return composer;`,
-          `}`,
-        );
-      } else if (targetEngine === 'webgpu') {
-        scaffoldLines.push(
-          `// Texel Atlas Pipeline Scaffold (WebGPU / WGSL render pass skeleton)`,
-          `// Passes: ${passes.map((x) => x.title).join(' -> ')}`,
-          `// External buffers: ${[...requiredInputs].join(', ') || 'color'}`,
-          `export function encodeTexelPipeline(encoder, targets, pipelines) {`,
-          ...passes.map((ps) => `  // Pass ${ps.pass}: ${ps.title} [${ps.inputs.join(', ')}] -> [${ps.outputs.join(', ')}]`),
-          `  // Submit ordered GPURenderPassDescriptor / GPUComputePassDescriptor per pass above.`,
-          `}`,
-        );
-      } else {
-        scaffoldLines.push(
-          `// Texel Atlas Pipeline Scaffold (${targetEngine})`,
-          `// Ordered passes: ${passes.map((x) => `${x.pass}. ${x.title} (${x.stage})`).join(' | ')}`,
-          `// Required inputs: ${[...requiredInputs].join(', ') || 'scene_color'}`,
-          ...passes.map((ps) => `// [${ps.pass}] ${ps.id}: ${ps.engine_switch ? `${targetEngine}=${ps.engine_switch.level} ${ps.engine_switch.how || ''}` : 'custom shader pass'}`),
-        );
-      }
+      const generated = generatePipelineScaffold(pipeline.order, {
+        engine: targetEngine,
+        gpu,
+        siteUrl: C.siteUrl,
+        getSupport: (t, e) => (e === 'glsl' ? null : (C.support?.[e]?.cells?.[t.id] || { level: 'unknown' })),
+        getMs: (t, g) => {
+          const gw = gpuWeightOf(C, t.id);
+          const fid = classifyTechniqueFidelity(t, gw?.preset_id || null);
+          if (!fid.benchmark_eligible || !gw) return null;
+          return g === 'l4' && gw.l4 ? gw.l4.p50_ms : g === 'a100' && gw.a100 ? gw.a100.p50_ms : gw.p50_ms;
+        },
+      });
 
       return {
         engine: targetEngine,
+        ext: generated.ext,
         gpu,
         connects_end_to_end: pipeline.order.length <= 1 || pipeline.connected === pipeline.order.length - 1,
         required_scene_inputs: [...requiredInputs],
@@ -1031,7 +1009,7 @@ export function createTexelServer(options = {}) {
         estimated_verified_ms: Number(totalVerifiedMs.toFixed(4)),
         warnings,
         passes,
-        scaffold_code: scaffoldLines.join('\n'),
+        scaffold_code: generated.code,
         compare_url: ids.length >= 2 ? `${C.siteUrl}/compare/?t=${encodeURIComponent(ids.join(','))}` : null,
         studio_url: `${C.siteUrl}/studio/#nodes=${encodeURIComponent(pipeline.order.map((t) => t.id).join(','))}`,
       };

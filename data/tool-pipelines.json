@@ -1,8 +1,9 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "pipelines": [
     {
       "id": "photo-to-webgpu-splats",
+      "category": "capture",
       "title": "Photos → WebGPU Gaussian Splat Viewer",
       "goal": "Reconstruct a real-world scene from handheld photos, prune floaters, compress to SOG/PLY, and stream at 60 fps in WebGPU.",
       "steps": [
@@ -37,6 +38,7 @@
     },
     {
       "id": "shader-dev-to-frame-profiling",
+      "category": "shaders",
       "title": "Shader Prototyping → GPU Frame Profiling",
       "goal": "Author modular GPU shaders, validate BRDF math interactively, inspect pass resources, and profile warp occupancy and memory bandwidth.",
       "steps": [
@@ -71,6 +73,7 @@
     },
     {
       "id": "procedural-world-to-web-gltf",
+      "category": "procedural",
       "title": "Procedural Terrain & Materials → Compressed Web glTF",
       "goal": "Generate eroded heightfields and procedural PBR textures, pack and quantize geometry plus KTX2 supercompressed maps, and render smoothly in the browser.",
       "steps": [
@@ -110,6 +113,7 @@
     },
     {
       "id": "offline-research-to-realtime-lookdev",
+      "category": "lookdev",
       "title": "Reference Path Tracing → Real-Time Look-Dev",
       "goal": "Establish ground-truth spectral/path-traced material references, package portable USD + MaterialX assets, validate real-time ReSTIR/GI prototypes, and deploy to engine.",
       "steps": [
@@ -149,6 +153,7 @@
     },
     {
       "id": "genai-concept-to-game-pbr",
+      "category": "genai",
       "title": "GenAI 3D Concept → Game-Ready PBR Asset",
       "goal": "Synthesize a base 3D mesh from concept art, clean topology and pivot in Blender, pack distortion-free UV charts, bake and author PBR textures, and ship in Unreal Engine.",
       "steps": [
@@ -188,6 +193,7 @@
     },
     {
       "id": "sparse-volume-fluid-fx",
+      "category": "simulation",
       "title": "Sparse Volumetric Fluid FX → Real-Time Engine",
       "goal": "Simulate hero liquids and pyrotechnics in sparse grids, optimize and convert VDB caches to NanoVDB, preview shading in Blender, and render heterogeneous volumes in real time.",
       "steps": [
@@ -223,6 +229,608 @@
         "openvdb",
         "nanovdb",
         "volume-ray-marching"
+      ]
+    },
+    {
+      "id": "mobile-lidar-to-optimized-glb",
+      "category": "capture",
+      "title": "Mobile LiDAR Scan → Lightweight Web GLB",
+      "goal": "Capture real-world objects on mobile, clean non-manifold noise, remesh to clean quads, compress geometry and textures, and deliver fast on mobile WebGL2.",
+      "steps": [
+        {
+          "tool": "polycam",
+          "role": "Mobile LiDAR & photogrammetry capture",
+          "handoff": "Raw OBJ / GLB"
+        },
+        {
+          "tool": "meshlab",
+          "role": "Hole filling, spike removal & QEM decimation",
+          "handoff": "Clean mesh"
+        },
+        {
+          "tool": "instant-meshes",
+          "role": "Field-aligned quad remeshing",
+          "handoff": "Quad OBJ"
+        },
+        {
+          "tool": "gltf-transform",
+          "role": "Meshopt + KTX2 + texture resize CLI pipeline",
+          "handoff": "Web-ready GLB"
+        },
+        {
+          "tool": "threejs",
+          "role": "Responsive PBR viewer in browser",
+          "handoff": "WebGL2 scene"
+        }
+      ],
+      "techniques": [
+        "qem-mesh-simplification",
+        "isotropic-remeshing",
+        "meshoptimizer",
+        "basis-universal-ktx2",
+        "gltf-2-0"
+      ]
+    },
+    {
+      "id": "drone-photogrammetry-to-usd-world",
+      "category": "capture",
+      "title": "Photogrammetry Scan → Layered USD Environment",
+      "goal": "Align thousands of aerial/ground photos into high-density meshes, author clean UV charts, assemble multi-department USD layers, and stream into Unreal Engine.",
+      "steps": [
+        {
+          "tool": "realitycapture",
+          "role": "Multi-view stereo reconstruction & projection",
+          "handoff": "High-poly FBX + 8K maps"
+        },
+        {
+          "tool": "blender",
+          "role": "Delighting, collision hull & LOD prep",
+          "handoff": "Clean geometry"
+        },
+        {
+          "tool": "xatlas",
+          "role": "Low-distortion UV atlas repacking",
+          "handoff": "UV-packed mesh"
+        },
+        {
+          "tool": "openusd",
+          "role": "Variant sets & layered scene assembly",
+          "handoff": "USD composition"
+        },
+        {
+          "tool": "unreal-engine",
+          "role": "Nanite virtualized geometry & Lumen GI",
+          "handoff": "Real-time world"
+        }
+      ],
+      "techniques": [
+        "structure-from-motion-colmap",
+        "xatlas",
+        "normal-map-baking",
+        "lumen-gi"
+      ]
+    },
+    {
+      "id": "video-nerf-to-interactive-splats",
+      "category": "capture",
+      "title": "Multi-View Capture → Nerfstudio → Native WebGPU Splats",
+      "goal": "Estimate camera poses, train anti-aliased splats with open research tooling, refine in WebGPU, prune floaters, and ship in Babylon.js.",
+      "steps": [
+        {
+          "tool": "colmap",
+          "role": "Camera intrinsics & sparse point cloud",
+          "handoff": "COLMAP transforms"
+        },
+        {
+          "tool": "nerfstudio",
+          "role": "Splatfacto / Mip-Splatting training",
+          "handoff": "Checkpoint + PLY"
+        },
+        {
+          "tool": "brush-3dgs",
+          "role": "Cross-platform WebGPU splat iteration",
+          "handoff": "Refined PLY"
+        },
+        {
+          "tool": "supersplat",
+          "role": "Interactive cropping & SOG quantization",
+          "handoff": "Compressed splat"
+        },
+        {
+          "tool": "babylonjs",
+          "role": "Browser WebGL2 / WebGPU Gaussian splat scene",
+          "handoff": "Interactive app"
+        }
+      ],
+      "techniques": [
+        "structure-from-motion-colmap",
+        "nerf",
+        "mip-splatting",
+        "self-organizing-gaussians-compression",
+        "web-gaussian-splat-viewers"
+      ]
+    },
+    {
+      "id": "webgpu-cross-target-shader-pipeline",
+      "category": "shaders",
+      "title": "Cross-Target WGSL / SPIR-V WebGPU Pipeline",
+      "goal": "Compile modern typed shaders once, validate WGSL across Rust wgpu and Chromium Dawn Tint, and inspect every pass live in the browser.",
+      "steps": [
+        {
+          "tool": "slang",
+          "role": "Parametric shader authoring & reflection",
+          "handoff": "SPIR-V / WGSL"
+        },
+        {
+          "tool": "naga-wgsl",
+          "role": "Rust shader IR validation & translation",
+          "handoff": "Validated WGSL"
+        },
+        {
+          "tool": "tint-wgsl",
+          "role": "Chromium Dawn WGSL compiler check",
+          "handoff": "HLSL / MSL / SPIR-V"
+        },
+        {
+          "tool": "wgpu",
+          "role": "Portable native & WebGPU execution",
+          "handoff": "Render / compute passes"
+        },
+        {
+          "tool": "spectorjs",
+          "role": "Browser frame command & state inspection",
+          "handoff": "Frame trace"
+        }
+      ],
+      "techniques": [
+        "clustered-forward-shading",
+        "reverse-z-depth-buffer",
+        "gpu-driven-rendering",
+        "smaa"
+      ]
+    },
+    {
+      "id": "apple-metal-shader-profiling",
+      "category": "shaders",
+      "title": "Cross-Compiled Shaders → Apple Silicon Metal Profiling",
+      "goal": "Compile portable GLSL to SPIR-V and Metal Shading Language, drive a portable C++ renderer, and profile TBDR tile memory & ALU occupancy in Xcode.",
+      "steps": [
+        {
+          "tool": "glslang",
+          "role": "GLSL frontend validation to SPIR-V",
+          "handoff": "SPIR-V binary"
+        },
+        {
+          "tool": "spirv-cross",
+          "role": "SPIR-V reflection & MSL cross-compilation",
+          "handoff": "Metal .metal shaders"
+        },
+        {
+          "tool": "bgfx",
+          "role": "Cross-API renderer abstraction on Metal",
+          "handoff": "Metal app binary"
+        },
+        {
+          "tool": "xcode-metal-capture",
+          "role": "GPU frame capture, tile memory & shader cost",
+          "handoff": ".gputrace report"
+        }
+      ],
+      "techniques": [
+        "ggx-trowbridge-reitz",
+        "deferred-shading",
+        "cascaded-shadow-maps",
+        "aces-tonemapping"
+      ]
+    },
+    {
+      "id": "amd-vulkan-frame-optimization",
+      "category": "shaders",
+      "title": "CPU + GPU Telemetry → RDNA Wave Optimization",
+      "goal": "Correlate CPU render-thread stalls with GPU draw calls, isolate pipeline bubbles, and tune VGPR pressure and wave occupancy on AMD hardware.",
+      "steps": [
+        {
+          "tool": "slang",
+          "role": "Shader compilation with debug symbols",
+          "handoff": "SPIR-V + reflection"
+        },
+        {
+          "tool": "tracy-profiler",
+          "role": "Nanosecond CPU/GPU frame timeline capture",
+          "handoff": "Tracy trace"
+        },
+        {
+          "tool": "renderdoc",
+          "role": "Pass barrier, descriptor & buffer audit",
+          "handoff": "RDC capture"
+        },
+        {
+          "tool": "radeon-gpu-profiler",
+          "role": "Wavefront occupancy & barrier bubble analysis",
+          "handoff": "RGP profile"
+        }
+      ],
+      "techniques": [
+        "gpu-driven-rendering",
+        "hierarchical-z-occlusion-culling",
+        "visibility-buffer",
+        "mesh-shaders"
+      ]
+    },
+    {
+      "id": "dx12-rt-frame-capture",
+      "category": "shaders",
+      "title": "DX12 Ray Tracing Prototype → PIX & Nsight Profiling",
+      "goal": "Build hardware ray-traced GI and shadow passes in Falcor, debug BVH traversal and binding tables in PIX, and tune RT core utilization in Nsight.",
+      "steps": [
+        {
+          "tool": "nvidia-falcor",
+          "role": "DX12 render graph & ReSTIR prototyping",
+          "handoff": "DX12 render passes"
+        },
+        {
+          "tool": "slang",
+          "role": "DXIL raygen / hit / miss shader compilation",
+          "handoff": "DXIL library"
+        },
+        {
+          "tool": "pix-windows",
+          "role": "DX12 command list, root sig & BLAS/TLAS inspection",
+          "handoff": ".wpix capture"
+        },
+        {
+          "tool": "nsight-graphics",
+          "role": "RT core occupancy & shader execution reordering",
+          "handoff": "GPU performance trace"
+        }
+      ],
+      "techniques": [
+        "restir-gi",
+        "sah-bvh-construction",
+        "ddgi",
+        "temporal-anti-aliasing"
+      ]
+    },
+    {
+      "id": "stylized-npr-indie-godot",
+      "category": "npr",
+      "title": "Stylized Cel, Ink & Painterly Pipeline → Godot 4",
+      "goal": "Author clean silhouette meshes and custom normal gradients, synthesize crisp procedural ink textures, pack UVs, and compose cel + outline passes in Godot 4.",
+      "steps": [
+        {
+          "tool": "blender",
+          "role": "Stylized modeling & custom split-normal editing",
+          "handoff": "GLB asset"
+        },
+        {
+          "tool": "material-maker",
+          "role": "Procedural hatch, paper grain & ramp textures",
+          "handoff": "PNG masks & ramps"
+        },
+        {
+          "tool": "xatlas",
+          "role": "Seam-minimized UV layout for ink outlines",
+          "handoff": "UV-mapped GLB"
+        },
+        {
+          "tool": "godot",
+          "role": "Toon shader, Jump-Flood outlines & CompositorEffect",
+          "handoff": "Playable NPR game"
+        }
+      ],
+      "techniques": [
+        "toon-shading",
+        "gooch-shading",
+        "inverted-hull-outline",
+        "jump-flood-outline",
+        "anisotropic-kuwahara"
+      ]
+    },
+    {
+      "id": "procedural-foliage-open-world",
+      "category": "procedural",
+      "title": "Eroded World Terrain + Hero Foliage → Open-World Engine",
+      "goal": "Sculpt large-scale watershed terrain, grow wind-ready procedural trees and octahedral impostors, author biome materials, and stream seamlessly in Unreal.",
+      "steps": [
+        {
+          "tool": "world-machine",
+          "role": "Tiled macro watershed & erosion heightfields",
+          "handoff": "16-bit height + splatmaps"
+        },
+        {
+          "tool": "speedtree",
+          "role": "Procedural hero trees, wind data & LOD billboards",
+          "handoff": "ST / USD foliage"
+        },
+        {
+          "tool": "substance-3d",
+          "role": "Tileable biome ground & bark PBR materials",
+          "handoff": "SBSAR / PBR maps"
+        },
+        {
+          "tool": "unreal-engine",
+          "role": "Virtual heightfield, foliage wind & impostors",
+          "handoff": "Open-world level"
+        }
+      ],
+      "techniques": [
+        "hydraulic-erosion-stava",
+        "cdlod-terrain",
+        "foliage-wind-animation",
+        "octahedral-impostors",
+        "grass-blade-rendering"
+      ]
+    },
+    {
+      "id": "rust-webgpu-ecs-browser-game",
+      "category": "realtime-web",
+      "title": "Rust WebGPU / Bevy → Compressed Browser Build",
+      "goal": "Export lean glTF scenes from Blender, compress geometry and GPU textures ahead of time, and ship a single-codebase Rust game targeting native and WebGPU.",
+      "steps": [
+        {
+          "tool": "blender",
+          "role": "Scene authoring, rigging & glTF 2.0 export",
+          "handoff": "Source GLB"
+        },
+        {
+          "tool": "gltf-transform",
+          "role": "Instancing, pruning & vertex quantization",
+          "handoff": "Optimized GLB"
+        },
+        {
+          "tool": "ktx-software",
+          "role": "Basis Universal KTX2 texture transcoding",
+          "handoff": "GPU-compressed maps"
+        },
+        {
+          "tool": "bevy",
+          "role": "ECS gameplay, PBR lighting & clustered forward",
+          "handoff": "WASM + WebGPU build"
+        },
+        {
+          "tool": "wgpu",
+          "role": "Portable WebGPU / Vulkan / Metal backend",
+          "handoff": "Cross-platform binary"
+        }
+      ],
+      "techniques": [
+        "gltf-2-0",
+        "basis-universal-ktx2",
+        "clustered-forward-shading",
+        "agx-tonemapping",
+        "smaa"
+      ]
+    },
+    {
+      "id": "product-configurator-webgl2",
+      "category": "realtime-web",
+      "title": "Product Look-Dev → Interactive WebGL2 Configurator",
+      "goal": "Bake crisp normal and AO maps from CAD/high-poly models, apply Draco + KTX2 compression for sub-second load times, and render automotive clearcoat PBR in Three.js.",
+      "steps": [
+        {
+          "tool": "blender",
+          "role": "CAD cleanup, bevels & material slot assignment",
+          "handoff": "High/low FBX"
+        },
+        {
+          "tool": "marmoset-toolbag",
+          "role": "Skew-free normal, curvature & AO cage baking",
+          "handoff": "16-bit baked maps"
+        },
+        {
+          "tool": "draco-tool",
+          "role": "Lossy/lossless mesh compression for web delivery",
+          "handoff": "Draco GLB"
+        },
+        {
+          "tool": "ktx-software",
+          "role": "UASTC normal & albedo supercompression",
+          "handoff": "KTX2 textures"
+        },
+        {
+          "tool": "threejs",
+          "role": "Clearcoat + IBL + AgX interactive configurator",
+          "handoff": "Web configurator"
+        }
+      ],
+      "techniques": [
+        "normal-map-baking",
+        "draco-mesh-compression",
+        "clearcoat-layer",
+        "environment-mapping-cubemaps",
+        "agx-tonemapping"
+      ]
+    },
+    {
+      "id": "open-weight-genai-batch-pipeline",
+      "category": "genai",
+      "title": "Open-Weight 3D Generation → Serverless GPU Batch Pipeline",
+      "goal": "Pull open-weight 3D diffusion checkpoints, run scalable serverless GPU inference, orchestrate multi-view conditioning, and optimize outputs for browser review.",
+      "steps": [
+        {
+          "tool": "huggingface",
+          "role": "Pinned open-weight 3D checkpoints & model cards",
+          "handoff": "Safetensors weights"
+        },
+        {
+          "tool": "modal-gpu",
+          "role": "Autoscaling A100/L4 batch inference workers",
+          "handoff": "Raw generated GLBs"
+        },
+        {
+          "tool": "comfyui",
+          "role": "Deterministic node graph for multi-view + texture pass",
+          "handoff": "Textured mesh"
+        },
+        {
+          "tool": "gltf-transform",
+          "role": "Automated decimation, dedup & KTX2 packing",
+          "handoff": "Normalized GLB"
+        },
+        {
+          "tool": "babylonjs",
+          "role": "Batch web QA viewer & turntable review",
+          "handoff": "Review gallery"
+        }
+      ],
+      "techniques": [
+        "trellis-2",
+        "hunyuan3d-2-1",
+        "instantmesh",
+        "gltf-2-0"
+      ]
+    },
+    {
+      "id": "hosted-api-3d-asset-factory",
+      "category": "genai",
+      "title": "Hosted 3D API → Automated UV & Unity Ingest",
+      "goal": "Generate rapid prop variations via hosted inference APIs, auto-unwrap clean UV atlases, optimize triangle caches, and drop straight into Unity URP.",
+      "steps": [
+        {
+          "tool": "tripo",
+          "role": "Text/image-to-3D structured mesh generation",
+          "handoff": "Base GLB prop"
+        },
+        {
+          "tool": "fal",
+          "role": "Fast hosted concept & multi-view texture generation",
+          "handoff": "Reference & albedo maps"
+        },
+        {
+          "tool": "xatlas",
+          "role": "Deterministic UV chart generation for lightmaps",
+          "handoff": "UV-packed mesh"
+        },
+        {
+          "tool": "meshoptimizer-gltfpack",
+          "role": "Triangle cache, overdraw & LOD optimization",
+          "handoff": "Optimized GLB"
+        },
+        {
+          "tool": "unity",
+          "role": "URP prefab import, PBR shading & LODGroup",
+          "handoff": "Unity prefab"
+        }
+      ],
+      "techniques": [
+        "triposr",
+        "xatlas",
+        "meshoptimizer",
+        "disney-principled-brdf"
+      ]
+    },
+    {
+      "id": "diff-physics-to-sparse-sim",
+      "category": "simulation",
+      "title": "GPU MPM / Fluid Physics → Sparse VDB Offline Render",
+      "goal": "Author custom GPU continuum & snow/fluid solvers in Taichi, export pruned sparse VDB fields, stage lighting in Blender, and render physically accurate scattering.",
+      "steps": [
+        {
+          "tool": "taichi",
+          "role": "GPU-accelerated MLS-MPM / PBF solver",
+          "handoff": "Particle / grid sequence"
+        },
+        {
+          "tool": "openvdb-tool",
+          "role": "Level-set surfacing & sparse VDB compression",
+          "handoff": "VDB volume / mesh"
+        },
+        {
+          "tool": "blender",
+          "role": "Scene layout, camera choreography & lighting",
+          "handoff": "Scene export"
+        },
+        {
+          "tool": "luxcorerender",
+          "role": "Bidirectional path tracing & volume caustics",
+          "handoff": "HDR EXR frames"
+        }
+      ],
+      "techniques": [
+        "mpm-snow",
+        "position-based-fluids",
+        "openvdb",
+        "bidirectional-path-tracing"
+      ]
+    },
+    {
+      "id": "spectral-caustics-ground-truth",
+      "category": "lookdev",
+      "title": "Spectral Dispersion & Caustics Ground-Truth Suite",
+      "goal": "Stage optical glass and thin-film assemblies, accelerate ray intersection on CPU and GPU, and cross-validate unbiased spectral dispersion and photon-mapped caustics.",
+      "steps": [
+        {
+          "tool": "blender",
+          "role": "Optical assembly modeling & IOR material setup",
+          "handoff": "Scene geometry"
+        },
+        {
+          "tool": "intel-embree",
+          "role": "High-performance SIMD CPU BVH ray kernels",
+          "handoff": "CPU ray acceleration"
+        },
+        {
+          "tool": "nvidia-optix",
+          "role": "Hardware RT-core BVH traversal & AI denoising",
+          "handoff": "GPU ray acceleration"
+        },
+        {
+          "tool": "pbrt-v4",
+          "role": "Hero-wavelength spectral path tracing reference",
+          "handoff": "Spectral EXR"
+        },
+        {
+          "tool": "luxcorerender",
+          "role": "Progressive photon mapping caustics cross-check",
+          "handoff": "Caustics reference"
+        }
+      ],
+      "techniques": [
+        "continuous-wavelength-spectral-dispersion",
+        "thin-film-iridescence",
+        "progressive-photon-mapping",
+        "sah-bvh-construction",
+        "path-tracing"
+      ]
+    },
+    {
+      "id": "web-shader-sketch-to-production",
+      "category": "realtime-web",
+      "title": "Live WGSL/GLSL Compute Sketch → Production Web Engine",
+      "goal": "Iterate on compute shaders and compact fragment math in live sandboxes, lift kernels into Slang modules, and deploy inside Filament or Three.js.",
+      "steps": [
+        {
+          "tool": "compute-toys",
+          "role": "Live WGSL compute shader prototyping",
+          "handoff": "WGSL compute kernel"
+        },
+        {
+          "tool": "twigl",
+          "role": "Rapid GLSL ES 3.00 fragment iteration",
+          "handoff": "Compact GLSL pass"
+        },
+        {
+          "tool": "slang",
+          "role": "Production shader module & reflection export",
+          "handoff": "Cross-compiled shader"
+        },
+        {
+          "tool": "google-filament",
+          "role": "Mobile/WebGL2 PBR material & post integration",
+          "handoff": "Filament material"
+        },
+        {
+          "tool": "threejs",
+          "role": "Interactive browser delivery & scene controls",
+          "handoff": "Production web app"
+        }
+      ],
+      "techniques": [
+        "radiance-cascades",
+        "sdf-ambient-occlusion",
+        "toksvig-mipmapping",
+        "agx-tonemapping",
+        "fxaa"
       ]
     }
   ]

@@ -1,5 +1,6 @@
 // HTML templates. Pure functions of ctx; no client JS needed to read anything.
 import { escapeHtml as h } from './util.mjs';
+import { PIPELINE_BLUEPRINTS } from './scaffolds.mjs';
 
 export const ENGINES = [
   ['threejs', 'three.js'], ['babylonjs', 'Babylon.js'], ['godot', 'Godot'], ['unity', 'Unity'],
@@ -651,13 +652,32 @@ export function choose(ctx) {
   const gpuToggleHtml = gpuOpts.length > 1
     ? `<fieldset class="choose-gpu-field" data-choose-gpu-wrap><legend>GPU reference</legend><div class="choose-gpu-toggle" style="--gpu-n:${gpuOpts.length}" role="radiogroup" aria-label="GPU reference">${gpuOpts.map(([val, label], idx) => `<label class="choose-gpu-opt"><input type="radio" name="gpu" value="${val}"${idx === 0 ? ' checked' : ''} data-choose-gpu="${val}"><span>${h(label)}</span></label>`).join('')}</div></fieldset>`
     : '';
-  const body = `<h1 class="page-title">Choose</h1>
-<p class="page-intro">Pick your target engine, hardware frame budget, platform, and look — then assemble a budgeted Render Pipeline Spec with engine switches, live WebGL2 shaders, and verified tools.</p>
+  const blueprintsHtml = `<section class="choose-blueprints" data-choose-blueprints aria-label="Starter pipeline blueprints">
+  <div class="choose-bp-head">
+    <span class="choose-bp-kicker">Starter blueprints</span>
+    <span class="choose-bp-sub">Load a pre-wired multi-pass stack, inspect dataflow bridges, and export engine starter code.</span>
+  </div>
+  <div class="choose-bp-grid">${PIPELINE_BLUEPRINTS.map((bp) => {
+    const qs = new URLSearchParams();
+    if (bp.engine) qs.set('engine', bp.engine);
+    if (bp.budget) qs.set('budget', bp.budget);
+    qs.set('stack', bp.techniques.join(','));
+    return `<a class="choose-bp-btn" href="/choose/?${h(qs.toString())}" data-blueprint="${h(bp.id)}">
+      <span class="choose-bp-title">${h(bp.title)}</span>
+      <span class="choose-bp-meta mono">${bp.techniques.length} passes${bp.budget ? ` · ≤ ${bp.budget} ms` : ''}</span>
+      <span class="choose-bp-tag">${h(bp.tagline)}</span>
+    </a>`;
+  }).join('')}</div>
+</section>`;
+  const body = `<h1 class="page-title">Pipeline Architect</h1>
+<p class="page-intro">Pick your target engine, hardware frame budget, fidelity tier, and look — then assemble a dataflow-ordered Render Pipeline Spec with engine switches, I/O bridge checks, live WebGL2 shaders, and ready-to-copy starter code.</p>
+${blueprintsHtml}
 <div class="choose">
 <form data-choose aria-label="Constraints">
 <label>Engine<select name="engine"><option value="">Any</option>${ENGINES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
 <label>Target frame budget<select name="budget" data-choose-budget><option value="">Any</option><option value="2">≤ 2 ms (feather/light)</option><option value="8.3">≤ 8.3 ms (120 fps)</option><option value="16.6">≤ 16.6 ms (60 fps)</option><option value="33.3">≤ 33.3 ms (30 fps)</option></select></label>
 ${gpuToggleHtml}
+<label>Execution fidelity<select name="fidelity" data-choose-fidelity><option value="">All fidelity tiers</option><option value="verified-shaders">Verified shaders only</option><option value="faithful-pass">Faithful pass only</option><option value="reduced-sandbox">Reduced sandbox</option><option value="conceptual-diagram">Conceptual diagrams</option></select></label>
 <label>Platform<select name="platform"><option value="">Any</option><option value="web">Web (WebGL2 / WebGPU)</option><option value="mobile-gpu">Mobile GPU</option><option value="desktop-gpu">Desktop GPU</option></select></label>
 <label>Stage<select name="stage"><option value="">Any</option>${stages.map((s) => `<option value="${s}">${STAGE[s]}</option>`).join('')}</select></label>
 <label>Speed<select name="realtime"><option value="">Any</option><option value="realtime">Real-time</option><option value="interactive">Interactive or faster</option><option value="offline">Offline is fine</option></select></label>
@@ -674,10 +694,10 @@ ${gpuToggleHtml}
   <section class="stack-budget" data-stack-budget hidden aria-label="Frame stack budget"></section>
   <p class="count" data-choose-count>Built-in support per engine: ${top.map((x) => `${h(x.label)} ${x.n}`).join(' · ')}.${timedCount ? ` ${timedCount} hardware-timed specimens.` : ''}</p>
   <ul class="species-list" data-choose-out></ul>
-  <noscript><p>The ranking needs JavaScript. The same data is at <a href="/api/v1/choose.json">/api/v1/choose.json</a>.</p></noscript>
+  <noscript><p>The interactive architect needs JavaScript. The same data is at <a href="/api/v1/choose.json">/api/v1/choose.json</a>.</p></noscript>
 </div>
 </div>`;
-  return shell(ctx, { title: 'Choose', description: 'Rank 3D techniques by engine, measured GPU frame budget, platform, and look, and assemble a budgeted Render Pipeline Spec.', path: '/choose/', body, active: 'choose', json: '/api/v1/choose.json' });
+  return shell(ctx, { title: 'Pipeline Architect', description: 'Rank 3D techniques by engine, measured GPU frame budget, execution fidelity, and look — assemble a dataflow-ordered Render Pipeline Spec with starter code scaffolds.', path: '/choose/', body, active: 'choose', json: '/api/v1/choose.json' });
 }
 
 // ------------------------------------------------------------------ sources
@@ -938,16 +958,41 @@ export function toolsPage(ctx) {
   <button type="button" class="lab-btn" data-tools-clear>Clear filters</button>
 </div>`;
 
+  const PIPE_CATS = [
+    ['capture', 'Capture & Splats'],
+    ['shaders', 'Shaders & Profiling'],
+    ['realtime-web', 'Real-Time Web'],
+    ['procedural', 'Procedural & Worlds'],
+    ['genai', 'GenAI 3D'],
+    ['lookdev', 'Look-Dev & Spectral'],
+    ['npr', 'Stylized NPR'],
+    ['simulation', 'Physics & Volumes'],
+  ];
+  const pipeCatMap = Object.fromEntries(PIPE_CATS);
+  const pipeCatCounts = PIPE_CATS
+    .map(([id, label]) => ({ id, label, n: pipelines.filter((p) => (p.category || 'general') === id).length }))
+    .filter((c) => c.n > 0);
+
   const pipelinesHtml = pipelines.length ? `<section class="pipelines-section" id="pipelines" aria-labelledby="pipelines-h">
   <div class="pipelines-head">
     <h2 id="pipelines-h" class="section-title">Production pipelines <span class="count">(${pipelines.length})</span></h2>
-    <p class="pipelines-intro">End-to-end toolchains verified across format handoffs. Select any step to jump straight to that tool’s card above.</p>
+    <p class="pipelines-intro">End-to-end toolchains verified across format handoffs. Select any step to jump to that tool’s card above, or launch the pipeline directly in the Architect, Compare, or Studio.</p>
   </div>
-  <div class="pipelines-grid">${pipelines.map((pipe) => {
+  <div class="pipelines-bar" data-pipeline-bar>
+    <div class="tools-pills" data-pipeline-cats role="group" aria-label="Pipeline category filter">
+      <button type="button" class="tools-pill active" data-pipe-filter="" aria-pressed="true">All <span class="n">${pipelines.length}</span></button>
+      ${pipeCatCounts.map((c) => `<button type="button" class="tools-pill" data-pipe-filter="${h(c.id)}" aria-pressed="false">${h(c.label)} <span class="n">${c.n}</span></button>`).join('')}
+    </div>
+    <span class="tools-count" data-pipeline-count aria-live="polite">Showing ${pipelines.length} of ${pipelines.length} pipelines</span>
+  </div>
+  <div class="pipelines-grid" data-pipelines-grid>${pipelines.map((pipe) => {
     const title = pipe.title || pipe.name || pipe.id || 'Pipeline';
     const goal = pipe.goal || pipe.summary || pipe.description || '';
+    const cat = pipe.category || 'general';
+    const catLabel = pipeCatMap[cat] || cat;
     const steps = Array.isArray(pipe.steps) ? pipe.steps : [];
     const pipeTechs = (pipe.techniques || []).map((tid) => ctx.techniques.get(tid)).filter(Boolean);
+    const livePipeTechs = pipeTechs.filter((t) => (t.presets || []).some((pr) => ['glsl-fragment', 'three-material', 'three-tonemap'].includes(pr.runtime)));
     const stepsHtml = steps.map((step, idx) => {
       const toolId = step.tool || step.tool_id || step.id || '';
       const toolObj = toolId ? ctx.tools.get(toolId) : null;
@@ -965,14 +1010,18 @@ export function toolsPage(ctx) {
         </div>
       </li>`;
     }).join('');
-    return `<article class="pipeline-card"${pipe.id ? ` id="pipe-${h(pipe.id)}"` : ''}>
+    const archHref = pipeTechs.length ? `/choose/?stack=${encodeURIComponent(pipeTechs.map((t) => t.id).join(','))}` : '';
+    const cmpHref = pipeTechs.length >= 2 ? `/compare/?t=${encodeURIComponent(pipeTechs.slice(0, 4).map((t) => t.id).join(','))}` : '';
+    const studioHref = livePipeTechs.length >= 1 ? `/studio/#nodes=${encodeURIComponent(livePipeTechs.slice(0, 4).map((t) => t.id).join(','))}` : '';
+    return `<article class="pipeline-card"${pipe.id ? ` id="pipe-${h(pipe.id)}"` : ''} data-pipe-cat="${h(cat)}">
       <header class="pipeline-card-head">
         <h3>${h(title)}</h3>
-        ${steps.length ? `<span class="pipeline-step-count mono">${steps.length} steps</span>` : ''}
+        <div class="pipeline-card-meta"><span class="tool-tag">${h(catLabel)}</span>${steps.length ? `<span class="pipeline-step-count mono">${steps.length} steps</span>` : ''}</div>
       </header>
       ${goal ? `<p class="pipeline-goal">${h(goal)}</p>` : ''}
       ${steps.length ? `<ol class="pipeline-steps">${stepsHtml}</ol>` : ''}
       ${pipeTechs.length ? `<div class="pipeline-techs"><span class="pipeline-techs-lbl">Techniques</span> ${pipeTechs.map((t) => `<a href="/t/${h(t.id)}/">${h(t.title)}</a>`).join(', ')}</div>` : ''}
+      ${archHref ? `<footer class="pipeline-foot"><a href="${h(archHref)}">Load in Architect →</a>${cmpHref ? `<a href="${h(cmpHref)}">Compare →</a>` : ''}${studioHref ? `<a href="${h(studioHref)}">Studio →</a>` : ''}</footer>` : ''}
     </article>`;
   }).join('\n')}</div>
 </section>` : '';

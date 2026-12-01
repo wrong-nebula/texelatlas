@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { p } from './lib/util.mjs';
 
-const MODULES = ['bm25.mjs', 'fidelity.mjs', 'diagnostics.mjs', 'retrieval.mjs', 'mcp-core.mjs'];
+const MODULES = ['bm25.mjs', 'fidelity.mjs', 'diagnostics.mjs', 'retrieval.mjs', 'scaffolds.mjs', 'mcp-core.mjs'];
 const SRC_DIR = p('scripts/lib');
 const OUT_DIR = p('packages/texelatlas-mcp/src');
 

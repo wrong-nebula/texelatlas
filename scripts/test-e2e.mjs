@@ -226,10 +226,10 @@ async function main() {
       const tools = await (await fetch(`${BASE}/api/v1/tools.json`)).json();
       assert.ok(tools.count >= 15, `Expected >= 15 verified tools, got ${tools.count}`);
       assert.ok(Array.isArray(tools.tools) && tools.tools.length === tools.count, 'Expected tools array matching count in /api/v1/tools.json');
-      assert.ok(Array.isArray(tools.pipelines), 'Expected pipelines array in /api/v1/tools.json');
+      assert.ok(Array.isArray(tools.pipelines) && tools.pipelines.length >= 20, `Expected >= 20 production pipelines in /api/v1/tools.json, got ${tools.pipelines?.length}`);
       const toolsHtml = await (await fetch(`${BASE}/tools/`)).text();
       assert.ok(toolsHtml.includes('Tools &amp; Hosted Runners') && toolsHtml.includes('marso.app'), 'Expected /tools/ page');
-      assert.ok(toolsHtml.includes('data-tools-bar') && toolsHtml.includes('data-tools-view') && toolsHtml.includes('data-tools-table'), 'Expected upgraded /tools/ workbench markup');
+      assert.ok(toolsHtml.includes('data-tools-bar') && toolsHtml.includes('data-tools-view') && toolsHtml.includes('data-tools-table') && toolsHtml.includes('data-pipeline-cats'), 'Expected upgraded /tools/ workbench & pipelines markup');
 
       // Interactive /tools/ workbench (Cards -> Table switch, category pill filter, mobile 390x844 zero overflow)
       const toolsCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -261,6 +261,16 @@ async function main() {
       await toolsPage.locator('[data-tools-reset]').click();
       assert.equal(await toolsPage.locator('[data-tool-card]:not([hidden])').count(), tools.count, 'Expected Reset to restore all tool cards');
 
+      // Production pipelines category filter (>= 20 pipelines)
+      const totalPipeCards = await toolsPage.locator('.pipeline-card[data-pipe-cat]:not([hidden])').count();
+      assert.equal(totalPipeCards, tools.pipelines.length, `Expected ${tools.pipelines.length} visible pipeline cards, got ${totalPipeCards}`);
+      const firstPipeCat = toolsPage.locator('[data-pipeline-cats] [data-pipe-filter]:not([data-pipe-filter=""])').first();
+      await firstPipeCat.click();
+      const filteredPipeCards = await toolsPage.locator('.pipeline-card[data-pipe-cat]:not([hidden])').count();
+      assert.ok(filteredPipeCards > 0 && filteredPipeCards < totalPipeCards, `Expected pipeline category pill to narrow cards (${filteredPipeCards} of ${totalPipeCards})`);
+      await toolsPage.locator('[data-pipeline-cats] [data-pipe-filter=""]').click();
+      assert.equal(await toolsPage.locator('.pipeline-card[data-pipe-cat]:not([hidden])').count(), totalPipeCards, 'Expected All pipelines pill to restore all cards');
+
       await toolsPage.setViewportSize({ width: 390, height: 844 });
       const cardsOverflow = await toolsPage.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
       assert.ok(cardsOverflow.sw <= cardsOverflow.iw, `Mobile 390x844 Cards overflow on /tools/: ${JSON.stringify(cardsOverflow)}`);
@@ -273,10 +283,12 @@ async function main() {
       const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
       const chooseRows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
       assert.ok(chooseRows.length >= 434 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=434 rows & live flags, got ${chooseRows.length}`);
+      assert.ok(Array.isArray(chooseData.blueprints) && chooseData.blueprints.length >= 6, 'Expected >= 6 starter blueprints in /api/v1/choose.json');
+      assert.ok(Array.isArray(chooseData.scaffold_engines) && chooseData.scaffold_engines.length === 6, 'Expected 6 scaffold engines in /api/v1/choose.json');
       const chooseHtml = await (await fetch(`${BASE}/choose/`)).text();
-      assert.ok(chooseHtml.includes('Auto-pick stack') && chooseHtml.includes('data-stack-auto') && chooseHtml.includes('Render Pipeline Spec') && chooseHtml.includes('data-choose-budget'), 'Expected upgraded /choose/ recommender');
+      assert.ok(chooseHtml.includes('Auto-pick stack') && chooseHtml.includes('data-stack-auto') && chooseHtml.includes('Render Pipeline Spec') && chooseHtml.includes('data-choose-budget') && chooseHtml.includes('data-choose-blueprints') && chooseHtml.includes('data-choose-fidelity'), 'Expected upgraded /choose/ Pipeline Architect 2.0');
 
-      // Interactive /choose/ frame-budget filtering & stack planner check
+      // Interactive /choose/ Pipeline Architect 2.0 (budget, fidelity, starter blueprint, dataflow, 6-engine scaffolds, mobile zero overflow)
       const chooseCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const choosePage = await chooseCtx.newPage();
       const chooseErrors = [];
@@ -294,8 +306,36 @@ async function main() {
       assert.ok(filteredTotal > 0 && filteredTotal < initialTotal, `Expected /choose/ 16.6 ms filter to narrow results cleanly (got ${filteredTotal} vs ${initialTotal})`);
       const untimedVisible = await choosePage.locator('[data-choose-out] .choose-gw.is-untimed').count();
       assert.equal(untimedVisible, 0, 'Untimed techniques should not appear when filtering by 16.6 ms frame budget');
-      await choosePage.locator('[data-choose-out] [data-stack-toggle]').first().click();
+
+      // Execution fidelity filter
+      const fidelitySel = choosePage.locator('[data-choose-fidelity]');
+      await fidelitySel.selectOption('verified-shaders');
+      await choosePage.waitForTimeout(100);
+      const diagramTags = await choosePage.locator('[data-choose-out] .tool-tag', { hasText: 'Diagram' }).count();
+      assert.equal(diagramTags, 0, 'Conceptual diagrams should be hidden when filtering by verified-shaders');
+      await fidelitySel.selectOption('');
+
+      // Starter Blueprint -> dataflow order + multi-engine starter scaffolds
+      await choosePage.locator('[data-blueprint="webgl2-pbr-60"]').click();
       await choosePage.locator('[data-stack-budget]').waitFor({ state: 'visible', timeout: 5000 });
+      await choosePage.locator('[data-stack-flow]').waitFor({ state: 'visible', timeout: 5000 });
+      await choosePage.locator('[data-scaffold-code]').waitFor({ state: 'visible', timeout: 5000 });
+      const threeCode = await choosePage.locator('[data-scaffold-code]').textContent();
+      assert.ok((threeCode || '').includes('EffectComposer'), 'Expected Three.js EffectComposer starter code');
+      await choosePage.locator('[data-scaffold-tab="webgpu"]').click();
+      const wgpuCode = await choosePage.locator('[data-scaffold-code]').textContent();
+      assert.ok((wgpuCode || '').includes('encodeTexelPipeline') && (wgpuCode || '').includes('@vertex'), 'Expected WebGPU WGSL starter code');
+      await choosePage.locator('[data-scaffold-tab="godot"]').click();
+      const godotCode = await choosePage.locator('[data-scaffold-code]').textContent();
+      assert.ok((godotCode || '').includes('CompositorEffect'), 'Expected Godot 4 CompositorEffect starter code');
+      await choosePage.locator('[data-scaffold-tab="unreal"]').click();
+      const ueCode = await choosePage.locator('[data-scaffold-code]').textContent();
+      assert.ok((ueCode || '').includes('FRDGBuilder'), 'Expected Unreal 5 RDG starter code');
+
+      // Mobile 390x844 zero horizontal overflow with active stack + scaffold code
+      await choosePage.setViewportSize({ width: 390, height: 844 });
+      const chooseOverflow = await choosePage.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(chooseOverflow.sw <= chooseOverflow.iw, `Mobile 390x844 overflow on /choose/: ${JSON.stringify(chooseOverflow)}`);
       assert.equal(chooseErrors.length, 0, `/choose/ page errors: ${chooseErrors.join('; ')}`);
       await chooseCtx.close();
       for (const route of ['/t/manifold-next-event-estimation/', '/t/silhouette-strip-octahedral-impostors/', '/t/sort-free-stochastic-splatting-msaa/', '/ideas/stochastic-lod-neural-splats/']) {
