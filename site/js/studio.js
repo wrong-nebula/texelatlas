@@ -40,16 +40,6 @@ const INSPECT_MODE_IDS = new Set(INSPECT_MODES.map((m) => m.id));
 
 const STARTERS = [
   {
-    id: 'ggx-kuwahara-agx',
-    label: 'GGX → Kuwahara → AgX',
-    nodes: ['ggx-trowbridge-reitz', 'kuwahara-filter', 'agx-tonemapping'],
-    chainMode: 'technique-chain',
-    pass3Mode: 'none',
-    chainStrength: 0.85,
-    chainScale: 1.0,
-    title: 'GGX BRDF → Kuwahara → AgX Tonemap (3-Pass FBO)',
-  },
-  {
     id: 'radiance-dither',
     label: 'Radiance × Dither',
     nodes: ['radiance-cascades', 'ordered-dithering-bayer'],
@@ -58,6 +48,16 @@ const STARTERS = [
     chainStrength: 0.85,
     chainScale: 1.0,
     title: 'Radiance Cascades × Bayer Dither',
+  },
+  {
+    id: 'ggx-kuwahara-agx',
+    label: 'GGX → Kuwahara → AgX',
+    nodes: ['ggx-trowbridge-reitz', 'kuwahara-filter', 'agx-tonemapping'],
+    chainMode: 'technique-chain',
+    pass3Mode: 'none',
+    chainStrength: 0.85,
+    chainScale: 1.0,
+    title: 'GGX BRDF → Kuwahara → AgX Tonemap (3-Pass FBO)',
   },
   {
     id: 'ocean-spectral',
@@ -583,7 +583,10 @@ export async function initStudio() {
       if (!seedTitle) seedTitle = found.title;
     }
   }
-  if (!seedNodes.length) seedNodes = ['toksvig-mipmapping', 'toon-shading'].filter((id) => byId[id]);
+  if (!seedNodes.length) {
+    seedNodes = ['radiance-cascades', 'ordered-dithering-bayer'].filter((id) => byId[id]);
+    if (!seedTitle) seedTitle = 'Radiance Cascades × Bayer Dither';
+  }
 
   const crdt = new StudioCRDT(peerId, {
     nodes: seedNodes,
