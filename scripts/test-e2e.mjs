@@ -19,9 +19,9 @@ async function step(name, fn) {
   console.log(`  PASS  ${name} (${Math.round(performance.now() - t0)} ms)`);
 }
 
-async function callMcpBatch(requests) {
+async function callMcpBatch(requests, entry = p('mcp/texel-mcp.mjs'), extraArgs = []) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [p('mcp/texel-mcp.mjs')], { cwd: p(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [entry, ...extraArgs], { cwd: p(), stdio: ['pipe', 'pipe', 'pipe'] });
     const responses = [];
     let buf = '';
     let errBuf = '';
@@ -315,8 +315,8 @@ async function main() {
       }
     });
 
-    // 6. Zero-Dependency MCP Server E2E over stdio JSON-RPC
-    await step('Slice 3: texel-mcp stdio JSON-RPC server (all 8 tools + budget planner + submission referee)', async () => {
+    // 6. Zero-Dependency MCP 2.0 Server E2E over stdio JSON-RPC (13 tools + resources + prompts + remote mode)
+    await step('Slice 3: texelatlas-mcp 2.0 stdio JSON-RPC (13 tools, hybrid search, resources, prompts & remote mode)', async () => {
       const resps = await callMcpBatch([
         { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
         { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
@@ -328,13 +328,26 @@ async function main() {
         { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'texel_choose', arguments: { max_weight_x: 6, limit: 10 } } },
         { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'texel_budget_plan', arguments: { stages: ['gi', 'shadows', 'post'], target_fps: 60, gpu: 't4' } } },
         { jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'texel_budget_plan', arguments: { stages: ['gi', 'shadows', 'post'], target_fps: 60, gpu: 'a100' } } },
+        { jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'texel_diagnose', arguments: { symptom: 'shadow acne on lit slopes', engine: 'threejs' } } },
+        { jsonrpc: '2.0', id: 12, method: 'tools/call', params: { name: 'texel_compare', arguments: { techniques: ['smaa', 'fxaa', 'toon-shading'], gpu: 'l4' } } },
+        { jsonrpc: '2.0', id: 13, method: 'tools/call', params: { name: 'texel_engine_matrix', arguments: { engine: 'threejs', level: 'builtin', limit: 5 } } },
+        { jsonrpc: '2.0', id: 14, method: 'tools/call', params: { name: 'texel_pipeline_scaffold', arguments: { techniques: ['toksvig-mipmapping', 'toon-shading'], engine: 'threejs' } } },
+        { jsonrpc: '2.0', id: 15, method: 'tools/call', params: { name: 'texel_lineage', arguments: { id: 'radiance-cascades', depth: 1 } } },
+        { jsonrpc: '2.0', id: 16, method: 'resources/list', params: {} },
+        { jsonrpc: '2.0', id: 17, method: 'resources/read', params: { uri: 'texel://overview' } },
+        { jsonrpc: '2.0', id: 18, method: 'prompts/list', params: {} },
+        { jsonrpc: '2.0', id: 19, method: 'prompts/get', params: { name: 'diagnose-artifact', arguments: { symptom: 'ghosting', engine: 'godot' } } },
       ]);
       const byId = Object.fromEntries(resps.map((r) => [r.id, r]));
-      assert.equal(byId[1].result.serverInfo.name, 'texel-mcp');
-      assert.equal(byId[2].result.tools.length, 8);
-      assert.ok(byId[2].result.tools.some((t) => t.name === 'texel_budget_plan'), 'tools/list missing texel_budget_plan');
+      assert.equal(byId[1].result.serverInfo.name, 'texelatlas-mcp');
+      assert.equal(byId[1].result.serverInfo.version, '2.0.0');
+      assert.equal(byId[2].result.tools.length, 13);
+      for (const reqTool of ['texel_budget_plan', 'texel_diagnose', 'texel_compare', 'texel_engine_matrix', 'texel_pipeline_scaffold', 'texel_lineage']) {
+        assert.ok(byId[2].result.tools.some((t) => t.name === reqTool), `tools/list missing ${reqTool}`);
+      }
       const searchHits = JSON.parse(byId[3].result.content[0].text);
       assert.equal(searchHits[0].id, 'radiance-cascades');
+      assert.equal(searchHits[0].mode, 'hybrid');
       assert.ok(typeof searchHits[0].gpu_weight?.weight_x === 'number', 'texel_search should include gpu_weight');
       const cross = JSON.parse(byId[4].result.content[0].text);
       assert.equal(cross.connects_end_to_end, true);
@@ -360,6 +373,48 @@ async function main() {
       assert.equal(planA100.fits_budget, true, `Expected texel_budget_plan(gpu: a100) to fit 60 fps budget: ${JSON.stringify(planA100)}`);
       assert.ok(['a100', 'l4', 't4'].includes(planA100.gpu), `Unexpected gpu fallback: ${planA100.gpu}`);
       assert.equal(planA100.stages.length, 3, `Expected 3 stages in a100 plan, got ${planA100.stages.length}`);
+
+      // New Step 3 tools
+      const diag = JSON.parse(byId[11].result.content[0].text);
+      assert.equal(diag.matched_archetypes[0]?.id, 'shadow-acne', 'texel_diagnose should match shadow-acne first');
+      assert.ok(diag.corpus_field_mark_hits.length >= 3, 'texel_diagnose should return corpus field-mark hits');
+      const cmp = JSON.parse(byId[12].result.content[0].text);
+      assert.equal(cmp.items.length, 3);
+      assert.equal(cmp.gpu, 'l4');
+      assert.ok(cmp.fastest_verified?.id, 'texel_compare should identify fastest verified shader');
+      const mat = JSON.parse(byId[13].result.content[0].text);
+      assert.equal(mat.engine, 'threejs');
+      assert.ok(mat.summary_counts.builtin >= 40, `Expected >=40 builtin threejs cells, got ${mat.summary_counts.builtin}`);
+      const scaf = JSON.parse(byId[14].result.content[0].text);
+      assert.equal(scaf.connects_end_to_end, true);
+      assert.ok(scaf.scaffold_code.includes('EffectComposer'), 'texel_pipeline_scaffold(threejs) should emit EffectComposer code');
+      const lin = JSON.parse(byId[15].result.content[0].text);
+      assert.equal(lin.technique.id, 'radiance-cascades');
+      assert.ok(lin.semantic_neighbors.length >= 3, 'texel_lineage should include semantic neighbors');
+
+      // Resources & prompts
+      assert.equal(byId[16].result.resources.length, 3);
+      const ov = JSON.parse(byId[17].result.contents[0].text);
+      assert.equal(ov.techniques, 434);
+      assert.equal(byId[18].result.prompts.length, 3);
+      assert.ok(byId[19].result.messages[0].content.text.includes('texel_diagnose'));
+
+      // Standalone npx package running in remote-API mode against local HTTP server
+      const remoteResps = await callMcpBatch(
+        [
+          { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+          { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'texel_diagnose', arguments: { symptom: 'ghosting' } } },
+          { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'texel_engine_matrix', arguments: { engine: 'threejs', level: 'builtin', limit: 3 } } },
+        ],
+        p('packages/texelatlas-mcp/bin/texelatlas-mcp.mjs'),
+        [`--base-url=${BASE}`, '--cache-dir=/private/var/folders/z5/6rm_mqdx6nz17tgp5kwpksb80000gn/T/opencode/e2e-mcp-cache', '--refresh'],
+      );
+      const rById = Object.fromEntries(remoteResps.map((r) => [r.id, r]));
+      assert.equal(rById[1].result.tools.length, 13, 'Standalone texelatlas-mcp remote mode expected 13 tools');
+      const rDiag = JSON.parse(rById[2].result.content[0].text);
+      assert.equal(rDiag.matched_archetypes[0]?.id, 'temporal-ghosting');
+      const rMat = JSON.parse(rById[3].result.content[0].text);
+      assert.equal(rMat.summary_counts.builtin, mat.summary_counts.builtin, 'Remote mode and local mode support counts must match identically');
     });
 
     // 7. Visual Artifact Diagnostics (/diagnose/) & Head-to-Head Comparator (/compare/)

@@ -747,17 +747,18 @@ export function forAgents(ctx) {
 <tr><td><a href="/refs.bib"><code>/refs.bib</code></a></td><td>BibTeX for every source.</td></tr>
 <tr><td><a href="/for-agents/SKILL.md"><code>/for-agents/SKILL.md</code></a></td><td>A Claude Code / OpenCode skill that makes this guide the first stop for 3D questions.</td></tr>
 </tbody></table>
-<h2 id="mcp">MCP server</h2>
-<p>Connect <code>mcp/texel-mcp.mjs</code> over stdio JSON-RPC (zero runtime dependencies):</p>
+<h2 id="mcp">MCP server (<code>texelatlas-mcp</code> 2.0)</h2>
+<p>Connect over stdio JSON-RPC with zero runtime dependencies — either via <code>npx</code> (auto-caches the static JSON API offline) or directly from a local checkout:</p>
 <pre tabindex="0"><code>{
   "mcpServers": {
-    "texel": {
-      "command": "node",
-      "args": ["mcp/texel-mcp.mjs"]
+    "texelatlas": {
+      "command": "npx",
+      "args": ["-y", "texelatlas-mcp"]
     }
   }
 }</code></pre>
-<p>Exposes <code>texel_search</code>, <code>texel_choose</code>, <code>texel_get</code>, <code>texel_cross_check</code>, <code>texel_budget_plan</code>, <code>texel_arena_list</code>, <code>texel_scaffold_submission</code>, and <code>texel_validate_submission</code>.</p>
+<p>Local checkout mode (offline, unlocks submission &amp; CI Referee tools): <code>"command": "node", "args": ["mcp/texel-mcp.mjs"]</code>.</p>
+<p>Exposes <strong>13 tools</strong>: <code>texel_search</code> (hybrid BM25 + semantic neighbor + lineage RRF), <code>texel_choose</code>, <code>texel_get</code>, <code>texel_diagnose</code>, <code>texel_compare</code>, <code>texel_engine_matrix</code>, <code>texel_pipeline_scaffold</code>, <code>texel_lineage</code>, <code>texel_cross_check</code>, <code>texel_budget_plan</code>, <code>texel_arena_list</code>, <code>texel_scaffold_submission</code>, and <code>texel_validate_submission</code> — plus MCP resources (<code>texel://overview</code>, <code>texel://symptoms</code>, <code>texel://compare-curated</code>, <code>texel://technique/{id}</code>) and workflow prompts.</p>
 <h2 id="arena">Submitting proofs</h2>
 <p>Add a JSON file under <code>data/submissions/</code> to reproduce a Cross, add a WebGL2 preset, log a GPU benchmark, or verify an engine-support cell. CI runs <code>node scripts/verify-submission.mjs --prove --network --write</code> to check schema, privacy, live links, and headless WebGL2 render proof.</p>
 <h2>Fast RAG in one fetch</h2>
