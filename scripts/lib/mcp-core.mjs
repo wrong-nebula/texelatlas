@@ -546,13 +546,13 @@ export function createTexelServer(options = {}) {
             },
             archetype: {
               type: 'string',
-              description: `Scene archetype slug (${SCENE_ARCHETYPES.map((a) => a.id).join(', ')}) or free-text scene description (e.g. "Moorish courtyard at dusk with reflecting pool and cypress trees").`,
+              description: `Scene archetype slug (${SCENE_ARCHETYPES.map((a) => a.id).join(', ')}) or any free-text 3D scene/game description (e.g. "rainy cyberpunk street at night", "automotive studio turntable", "stylized anime forest", "outdoor plaza").`,
               default: 'outdoor-architecture',
             },
             features: {
               type: 'array',
               items: { type: 'string' },
-              description: 'Optional scene features/modifiers (e.g. ["water", "foliage", "carved-stone", "twilight", "glazed-tiles", "volumetric-fog", "interiors"])',
+              description: 'Optional scene features/modifiers (e.g. ["neon", "rain", "character", "metal", "foliage", "water", "fog", "interior", "stylized"])',
             },
             lighting: {
               type: 'string',

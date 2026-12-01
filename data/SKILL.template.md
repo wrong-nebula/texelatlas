@@ -7,7 +7,7 @@ description: 3D Look-Dev Director & verified graphics technique guide powered by
 
 A verified index of 434 3D graphics techniques at {{SITE}} with 100% 8-engine support coverage (3,472 cells), measured GPU weights, visual artifact diagnostics, and executable WebGL2/WebGPU presets. Every citation is authority-verified (arXiv, Crossref, GitHub, official engine docs).
 
-> **Rule #1: Do NOT guess a prototype render stack from memory.** Before writing scene or shader code, fetch the compact playbook for your target engine (`< 10 KB`, never truncates) and lock in a complete 6-stage rendering pipeline.
+> **Rule #1: Do NOT guess a prototype render stack from memory.** Before writing scene or shader code, fetch the compact playbook for your target engine (`~10–16 KB`, never truncates) and lock in a complete 6-stage rendering pipeline tailored to your scene.
 
 ---
 
@@ -22,13 +22,13 @@ A verified index of 434 3D graphics techniques at {{SITE}} with 100% 8-engine su
    - Unreal Engine 5: `{{SITE}}/guides/unreal.md`
    - Blender: `{{SITE}}/guides/blender.md`
    - *(Or call MCP tool `texel_scene_recipe({ engine, archetype, features, target_fps })` via `npx -y texelatlas-mcp` for a tailored JSON recipe in one call.)*
-2. **Pick at least 1 verified technique per stage** (never leave Shadows, AO, Surface Micro-Detail, or Tonemapping on flat defaults):
-   - **Sky & IBL:** Physical sky dome baked into prefiltered IBL (`PMREMGenerator` / `split-sum-ibl`) so sky light illuminates shaded surfaces and reflections identically.
-   - **Shadows:** Avoid a single wide orthographic shadow frustum on scenes >20m — prefer `cascaded-shadow-maps` (`CSM`) or `percentage-closer-soft-shadows`.
-   - **AO & Crevice Depth:** Ground architecture and props with `n8ao` or `ground-truth-ambient-occlusion` + `multi-bounce-ambient-occlusion` (so white plaster/marble crevices don't turn muddy gray).
-   - **Surface BRDF & Micro-Detail:** Separate materials physically (`clearcoat-layer` on glazed ceramics/wet stone, authored roughness maps, `parallax-occlusion-mapping` / `reoriented-normal-mapping` on close-up relief, `toksvig-mipmapping` against specular shimmer, `hex-tiling` + `weathering-simulation` to break repetition on 20m+ walls/floors).
-   - **Water, Foliage & Atmosphere:** Use `planar-reflections-oblique-clipping` + `fresnel-schlick-approximation` for reflecting pools (avoid single-frequency sine ripple banding!), `hashed-alpha-testing` (`alphaToCoverage`) for foliage, and `exponential-height-fog` for aerial depth.
-   - **Post & Display:** Always finish in a linear HDR render target (`HalfFloatType` + MSAA) with `agx-tonemapping` (or `khronos-pbr-neutral`), selective HDR `dual-filter-bloom`, and `smaa`/`fxaa` — never double-tonemap.
+2. **Pick at least 1 verified technique per stage** (never leave Shadows, AO, Materials, or Tonemapping on flat defaults — pick the variants that fit your scene genre, whether game world, sci-fi/night, product viewer, character, stylized NPR, or nature):
+   - **Environment & IBL:** Drive coherent indirect lighting and reflections from a prefiltered environment map (`PMREMGenerator` / `split-sum-ibl` from an HDRI, studio rig, or procedural sky/space dome) plus area lights (`ltc-area-lights`) where needed.
+   - **Shadows:** Scale shadow precision to your scene — use `cascaded-shadow-maps` (`CSM`) for large worlds (`> 20m`), or tightly fitted `percentage-closer-soft-shadows` + `contact-shadows` for interiors, characters, and turntables.
+   - **AO & Crevice Depth:** Ground contacts and recesses with `n8ao` or `ground-truth-ambient-occlusion` + `multi-bounce-ambient-occlusion` so bright surfaces don't turn muddy gray.
+   - **Surface BRDF & Micro-Detail:** Separate materials physically (`clearcoat-layer`, `anisotropic-ggx`, `charlie-sheen`, `thin-film-iridescence`, `separable-sss`, or `toon-shading` for NPR), author varied roughness/AO maps, use `parallax-occlusion-mapping` / `reoriented-normal-mapping` on close-up surfaces, `toksvig-mipmapping` against specular shimmer, and `hex-tiling` / `triplanar-mapping` to break UV repetition on wide surfaces.
+   - **Reflections, Cutouts & Volumes (Where Applicable):** Use `screen-space-reflections` for wet streets/glossy floors, `planar-reflections-oblique-clipping` + `fresnel-schlick-approximation` for flat mirrors/water, `hashed-alpha-testing` (`alphaToCoverage`) for alpha cutouts (foliage, hair, fences), and `exponential-height-fog` / `froxel-volumetric-fog` for depth.
+   - **Post & Display:** Always finish in a linear HDR render target (`HalfFloatType` + MSAA) with `agx-tonemapping` (or `khronos-pbr-neutral` for product accuracy), selective HDR `dual-filter-bloom`, and `smaa`/`fxaa` — never double-tonemap.
 
 ---
 
@@ -47,14 +47,14 @@ A verified index of 434 3D graphics techniques at {{SITE}} with 100% 8-engine su
 
 Never declare a 3D scene finished after the first build. Capture **at least 3 real rendered screenshots** (hero establishing shot, close-up surface/material shot, grazing-angle shadow/reflection shot) and run the **8-Point Visual Audit** (`{{SITE}}/guides/scene-audit.md`):
 
-1. **Lighting & IBL contrast** — Are shaded regions illuminated by sky IBL with warm-vs-cool separation, or flat ambient gray?
-2. **Shadow crispness & contact** — Are close-up column/prop bases anchored with crisp shadows, or blurred by an oversized shadow frustum?
-3. **AO & crevice depth** — Are recessed arches, corners, and wall-floor joints grounded without dark halos?
-4. **Material separation** — Do glazed tiles, wet marble, rough plaster, wood, and metal visibly differ in roughness/clearcoat/Fresnel?
-5. **Close-up relief** — Do carved walls and masonry show real parallax/normal depth up close instead of flat textured boxes?
-6. **Macro tiling & weathering** — Are 20m+ floors and walls free of repeating UV grids and anchored by subtle patina/dampness?
-7. **Water, foliage & aerial depth** — Are reflections aligned without concentric ripple banding, foliage free of alpha-test sparkle, and distant silhouettes separated by height fog?
-8. **Highlights & AA** — Do bright lights/horizon highlights roll off smoothly under AgX without clipping or jagged edges?
+1. **Lighting hierarchy & IBL** — Does prefiltered IBL drive coherent ambient light and reflections with intentional key-vs-fill contrast, or flat ambient gray?
+2. **Shadow crispness & grounding** — Are near-camera contacts anchored with sharp shadows, or blurred by an oversized frustum / broken by acne or peter-panning?
+3. **AO & crevice depth** — Are recessed corners, joints, and contact edges grounded without dark halos or muddy gray shading on bright surfaces?
+4. **Material separation** — Do distinct materials (matte vs glossy, metal vs dielectric, cloth, skin, glass, emissive) clearly separate in roughness, clearcoat, and Fresnel without pixel shimmer?
+5. **Close-up surface detail** — Do hero meshes and surfaces show crisp normal/parallax relief and clean silhouettes up close instead of flat textured boxes?
+6. **Macro variation & anti-tiling** — Are wide surfaces (floors, walls, roads, hulls, terrain) free of obvious UV tile repetition and broken up with macro wear/roughness variation?
+7. **Reflections, cutouts & depth (where applicable)** — Are reflective surfaces/water free of clipping or stripe artifacts, alpha cutouts (foliage/hair/fences) shimmer-free, and background layers separated by depth/fog cues?
+8. **Highlights & AA** — Do bright lights, emissives, and highlights roll off smoothly under AgX / Neutral without hue clipping or jagged edges?
 
 **Diagnose any visual defect directly:** Fetch `{{SITE}}/api/v1/symptoms.json` (or call MCP `texel_diagnose({ symptom, engine })`), pick the top 2–3 weakest checkpoints, upgrade the scene with the prescribed TexelAtlas techniques, and re-capture screenshots to verify the improvement.
 

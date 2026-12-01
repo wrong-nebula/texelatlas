@@ -749,7 +749,7 @@ async function main() {
       assert.equal(pbRes.status, 200, '/api/v1/playbooks.json must return 200');
       const pb = await pbRes.json();
       assert.equal(pb.engines.length, 7, 'Expected 7 engines in playbooks.json');
-      assert.equal(pb.archetypes.length, 6, 'Expected 6 archetypes in playbooks.json');
+      assert.equal(pb.archetypes.length, 7, 'Expected 7 archetypes in playbooks.json');
       assert.ok(pb.upgrade_traps.length >= 6, 'Expected >= 6 upgrade traps in playbooks.json');
       assert.equal(pb.scene_audit_checklist.length, 8, 'Expected 8 visual audit checkpoints in playbooks.json');
     });
