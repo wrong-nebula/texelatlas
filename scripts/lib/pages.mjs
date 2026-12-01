@@ -83,7 +83,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const full = title === ctx.CONFIG.name ? title : `${title} · ${ctx.CONFIG.name}`;
   const url = `${ctx.SITE}${path}`;
   const fam = family ? `--fam:var(--c-${family});--fam-ink:var(--t-${family})` : '';
-  const nav = [['/#families', 'Families', 'families'], ['/ideas/', 'Crosses', 'ideas'], ['/studio/', 'Studio', 'studio'], ['/benchmarks/', 'Benchmarks', 'benchmarks'], ['/tools/', 'Tools', 'tools'], ['/choose/', 'Choose', 'choose'], ['/for-agents/', 'For agents', 'agents']];
+  const nav = [['/#families', 'Families', 'families'], ['/diagnose/', 'Diagnose', 'diagnose'], ['/compare/', 'Compare', 'compare'], ['/choose/', 'Choose', 'choose'], ['/benchmarks/', 'Benchmarks', 'benchmarks'], ['/studio/', 'Studio', 'studio'], ['/ideas/', 'Crosses', 'ideas'], ['/tools/', 'Tools', 'tools'], ['/for-agents/', 'For agents', 'agents']];
   const og = ctx.ogManifest?.[path] || (family && ctx.ogManifest?.[`/f/${family}/`]) || ctx.ogManifest?.['/'] || null;
   const ogImg = og?.image ? `${ctx.SITE}${og.image}` : null;
   const ogVid = og?.video ? `${ctx.SITE}${og.video}` : null;
@@ -133,7 +133,7 @@ ${body}
 </main>
 <footer class="site">
   <div>${h(ctx.CONFIG.name)} · <a href="${h(ctx.CONFIG.license?.url || '#')}" rel="license">${h(ctx.CONFIG.license?.name || '')}</a></div>
-  <nav aria-label="Footer"><a href="/index/">A–Z index</a><a href="/sources/">Sources</a><a href="/about/">Method</a><a href="/llms.txt">llms.txt</a><a href="/refs.bib">BibTeX</a></nav>
+  <nav aria-label="Footer"><a href="/diagnose/">Diagnose</a><a href="/compare/">Compare</a><a href="/index/">A–Z index</a><a href="/sources/">Sources</a><a href="/about/">Method</a><a href="/llms.txt">llms.txt</a><a href="/refs.bib">BibTeX</a></nav>
 </footer>
 <script src="/js/site.js" type="module"></script>
 </body>
@@ -330,7 +330,7 @@ ${t.year_introduced ? `<dt>Introduced</dt><dd>${t.year_introduced}</dd>` : ''}
 <dt>Outputs</dt><dd class="io">${t.outputs.map((x) => `<span>${h(x)}</span>`).join('') || '—'}</dd>
 </dl>
 ${t.cost?.notes ? `<p style="font:400 14px/1.5 var(--serif);color:var(--ink-2);margin:0">${h(t.cost.notes)}</p>` : ''}
-${sameStage.length ? `<div><p class="section-title" style="margin-top:0">Similar species</p><ul style="list-style:none;padding:0;margin:0;font:450 14.5px/1.7 var(--sans)">${sameStage.map((id) => `<li><a href="/t/${id}/">${h(ctx.techniques.get(id).title)}</a></li>`).join('')}</ul></div>` : ''}
+${sameStage.length ? `<div><p class="section-title" style="margin-top:0">Similar species</p><ul style="list-style:none;padding:0;margin:0;font:450 14.5px/1.7 var(--sans)">${sameStage.map((id) => `<li><a href="/t/${id}/">${h(ctx.techniques.get(id).title)}</a></li>`).join('')}</ul><p class="tool-aside-more"><a href="/compare/?t=${encodeURIComponent([t.id, ...sameStage.slice(0, 3)].join(','))}">Compare side by side →</a></p></div>` : `<div><p class="tool-aside-more"><a href="/compare/?t=${encodeURIComponent(t.id)}">Compare this technique →</a></p></div>`}
 ${t._tools?.length ? (() => {
   const ranked = t._tools
     .map((id) => ctx.tools.get(id))
@@ -356,7 +356,7 @@ ${(() => {
   const extraMarks = (ctx.submissions?.items || []).filter((s) => s.kind === 'field-mark' && s.technique_id === t.id);
   const baseMarks = t.failure_modes || [];
   if (!baseMarks.length && !extraMarks.length) return '';
-  return `<section id="field-marks"><h2>Field marks</h2><ol class="fieldmarks">${baseMarks.map((f) => `<li>${h(f)}</li>`).join('')}${extraMarks.map((s) => `<li>${h(s.observation)} <span class="who">(${h(s.contributor.handle)}, ${h(s.submitted_at)})</span></li>`).join('')}</ol></section>`;
+  return `<section id="field-marks"><h2>Field marks</h2><ol class="fieldmarks">${baseMarks.map((f) => `<li>${h(f)}</li>`).join('')}${extraMarks.map((s) => `<li>${h(s.observation)} <span class="who">(${h(s.contributor.handle)}, ${h(s.submitted_at)})</span></li>`).join('')}</ol><p class="fieldmarks-diag"><a href="/diagnose/?q=${encodeURIComponent(t.title)}">Diagnose rendering artifacts &amp; remedies →</a></p></section>`;
 })()}
 ${presetsHtml(ctx, t)}
 ${benchmarksHtml(ctx, t)}
@@ -390,7 +390,7 @@ export function home(ctx) {
 <div class="home-range"><p class="section-title">Where it runs</p>${strip(ctx, t, { big: true })}</div>
 ${preferSentences(ctx, t) ? `<div class="home-similar"><p class="section-title">Similar species</p><div class="similar">${ctx.md(preferSentences(ctx, t))}</div></div>` : ''}
 <div class="home-sources"><p class="section-title">Sources</p>${compactRefs(ctx, t, 3)}</div>
-<p class="home-links"><a href="/t/${t.id}/">Full account</a><span aria-hidden="true">·</span><a href="/choose/">Choose by constraints</a><span aria-hidden="true">·</span><a href="/for-agents/">For agents</a></p>
+<p class="home-links"><a href="/t/${t.id}/">Full account</a><span aria-hidden="true">·</span><a href="/diagnose/">Diagnose an artifact</a><span aria-hidden="true">·</span><a href="/compare/">Compare techniques</a><span aria-hidden="true">·</span><a href="/choose/">Choose by constraints</a></p>
 </div>
 ${pf ? `<figure class="plate" data-technique="${h(t.id)}" data-preset="${h(pf.pr.id)}"><img src="${pf.st.proof.image}" alt="Specimen render of the ${h(pf.pr.title)} preset" width="512" height="512" fetchpriority="high"><figcaption><b>Plate ${ctx.plateNumbers?.get(t.id) || ''}.</b> ${h(pf.pr.title)}. <span class="proof">${deco('m-render')}Rendered from the preset</span></figcaption>${t.failure_modes?.length ? `<p class="plate-marks-title">Field marks</p><ol class="fieldmarks plate-marks">${t.failure_modes.slice(0, 4).map((x) => `<li>${h(x)}</li>`).join('')}</ol>` : ''}</figure>` : '<div></div>'}
 </div>
@@ -736,6 +736,8 @@ export function forAgents(ctx) {
 <tr><td><code>/t/&lt;id&gt;.md</code></td><td>One technique: YAML frontmatter, how it works, when to use it, field marks, presets, lineage, crosses, verified sources.</td></tr>
 <tr><td><code>/api/v1/t/&lt;id&gt;.json</code></td><td>The same entry as JSON, sources expanded with per-field provenance.</td></tr>
 <tr><td><a href="/api/v1/choose.json"><code>/api/v1/choose.json</code></a></td><td>Constraint table: stage, realtime, cost, style, dynamic, inputs and outputs, and engine support per technique.</td></tr>
+<tr><td><a href="/api/v1/symptoms.json"><code>/api/v1/symptoms.json</code></a></td><td>Visual rendering symptom catalog (16 artifact archetypes) + full failure-mode index across all ${ctx.techniques.size} techniques. Human guide: <a href="/diagnose/"><code>/diagnose/</code></a>.</td></tr>
+<tr><td><a href="/api/v1/compare-index.json"><code>/api/v1/compare-index.json</code></a></td><td>Normalized side-by-side comparison records (fidelity, GPU weights, dataflow I/O, 8-engine support, field marks) + 12 curated matchups. Human workbench: <a href="/compare/"><code>/compare/</code></a>.</td></tr>
 <tr><td><a href="/api/v1/support.json"><code>/api/v1/support.json</code></a></td><td>Engine support matrix (8 engines) with the switch, the evidence URL and the check date.</td></tr>
 <tr><td><a href="/api/v1/tools.json"><code>/api/v1/tools.json</code></a></td><td>Verified external tools, hosted GPU inference APIs, model hubs, and DCCs mapped to Texel techniques.</td></tr>
 <tr><td><a href="/api/v1/graph.json"><code>/api/v1/graph.json</code></a></td><td>Lineage, related and combination edges.</td></tr>
@@ -1596,6 +1598,283 @@ ${tableRowsHtml}
     body,
     active: 'benchmarks',
     json: '/api/v1/benchmarks.json',
+  });
+}
+
+// ------------------------------------------------------------------ visual symptom diagnostics (/diagnose/)
+export function diagnosePage(ctx) {
+  const idx = ctx.symptomsIndex || { categories: [], archetypes: [], total_failure_modes: 0 };
+  const catCounts = Object.fromEntries(idx.categories.map((c) => [c.id, idx.archetypes.filter((a) => a.category === c.id).length]));
+  const catLabels = Object.fromEntries(idx.categories.map((c) => [c.id, c.label]));
+
+  const cardsHtml = idx.archetypes.map((a) => {
+    const searchBlob = [
+      a.title,
+      a.summary,
+      a.quick_check,
+      catLabels[a.category] || a.category,
+      ...a.culprits.map((c) => `${c.title} ${c.matched_mark}`),
+      ...a.remedies.map((r) => `${r.title} ${r.why}`),
+    ].join(' ').toLowerCase();
+
+    const culpritsHtml = a.culprits.length
+      ? `<div class="diag-sub"><span class="diag-sub-label">Common culprits</span><ul class="diag-culprits">${a.culprits.slice(0, 5).map((c) => `<li><a href="/t/${h(c.id)}/" title="${h(c.matched_mark)}">${h(c.title)}</a></li>`).join('')}${a.culprit_count > 5 ? `<li class="diag-more">+${a.culprit_count - 5} more in corpus</li>` : ''}</ul></div>`
+      : '';
+
+    const remediesHtml = a.remedies.length
+      ? `<div class="diag-sub"><span class="diag-sub-label">Proven remedies</span><ul class="diag-remedies">${a.remedies.map((r) => `<li><a href="/t/${h(r.id)}/">${h(r.title)}</a>${r.weight_x != null ? ` <span class="diag-wt">${fmtBenchWeight(r.weight_x)}×</span>` : ''}<span class="diag-why"> — ${h(r.why)}</span></li>`).join('')}</ul></div>`
+      : '';
+
+    const cmpHref = a.compare_ids.length >= 2 ? `/compare/?t=${encodeURIComponent(a.compare_ids.join(','))}` : '';
+
+    return `<article class="diag-card" id="sym-${h(a.id)}" data-diag-card data-cat="${h(a.category)}" data-search="${h(searchBlob)}">
+  <div class="diag-plate">${a.svg}<span class="diag-cat-tag">${h(catLabels[a.category] || a.category)}</span></div>
+  <div class="diag-body">
+    <div class="diag-head">
+      <h2>${h(a.title)}</h2>
+      <span class="diag-flag">${a.culprit_count} flagged</span>
+    </div>
+    <p class="diag-summary">${h(a.summary)}</p>
+    <p class="diag-check"><strong>Quick check:</strong> ${h(a.quick_check)}</p>
+    ${culpritsHtml}
+    ${remediesHtml}
+    <div class="diag-foot">
+      ${cmpHref ? `<a class="diag-cmp-link" href="${h(cmpHref)}">Compare ${a.compare_ids.length} techniques side by side →</a>` : ''}
+    </div>
+  </div>
+</article>`;
+  }).join('\n');
+
+  const quickExamples = ['shadow acne', 'ghosting', 'fireflies', 'banding', 'light leak', 'shimmer', 'disocclusion', 'z-fighting'];
+
+  const body = `<div class="diag-page">
+<header class="diag-hero">
+  <h1 class="page-title">Diagnose a rendering artifact</h1>
+  <p class="page-intro">Match what is broken on screen against ${idx.archetypes.length} visual artifact plates and all ${idx.total_failure_modes.toLocaleString('en-US')} documented field marks across ${ctx.techniques.size} techniques. Trace the likely culprit, run a 10-second verification check, and jump straight to proven remedies.</p>
+</header>
+
+<section class="diag-toolbar" aria-label="Filter rendering artifacts">
+  <div class="diag-search-row">
+    <label class="diag-search-wrap">
+      <span class="vh">Describe a visual symptom or artifact</span>
+      <input type="search" data-diag-search placeholder="Search symptoms (acne, ghosting…)" aria-label="Search visual symptoms and failure modes">
+    </label>
+    <button type="button" class="bench-reset" data-diag-reset hidden>Clear</button>
+  </div>
+  <div class="diag-examples" aria-label="Example symptoms">
+    <span class="diag-ex-label">Try:</span>
+    ${quickExamples.map((q) => `<button type="button" class="diag-ex-chip" data-diag-example="${h(q)}">${h(q)}</button>`).join('')}
+  </div>
+  <div class="bench-pills" role="group" aria-label="Filter by rendering stage" data-diag-cats>
+    <button type="button" class="bench-pill active" data-diag-cat="all" aria-pressed="true">All <span class="n">${idx.archetypes.length}</span></button>
+    ${idx.categories.map((c) => `<button type="button" class="bench-pill" data-diag-cat="${h(c.id)}" aria-pressed="false">${h(c.label)} <span class="n">${catCounts[c.id] || 0}</span></button>`).join('')}
+  </div>
+</section>
+
+<section class="diag-corpus" data-diag-corpus hidden aria-live="polite">
+  <div class="bench-section-head">
+    <h2 class="section-title" data-diag-corpus-title>Matching field marks across all ${ctx.techniques.size} techniques</h2>
+    <a class="diag-cmp-link" data-diag-corpus-compare hidden href="/compare/">Compare top matches →</a>
+  </div>
+  <ul class="diag-corpus-list" data-diag-corpus-list></ul>
+</section>
+
+<section class="diag-section" aria-labelledby="diag-plates-h">
+  <div class="bench-section-head">
+    <h2 id="diag-plates-h" class="section-title">Visual artifact key</h2>
+    <span class="bench-count" data-diag-count aria-live="polite">${idx.archetypes.length} visual plates</span>
+  </div>
+  <div class="diag-grid" data-diag-grid>
+${cardsHtml}
+  </div>
+  <p class="diag-empty" data-diag-empty hidden>No visual plate matches that filter. Check the full corpus field-mark matches above, or <button type="button" class="link-btn" data-diag-reset-inline>show all ${idx.archetypes.length} plates</button>.</p>
+</section>
+
+<section class="diag-api-note">
+  <p>Machine-readable symptom taxonomy &amp; all ${idx.total_failure_modes.toLocaleString('en-US')} field marks: <a href="/api/v1/symptoms.json"><code>/api/v1/symptoms.json</code></a> · Need to weigh tradeoffs between remedies? Open the <a href="/compare/">head-to-head comparator</a>.</p>
+</section>
+</div>
+<script src="/js/diagnose.js" type="module"></script>`;
+
+  return shell(ctx, {
+    title: 'Diagnose rendering artifacts',
+    description: `Visual rendering artifact field guide: match ${idx.archetypes.length} visual symptom plates and ${idx.total_failure_modes} failure modes across ${ctx.techniques.size} 3D techniques to culprits and proven fixes.`,
+    path: '/diagnose/',
+    body,
+    active: 'diagnose',
+    json: '/api/v1/symptoms.json',
+  });
+}
+
+// ------------------------------------------------------------------ head-to-head comparator (/compare/)
+function renderStaticCompareTable(ctx, items) {
+  const FID_SHORT = {
+    'faithful-pass': 'Faithful pass',
+    'reduced-sandbox': 'Reduced sandbox',
+    'conceptual-diagram': 'Visual diagram',
+    'parameter-only': 'Parameters only',
+    none: 'No live shader',
+  };
+  const maxW = Math.max(1, ...items.map((x) => (x.benchmark_eligible && x.gpu_weight ? x.gpu_weight.weight_x : 0)));
+
+  const colHeads = items.map((x) => {
+    const img = x.specimen_image
+      ? `<img src="${h(x.specimen_image)}" alt="${x.specimen_kind === 'render' ? `Specimen render of ${h(x.title)}` : `Illustration of ${h(x.title)}`}" width="160" height="160" loading="lazy">`
+      : `<div class="cmp-thumb-empty" aria-hidden="true">${h(SHORT[x.domain] || x.domain)}</div>`;
+    return `<th scope="col" class="cmp-col-head" style="--fam:var(--c-${h(x.domain)})">
+      <div class="cmp-card-top">
+        <a class="cmp-thumb" href="/t/${h(x.id)}/">${img}</a>
+        <div class="cmp-card-meta">
+          <span class="cmp-fam"><span class="fam-dot" aria-hidden="true"></span>${h(SHORT[x.domain] || x.domain_title)}</span>
+          <a class="cmp-title" href="/t/${h(x.id)}/">${h(x.title)}</a>
+          ${x.authority ? `<span class="cmp-auth">${h(x.authority)}</span>` : ''}
+        </div>
+      </div>
+    </th>`;
+  }).join('');
+
+  const row = (label, cells, { diff = true, rowClass = '' } = {}) =>
+    `<tr class="${h(rowClass)}"${diff ? ' data-cmp-diff="1"' : ' data-cmp-diff="0"'}><th scope="row">${label}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+
+  const allSame = (vals) => vals.every((v) => v === vals[0]);
+
+  const stageVals = items.map((x) => `${STAGE[x.stage] || x.stage} · ${REALTIME[x.realtime] || x.realtime}`);
+  const costVals = items.map((x) => x.cost ? (COST[x.cost] || x.cost) : '—');
+  const fidVals = items.map((x) => x.execution_fidelity);
+
+  const gpuCells = items.map((x) => {
+    if (!x.gpu_weight) return '<span class="cmp-muted">Not benchmarked</span>';
+    if (!x.benchmark_eligible) {
+      return `<span class="cmp-fid-note">Visual diagram (${fmtBenchWeight(x.gpu_weight.weight_x)}× proxy — excluded from shader ranking)</span>`;
+    }
+    const pct = Math.max(6, Math.min(100, Math.round((x.gpu_weight.weight_x / maxW) * 100)));
+    const extra = [
+      x.gpu_weight.l4 ? `L4 ${fmtBenchWeight(x.gpu_weight.l4.weight_x)}×` : '',
+      x.gpu_weight.a100 ? `A100 ${fmtBenchWeight(x.gpu_weight.a100.weight_x)}×` : '',
+    ].filter(Boolean).join(' · ');
+    return `<div class="cmp-wt-cell">
+      <strong>${fmtBenchWeight(x.gpu_weight.weight_x)}×</strong>
+      <span class="cmp-tier">${h(x.gpu_weight.tier)}</span>
+      <span class="cmp-ms">${x.gpu_weight.p50_ms.toFixed(2)} ms p50</span>
+      <span class="cmp-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
+      ${extra ? `<span class="cmp-gpu-alt">${h(extra)}</span>` : ''}
+    </div>`;
+  });
+
+  const engineRows = ENGINES.map(([engKey, engLabel]) => {
+    const lvls = items.map((x) => x.support?.[engKey]?.level || 'unknown');
+    const cells = items.map((x) => {
+      const s = x.support?.[engKey] || { level: 'unknown', how: null };
+      const lv = LEVEL[s.level] || LEVEL.unknown;
+      return `<div class="cmp-eng-cell lvl-${s.level === 'n/a' ? 'none' : h(s.level)}">${mark(lv[0], lv[1])}<span>${h(lv[1])}</span>${s.how ? `<code class="cmp-how">${h(s.how)}</code>` : ''}</div>`;
+    });
+    return row(h(engLabel), cells, { diff: !allSame(lvls), rowClass: 'cmp-eng-row' });
+  }).join('\n');
+
+  // Check pairwise dataflow compatibility
+  const links = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = 0; j < items.length; j++) {
+      if (i === j) continue;
+      const shared = (items[i].outputs || []).filter((o) => (items[j].inputs || []).includes(o));
+      if (shared.length) links.push(`${items[i].title} → ${items[j].title} (${shared.slice(0, 2).join(', ')})`);
+    }
+  }
+
+  return `<div class="cmp-table-wrap">
+  <table class="cmp-table">
+    <thead>
+      <tr><th scope="col" class="cmp-corner">Attribute</th>${colHeads}</tr>
+    </thead>
+    <tbody>
+      ${row('Summary', items.map((x) => `<p class="cmp-text">${h(x.summary)}</p>`), { diff: true })}
+      ${row('Stage &amp; speed', stageVals.map((v) => h(v)), { diff: !allSame(stageVals) })}
+      ${row('Execution fidelity', items.map((x) => `<span class="bench-fid bench-fid-${h(x.execution_fidelity)}">${h(FID_SHORT[x.execution_fidelity] || x.fidelity_label)}</span>`), { diff: !allSame(fidVals) })}
+      ${row('Measured GPU weight <small>(T4 1080p)</small>', gpuCells, { diff: true })}
+      ${row('Estimated cost', items.map((x) => `<strong>${h(x.cost ? (COST[x.cost] || x.cost) : '—')}</strong>${x.cost_notes ? `<p class="cmp-subtext">${h(x.cost_notes)}</p>` : ''}`), { diff: !allSame(costVals) })}
+      ${row('When to choose', items.map((x) => `<p class="cmp-text">${h(x.when_to_use || '—')}</p>`), { diff: true })}
+      ${row('Inputs', items.map((x) => x.inputs?.length ? `<div class="cmp-io">${x.inputs.map((i) => `<code>${h(i)}</code>`).join(' ')}</div>` : '<span class="cmp-muted">—</span>'), { diff: true })}
+      ${row('Outputs', items.map((x) => x.outputs?.length ? `<div class="cmp-io">${x.outputs.map((o) => `<code>${h(o)}</code>`).join(' ')}</div>` : '<span class="cmp-muted">—</span>'), { diff: true })}
+      ${row('Field marks <small>(failure modes)</small>', items.map((x) => x.failure_modes?.length ? `<ul class="cmp-marks">${x.failure_modes.slice(0, 3).map((m) => `<li>${h(m)}</li>`).join('')}</ul>` : '<span class="cmp-muted">—</span>'), { diff: true })}
+      <tr class="cmp-group-row"><th scope="colgroup" colspan="${items.length + 1}">Engine &amp; API support</th></tr>
+      ${engineRows}
+    </tbody>
+  </table>
+</div>
+${links.length ? `<div class="cmp-compat"><strong>Pipeline compatibility detected:</strong> ${h(links.slice(0, 4).join(' · '))}</div>` : ''}`;
+}
+
+export function comparePage(ctx) {
+  const cmp = ctx.compareIndex || { count: 0, curated: [], items: [] };
+  const byId = new Map(cmp.items.map((x) => [x.id, x]));
+  const defaultMatchup = cmp.curated[0] || { title: 'Real-Time Soft Shadows', ids: cmp.items.slice(0, 3).map((x) => x.id) };
+  const defaultItems = defaultMatchup.ids.map((id) => byId.get(id)).filter(Boolean);
+
+  const curatedHtml = cmp.curated.map((c, idx) =>
+    `<a class="cmp-preset${idx === 0 ? ' active' : ''}" href="/compare/?t=${encodeURIComponent(c.ids.join(','))}" data-cmp-preset="${h(c.ids.join(','))}" data-cmp-preset-id="${h(c.id)}"><strong>${h(c.title)}</strong><span>${h(c.subtitle)}</span></a>`
+  ).join('\n');
+
+  const body = `<div class="cmp-page">
+<header class="cmp-hero">
+  <h1 class="page-title">Compare techniques</h1>
+  <p class="page-intro">Put 2 to 4 rendering techniques side by side across Execution Fidelity, normalized NVIDIA T4/L4/A100 GPU weights, 8-engine support, pipeline I/O, documented field marks, and synchronized WebGL2 shader previews.</p>
+</header>
+
+<section class="cmp-curated" aria-labelledby="cmp-curated-h">
+  <h2 id="cmp-curated-h" class="section-title">Canonical matchups</h2>
+  <div class="cmp-preset-grid" data-cmp-presets>
+${curatedHtml}
+  </div>
+</section>
+
+<section class="cmp-workbench" aria-label="Comparison controls" data-cmp-workbench>
+  <div class="cmp-picker-bar">
+    <div class="cmp-chips" data-cmp-chips aria-label="Selected techniques">
+      ${defaultItems.map((x) => `<span class="cmp-chip" style="--fam:var(--c-${h(x.domain)})" data-cmp-chip="${h(x.id)}"><span class="fam-dot" aria-hidden="true"></span><span>${h(x.title)}</span></span>`).join('')}
+    </div>
+    <div class="cmp-add-wrap" data-cmp-add-wrap hidden>
+      <label class="vh" for="cmp-add-input">Add a technique to compare (max 4)</label>
+      <input id="cmp-add-input" type="search" data-cmp-add placeholder="Add technique (up to 4)…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmp-add-list">
+      <div id="cmp-add-list" class="cmp-add-list" role="listbox" hidden></div>
+    </div>
+  </div>
+  <div class="cmp-actions" data-cmp-actions hidden>
+    <label class="cmp-toggle"><input type="checkbox" data-cmp-diff-only> <span>Highlight differences</span></label>
+    <label class="cmp-gpu-select">GPU <select data-cmp-gpu aria-label="Reference GPU"><option value="t4">NVIDIA T4</option><option value="l4">NVIDIA L4</option><option value="a100">NVIDIA A100</option></select></label>
+    <button type="button" class="cmp-btn" data-cmp-live-btn>Run live WebGL2 preview</button>
+    <button type="button" class="cmp-btn" data-cmp-copy>Copy permalink</button>
+    <a class="cmp-btn cmp-btn-link" data-cmp-studio href="/studio/#nodes=${encodeURIComponent(defaultItems.map((x) => x.id).join(','))}">Open in Studio</a>
+  </div>
+</section>
+
+<section class="cmp-live-stage" data-cmp-live-stage hidden aria-label="Live WebGL2 side-by-side shader preview">
+  <div class="cmp-live-bar">
+    <strong class="cmp-live-title">Synchronized WebGL2 preview</strong>
+    <div class="cmp-live-btns">
+      <button type="button" class="cmp-btn" data-cmp-live-pause>Pause</button>
+      <button type="button" class="cmp-btn" data-cmp-live-close>Close live preview</button>
+    </div>
+  </div>
+  <div class="cmp-live-grid" data-cmp-live-grid></div>
+</section>
+
+<section class="cmp-results" data-cmp-results aria-live="polite">
+${renderStaticCompareTable(ctx, defaultItems)}
+</section>
+
+<section class="diag-api-note">
+  <p>Machine-readable comparison dataset: <a href="/api/v1/compare-index.json"><code>/api/v1/compare-index.json</code></a> · Looking for what broke a render? Try <a href="/diagnose/">Diagnose a rendering artifact</a>.</p>
+</section>
+</div>
+<script src="/js/compare.js" type="module"></script>`;
+
+  return shell(ctx, {
+    title: 'Compare techniques',
+    description: `Side-by-side 3D technique comparator across ${cmp.count} techniques: Execution Fidelity, NVIDIA T4/L4/A100 GPU weights, 8-engine support, pipeline I/O, field marks, and WebGL2 previews.`,
+    path: '/compare/',
+    body,
+    active: 'compare',
+    json: '/api/v1/compare-index.json',
   });
 }
 

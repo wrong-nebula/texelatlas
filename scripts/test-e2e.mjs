@@ -59,12 +59,16 @@ async function main() {
     await step('Static-first: key pages render completely with JavaScript disabled', async () => {
       const ctx = await browser.newContext({ javaScriptEnabled: false });
       const page = await ctx.newPage();
-      for (const route of ['/', '/t/anisotropic-kuwahara/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/benchmarks/', '/choose/', '/tools/', '/for-agents/']) {
+      for (const route of ['/', '/t/anisotropic-kuwahara/', '/diagnose/', '/compare/', '/ideas/', '/ideas/variance-aware-toon-bands/', '/studio/', '/benchmarks/', '/choose/', '/tools/', '/for-agents/']) {
         const res = await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
         assert.equal(res.status(), 200, `${route} returned ${res.status()}`);
         const h1 = await page.locator('h1').first().textContent();
         assert.ok(h1 && h1.trim().length > 2, `${route} missing H1`);
       }
+      await page.goto(BASE + '/diagnose/', { waitUntil: 'domcontentloaded' });
+      assert.equal(await page.locator('[data-diag-card]').count(), 16, '/diagnose/ expected 16 static visual artifact cards with JS off');
+      await page.goto(BASE + '/compare/', { waitUntil: 'domcontentloaded' });
+      assert.ok((await page.locator('.cmp-table thead th.cmp-col-head').count()) >= 3, '/compare/ expected static comparison columns with JS off');
       await page.goto(BASE + '/benchmarks/', { waitUntil: 'domcontentloaded' });
       assert.ok((await page.locator('[data-bench-histogram]').count()) === 1, '/benchmarks/ missing inline SVG histogram with JS off');
       const benchRows = await page.locator('[data-bench-table] tbody tr').count();
@@ -358,9 +362,88 @@ async function main() {
       assert.equal(planA100.stages.length, 3, `Expected 3 stages in a100 plan, got ${planA100.stages.length}`);
     });
 
+    // 7. Visual Artifact Diagnostics (/diagnose/) & Head-to-Head Comparator (/compare/)
+    await step('Step 2: /diagnose/ visual symptom matcher & /compare/ head-to-head workbench + live WebGL2', async () => {
+      const symptomsApi = await (await fetch(`${BASE}/api/v1/symptoms.json`)).json();
+      assert.equal(symptomsApi.archetype_count, 16, `Expected 16 archetypes, got ${symptomsApi.archetype_count}`);
+      assert.ok(symptomsApi.total_failure_modes >= 1800, `Expected >= 1800 failure modes, got ${symptomsApi.total_failure_modes}`);
+
+      const cmpApi = await (await fetch(`${BASE}/api/v1/compare-index.json`)).json();
+      assert.equal(cmpApi.count, 434, `Expected 434 techniques in compare-index.json, got ${cmpApi.count}`);
+      assert.ok(cmpApi.curated.length >= 10, `Expected >= 10 curated comparisons, got ${cmpApi.curated.length}`);
+
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      // /diagnose/ interactive category filter + full-corpus field-mark search
+      await page.goto(`${BASE}/diagnose/`, { waitUntil: 'networkidle' });
+      assert.equal(await page.locator('[data-diag-card]:not([hidden])').count(), 16, 'Expected 16 visible symptom cards initially');
+      await page.locator('[data-diag-cat="shadows"]').click();
+      const shadowCards = await page.locator('[data-diag-card]:not([hidden])').count();
+      assert.ok(shadowCards >= 2 && shadowCards < 16, `Expected shadows filter to narrow cards (${shadowCards})`);
+
+      await page.locator('[data-diag-example="ghosting"]').click();
+      await page.locator('[data-diag-corpus]').waitFor({ state: 'visible', timeout: 8000 });
+      const corpusHits = await page.locator('.diag-corpus-item').count();
+      assert.ok(corpusHits >= 3, `Expected >= 3 corpus field-mark matches for "ghosting", got ${corpusHits}`);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const diagOverflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(diagOverflow.sw <= diagOverflow.iw, `Mobile 390x844 overflow on /diagnose/: ${JSON.stringify(diagOverflow)}`);
+
+      // /compare/ URL hydration (?ids=...), combobox add, GPU switch, diff-only toggle, live WebGL2 preview
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${BASE}/compare/?ids=smaa,fxaa`, { waitUntil: 'networkidle' });
+      await page.locator('[data-cmp-add]').waitFor({ state: 'visible', timeout: 8000 });
+      assert.equal(await page.locator('[data-cmp-chip]').count(), 2, 'Expected 2 selected chips from ?ids= URL');
+
+      // Add a 3rd technique via search combobox
+      await page.locator('[data-cmp-add]').fill('toon shading');
+      const opt = page.locator('#cmp-add-list [data-add-id="toon-shading"]');
+      await opt.waitFor({ state: 'visible', timeout: 5000 });
+      await opt.click();
+      assert.equal(await page.locator('[data-cmp-chip]').count(), 3, 'Expected 3 selected chips after adding toon-shading');
+      assert.ok(page.url().includes('toon-shading'), `Expected URL sync with toon-shading, got ${page.url()}`);
+
+      // Toggle Highlight differences and switch GPU reference
+      await page.locator('[data-cmp-diff-only]').check();
+      assert.equal(await page.locator('.cmp-table.cmp-diff-only').count(), 1, 'Expected .cmp-diff-only class on table');
+      await page.locator('[data-cmp-gpu]').selectOption('l4');
+      assert.ok((await page.locator('.cmp-table').textContent()).includes('L4 1080p'), 'Expected L4 1080p header after GPU switch');
+
+      // Launch live WebGL2 side-by-side preview and verify non-blank canvases
+      await page.locator('[data-cmp-live-btn]').click();
+      await page.locator('[data-cmp-live-stage]').waitFor({ state: 'visible', timeout: 8000 });
+      await page.waitForTimeout(450);
+      const liveStats = await page.evaluate(() => {
+        const canvases = [...document.querySelectorAll('.cmp-live-grid canvas')];
+        return canvases.map((c) => {
+          const gl = c.getContext('webgl2');
+          if (!gl) return { ok: false };
+          const px = new Uint8Array(32 * 32 * 4);
+          gl.readPixels(160, 100, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          let sum = 0;
+          for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
+          return { ok: sum > 100 };
+        });
+      });
+      assert.ok(liveStats.length === 3 && liveStats.every((s) => s.ok), `Expected 3 non-blank live WebGL2 comparison canvases, got ${JSON.stringify(liveStats)}`);
+      await page.locator('[data-cmp-live-close]').click();
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const cmpOverflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(cmpOverflow.sw <= cmpOverflow.iw, `Mobile 390x844 overflow on /compare/: ${JSON.stringify(cmpOverflow)}`);
+
+      assert.equal(errors.length, 0, `/diagnose/ & /compare/ page errors: ${errors.join('; ')}`);
+      await ctx.close();
+    });
+
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);
   } finally {
     await browser.close();
+    server.closeAllConnections?.();
     server.close();
   }
 }

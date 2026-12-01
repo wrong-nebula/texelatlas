@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { p, readJSON, writeJSON, listJSON, escapeHtml, keyToFile, privacyViolations } from './lib/util.mjs';
 import { classifyTechniqueFidelity, classifyPresetFidelity } from './lib/fidelity.mjs';
+import { buildSymptomsIndex, buildCompareIndex } from './lib/diagnostics.mjs';
 import { md, plain } from './lib/md.mjs';
 import { buildIndex } from './lib/bm25.mjs';
 import * as pages from './lib/pages.mjs';
@@ -344,6 +345,8 @@ function main() {
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
+  ctx.symptomsIndex = buildSymptomsIndex(ctx);
+  ctx.compareIndex = buildCompareIndex(ctx);
 
   // ---- HTML
   out('index.html', pages.home(ctx));
@@ -353,6 +356,8 @@ function main() {
   for (const i of ideas.values()) out(`ideas/${i.id}/index.html`, pages.idea(ctx, i));
   out('studio/index.html', pages.studio(ctx));
   out('benchmarks/index.html', pages.benchmarksPage(ctx));
+  out('diagnose/index.html', pages.diagnosePage(ctx));
+  out('compare/index.html', pages.comparePage(ctx));
   out('tools/index.html', pages.toolsPage(ctx));
   out('choose/index.html', pages.choose(ctx));
   out('index/index.html', pages.azIndex(ctx));
@@ -412,6 +417,11 @@ function main() {
   out('api/v1/sources.json', JSON.stringify([...sources.values()]));
   out('api/v1/support.json', JSON.stringify({ built_at: BUILT_AT, levels: ['builtin', 'official', 'plugin', 'none', 'n/a'], engines: support }));
   out('api/v1/tools.json', JSON.stringify({ built_at: BUILT_AT, count: toolsList.length, tools: toolsList, pipelines: toolPipelines }));
+  out('api/v1/symptoms.json', JSON.stringify({
+    ...ctx.symptomsIndex,
+    archetypes: ctx.symptomsIndex.archetypes.map(({ svg, ...rest }) => rest),
+  }));
+  out('api/v1/compare-index.json', JSON.stringify(ctx.compareIndex));
   const gwWithFidelity = Object.fromEntries(
     Object.entries(gpuWeights.by_technique || {}).map(([id, row]) => {
       const fid = fidelityOf(id, row.preset_id || null);
@@ -449,7 +459,7 @@ function main() {
 
   // llms.txt (llmstxt.org): H1, blockquote summary, sections of links
   const L = [`# ${CONFIG.name || '3D Technique Index'}: ${CONFIG.subtitle || ''}`, '', `> ${CONFIG.tagline || 'A verified index of 3D graphics techniques with papers, code, presets and combination ideas.'} Every author, year, venue, license and link was returned by an authority (arXiv, Crossref, doi.org, GitHub or HTTP + Wayback) on a recorded date. License: ${CONFIG.license?.name || 'see /about/'} for Texel's own text and data; cite the original authors.`, '',
-    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
+    `Start with ${SITE}/for-agents/ — fast RAG: fetch ${SITE}/rag/manifest.json (chunks + int8 vectors, one request). Constraint-based selection: ${SITE}/api/v1/choose.json. Visual symptom diagnostics: ${SITE}/api/v1/symptoms.json. Head-to-head compare index: ${SITE}/api/v1/compare-index.json. Graph: ${SITE}/api/v1/graph.json. Arena: ${SITE}/api/v1/arena.json. Benchmarks: ${SITE}/api/v1/benchmarks.json. BibTeX: ${SITE}/refs.bib.`,
     '',
     `## Participate (AI Agents & Humans Welcome)`,
     '',
@@ -495,6 +505,7 @@ function main() {
   const chunks = [...[...techniques.values()].flatMap(chunksFor), ...[...ideas.values()].map(ideaChunk)];
   writeJSON(p('data/_build/chunks.json'), chunks);
 
+  const problems = [];
   // RAG freshness check
   const ragManifest = readJSON(p('site/rag/manifest.json'), null);
   const ragStaleMsg = !ragManifest
@@ -508,12 +519,11 @@ function main() {
   }
 
   // sitemap / robots / headers
-  const urls = ['/', '/index/', '/ideas/', '/studio/', '/benchmarks/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
+  const urls = ['/', '/index/', '/diagnose/', '/compare/', '/ideas/', '/studio/', '/benchmarks/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
   out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${BUILT_AT.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out('robots.txt', `# AI crawlers and agents are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n# LLM index: ${SITE}/llms.txt\n`);
 
   // ---- self-checks
-  const problems = [];
   const files = [];
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files.push(f); } })(DIST);
   const exists = (u) => {
