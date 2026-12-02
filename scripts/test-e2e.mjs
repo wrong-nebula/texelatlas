@@ -282,7 +282,7 @@ async function main() {
       await toolsCtx.close();
       const chooseData = await (await fetch(`${BASE}/api/v1/choose.json`)).json();
       const chooseRows = Array.isArray(chooseData) ? chooseData : (chooseData.rows || []);
-      assert.ok(chooseRows.length >= 434 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=434 rows & live flags, got ${chooseRows.length}`);
+      assert.ok(chooseRows.length >= 450 && chooseRows.some((r) => r.live), `Expected /api/v1/choose.json with >=450 rows & live flags, got ${chooseRows.length}`);
       assert.ok(Array.isArray(chooseData.blueprints) && chooseData.blueprints.length >= 6, 'Expected >= 6 starter blueprints in /api/v1/choose.json');
       assert.ok(Array.isArray(chooseData.scaffold_engines) && chooseData.scaffold_engines.length === 6, 'Expected 6 scaffold engines in /api/v1/choose.json');
       const chooseHtml = await (await fetch(`${BASE}/choose/`)).text();
@@ -437,7 +437,7 @@ async function main() {
       // Resources & prompts
       assert.equal(byId[16].result.resources.length, 3);
       const ov = JSON.parse(byId[17].result.contents[0].text);
-      assert.equal(ov.techniques, 434);
+      assert.equal(ov.techniques, 450);
       assert.equal(byId[18].result.prompts.length, 4);
       assert.ok(byId[19].result.messages[0].content.text.includes('texel_diagnose'));
       const recipe = JSON.parse(byId[20].result.content[0].text);
@@ -476,7 +476,7 @@ async function main() {
       assert.ok(symptomsApi.total_failure_modes >= 1800, `Expected >= 1800 failure modes, got ${symptomsApi.total_failure_modes}`);
 
       const cmpApi = await (await fetch(`${BASE}/api/v1/compare-index.json`)).json();
-      assert.equal(cmpApi.count, 434, `Expected 434 techniques in compare-index.json, got ${cmpApi.count}`);
+      assert.equal(cmpApi.count, 450, `Expected 450 techniques in compare-index.json, got ${cmpApi.count}`);
       assert.ok(cmpApi.curated.length >= 10, `Expected >= 10 curated comparisons, got ${cmpApi.curated.length}`);
 
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -561,8 +561,8 @@ async function main() {
           if (['builtin', 'official', 'plugin'].includes(lvl)) activeCounts[eng]++;
         }
       }
-      assert.equal(rows.length, 434, `Expected 434 techniques in /api/v1/choose.json, got ${rows.length}`);
-      assert.equal(unknownCells, 0, `Expected 0 unknown engine cells across 3,472 cells, got ${unknownCells}`);
+      assert.equal(rows.length, 450, `Expected 450 techniques in /api/v1/choose.json, got ${rows.length}`);
+      assert.equal(unknownCells, 0, `Expected 0 unknown engine cells across 3,600 cells, got ${unknownCells}`);
       assert.ok(activeCounts.webgpu >= 11, `Expected webgpu active >= 11, got ${activeCounts.webgpu}`);
       assert.ok(activeCounts.metal >= 20, `Expected metal active >= 20, got ${activeCounts.metal}`);
       assert.ok(activeCounts.babylonjs >= 100, `Expected babylonjs active >= 100, got ${activeCounts.babylonjs}`);
@@ -755,6 +755,39 @@ async function main() {
       assert.equal(pb.archetypes.length, 7, 'Expected 7 archetypes in playbooks.json');
       assert.ok(pb.upgrade_traps.length >= 6, 'Expected >= 6 upgrade traps in playbooks.json');
       assert.equal(pb.scene_audit_checklist.length, 8, 'Expected 8 visual audit checkpoints in playbooks.json');
+    });
+
+    // 11. TexelBench (/bench/, /api/v1/bench.json, Before/After slider) + 450-technique Frontier Expansion
+    await step('Expansion 1+3: TexelBench (/bench/, Before/After slider, /api/v1/bench.json) & 450-technique Frontier Corpus', async () => {
+      const benchApi = await (await fetch(`${BASE}/api/v1/bench.json`)).json();
+      assert.equal(benchApi.challenges.length, 10, `Expected 10 TexelBench challenges, got ${benchApi.challenges.length}`);
+      assert.ok(benchApi.runs.length >= 1 && benchApi.runs[0].variants.length === 3, 'Expected verified 3-variant A/B/C run in /api/v1/bench.json');
+
+      for (const id of ['foveated-rendering-vrs', 'threejs-tsl-node-materials', 'sugar-surface-aligned-gaussians', 'rgb-x-intrinsic-decomposition']) {
+        const tRes = await fetch(`${BASE}/t/${id}/`);
+        assert.equal(tRes.status, 200, `/t/${id}/ returned ${tRes.status}`);
+      }
+
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+
+      await page.goto(`${BASE}/bench/`, { waitUntil: 'networkidle' });
+      assert.ok(await page.locator('[data-bench-compare]').isVisible(), 'Expected interactive Before/After comparator on /bench/');
+      assert.equal(await page.locator('.bench-chal').count(), 10, 'Expected 10 canonical challenge cards on /bench/');
+      await page.locator('[data-bench-cam="grazing"]').click();
+      const rightSrc = await page.locator('[data-bench-img-right]').getAttribute('src');
+      assert.ok(rightSrc.includes('grazing'), `Expected grazing screenshot after camera click, got ${rightSrc}`);
+      await page.locator('[data-bench-left="variant-b"]').click();
+      const leftSrc = await page.locator('[data-bench-img-left]').getAttribute('src');
+      assert.ok(leftSrc.includes('variant-b-grazing'), `Expected variant-b grazing shot after baseline toggle, got ${leftSrc}`);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const ov = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.ok(ov.sw <= ov.iw, `Mobile 390x844 overflow on /bench/: ${JSON.stringify(ov)}`);
+      assert.equal(errors.length, 0, `/bench/ page errors: ${errors.join('; ')}`);
+      await ctx.close();
     });
 
     console.log(`\nALL ${passed}/${passed} E2E PROOF BAR CHECKS PASSED.`);

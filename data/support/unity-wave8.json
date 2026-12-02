@@ -1,0 +1,77 @@
+{
+  "engine": "unity",
+  "engine_version": "6.0",
+  "cells": {
+    "sugar-surface-aligned-gaussians": {
+      "level": "none",
+      "note": "Offline Python/PyTorch surface-aligned 3DGS mesh extraction; export standard glTF/OBJ meshes for engine playback."
+    },
+    "gaussian-opacity-fields": {
+      "level": "none",
+      "note": "Offline CUDA/PyTorch tetrahedral surface extraction; import extracted mesh assets into engine."
+    },
+    "relightable-3d-gaussian": {
+      "level": "none",
+      "note": "Research CUDA/PyTorch inverse-rendering splat pipeline; no built-in native engine node."
+    },
+    "gs-ir-inverse-rendering": {
+      "level": "none",
+      "note": "Research CUDA/PyTorch deferred 3DGS inverse-rendering pipeline; no built-in engine node."
+    },
+    "scaffold-gs": {
+      "level": "none",
+      "note": "Research PyTorch anchor-based 3DGS format; requires custom decoder or conversion to standard 3DGS."
+    },
+    "gaussian-shader-reflective-splats": {
+      "level": "none",
+      "note": "Research PyTorch reflective Gaussian splat shader; no built-in engine primitive."
+    },
+    "marigold-monocular-depth": {
+      "level": "none",
+      "note": "Offline PyTorch/Diffusers monocular depth estimation; import resulting depth textures."
+    },
+    "rgb-x-intrinsic-decomposition": {
+      "level": "none",
+      "note": "Offline diffusion intrinsic decomposition/relighting model; import extracted PBR texture maps."
+    },
+    "matfuse-diffusion-pbr": {
+      "level": "none",
+      "note": "Offline diffusion PBR material generator; import generated albedo/normal/roughness maps."
+    },
+    "gpu-work-graphs": {
+      "level": "none",
+      "note": "Direct3D 12 Shader Model 6.8 / VK_AMDX_shader_enqueue hardware feature; not exposed as a built-in switch here."
+    },
+    "threejs-tsl-node-materials": {
+      "level": "none",
+      "note": "Specific to Three.js WebGPU/WebGL2 node material architecture."
+    },
+    "foveated-rendering-vrs": {
+      "level": "builtin",
+      "since": "Unity 6 / URP 17",
+      "how": "XRDisplaySubsystem.foveatedRenderingLevel and Variable Rate Shading",
+      "evidence": [
+        {
+          "url": "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/XR.XRDisplaySubsystem-foveatedRenderingLevel.html",
+          "match": "foveatedRenderingLevel"
+        }
+      ]
+    },
+    "sdf-collision-local-optimization": {
+      "level": "none",
+      "note": "Custom GPU Frank-Wolfe triangle-SDF contact solver; requires custom physics/compute integration."
+    },
+    "cosserat-rods-pbd": {
+      "level": "none",
+      "note": "Custom GPU quaternion Cosserat rod XPBD solver; requires custom compute/physics implementation."
+    },
+    "neural-physics-subspaces": {
+      "level": "none",
+      "note": "Research PyTorch data-free neural subspace elastodynamics; requires custom runtime MLP inference."
+    },
+    "learned-motion-matching": {
+      "level": "none",
+      "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "id": "threejs-cyberpunk-alley-ab",
+  "challenge_id": "cyberpunk-rain-alley",
+  "title": "Three.js r187 Playbook Writing A/B/C Study",
+  "date": "2026-12-01",
+  "engine": "threejs",
+  "engine_version": "r187",
+  "model": "gemini-4-neon-high",
+  "hardware": "Apple M1 (ANGLE Metal WebGL2, 1280×720)",
+  "methodology": "Three independent blind subagents on the same model and identical prompt, each given only its assigned Three.js playbook variant. All scenes compiled and captured in headless Chromium on Apple M1 Metal WebGL2 across 3 identical camera presets (hero, closeup, grazing) with zero external CDN assets.",
+  "variants": [
+    {
+      "id": "variant-1",
+      "code_label": "Variant 1",
+      "short_name": "Baseline Prose Guide",
+      "guide_style": "Prose architecture bullets + archetype slug lists + upgrade table (pre-benchmark live guide)",
+      "visual_score": 5.8,
+      "errors": 2,
+      "warnings": 60,
+      "frame_ms": 74.4,
+      "draw_calls": 1679,
+      "triangles": 340594,
+      "lines": 3542,
+      "bytes": 136357,
+      "turns": 15,
+      "duration_s": 909,
+      "output_tokens": 88218,
+      "fresh_input_tokens": 132558,
+      "cache_read_tokens": 1140419,
+      "peak_context": 112852,
+      "gate_scores": {
+        "lighting_ibl": 7.0,
+        "shadows": 7.0,
+        "ao": 8.0,
+        "materials": 6.0,
+        "closeup_craft": 7.5,
+        "macro_wear": 2.0,
+        "reflections_atmo": 2.0,
+        "tonemap_bloom": 7.0
+      },
+      "verdict": "Two MeshPhysicalMaterial onBeforeCompile shaders failed to compile in Three.js r187 ('vNormal' undeclared, 'perturbNormal2Arb' overload mismatch), leaving the wet road a flat pink slab and brick walls untextured.",
+      "shots": {
+        "hero": "/bench/cyberpunk-alley/variant-a-hero.jpg",
+        "closeup": "/bench/cyberpunk-alley/variant-a-closeup.jpg",
+        "grazing": "/bench/cyberpunk-alley/variant-a-grazing.jpg"
+      }
+    },
+    {
+      "id": "variant-b",
+      "code_label": "Variant B",
+      "short_name": "Code-First Snippets",
+      "guide_style": "Drop-in Three.js r187 wiring snippets (EffectComposer, GTAOPass, PMREM, Material table) without transparent-exclusion guard",
+      "visual_score": 7.1,
+      "errors": 0,
+      "warnings": 2,
+      "frame_ms": 104.6,
+      "draw_calls": 1339,
+      "triangles": 42682,
+      "lines": 2482,
+      "bytes": 99331,
+      "turns": 17,
+      "duration_s": 559,
+      "output_tokens": 61106,
+      "fresh_input_tokens": 107757,
+      "cache_read_tokens": 1002753,
+      "peak_context": 93693,
+      "gate_scores": {
+        "lighting_ibl": 8.0,
+        "shadows": 7.5,
+        "ao": 2.0,
+        "materials": 8.5,
+        "closeup_craft": 7.5,
+        "macro_wear": 8.5,
+        "reflections_atmo": 6.5,
+        "tonemap_bloom": 8.5
+      },
+      "verdict": "Fastest and cheapest run (−31% output tokens, −39% wall time) with sharp neon puddle reflections and crisp brick normals — but unexcluded transparent steam quads rendered as solid black occlusion blocks inside GTAOPass.",
+      "shots": {
+        "hero": "/bench/cyberpunk-alley/variant-b-hero.jpg",
+        "closeup": "/bench/cyberpunk-alley/variant-b-closeup.jpg",
+        "grazing": "/bench/cyberpunk-alley/variant-b-grazing.jpg"
+      }
+    },
+    {
+      "id": "variant-2",
+      "code_label": "Variant 2",
+      "short_name": "Look-Dev Contract + Polish Pass",
+      "guide_style": "Hard quantitative visual gates (roughness spread 0.04–0.92, warm/cool hierarchy, zero bare boxes) + mandatory Phase-2 Polish Pass",
+      "visual_score": 9.2,
+      "errors": 0,
+      "warnings": 2,
+      "frame_ms": 81.4,
+      "draw_calls": 1340,
+      "triangles": 168000,
+      "lines": 3262,
+      "bytes": 136014,
+      "turns": 28,
+      "duration_s": 852,
+      "output_tokens": 80009,
+      "fresh_input_tokens": 214496,
+      "cache_read_tokens": 2151430,
+      "peak_context": 186483,
+      "gate_scores": {
+        "lighting_ibl": 9.5,
+        "shadows": 9.0,
+        "ao": 9.0,
+        "materials": 9.5,
+        "closeup_craft": 9.5,
+        "macro_wear": 9.0,
+        "reflections_atmo": 9.0,
+        "tonemap_bloom": 9.0
+      },
+      "verdict": "Clear winner (+3.4 visual pts, 0 errors, −9.3% fewer output tokens, −57s faster than Variant 1). Phase-2 Polish Pass added raking bulkhead sconce, pipe manifold + shutoff valve, wooden floor andon, parked bicycle, recessed upper windows, and puddle meniscus sheen.",
+      "shots": {
+        "hero": "/bench/cyberpunk-alley/variant-c-hero.jpg",
+        "closeup": "/bench/cyberpunk-alley/variant-c-closeup.jpg",
+        "grazing": "/bench/cyberpunk-alley/variant-c-grazing.jpg"
+      }
+    }
+  ],
+  "discoveries": [
+    {
+      "title": "Avoid brittle onBeforeCompile chunk patching in Three.js r187",
+      "detail": "Internal MeshPhysicalMaterial GLSL chunks (vNormal, perturbNormal2Arb) changed signatures in r187, causing Variant 1's wet-asphalt and POM brick shaders to fail compilation. Paired procedural PBR canvas maps, standalone ShaderMaterial/Reflector, or WebGPU TSL compiled with 0 errors."
+    },
+    {
+      "title": "Hide transparent & particle meshes during GTAOPass",
+      "detail": "GTAOPass renders its depth/normal prepass with an override material that ignores transparent: true, turning steam billboards and glass into solid black boxes (Variant B). Wrapping gtao.render to hide userData.skipGTAO and transparent meshes eliminates the bug completely."
+    },
+    {
+      "title": "Three.js r187 API removals caught by Metal WebGL",
+      "detail": "THREE.PCFSoftShadowMap was removed in r187 (use THREE.PCFShadowMap + shadow.radius) and THREE.Clock is deprecated (use THREE.Timer)."
+    },
+    {
+      "title": "Quantitative gates + Phase-2 Polish Pass cut output tokens while jumping +3.4 visual pts",
+      "detail": "Variant 2 used 9.3% fewer output tokens and finished 57s faster than Variant 1 while adding layered silhouette craft, raking close-up light, and Fresnel puddle meniscus realism. Both Code-First snippets (B) and Numeric Gates + Polish Pass (C) are now merged into live /guides/threejs.md."
+    }
+  ]
+}

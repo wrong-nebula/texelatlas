@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "TexelBench",
+  "description": "Reproducible 3D scene generation benchmark for AI coding agents and rendering pipelines: 10 canonical multi-genre challenges scored on zero shader/JS errors, GPU frame timing, material/lighting look-dev gates, and 3-angle visual craft.",
+  "challenges": [
+    {
+      "id": "cyberpunk-rain-alley",
+      "title": "Rain-Slicked Cyberpunk Ramen Alley",
+      "genre": "Sci-Fi / Night / Urban",
+      "archetype": "scifi-night-neon",
+      "engine_targets": ["threejs", "webgpu", "babylonjs", "godot", "unity", "unreal"],
+      "status": "verified-run",
+      "prompt": "Build an interactive 3D rain-slicked Tokyo/cyberpunk alleyway ramen shop & vending machine corner at twilight-into-night — featuring wet asphalt puddles, glowing paper lanterns & neon signs, weathered brick & corrugated metal shutters, a warm wooden counter interior visible through glass, rising steam/haze, and crisp shadows & reflections.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["split-sum-ibl", "ltc-area-lights", "ground-truth-ambient-occlusion", "clearcoat-layer", "anisotropic-ggx", "planar-reflections-oblique-clipping", "agx-tonemapping", "dual-filter-bloom"]
+    },
+    {
+      "id": "daylight-architecture",
+      "title": "Sunlit Colonnade & Stone Plaza",
+      "genre": "Outdoor Architecture",
+      "archetype": "outdoor-architecture",
+      "engine_targets": ["threejs", "webgpu", "godot", "unity", "unreal", "blender"],
+      "status": "open",
+      "prompt": "Build a walkable sunlit stone colonnade and civic plaza spanning 40m with crisp near-to-far shadows, carved relief arches, non-repeating flagstones, warm-vs-cool sky bounce, and aerial depth.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["hillaire-sky-atmosphere", "cascaded-shadow-maps", "ground-truth-ambient-occlusion", "multi-bounce-ambient-occlusion", "parallax-occlusion-mapping", "hex-tiling", "exponential-height-fog", "agx-tonemapping"]
+    },
+    {
+      "id": "automotive-turntable",
+      "title": "Automotive Studio Look-Dev Turntable",
+      "genre": "Interior / Product",
+      "archetype": "interior-product",
+      "engine_targets": ["threejs", "babylonjs", "unity", "unreal", "blender"],
+      "status": "open",
+      "prompt": "Build a photoreal sports-car studio turntable inside a dark cyclorama with overhead softbox RectAreaLights, multi-layer clearcoat metallic paint, anisotropic machined wheels, dark smoked glass, and color-exact PBR Neutral tonemapping.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["split-sum-ibl", "ltc-area-lights", "contact-shadows", "clearcoat-layer", "anisotropic-ggx", "thin-film-iridescence", "khronos-pbr-neutral", "smaa"]
+    },
+    {
+      "id": "stylized-npr-forest",
+      "title": "Stylized Cel-Shaded Forest Shrine",
+      "genre": "Stylized / NPR",
+      "archetype": "stylized-npr",
+      "engine_targets": ["threejs", "godot", "unity", "unreal", "blender"],
+      "status": "open",
+      "prompt": "Build a cohesive stylized anime/painterly forest clearing with stepped toon lighting ramps, crisp silhouette outlines, shimmer-free foliage canopies, dappled ground shadows, and warm atmospheric haze.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["toon-shading", "inverted-hull-outline", "hashed-alpha-testing", "kuwahara-filter", "cascaded-shadow-maps", "exponential-height-fog", "agx-tonemapping"]
+    },
+    {
+      "id": "coastal-ocean-dusk",
+      "title": "Coastal Lighthouse & Ocean at Dusk",
+      "genre": "Water / Coastal",
+      "archetype": "water-coastal",
+      "engine_targets": ["threejs", "webgpu", "godot", "unity", "unreal"],
+      "status": "open",
+      "prompt": "Build a rocky coastal headland and lighthouse at twilight overlooking animated deep ocean swells with Schlick Fresnel grazing reflections, shoreline foam/caustics, rotating lighthouse beam, and horizon atmospheric scattering.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["hillaire-sky-atmosphere", "gerstner-waves", "fft-ocean", "fresnel-schlick-approximation", "water-caustics-realtime", "triplanar-mapping", "agx-tonemapping", "dual-filter-bloom"]
+    },
+    {
+      "id": "scifi-corridor-volumetrics",
+      "title": "Orbital Station Airlock Corridor",
+      "genre": "Sci-Fi / Interior",
+      "archetype": "scifi-night-neon",
+      "engine_targets": ["threejs", "webgpu", "babylonjs", "godot", "unity", "unreal"],
+      "status": "open",
+      "prompt": "Build a weathered sci-fi spacecraft airlock corridor with recessed ceiling light panels, brushed bulkhead armor, grated metal floor over glowing conduits, volumetric airlock haze, and viewport starfield.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["ltc-area-lights", "ground-truth-ambient-occlusion", "anisotropic-ggx", "screen-space-reflections", "froxel-volumetric-fog", "agx-tonemapping", "dual-filter-bloom"]
+    },
+    {
+      "id": "character-lookdev-bust",
+      "title": "Portrait & Material Look-Dev Bust",
+      "genre": "Characters / Materials",
+      "archetype": "interior-product",
+      "engine_targets": ["threejs", "unity", "unreal", "blender"],
+      "status": "open",
+      "prompt": "Build a 3-point lit bust and clothing study combining subsurface skin response, anisotropic hair highlights, woven cloth sheen, glossy eye cornea clearcoat, and tight contact shadows.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["pre-integrated-skin-shading", "marschner-hair-scattering", "charlie-sheen", "clearcoat-layer", "split-sum-ibl", "percentage-closer-soft-shadows", "khronos-pbr-neutral"]
+    },
+    {
+      "id": "webgpu-compute-fluid",
+      "title": "WebGPU Real-Time Fluid & Caustics Basin",
+      "genre": "WebGPU / Compute",
+      "archetype": "webgpu-showcase",
+      "engine_targets": ["webgpu", "threejs"],
+      "status": "open",
+      "prompt": "Build a native WebGPU / TSL interactive fluid basin with compute-driven heightfield ripples, reverse-Z depth precision, refractive floor caustics, and HDR AgX display at 60–120 fps.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["threejs-tsl-node-materials", "reverse-z-depth-buffer", "water-caustics-realtime", "fresnel-schlick-approximation", "agx-tonemapping", "smaa"]
+    },
+    {
+      "id": "retro-dither-ps1",
+      "title": "Retro Dithered Subway Platform",
+      "genre": "Stylized / Retro",
+      "archetype": "stylized-npr",
+      "engine_targets": ["threejs", "godot", "webgpu"],
+      "status": "open",
+      "prompt": "Build a moody retro low-fi underground subway platform combining ordered Bayer / blue-noise dithering, controlled color palette quantization, flickering fluorescent tubes, and readable silhouette geometry.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["ordered-dithering-bayer", "blue-noise-dithering", "posterization", "n8ao", "dual-filter-bloom"]
+    },
+    {
+      "id": "volumetric-cloudscape",
+      "title": "Alpine Ridge & Volumetric Cloudscape",
+      "genre": "Terrain / Volumes",
+      "archetype": "terrain-foliage",
+      "engine_targets": ["threejs", "webgpu", "unreal", "godot", "unity"],
+      "status": "open",
+      "prompt": "Build a high-altitude alpine ridge overlooking rolling volumetric clouds at golden hour with triplanar rock slopes, non-repeating snowfields, multi-scattering sky, and aerial perspective.",
+      "cameras": ["hero", "closeup", "grazing"],
+      "key_techniques": ["hillaire-sky-atmosphere", "nubis-volumetric-clouds", "triplanar-mapping", "hex-tiling", "cascaded-shadow-maps", "exponential-height-fog", "agx-tonemapping"]
+    }
+  ]
+}

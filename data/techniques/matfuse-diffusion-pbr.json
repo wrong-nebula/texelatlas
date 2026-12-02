@@ -1,0 +1,60 @@
+{
+  "id": "matfuse-diffusion-pbr",
+  "title": "MatFuse: Controllable Diffusion PBR Material Generation",
+  "aliases": [
+    "MatFuse"
+  ],
+  "domain": "genai",
+  "subdomain": "materials",
+  "stage": "generation",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "text-prompt",
+    "photos"
+  ],
+  "outputs": [
+    "texture",
+    "material-params",
+    "normals"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Generates tileable SVBRDF material maps (diffuse albedo, normal, roughness, specular) via a multi-encoder diffusion model conditioned on any mix of text prompts, color palettes, sketches, and reference photos.",
+  "how_it_works": "Unlike generic image generators that bake directional lighting into a single RGB image, MatFuse trains a latent diffusion model directly over packed multi-channel SVBRDF representations (albedo, normal, roughness, specular) with dedicated map-specific encoders and decoders. Multiple conditioning signals—text descriptions, palette swatches, structural sketches, and image crops—are fused via cross-attention, letting artists generate and edit relightable PBR texture sets with fine structural control.",
+  "when_to_use": "Use to synthesize ready-to-render PBR material packs (albedo + normal + roughness + specular) from text, sketches, or reference photos when authoring 3D environments.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Diffusion sampling takes a few seconds per material set on a desktop GPU; runtime cost is standard PBR texture sampling."
+  },
+  "failure_modes": [
+    "Generated normal and height details can occasionally disagree at grazing angles",
+    "Seamless tiling requires circular padding during inference",
+    "Extreme non-photorealistic or micro-geometric materials may need manual roughness calibration"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2308.11408",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "rgb-x-intrinsic-decomposition",
+    "disney-principled-brdf",
+    "hex-tiling"
+  ],
+  "extends": [
+    "disney-principled-brdf"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

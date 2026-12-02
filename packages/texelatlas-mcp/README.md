@@ -1,6 +1,6 @@
 # `texelatlas-mcp`
 
-Zero-dependency [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for **[Texel Atlas](https://texelatlas.vercel.app)** — a verified index of 434 3D graphics techniques with authority-verified papers, 8-engine support matrices, execution-fidelity classification, measured GPU weights (T4 / L4 / A100), and visual artifact diagnostics.
+Zero-dependency [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for **[Texel Atlas](https://texelatlas.vercel.app)** — a verified index of 450 3D graphics techniques with authority-verified papers, 100% 8-engine support matrices (3,600 cells), execution-fidelity classification, measured GPU weights (T4 / L4 / A100), TexelBench agent benchmarks, and visual artifact diagnostics.
 
 ## Quick start (`npx`)
 

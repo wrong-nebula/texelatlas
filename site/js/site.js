@@ -1141,6 +1141,62 @@ function initEvolutionPlate() {
 }
 initEvolutionPlate();
 
+// ---------------------------------------------------------------- texelbench before/after comparison slider
+function initTexelBench() {
+  const study = document.querySelector('[data-bench-study]');
+  if (!study) return;
+  const payloadEl = study.querySelector('[data-bench-payload]');
+  const compare = study.querySelector('[data-bench-compare]');
+  const range = study.querySelector('[data-bench-range]');
+  const imgLeft = study.querySelector('[data-bench-img-left]');
+  const imgRight = study.querySelector('[data-bench-img-right]');
+  const lblLeft = study.querySelector('[data-bench-label-left]');
+  const lblRight = study.querySelector('[data-bench-label-right]');
+  if (!payloadEl || !compare || !range || !imgLeft || !imgRight) return;
+
+  let data;
+  try { data = JSON.parse(payloadEl.textContent || '{}'); } catch { return; }
+  let activeCam = 'hero';
+  let activeLeft = Object.keys(data.lefts || {})[0] || 'variant-1';
+
+  const setPos = (pct) => {
+    const clamped = Math.max(0, Math.min(100, Number(pct)));
+    compare.style.setProperty('--pos', `${clamped}%`);
+    range.value = String(Math.round(clamped));
+  };
+
+  const syncViews = () => {
+    const left = data.lefts?.[activeLeft];
+    const right = data.right;
+    if (!left || !right) return;
+    if (left.shots?.[activeCam]) imgLeft.src = left.shots[activeCam];
+    if (right.shots?.[activeCam]) imgRight.src = right.shots[activeCam];
+    if (lblLeft) lblLeft.textContent = left.label;
+    if (lblRight) lblRight.textContent = right.label;
+    for (const b of study.querySelectorAll('[data-bench-cam]')) {
+      const on = b.dataset.benchCam === activeCam;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    for (const b of study.querySelectorAll('[data-bench-left]')) {
+      const on = b.dataset.benchLeft === activeLeft;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
+
+  range.addEventListener('input', () => setPos(range.value));
+  for (const b of study.querySelectorAll('[data-bench-cam]')) {
+    b.addEventListener('click', () => { activeCam = b.dataset.benchCam; syncViews(); });
+  }
+  for (const b of study.querySelectorAll('[data-bench-left]')) {
+    b.addEventListener('click', () => { activeLeft = b.dataset.benchLeft; syncViews(); });
+  }
+  setPos(50);
+  syncViews();
+}
+initTexelBench();
+
 // ---------------------------------------------------------------- live specimen lab (progressive enhancement)
 if (document.querySelector('figure.plate[data-technique]')) {
   import('./specimen-lab.js').then((m) => m.initSpecimenLab()).catch(() => {});

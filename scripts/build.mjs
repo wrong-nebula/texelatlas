@@ -39,6 +39,9 @@ for (const f of listJSON(p('data/tools'))) { const tl = readJSON(f); if (tl?.id)
 const toolsList = [...tools.values()].sort((a, b) => a.name.localeCompare(b.name));
 const toolPipelinesDoc = readJSON(p('data/tool-pipelines.json'), { pipelines: [] });
 const toolPipelines = Array.isArray(toolPipelinesDoc) ? toolPipelinesDoc : (toolPipelinesDoc?.pipelines || []);
+const texelBenchChallenges = readJSON(p('data/bench/challenges.json'), { challenges: [] });
+const texelBenchRuns = listJSON(p('data/bench/runs')).map((f) => readJSON(f));
+const texelBench = { ...texelBenchChallenges, runs: texelBenchRuns };
 const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
 const related = readJSON(p('site/rag/related.json'), {});
@@ -350,7 +353,7 @@ function main() {
   let plate = 0;
   for (const d of domains) for (const t of d.techniques) if ((t.presets || []).some((pr) => presetProofs[pr.id]?.ok)) plateNumbers.set(t.id, ++plate);
   const ctx = {
-    plateNumbers, support, lineage, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, fidelityOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, ogManifest,
+    plateNumbers, support, lineage, illustrations, submissions, benchmarks, gpuWeights, gpuWeightsL4, gpuWeightsA100, gpuWeightsComparison, gpuWeightOf, fidelityOf, crossGpuWeights, crossGpuWeightOf, COLAB_BENCH_URL, tools, toolsList, toolPipelines, texelBench, ogManifest,
     SITE, CONFIG, BUILT_AT, taxonomy, domains, domainById, techniques, sources, ideas, presetProofs, related, verifyReport,
     md: (s) => md(s, { techniques }), plain, authority, citeText, bibtex, presetStatus, chooseTable, escapeHtml,
   };
@@ -366,6 +369,7 @@ function main() {
   for (const i of ideas.values()) out(`ideas/${i.id}/index.html`, pages.idea(ctx, i));
   out('studio/index.html', pages.studio(ctx));
   out('benchmarks/index.html', pages.benchmarksPage(ctx));
+  out('bench/index.html', pages.texelBenchPage(ctx));
   out('diagnose/index.html', pages.diagnosePage(ctx));
   out('compare/index.html', pages.comparePage(ctx));
   out('tools/index.html', pages.toolsPage(ctx));
@@ -484,6 +488,11 @@ function main() {
       PLAYBOOK_ENGINES.map((e) => [e.id, buildSceneRecipe({ engine: e.id, archetype: 'outdoor-architecture', support, techniquesMap: techniques, gpuWeights })])
     ),
   }));
+  out('api/v1/bench.json', JSON.stringify({
+    built_at: BUILT_AT,
+    url: `${SITE}/bench/`,
+    ...texelBench,
+  }));
   out('refs.bib', [...sources.values()].map(bibtex).join('\n\n') + '\n');
 
   // llms.txt (llmstxt.org): H1, blockquote summary, imperative Agent Bootloader at top, inline engine+cost badges
@@ -509,7 +518,7 @@ function main() {
     `- **Step 2 — Follow the 3-Phase 3D Look-Dev Skill:** [SKILL.md](${SITE}/for-agents/SKILL.md) — pick 1 verified technique per stage (Environment/IBL, Shadows, AO, Surface BRDF/Micro-Detail, Reflections/Volumes, Post/Tonemap/AA), then fetch \`${SITE}/t/<id>.md\` for exact switches, equations, and failure modes.`,
     `- **Step 3 — Run the 8-Point Screenshot Visual Audit:** [scene-audit.md](${SITE}/guides/scene-audit.md) + [Visual Symptom Diagnostics](${SITE}/api/v1/symptoms.json) after your first build to catch flat materials, blurry shadows, missing AO, UV tiling, or clipped highlights, and iterate at least once.`,
     `- **MCP Server (14 tools, 1-call recipes):** \`npx -y texelatlas-mcp\` — call \`texel_scene_recipe\`, \`texel_diagnose\`, \`texel_compare\`, \`texel_budget_plan\`, \`texel_pipeline_scaffold\`, \`texel_search\`.`,
-    `- **Machine Endpoints:** [playbooks.json](${SITE}/api/v1/playbooks.json) · [choose.json](${SITE}/api/v1/choose.json) · [symptoms.json](${SITE}/api/v1/symptoms.json) · [compare-index.json](${SITE}/api/v1/compare-index.json) · [evolution.json](${SITE}/api/v1/evolution.json) · [benchmarks.json](${SITE}/api/v1/benchmarks.json) · [RAG manifest](${SITE}/rag/manifest.json) · [BibTeX](${SITE}/refs.bib).`,
+    `- **Machine Endpoints:** [playbooks.json](${SITE}/api/v1/playbooks.json) · [bench.json](${SITE}/api/v1/bench.json) · [choose.json](${SITE}/api/v1/choose.json) · [symptoms.json](${SITE}/api/v1/symptoms.json) · [compare-index.json](${SITE}/api/v1/compare-index.json) · [evolution.json](${SITE}/api/v1/evolution.json) · [benchmarks.json](${SITE}/api/v1/benchmarks.json) · [RAG manifest](${SITE}/rag/manifest.json) · [BibTeX](${SITE}/refs.bib).`,
     '',
   ];
   for (const d of domains) {
@@ -573,7 +582,7 @@ function main() {
   }
 
   // sitemap / robots / headers
-  const urls = ['/', '/index/', '/diagnose/', '/compare/', '/ideas/', '/studio/', '/benchmarks/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
+  const urls = ['/', '/index/', '/diagnose/', '/compare/', '/ideas/', '/studio/', '/benchmarks/', '/bench/', '/tools/', '/choose/', '/sources/', '/about/', '/for-agents/', ...domains.map((d) => `/f/${d.id}/`), ...[...techniques.keys()].map((id) => `/t/${id}/`), ...[...ideas.keys()].map((id) => `/ideas/${id}/`)];
   out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${BUILT_AT.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   out('robots.txt', `# AI crawlers and agents are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n# LLM index: ${SITE}/llms.txt\n`);
 

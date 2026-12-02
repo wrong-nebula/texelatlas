@@ -85,7 +85,7 @@ function shell(ctx, { title, description, path, family, body, jsonld, md, json, 
   const full = title === ctx.CONFIG.name ? title : `${title} · ${ctx.CONFIG.name}`;
   const url = `${ctx.SITE}${path}`;
   const fam = family ? `--fam:var(--c-${family});--fam-ink:var(--t-${family})` : '';
-  const nav = [['/#families', 'Families', 'families'], ['/diagnose/', 'Diagnose', 'diagnose'], ['/compare/', 'Compare', 'compare'], ['/choose/', 'Choose', 'choose'], ['/benchmarks/', 'Benchmarks', 'benchmarks'], ['/studio/', 'Studio', 'studio'], ['/ideas/', 'Crosses', 'ideas'], ['/tools/', 'Tools', 'tools'], ['/for-agents/', 'For agents', 'agents']];
+  const nav = [['/#families', 'Families', 'families'], ['/diagnose/', 'Diagnose', 'diagnose'], ['/compare/', 'Compare', 'compare'], ['/choose/', 'Choose', 'choose'], ['/benchmarks/', 'Benchmarks', 'benchmarks'], ['/bench/', 'TexelBench', 'bench'], ['/studio/', 'Studio', 'studio'], ['/ideas/', 'Crosses', 'ideas'], ['/tools/', 'Tools', 'tools'], ['/for-agents/', 'For agents', 'agents']];
   const og = ctx.ogManifest?.[path] || (family && ctx.ogManifest?.[`/f/${family}/`]) || ctx.ogManifest?.['/'] || null;
   const ogImg = og?.image ? `${ctx.SITE}${og.image}` : null;
   const ogVid = og?.video ? `${ctx.SITE}${og.video}` : null;
@@ -1933,6 +1933,165 @@ ${renderStaticCompareTable(ctx, defaultItems)}
     body,
     active: 'compare',
     json: '/api/v1/compare-index.json',
+  });
+}
+
+export function texelBenchPage(ctx) {
+  const tb = ctx.texelBench || { challenges: [], runs: [] };
+  const run = tb.runs?.[0] || null;
+  const variants = run?.variants || [];
+  const v1 = variants.find((v) => v.id === 'variant-1') || variants[0];
+  const vb = variants.find((v) => v.id === 'variant-b') || null;
+  const v2 = variants.find((v) => v.id === 'variant-2') || variants[variants.length - 1];
+  const fmtInt = (n) => Number(n || 0).toLocaleString('en-US');
+  const fmtDur = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+
+  const comparePayload = run ? JSON.stringify({
+    right: { id: v2.id, label: `${v2.code_label} · ${v2.short_name} (${v2.visual_score}/10)`, shots: v2.shots },
+    lefts: Object.fromEntries(
+      [v1, vb].filter(Boolean).map((v) => [v.id, { id: v.id, label: `${v.code_label} · ${v.short_name} (${v.visual_score}/10)`, shots: v.shots }])
+    ),
+  }) : '{}';
+
+  const body = `<div class="bench-page">
+<header class="bench-hero">
+  <h1 class="page-title">TexelBench</h1>
+  <p class="page-intro">Reproducible 3D scene generation benchmark for AI coding agents and real-time pipelines. Ten multi-genre challenges scored on zero WebGL/shader errors, hardware Metal/WebGL2 frame timing, material/lighting look-dev gates, token cost, and 3-angle rendered pixels.</p>
+</header>
+
+${run && v1 && v2 ? `
+<section class="bench-study" aria-labelledby="bench-study-h" data-bench-study>
+  <div class="bench-study-head">
+    <div>
+      <h2 id="bench-study-h" class="section-title">${h(run.title)}</h2>
+      <p class="bench-sub">${h(run.methodology)}</p>
+    </div>
+    <div class="bench-meta-pills mono">
+      <span>${h(run.engine)} ${h(run.engine_version)}</span>
+      <span>${h(run.hardware)}</span>
+      <span>${h(run.date)}</span>
+    </div>
+  </div>
+
+  <div class="bench-kpi-grid">
+    <div class="bench-kpi">
+      <div class="bench-kpi-k">Visual Quality</div>
+      <div class="bench-kpi-v mono"><strong>${v2.visual_score} / 10</strong> <span class="bench-good">+${(v2.visual_score - v1.visual_score).toFixed(1)} vs ${h(v1.code_label)}</span></div>
+      <div class="bench-kpi-note">${h(v1.code_label)}: ${v1.visual_score}/10 → ${h(v2.code_label)}: ${v2.visual_score}/10</div>
+    </div>
+    <div class="bench-kpi">
+      <div class="bench-kpi-k">WebGL Shader Errors</div>
+      <div class="bench-kpi-v mono"><strong>${v2.errors} errors</strong> <span class="bench-good">−${v1.errors} errors</span></div>
+      <div class="bench-kpi-note">${h(v1.code_label)} hit 2 r187 GLSL compile errors</div>
+    </div>
+    <div class="bench-kpi">
+      <div class="bench-kpi-k">Output Tokens</div>
+      <div class="bench-kpi-v mono"><strong>${fmtInt(v2.output_tokens)}</strong> <span class="bench-good">−${((1 - v2.output_tokens / v1.output_tokens) * 100).toFixed(1)}%</span></div>
+      <div class="bench-kpi-note">${h(v1.code_label)}: ${fmtInt(v1.output_tokens)} incl. thinking</div>
+    </div>
+    <div class="bench-kpi">
+      <div class="bench-kpi-k">Wall-Clock Duration</div>
+      <div class="bench-kpi-v mono"><strong>${fmtDur(v2.duration_s)}</strong> <span class="bench-good">−${v1.duration_s - v2.duration_s}s faster</span></div>
+      <div class="bench-kpi-note">${h(v1.code_label)}: ${fmtDur(v1.duration_s)} · ${v2.turns} vs ${v1.turns} turns</div>
+    </div>
+  </div>
+
+  <div class="bench-controls" role="region" aria-label="Before and after screenshot controls">
+    <div class="bench-btn-group" role="group" aria-label="Camera angle">
+      <button type="button" class="bench-btn is-on" data-bench-cam="hero" aria-pressed="true">Hero Alley</button>
+      <button type="button" class="bench-btn" data-bench-cam="closeup" aria-pressed="false">Close-Up Craft</button>
+      <button type="button" class="bench-btn" data-bench-cam="grazing" aria-pressed="false">Grazing Puddles</button>
+    </div>
+    <div class="bench-btn-group" role="group" aria-label="Left comparison baseline">
+      <button type="button" class="bench-btn is-on" data-bench-left="${h(v1.id)}" aria-pressed="true">Compare vs ${h(v1.code_label)} (${v1.visual_score}/10)</button>
+      ${vb ? `<button type="button" class="bench-btn" data-bench-left="${h(vb.id)}" aria-pressed="false">Compare vs ${h(vb.code_label)} — GTAO Trap (${vb.visual_score}/10)</button>` : ''}
+    </div>
+  </div>
+
+  <figure class="bench-compare" data-bench-compare style="--pos:50%">
+    <img class="bench-img bench-img-right" data-bench-img-right src="${h(v2.shots.hero)}" alt="${h(v2.code_label)} (${h(v2.short_name)}) — Hero Alley render" width="1280" height="720" loading="eager">
+    <img class="bench-img bench-img-left" data-bench-img-left src="${h(v1.shots.hero)}" alt="${h(v1.code_label)} (${h(v1.short_name)}) — Hero Alley render" width="1280" height="720" loading="eager">
+    <div class="bench-divider" aria-hidden="true"><span class="bench-handle">↔</span></div>
+    <span class="bench-tag bench-tag-left" data-bench-label-left>${h(v1.code_label)} · ${h(v1.short_name)} (${v1.visual_score}/10)</span>
+    <span class="bench-tag bench-tag-right" data-bench-label-right>${h(v2.code_label)} · ${h(v2.short_name)} (${v2.visual_score}/10)</span>
+    <label class="vh" for="bench-split-range">Comparison split position (percent)</label>
+    <input id="bench-split-range" class="bench-range" data-bench-range type="range" min="0" max="100" value="50" aria-label="Drag to compare left and right renders">
+  </figure>
+  <script type="application/json" data-bench-payload>${comparePayload.replace(/</g, '\\u003c')}</script>
+
+  <h3 class="bench-h3">Scorecard &amp; Token Telemetry</h3>
+  <div class="bench-table-wrap" tabindex="0" role="region" aria-label="TexelBench scorecard and token telemetry">
+    <table class="bench-table">
+      <thead>
+        <tr>
+          <th>Variant</th>
+          <th>Visual</th>
+          <th>Errors</th>
+          <th>Output tok</th>
+          <th>Fresh input</th>
+          <th>Cache read</th>
+          <th>Turns / Time</th>
+          <th>Metal ms</th>
+          <th>Key outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${variants.map((v) => `<tr${v.id === 'variant-2' ? ' class="is-winner"' : ''}>
+          <td><strong>${h(v.code_label)}</strong><br><span class="bench-td-sub">${h(v.short_name)}</span></td>
+          <td class="mono"><strong>${v.visual_score} / 10</strong></td>
+          <td class="mono ${v.errors > 0 ? 'bench-bad' : 'bench-good'}">${v.errors}</td>
+          <td class="mono">${fmtInt(v.output_tokens)}</td>
+          <td class="mono">${fmtInt(v.fresh_input_tokens)}</td>
+          <td class="mono">${fmtInt(v.cache_read_tokens)}</td>
+          <td class="mono">${v.turns} · ${fmtDur(v.duration_s)}</td>
+          <td class="mono">${v.frame_ms} ms</td>
+          <td class="bench-verdict">${h(v.verdict)}</td>
+        </tr>`).join('\n')}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="bench-h3">4 Empirically Proven Findings Folded into Live Playbooks</h3>
+  <div class="bench-discoveries">
+    ${(run.discoveries || []).map((d, i) => `<article class="bench-disc">
+      <div class="bench-disc-n mono">0${i + 1}</div>
+      <h4>${h(d.title)}</h4>
+      <p>${h(d.detail)}</p>
+    </article>`).join('\n')}
+  </div>
+</section>
+` : ''}
+
+<section class="bench-challenges-sec" aria-labelledby="bench-chal-h">
+  <h2 id="bench-chal-h" class="section-title">10 Canonical TexelBench Challenges</h2>
+  <p class="bench-sub">Run the local Playwright Metal/WebGL2 harness against any static Three.js scene with: <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code></p>
+  <div class="bench-challenges">
+    ${(tb.challenges || []).map((c, idx) => `<article class="bench-chal">
+      <div class="bench-chal-top">
+        <span class="mono bench-chal-idx">#${String(idx + 1).padStart(2, '0')} · ${h(c.genre)}</span>
+        <span class="bench-status ${c.status === 'verified-run' ? 'is-live' : ''}">${c.status === 'verified-run' ? 'Verified run' : 'Open'}</span>
+      </div>
+      <h3>${h(c.title)}</h3>
+      <p>${h(c.prompt)}</p>
+      <div class="bench-chal-tags">
+        ${(c.key_techniques || []).slice(0, 6).map((id) => ctx.techniques.has(id) ? `<a href="/t/${h(id)}/">${h(id)}</a>` : `<span>${h(id)}</span>`).join('')}
+      </div>
+    </article>`).join('\n')}
+  </div>
+</section>
+
+<section class="diag-api-note">
+  <p>Machine-readable benchmark schema &amp; verified runs: <a href="/api/v1/bench.json"><code>/api/v1/bench.json</code></a> · Read the upgraded Three.js playbook born from this study: <a href="/guides/threejs.md"><code>/guides/threejs.md</code></a> · GPU shader timing table: <a href="/benchmarks/">Hardware GPU Benchmarks</a>.</p>
+</section>
+</div>`;
+
+  return shell(ctx, {
+    title: 'TexelBench',
+    description: 'Reproducible 3D scene generation benchmark for AI coding agents: 10 canonical multi-genre challenges, live Before/After Three.js r187 Metal renders, error audits, and token telemetry.',
+    path: '/bench/',
+    body,
+    active: 'bench',
+    json: '/api/v1/bench.json',
   });
 }
 

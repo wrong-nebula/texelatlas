@@ -1,0 +1,67 @@
+{
+  "id": "gs-ir-inverse-rendering",
+  "title": "GS-IR: 3D Gaussian Splatting for Inverse Rendering",
+  "aliases": [
+    "GS-IR"
+  ],
+  "domain": "capture",
+  "subdomain": "relighting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "gaussians"
+  ],
+  "outputs": [
+    "gaussians",
+    "material-params",
+    "normals",
+    "irradiance-probes"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Uses deferred shading over 3D Gaussian splats with a baking-based occlusion cubemap volume to decompose captured scenes into PBR materials, normals, and indirect illumination.",
+  "how_it_works": "Instead of tracing rays per splat during optimization, GS-IR splats per-Gaussian albedo, roughness, metallic, and depth-derived normals into screen-space G-buffers (deferred shading) and evaluates a physically based Disney/GGX BRDF with split-sum environment lighting. Self-occlusion and indirect illumination are baked into a fast spherical-harmonics occlusion volume derived from the splat cloud, yielding fast optimization and real-time relighting.",
+  "when_to_use": "Use when fast inverse rendering and material editing (albedo/roughness/metallic swaps) on 3DGS captures are needed without expensive per-step ray tracing. Compare with `relightable-3d-gaussian`.",
+  "cost": {
+    "class": "medium",
+    "notes": "Deferred splat G-buffer shading keeps both training and relighting lightweight."
+  },
+  "failure_modes": [
+    "Screen-space normal estimation from depth can blur sharp geometric creases",
+    "Baked occlusion volume assumes static geometry",
+    "Strongly glossy mirrors challenge single-bounce split-sum decomposition"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.16473",
+      "role": "primary"
+    },
+    {
+      "key": "gh:lzhnb/gs-ir",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "relightable-3d-gaussian",
+    "deferred-shading"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs",
+    "deferred-shading"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

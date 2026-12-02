@@ -1,0 +1,59 @@
+{
+  "id": "marigold-monocular-depth",
+  "title": "Marigold: Diffusion-Based Monocular Depth Estimation",
+  "aliases": [
+    "Marigold"
+  ],
+  "domain": "capture",
+  "subdomain": "depth",
+  "stage": "capture",
+  "realtime": "offline",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos"
+  ],
+  "outputs": [
+    "depth"
+  ],
+  "style": "both",
+  "dynamic": "static",
+  "summary": "Repurposes a pretrained latent diffusion image generator via affine-invariant synthetic depth fine-tuning to predict crisp, zero-shot monocular depth maps with fine edge preservation.",
+  "how_it_works": "Pretrained text-to-image diffusion models encode rich visual priors about object geometry, perspective, and occlusion. Marigold fine-tunes Stable Diffusion's U-Net exclusively on clean synthetic RGB-depth pairs (Hypersim, Virtual KITTI) using an affine-invariant depth parameterization encoded through the frozen VAE. At inference, concatenating the input RGB latent with Gaussian noise and running multi-step denoising (plus multi-sample test-time ensembling) recovers sharp, high-frequency depth boundaries on unseen real and stylized scenes.",
+  "when_to_use": "Use for single-image 3D lifting, parallax/relighting pipelines, and depth-guided compositing when fine geometric silhouettes matter more than metric scale or millisecond speed. Prefer `depth-anything-v2` when real-time video throughput is required.",
+  "cost": {
+    "class": "heavy",
+    "notes": "Multi-step latent diffusion inference (~0.5–4s per image on desktop GPU); 1-step distilled LCM variants run faster."
+  },
+  "failure_modes": [
+    "Outputs affine-invariant relative depth (unknown global scale and shift)",
+    "Multi-step stochastic sampling can flicker across video frames without temporal consistency",
+    "Mirrors and transparent glass can confuse monocular priors"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2312.02145",
+      "role": "primary"
+    },
+    {
+      "key": "gh:prs-eth/marigold",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "depth-anything-v2",
+    "structure-from-motion-colmap",
+    "multi-view-stereo-patchmatch"
+  ],
+  "extends": [],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

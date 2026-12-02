@@ -1,0 +1,67 @@
+{
+  "id": "sugar-surface-aligned-gaussians",
+  "title": "SuGaR: Surface-Aligned Gaussian Splatting",
+  "aliases": [
+    "SuGaR"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "webgl2",
+    "webgpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "gaussians"
+  ],
+  "outputs": [
+    "mesh",
+    "gaussians",
+    "texture"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Regularizes 3D Gaussians to flatten onto the scene surface during optimization, extracts a clean triangle mesh via Poisson reconstruction, and optionally binds refined Gaussians to mesh triangles for editing and animation.",
+  "how_it_works": "Standard 3DGS produces floating volumetric blobs that do not align to a thin manifold surface. SuGaR adds an explicit surface-alignment regularizer comparing the Gaussian density field against an ideal flat-surface density function, forcing Gaussians to become thin discs tangent to the geometry. Level-set points sampled from the regularized density field are meshed via Poisson surface reconstruction in minutes. Optionally, new Gaussians are bound directly to the extracted mesh triangles so standard rigging, animation, and sculpting deform the splats.",
+  "when_to_use": "Use when you want an editable, relightable, or animatable triangle mesh extracted from a 3DGS capture while retaining splat-level appearance quality. Prefer `2d-gaussian-splatting` or `gaussian-opacity-fields` when pure TSDF/tetrahedral surface accuracy is higher priority than mesh-bound splats.",
+  "cost": {
+    "class": "medium",
+    "notes": "Mesh extraction adds ~15–30 min to 3DGS training; resulting mesh renders at standard rasterization rates."
+  },
+  "failure_modes": [
+    "Regularizer can slightly soften high-frequency foliage or fur",
+    "Poisson meshing can close off open cavities or thin structures",
+    "Specular view-dependent highlights bake onto diffuse mesh textures unless Gaussians remain bound"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.12775",
+      "role": "primary"
+    },
+    {
+      "key": "gh:anttwo/sugar",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "2d-gaussian-splatting",
+    "gaussian-opacity-fields"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "learned-motion-matching",
+  "title": "Learned Motion Matching (Neural Animation Compression)",
+  "aliases": [
+    "Learned Motion Matching"
+  ],
+  "domain": "simulation",
+  "subdomain": "character-animation",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "desktop-gpu",
+    "mobile-gpu"
+  ],
+  "year_introduced": 2020,
+  "inputs": [
+    "skeleton",
+    "animation"
+  ],
+  "outputs": [
+    "skeleton",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Replaces gigabytes of raw motion-capture databases and expensive kNN searches in Motion Matching with three tiny neural networks (Decompressor, Stepper, Projector) that synthesize responsive locomotion in a few megabytes.",
+  "how_it_works": "Classical Motion Matching delivers fluid character locomotion by searching hours of mocap frames every tick, but memory footprint scales linearly with clip length. Holden et al. factor the system into three compact MLPs operating on a learned latent pose space: a Projector maps desired user trajectory queries directly to the nearest valid latent state (replacing KD-tree search), a Stepper advances the latent state forward in time, and a Decompressor reconstructs full skeletal joint transforms—achieving Motion Matching quality with ~100× lower memory.",
+  "when_to_use": "Choose for responsive AAA and mobile character locomotion when you want Motion Matching fluidity without shipping hundreds of megabytes of uncompressed mocap clips.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Tiny MLP inference (<0.1ms per character on CPU) and single-digit megabyte memory footprint."
+  },
+  "failure_modes": [
+    "Can produce mild foot sliding without lightweight IK foot locking",
+    "Requires retraining when adding new animation styles or radically different skeleton proportions",
+    "Extreme out-of-distribution player inputs can drift in latent space without periodic projection"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3386569.3392440",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "motion-matching",
+    "fabrik-ik",
+    "dual-quaternion-skinning"
+  ],
+  "extends": [
+    "motion-matching"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

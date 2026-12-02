@@ -5,7 +5,7 @@ description: 3D Look-Dev Director & verified graphics technique guide powered by
 
 # {{NAME}} — 3D Look-Dev Director Skill
 
-A verified index of 434 3D graphics techniques at {{SITE}} with 100% 8-engine support coverage (3,472 cells), measured GPU weights, visual artifact diagnostics, and executable WebGL2/WebGPU presets. Every citation is authority-verified (arXiv, Crossref, GitHub, official engine docs).
+A verified index of 450 3D graphics techniques at {{SITE}} with 100% 8-engine support coverage (3,600 cells), measured GPU weights, visual artifact diagnostics, TexelBench agent benchmarks, and executable WebGL2/WebGPU presets. Every citation is authority-verified (arXiv, Crossref, GitHub, official engine docs).
 
 > **Rule #1: Do NOT guess a prototype render stack from memory.** Before writing scene or shader code, fetch the compact playbook for your target engine (`~12–20 KB`, never truncates) and lock in a complete 6-stage rendering pipeline tailored to your scene.
 

@@ -1,0 +1,67 @@
+{
+  "id": "relightable-3d-gaussian",
+  "title": "Relightable 3D Gaussians (BRDF & Ray-Traced Visibility)",
+  "aliases": [
+    "R3DG"
+  ],
+  "domain": "capture",
+  "subdomain": "relighting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "gaussians"
+  ],
+  "outputs": [
+    "gaussians",
+    "material-params",
+    "normals",
+    "radiance"
+  ],
+  "style": "photoreal",
+  "dynamic": "dynamic",
+  "summary": "Assigns surface normals, PBR albedo, roughness, and ray-traced visibility directly to 3D Gaussian primitives so captured scenes can be relit under novel HDR environments in real time.",
+  "how_it_works": "Standard 3DGS bakes lighting into spherical harmonics, preventing relighting. Relightable 3D Gaussians augment each Gaussian with a normal vector, diffuse albedo, roughness, and precomputed incident visibility approximated via BVH ray tracing across the Gaussian cloud. During inverse rendering, direct environment illumination and indirect bounce light are decomposed via split-sum PBR shading, enabling real-time environment-map swaps, dynamic shadow casting, and material editing.",
+  "when_to_use": "Choose when a captured Gaussian Splat asset must integrate into a game or film lighting rig with dynamic HDR environment relighting and cast shadows. Compare with `gs-ir-inverse-rendering` and `gaussian-shader-reflective-splats`.",
+  "cost": {
+    "class": "medium",
+    "notes": "BVH visibility tracing adds training overhead; relit playback runs interactively on desktop GPUs."
+  },
+  "failure_modes": [
+    "Albedo/lighting ambiguity under flat overcast capture lighting",
+    "Noisy per-Gaussian normals cause speckled specular highlights",
+    "High-frequency inter-reflections remain approximated"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2311.16043",
+      "role": "primary"
+    },
+    {
+      "key": "gh:nju-3dv/relightable3dgaussian",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "gs-ir-inverse-rendering",
+    "split-sum-ibl"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs",
+    "split-sum-ibl"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

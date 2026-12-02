@@ -1,0 +1,64 @@
+{
+  "id": "scaffold-gs",
+  "title": "Scaffold-GS: Structured Anchor-Based 3D Gaussian Splatting",
+  "aliases": [
+    "Scaffold-GS"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu",
+    "webgpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians",
+    "hdr-image"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Replaces millions of independent 3D Gaussians with sparse voxel-grid anchors that dynamically predict view-dependent neural Gaussians on the fly, cutting storage and improving view-angle robustness.",
+  "how_it_works": "Rather than storing every Gaussian explicitly, Scaffold-GS places compact anchor features on a sparse voxel grid initialized from SfM points. For each visible anchor in the camera frustum, lightweight MLPs take the anchor feature plus viewing direction and distance to spawn k local neural Gaussians (opacity, color, quaternion, scale) dynamically. Anchors grow in high-error regions and prune where unnecessary, drastically reducing memory footprint and eliminating redundant floating splats.",
+  "when_to_use": "Choose for large-scale scenes, architectural walkthroughs, or bandwidth-constrained streaming where raw 3DGS files grow too large and exhibit floaters at novel camera angles.",
+  "cost": {
+    "class": "medium",
+    "notes": "Significantly smaller storage than vanilla 3DGS; small per-anchor MLP inference overhead at render time."
+  },
+  "failure_modes": [
+    "Per-frame anchor MLP decoding adds latency compared to static sorted splat buffers on low-end mobile GPUs",
+    "Very close-up zoom beyond training scale can expose discrete anchor spacing"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2312.00109",
+      "role": "primary"
+    },
+    {
+      "key": "gh:city-super/scaffold-gs",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "gaussian-splatting-3dgs",
+    "mip-splatting",
+    "self-organizing-gaussians-compression"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

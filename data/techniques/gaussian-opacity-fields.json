@@ -1,0 +1,66 @@
+{
+  "id": "gaussian-opacity-fields",
+  "title": "Gaussian Opacity Fields (GOF)",
+  "aliases": [
+    "GOF"
+  ],
+  "domain": "capture",
+  "subdomain": "splatting",
+  "stage": "capture",
+  "realtime": "interactive",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2024,
+  "inputs": [
+    "photos",
+    "camera-poses",
+    "point-cloud"
+  ],
+  "outputs": [
+    "gaussians",
+    "mesh",
+    "depth"
+  ],
+  "style": "photoreal",
+  "dynamic": "static",
+  "summary": "Defines a continuous 3D opacity field directly from ray-traced 3D Gaussians and extracts adaptive, unbounded surface meshes via marching tetrahedra without fixed-resolution TSDF grids.",
+  "how_it_works": "Rather than fusing rendered depth maps into a bounded voxel TSDF (which clips distant backgrounds and smooths fine detail), GOF evaluates the exact maximum 1D Gaussian contribution along viewing rays to define a continuous opacity level-set field in 3D space. A Delaunay tetrahedralization is built from the 3D Gaussian centers and corner bounds, and marching tetrahedra extracts an adaptive triangle mesh directly at the 0.5 opacity iso-surface—preserving crisp foreground details and far-field unbounded geometry in one pass.",
+  "when_to_use": "Use for unbounded outdoor photogrammetry captures where TSDF fusion loses far background geometry or oversmooths thin foreground structures. Compare against `2d-gaussian-splatting` and `sugar-surface-aligned-gaussians`.",
+  "cost": {
+    "class": "medium",
+    "notes": "Comparable training time to 2DGS; adaptive tetrahedral extraction scales with Gaussian count rather than bounding-box volume."
+  },
+  "failure_modes": [
+    "Requires dense multi-view coverage to avoid floating opacity shells",
+    "Delaunay tetrahedralization memory grows with millions of splats",
+    "Shiny/transparent regions still introduce surface bumps"
+  ],
+  "sources": [
+    {
+      "key": "arxiv:2404.10772",
+      "role": "primary"
+    },
+    {
+      "key": "gh:autonomousvision/gaussian-opacity-fields",
+      "role": "implementation"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "2d-gaussian-splatting",
+    "sugar-surface-aligned-gaussians",
+    "gaussian-splatting-3dgs"
+  ],
+  "extends": [
+    "gaussian-splatting-3dgs",
+    "2d-gaussian-splatting"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}

@@ -6455,5 +6455,119 @@
     },
     "image": "/specimens/zero-1-to-3-live.webp",
     "reason": null
+  },
+  "foveated-rendering-vrs-live": {
+    "ok": true,
+    "technique": "foveated-rendering-vrs",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:16.556Z",
+    "execution_fidelity": "conceptual-diagram",
+    "benchmark_eligible": false,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.748,
+      "std": 0.1308,
+      "unique_colors": 206,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0627
+    },
+    "image": "/specimens/foveated-rendering-vrs-live.webp",
+    "reason": null
+  },
+  "gaussian-shader-reflective-splats-live": {
+    "ok": true,
+    "technique": "gaussian-shader-reflective-splats",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:18.218Z",
+    "execution_fidelity": "conceptual-diagram",
+    "benchmark_eligible": false,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.5024,
+      "std": 0.1105,
+      "unique_colors": 79,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0104
+    },
+    "image": "/specimens/gaussian-shader-reflective-splats-live.webp",
+    "reason": null
+  },
+  "rgb-x-intrinsic-decomposition-live": {
+    "ok": true,
+    "technique": "rgb-x-intrinsic-decomposition",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:19.059Z",
+    "execution_fidelity": "conceptual-diagram",
+    "benchmark_eligible": false,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.5764,
+      "std": 0.2356,
+      "unique_colors": 155,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0352
+    },
+    "image": "/specimens/rgb-x-intrinsic-decomposition-live.webp",
+    "reason": null
+  },
+  "sdf-collision-local-optimization-live": {
+    "ok": true,
+    "technique": "sdf-collision-local-optimization",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:19.890Z",
+    "execution_fidelity": "faithful-pass",
+    "benchmark_eligible": true,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.4598,
+      "std": 0.1371,
+      "unique_colors": 138,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0479
+    },
+    "image": "/specimens/sdf-collision-local-optimization-live.webp",
+    "reason": null
+  },
+  "cosserat-rods-pbd-live": {
+    "ok": true,
+    "technique": "cosserat-rods-pbd",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:20.784Z",
+    "execution_fidelity": "conceptual-diagram",
+    "benchmark_eligible": false,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.3725,
+      "std": 0.1359,
+      "unique_colors": 347,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0775
+    },
+    "image": "/specimens/cosserat-rods-pbd-live.webp",
+    "reason": null
+  },
+  "threejs-tsl-node-materials-live": {
+    "ok": true,
+    "technique": "threejs-tsl-node-materials",
+    "runtime": "glsl-fragment",
+    "checked_at": "2026-12-02T02:47:21.702Z",
+    "execution_fidelity": "faithful-pass",
+    "benchmark_eligible": true,
+    "renderer": "Chromium 145.0.7632.6 headless, WebGL2 via ANGLE/SwiftShader, 512×512, iTime∈{0.0,1.5,4.0}",
+    "stats": {
+      "mean": 0.5584,
+      "std": 0.1608,
+      "unique_colors": 513,
+      "nan_pixels": 0,
+      "animated": true,
+      "anim_delta": 0.0839
+    },
+    "image": "/specimens/threejs-tsl-node-materials-live.webp",
+    "reason": null
   }
 }

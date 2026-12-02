@@ -1,0 +1,57 @@
+{
+  "id": "neural-physics-subspaces",
+  "title": "Neural Physics Subspaces (Data-Free Reduced-Order Kinematics)",
+  "aliases": [
+    "Neural Subspace Simulation"
+  ],
+  "domain": "simulation",
+  "subdomain": "deformables",
+  "stage": "simulation",
+  "realtime": "realtime",
+  "platforms": [
+    "cuda",
+    "desktop-gpu"
+  ],
+  "year_introduced": 2023,
+  "inputs": [
+    "mesh"
+  ],
+  "outputs": [
+    "mesh",
+    "animation"
+  ],
+  "style": "both",
+  "dynamic": "dynamic",
+  "summary": "Learns a compact nonlinear neural subspace for soft-body and cloth deformation directly from the physical elastic energy—without pre-simulating training datasets—allowing complex nonlinear physics to run in milliseconds.",
+  "how_it_works": "Linear modal analysis breaks down under large rotations and stretching, while full nonlinear FEM is too slow for real-time games. Sharp et al. train a small neural network mapping low-dimensional latent coordinates z to full-mesh vertex displacements purely by minimizing the physical elastic potential energy plus orthogonality/diversity losses (zero offline simulation data needed). At runtime, implicit time integration runs directly inside the tiny latent space, evaluating nonlinear elasticity orders of magnitude faster than full-space FEM.",
+  "when_to_use": "Use for real-time hero soft bodies, stylized rubber/jelly characters, or high-resolution deformable props needing nonlinear large-deformation fidelity at millisecond frame budgets.",
+  "cost": {
+    "class": "cheap",
+    "notes": "Runtime latent-space step takes sub-millisecond GPU/CPU time; requires minutes of per-asset data-free training."
+  },
+  "failure_modes": [
+    "Subspace is trained per rest-shape asset and cannot handle arbitrary topology changes or tearing",
+    "Sharp localized high-frequency contacts outside the learned subspace can appear stiff"
+  ],
+  "sources": [
+    {
+      "key": "doi:10.1145/3588432.3591521",
+      "role": "primary"
+    }
+  ],
+  "presets": [],
+  "related": [
+    "xpbd",
+    "implicit-cloth-integration",
+    "mpm-snow"
+  ],
+  "extends": [
+    "implicit-cloth-integration"
+  ],
+  "supersedes": [],
+  "combines_with": [],
+  "provenance": {
+    "prose": "original text written for this index (frontier expansion, authority-verified)",
+    "sources_verified_at": "2026-12-02T02:40:24.869Z"
+  }
+}
