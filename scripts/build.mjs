@@ -41,7 +41,8 @@ const toolPipelinesDoc = readJSON(p('data/tool-pipelines.json'), { pipelines: []
 const toolPipelines = Array.isArray(toolPipelinesDoc) ? toolPipelinesDoc : (toolPipelinesDoc?.pipelines || []);
 const texelBenchChallenges = readJSON(p('data/bench/challenges.json'), { challenges: [] });
 const texelBenchRuns = listJSON(p('data/bench/runs')).map((f) => readJSON(f));
-const texelBench = { ...texelBenchChallenges, runs: texelBenchRuns };
+const texelBenchCanaries = readJSON(p('data/bench/canaries-report.json'), null);
+const texelBench = { ...texelBenchChallenges, runs: texelBenchRuns, canaries_report: texelBenchCanaries };
 const presetProofs = readJSON(p('data/_provenance/preset-proofs.json'), {});
 const lineage = readJSON(p('data/_provenance/lineage.json'), { edges: [] });
 const related = readJSON(p('site/rag/related.json'), {});

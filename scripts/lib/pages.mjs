@@ -1937,65 +1937,113 @@ ${renderStaticCompareTable(ctx, defaultItems)}
 }
 
 export function texelBenchPage(ctx) {
-  const tb = ctx.texelBench || { challenges: [], runs: [] };
-  const run = tb.runs?.[0] || null;
-  const variants = run?.variants || [];
+  const tb = ctx.texelBench || { challenges: [], runs: [], canaries_report: null };
+  const abRun = tb.runs?.find((r) => r.id === 'threejs-cyberpunk-alley-ab') || tb.runs?.[0] || null;
+  const mtRun = tb.runs?.find((r) => r.id === 'threejs-cyberpunk-alley-multitrial') || null;
+  const canaries = tb.canaries_report || null;
+  const variants = abRun?.variants || [];
   const v1 = variants.find((v) => v.id === 'variant-1') || variants[0];
   const vb = variants.find((v) => v.id === 'variant-b') || null;
   const v2 = variants.find((v) => v.id === 'variant-2') || variants[variants.length - 1];
+  const mtRight = mtRun?.trials?.find((t) => t.id === 'live-v2-t1') || null;
+  const mtLeft = mtRun?.trials?.find((t) => t.id === 'baseline-t1') || null;
   const fmtInt = (n) => Number(n || 0).toLocaleString('en-US');
   const fmtDur = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
 
-  const comparePayload = run ? JSON.stringify({
-    right: { id: v2.id, label: `${v2.code_label} · ${v2.short_name} (${v2.visual_score}/10)`, shots: v2.shots },
-    lefts: Object.fromEntries(
-      [v1, vb].filter(Boolean).map((v) => [v.id, { id: v.id, label: `${v.code_label} · ${v.short_name} (${v.visual_score}/10)`, shots: v.shots }])
-    ),
-  }) : '{}';
+  // Before/After slider compares HUD-free Live v2 Trial 1 (right) vs Baseline Trial 1 / Variant B GTAO Trap (left)
+  const sliderRight = mtRight
+    ? { id: mtRight.id, label: `Live Guide v2 · Trial 1 (${mtRight.objective_score}/100 · 0 defects)`, shots: mtRight.shots }
+    : (v2 ? { id: v2.id, label: `${v2.code_label} · ${v2.short_name} (${v2.visual_score}/10)`, shots: v2.shots } : null);
+  const sliderLefts = {};
+  if (mtLeft) sliderLefts[mtLeft.id] = { id: mtLeft.id, label: `Baseline Guide · Trial 1 (${mtLeft.objective_score}/100 · 2 GL errors)`, shots: mtLeft.shots };
+  else if (v1) sliderLefts[v1.id] = { id: v1.id, label: `${v1.code_label} · ${v1.short_name} (${v1.visual_score}/10)`, shots: v1.shots };
+  if (vb) sliderLefts[vb.id] = { id: vb.id, label: `Variant B · Code-First / GTAO Trap (45/100)`, shots: vb.shots };
+  const defaultLeftKey = Object.keys(sliderLefts)[0] || '';
+  const defaultLeft = sliderLefts[defaultLeftKey] || null;
+  const comparePayload = sliderRight && defaultLeft ? JSON.stringify({ right: sliderRight, lefts: sliderLefts }) : '{}';
+
+  // Build static inline SVG Quality vs Relative API-Cost Pareto Chart for N=3 multi-trial runs
+  const renderParetoSvg = (mt) => {
+    if (!mt?.trials?.length) return '';
+    const W = 640, H = 260, padL = 54, padR = 26, padT = 22, padB = 42;
+    const minX = 0.35, maxX = 1.05, minY = 30, maxY = 105;
+    const sx = (x) => padL + ((x - minX) / (maxX - minX)) * (W - padL - padR);
+    const sy = (y) => H - padB - ((y - minY) / (maxY - minY)) * (H - padT - padB);
+    const gridY = [40, 60, 80, 100].map((v) => `<line x1="${padL}" y1="${sy(v).toFixed(1)}" x2="${W - padR}" y2="${sy(v).toFixed(1)}" stroke="currentColor" stroke-opacity="0.12"/><text x="${padL - 8}" y="${(sy(v) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.65">${v}</text>`).join('');
+    const gridX = [0.4, 0.6, 0.8, 1.0].map((v) => `<line x1="${sx(v).toFixed(1)}" y1="${padT}" x2="${sx(v).toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.09"/><text x="${sx(v).toFixed(1)}" y="${H - padB + 15}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.65">${v.toFixed(1)}×</text>`).join('');
+    // Highlight Pareto pass band (>= 80)
+    const passBand = `<rect x="${padL}" y="${sy(100).toFixed(1)}" width="${W - padL - padR}" height="${(sy(80) - sy(100)).toFixed(1)}" fill="#166534" fill-opacity="0.07"/>`;
+    const pts = mt.trials.map((t) => {
+      const cx = sx(t.rel_cost_units).toFixed(1);
+      const cy = sy(t.objective_score).toFixed(1);
+      const isV2 = t.group === 'live-v2';
+      const fill = isV2 ? '#15803d' : (t.passed ? '#b45309' : '#b91c1c');
+      const shape = isV2
+        ? `<polygon points="${cx},${Number(cy) - 7} ${Number(cx) + 7},${cy} ${cx},${Number(cy) + 7} ${Number(cx) - 7},${cy}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="6" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/>`;
+      const lblY = isV2 ? (Number(cy) - 11) : (Number(cy) + 16);
+      const shortId = t.id.replace('live-v2-', 'v2-').replace('baseline-', 'base-');
+      return `<g>${shape}<text x="${cx}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="10" font-family="monospace" fill="currentColor">${h(shortId)} (${t.objective_score})</text></g>`;
+    }).join('');
+    return `<figure class="bench-pareto-wrap">
+      <svg class="bench-pareto-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quality versus API Cost Pareto chart comparing 3 Baseline trials and 3 Live Guide v2 trials">
+        ${passBand}${gridY}${gridX}
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35"/>
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35"/>
+        ${pts}
+        <text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">Relative API Cost Index (1× fresh in, 0.1× cache, 4× out) — lower is cheaper</text>
+        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78" transform="rotate(-90 14 ${(padT + H - padB) / 2})">Objective Score (0–100)</text>
+      </svg>
+      <figcaption class="bench-pareto-cap">Diamonds = Live <code>/guides/threejs.md</code> v2 (3/3 pass, 97–100, top-left Pareto frontier). Circles = Baseline prose guide (1/3 pass, 45–94).</figcaption>
+    </figure>`;
+  };
+
+  const gBase = mtRun?.groups?.baseline;
+  const gV2 = mtRun?.groups?.['live-v2'];
 
   const body = `<div class="bench-page">
 <header class="bench-hero">
-  <h1 class="page-title">TexelBench</h1>
-  <p class="page-intro">Reproducible 3D scene generation benchmark for AI coding agents and real-time pipelines. Ten multi-genre challenges scored on zero WebGL/shader errors, hardware Metal/WebGL2 frame timing, material/lighting look-dev gates, token cost, and 3-angle rendered pixels.</p>
+  <h1 class="page-title">TexelBench v2</h1>
+  <p class="page-intro">Tamper-proof 3D scene benchmark for AI coding agents and rendering pipelines. Evaluates <strong>runtime WebGL2 pipeline state</strong> (intercepted <code>RGBA16F</code> FBOs, MSAA, GL shader logs, <code>EXT_disjoint_timer_query_webgl2</code> GPU timing) and <strong>objective framebuffer probes</strong> (zero regex scoring), validated against 7 synthetic defect &amp; anti-gaming canaries.</p>
 </header>
 
-${run && v1 && v2 ? `
-<section class="bench-study" aria-labelledby="bench-study-h" data-bench-study>
+${mtRun && gBase && gV2 ? `
+<section class="bench-study" aria-labelledby="bench-mt-h" data-bench-study>
   <div class="bench-study-head">
     <div>
-      <h2 id="bench-study-h" class="section-title">${h(run.title)}</h2>
-      <p class="bench-sub">${h(run.methodology)}</p>
+      <h2 id="bench-mt-h" class="section-title">${h(mtRun.title)}</h2>
+      <p class="bench-sub">${h(mtRun.methodology)}</p>
     </div>
     <div class="bench-meta-pills mono">
-      <span>${h(run.engine)} ${h(run.engine_version)}</span>
-      <span>${h(run.hardware)}</span>
-      <span>${h(run.date)}</span>
+      <span>N = ${gV2.n} vs ${gBase.n} blind trials</span>
+      <span>${h(mtRun.hardware)}</span>
     </div>
   </div>
 
   <div class="bench-kpi-grid">
     <div class="bench-kpi">
-      <div class="bench-kpi-k">Visual Quality</div>
-      <div class="bench-kpi-v mono"><strong>${v2.visual_score} / 10</strong> <span class="bench-good">+${(v2.visual_score - v1.visual_score).toFixed(1)} vs ${h(v1.code_label)}</span></div>
-      <div class="bench-kpi-note">${h(v1.code_label)}: ${v1.visual_score}/10 → ${h(v2.code_label)}: ${v2.visual_score}/10</div>
+      <div class="bench-kpi-k">Zero-Defect Pass Rate</div>
+      <div class="bench-kpi-v mono"><strong>${gV2.pass_rate_pct}%</strong> <span class="bench-good">+${(gV2.pass_rate_pct - gBase.pass_rate_pct).toFixed(1)} pp</span></div>
+      <div class="bench-kpi-note">Baseline: ${gBase.pass_rate_pct}% (1/3) → Live v2: ${gV2.pass_rate_pct}% (3/3)</div>
     </div>
     <div class="bench-kpi">
-      <div class="bench-kpi-k">WebGL Shader Errors</div>
-      <div class="bench-kpi-v mono"><strong>${v2.errors} errors</strong> <span class="bench-good">−${v1.errors} errors</span></div>
-      <div class="bench-kpi-note">${h(v1.code_label)} hit 2 r187 GLSL compile errors</div>
+      <div class="bench-kpi-k">Objective Score (Mean · 95% CI)</div>
+      <div class="bench-kpi-v mono"><strong>${gV2.objective_score.mean} / 100</strong> <span class="bench-good">+${(gV2.objective_score.mean - gBase.objective_score.mean).toFixed(1)} pts</span></div>
+      <div class="bench-kpi-note">CI [${gV2.objective_score.ci95_low}, ${gV2.objective_score.ci95_high}] vs Baseline ${gBase.objective_score.mean} [${gBase.objective_score.ci95_low}, ${gBase.objective_score.ci95_high}]</div>
     </div>
     <div class="bench-kpi">
-      <div class="bench-kpi-k">Output Tokens</div>
-      <div class="bench-kpi-v mono"><strong>${fmtInt(v2.output_tokens)}</strong> <span class="bench-good">−${((1 - v2.output_tokens / v1.output_tokens) * 100).toFixed(1)}%</span></div>
-      <div class="bench-kpi-note">${h(v1.code_label)}: ${fmtInt(v1.output_tokens)} incl. thinking</div>
+      <div class="bench-kpi-k">Hardware GPU p50 (Metal)</div>
+      <div class="bench-kpi-v mono"><strong>${gV2.gpu_p50_ms.mean} ms</strong> <span class="bench-good">−${((1 - gV2.gpu_p50_ms.mean / gBase.gpu_p50_ms.mean) * 100).toFixed(1)}% faster</span></div>
+      <div class="bench-kpi-note">Baseline: ${gBase.gpu_p50_ms.mean} ms · EXT_disjoint_timer_query</div>
     </div>
     <div class="bench-kpi">
-      <div class="bench-kpi-k">Wall-Clock Duration</div>
-      <div class="bench-kpi-v mono"><strong>${fmtDur(v2.duration_s)}</strong> <span class="bench-good">−${v1.duration_s - v2.duration_s}s faster</span></div>
-      <div class="bench-kpi-note">${h(v1.code_label)}: ${fmtDur(v1.duration_s)} · ${v2.turns} vs ${v1.turns} turns</div>
+      <div class="bench-kpi-k">Output Tokens (Mean)</div>
+      <div class="bench-kpi-v mono"><strong>${fmtInt(Math.round(gV2.output_tokens.mean))}</strong> <span class="bench-good">−${((1 - gV2.output_tokens.mean / gBase.output_tokens.mean) * 100).toFixed(1)}%</span></div>
+      <div class="bench-kpi-note">Baseline: ${fmtInt(Math.round(gBase.output_tokens.mean))} · Cost idx ${gV2.rel_cost_units.mean}× vs ${gBase.rel_cost_units.mean}×</div>
     </div>
   </div>
 
+  ${sliderRight && defaultLeft ? `
   <div class="bench-controls" role="region" aria-label="Before and after screenshot controls">
     <div class="bench-btn-group" role="group" aria-label="Camera angle">
       <button type="button" class="bench-btn is-on" data-bench-cam="hero" aria-pressed="true">Hero Alley</button>
@@ -2003,73 +2051,132 @@ ${run && v1 && v2 ? `
       <button type="button" class="bench-btn" data-bench-cam="grazing" aria-pressed="false">Grazing Puddles</button>
     </div>
     <div class="bench-btn-group" role="group" aria-label="Left comparison baseline">
-      <button type="button" class="bench-btn is-on" data-bench-left="${h(v1.id)}" aria-pressed="true">Compare vs ${h(v1.code_label)} (${v1.visual_score}/10)</button>
-      ${vb ? `<button type="button" class="bench-btn" data-bench-left="${h(vb.id)}" aria-pressed="false">Compare vs ${h(vb.code_label)} — GTAO Trap (${vb.visual_score}/10)</button>` : ''}
+      <button type="button" class="bench-btn is-on" data-bench-left="${h(defaultLeft.id)}" aria-pressed="true">vs Baseline Trial 1 (45/100)</button>
+      ${vb ? `<button type="button" class="bench-btn" data-bench-left="${h(vb.id)}" aria-pressed="false">vs Variant B — GTAO Trap (45/100)</button>` : ''}
     </div>
   </div>
 
   <figure class="bench-compare" data-bench-compare style="--pos:50%">
-    <img class="bench-img bench-img-right" data-bench-img-right src="${h(v2.shots.hero)}" alt="${h(v2.code_label)} (${h(v2.short_name)}) — Hero Alley render" width="1280" height="720" loading="eager">
-    <img class="bench-img bench-img-left" data-bench-img-left src="${h(v1.shots.hero)}" alt="${h(v1.code_label)} (${h(v1.short_name)}) — Hero Alley render" width="1280" height="720" loading="eager">
+    <img class="bench-img bench-img-right" data-bench-img-right src="${h(sliderRight.shots.hero)}" alt="${h(sliderRight.label)} — Hero Alley render" width="1280" height="720" loading="eager">
+    <img class="bench-img bench-img-left" data-bench-img-left src="${h(defaultLeft.shots.hero)}" alt="${h(defaultLeft.label)} — Hero Alley render" width="1280" height="720" loading="eager">
     <div class="bench-divider" aria-hidden="true"><span class="bench-handle">↔</span></div>
-    <span class="bench-tag bench-tag-left" data-bench-label-left>${h(v1.code_label)} · ${h(v1.short_name)} (${v1.visual_score}/10)</span>
-    <span class="bench-tag bench-tag-right" data-bench-label-right>${h(v2.code_label)} · ${h(v2.short_name)} (${v2.visual_score}/10)</span>
+    <span class="bench-tag bench-tag-left" data-bench-label-left>${h(defaultLeft.label)}</span>
+    <span class="bench-tag bench-tag-right" data-bench-label-right>${h(sliderRight.label)}</span>
     <label class="vh" for="bench-split-range">Comparison split position (percent)</label>
     <input id="bench-split-range" class="bench-range" data-bench-range type="range" min="0" max="100" value="50" aria-label="Drag to compare left and right renders">
   </figure>
   <script type="application/json" data-bench-payload>${comparePayload.replace(/</g, '\\u003c')}</script>
+  ` : ''}
 
-  <h3 class="bench-h3">Scorecard &amp; Token Telemetry</h3>
-  <div class="bench-table-wrap" tabindex="0" role="region" aria-label="TexelBench scorecard and token telemetry">
+  <h3 class="bench-h3">All 6 Blind Trials (HUD-Free Metal Captures)</h3>
+  <div class="bench-trial-grid">
+    ${mtRun.trials.map((t) => `<figure class="bench-trial-card ${t.passed ? 'is-pass' : 'is-fail'}">
+      <img src="${h(t.shots.hero)}" alt="${h(t.id)} hero render" width="640" height="360" loading="lazy">
+      <figcaption>
+        <div class="bench-trial-top mono">
+          <strong>${h(t.id)}</strong>
+          <span class="${t.passed ? 'bench-good' : 'bench-bad'}">${t.passed ? 'PASS' : 'FAIL'} · ${t.objective_score}/100</span>
+        </div>
+        <div class="bench-trial-meta mono">GPU ${t.gpu_p50_ms}ms · ${fmtInt(t.output_tokens)} out · ${t.defects.length ? t.defects.join(', ') : '0 defects'}</div>
+      </figcaption>
+    </figure>`).join('\n')}
+  </div>
+
+  <h3 class="bench-h3">Quality vs. API Cost Pareto Frontier</h3>
+  ${renderParetoSvg(mtRun)}
+
+  <h3 class="bench-h3">Per-Trial Runtime GL, GPU Timing &amp; Token Telemetry</h3>
+  <div class="bench-table-wrap" tabindex="0" role="region" aria-label="Multi-trial TexelBench v2 telemetry">
     <table class="bench-table">
       <thead>
         <tr>
-          <th>Variant</th>
-          <th>Visual</th>
-          <th>Errors</th>
+          <th>Trial</th>
+          <th>Status</th>
+          <th>Objective</th>
+          <th>HDR / MSAA</th>
+          <th>GPU p50 / p95</th>
+          <th>Sobel detail</th>
           <th>Output tok</th>
-          <th>Fresh input</th>
-          <th>Cache read</th>
-          <th>Turns / Time</th>
-          <th>Metal ms</th>
-          <th>Key outcome</th>
+          <th>Cost idx</th>
+          <th>Detected defects</th>
         </tr>
       </thead>
       <tbody>
-        ${variants.map((v) => `<tr${v.id === 'variant-2' ? ' class="is-winner"' : ''}>
-          <td><strong>${h(v.code_label)}</strong><br><span class="bench-td-sub">${h(v.short_name)}</span></td>
-          <td class="mono"><strong>${v.visual_score} / 10</strong></td>
-          <td class="mono ${v.errors > 0 ? 'bench-bad' : 'bench-good'}">${v.errors}</td>
-          <td class="mono">${fmtInt(v.output_tokens)}</td>
-          <td class="mono">${fmtInt(v.fresh_input_tokens)}</td>
-          <td class="mono">${fmtInt(v.cache_read_tokens)}</td>
-          <td class="mono">${v.turns} · ${fmtDur(v.duration_s)}</td>
-          <td class="mono">${v.frame_ms} ms</td>
-          <td class="bench-verdict">${h(v.verdict)}</td>
+        ${mtRun.trials.map((t) => `<tr${t.group === 'live-v2' ? ' class="is-winner"' : ''}>
+          <td class="mono"><strong>${h(t.id)}</strong></td>
+          <td class="mono ${t.passed ? 'bench-good' : 'bench-bad'}">${t.passed ? 'PASS' : 'FAIL'}</td>
+          <td class="mono"><strong>${t.objective_score}</strong> / 100</td>
+          <td class="mono">${t.hdr_verified ? 'RGBA16F' : 'RGBA8'} · ${t.msaa_samples}×</td>
+          <td class="mono">${t.gpu_p50_ms} / ${t.gpu_p95_ms} ms</td>
+          <td class="mono">${t.sobel_grad}</td>
+          <td class="mono">${fmtInt(t.output_tokens)}</td>
+          <td class="mono">${t.rel_cost_units}×</td>
+          <td class="mono bench-td-sub">${t.defects.length ? h(t.defects.join(', ')) : '0 defects'}</td>
         </tr>`).join('\n')}
       </tbody>
     </table>
   </div>
 
+  ${abRun?.discoveries?.length ? `
   <h3 class="bench-h3">4 Empirically Proven Findings Folded into Live Playbooks</h3>
   <div class="bench-discoveries">
-    ${(run.discoveries || []).map((d, i) => `<article class="bench-disc">
+    ${abRun.discoveries.map((d, i) => `<article class="bench-disc">
       <div class="bench-disc-n mono">0${i + 1}</div>
       <h4>${h(d.title)}</h4>
       <p>${h(d.detail)}</p>
     </article>`).join('\n')}
+  </div>` : ''}
+</section>
+` : ''}
+
+${canaries ? `
+<section class="bench-study" aria-labelledby="bench-can-h">
+  <div class="bench-study-head">
+    <div>
+      <h2 id="bench-can-h" class="section-title">Harness Validation: 7-Scene Synthetic Canary &amp; Anti-Gaming Suite</h2>
+      <p class="bench-sub">Before trusting benchmark scores, TexelBench v2 is verified against 7 isolated ground-truth Three.js r187 canaries (<code>node scripts/verify-texelbench-canaries.mjs</code>): 1 gold-standard scene, 5 single-defect failure scenes, and 1 anti-gaming regex-cheater containing every buzzword in dead code.</p>
+    </div>
+    <div class="bench-meta-pills mono">
+      <span>${canaries.passed_checks}/${canaries.total} verified</span>
+      <span>Sensitivity ${canaries.sensitivity_pct}%</span>
+      <span>Specificity ${canaries.specificity_pct}%</span>
+    </div>
+  </div>
+  <div class="bench-table-wrap" tabindex="0" role="region" aria-label="Synthetic canary verification scorecard">
+    <table class="bench-table">
+      <thead>
+        <tr>
+          <th>Canary Scene</th>
+          <th>Expected</th>
+          <th>Actual</th>
+          <th>Score</th>
+          <th>Runtime HDR / MSAA</th>
+          <th>Detected Defect Codes</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${(canaries.canaries || []).map((c) => `<tr${c.expected_passed ? ' class="is-winner"' : ''}>
+          <td><strong>${h(c.id)}</strong><br><span class="bench-td-sub">${h(c.label)}</span></td>
+          <td class="mono">${c.expected_passed ? 'PASS' : 'FAIL'}</td>
+          <td class="mono ${c.ok ? 'bench-good' : 'bench-bad'}">${c.actual_passed ? 'PASS' : 'FAIL'} (${c.ok ? '✓' : '✗'})</td>
+          <td class="mono"><strong>${c.objective_score}</strong> / 100</td>
+          <td class="mono">${c.hdr_verified ? 'RGBA16F' : 'RGBA8'} · ${c.msaa_samples}×</td>
+          <td class="mono bench-td-sub">${c.detected_defects.length ? h(c.detected_defects.join(', ')) : '0 defects'}</td>
+        </tr>`).join('\n')}
+      </tbody>
+    </table>
   </div>
 </section>
 ` : ''}
 
 <section class="bench-challenges-sec" aria-labelledby="bench-chal-h">
   <h2 id="bench-chal-h" class="section-title">10 Canonical TexelBench Challenges</h2>
-  <p class="bench-sub">Run the local Playwright Metal/WebGL2 harness against any static Three.js scene with: <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code></p>
+  <p class="bench-sub">Run the tamper-proof Playwright Metal/WebGL2 harness locally against any static Three.js scene: <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code></p>
   <div class="bench-challenges">
     ${(tb.challenges || []).map((c, idx) => `<article class="bench-chal">
       <div class="bench-chal-top">
         <span class="mono bench-chal-idx">#${String(idx + 1).padStart(2, '0')} · ${h(c.genre)}</span>
-        <span class="bench-status ${c.status === 'verified-run' ? 'is-live' : ''}">${c.status === 'verified-run' ? 'Verified run' : 'Open'}</span>
+        <span class="bench-status ${c.status === 'verified-run' ? 'is-live' : ''}">${c.status === 'verified-run' ? 'Verified N=3 run' : 'Open'}</span>
       </div>
       <h3>${h(c.title)}</h3>
       <p>${h(c.prompt)}</p>
@@ -2081,13 +2188,13 @@ ${run && v1 && v2 ? `
 </section>
 
 <section class="diag-api-note">
-  <p>Machine-readable benchmark schema &amp; verified runs: <a href="/api/v1/bench.json"><code>/api/v1/bench.json</code></a> · Read the upgraded Three.js playbook born from this study: <a href="/guides/threejs.md"><code>/guides/threejs.md</code></a> · GPU shader timing table: <a href="/benchmarks/">Hardware GPU Benchmarks</a>.</p>
+  <p>Machine-readable benchmark schema, N=3 trials &amp; canary verification: <a href="/api/v1/bench.json"><code>/api/v1/bench.json</code></a> · Upgraded Three.js playbook: <a href="/guides/threejs.md"><code>/guides/threejs.md</code></a> · Hardware shader timings: <a href="/benchmarks/">GPU Benchmarks</a>.</p>
 </section>
 </div>`;
 
   return shell(ctx, {
     title: 'TexelBench',
-    description: 'Reproducible 3D scene generation benchmark for AI coding agents: 10 canonical multi-genre challenges, live Before/After Three.js r187 Metal renders, error audits, and token telemetry.',
+    description: 'Tamper-proof 3D scene benchmark for AI coding agents: runtime WebGL2 instrumentation, 7/7 synthetic defect & anti-gaming canaries, N=3 multi-trial statistical study, and GPU Pareto frontier.',
     path: '/bench/',
     body,
     active: 'bench',

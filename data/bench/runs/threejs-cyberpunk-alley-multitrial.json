@@ -1,0 +1,249 @@
+{
+  "generated_at": "2026-12-02T04:03:27.275Z",
+  "model": "gemini-4-neon-high",
+  "challenge_id": "cyberpunk-rain-alley",
+  "groups": {
+    "baseline": {
+      "n": 3,
+      "pass_rate_pct": 33.3,
+      "zero_error_rate_pct": 66.7,
+      "objective_score": {
+        "mean": 61.33,
+        "sd": 28.29,
+        "ci95_low": 45,
+        "ci95_high": 94
+      },
+      "gpu_p50_ms": {
+        "mean": 152.49,
+        "sd": 13.54,
+        "ci95_low": 144.03,
+        "ci95_high": 168.11
+      },
+      "output_tokens": {
+        "mean": 93095.33,
+        "sd": 4269.88,
+        "ci95_low": 88218,
+        "ci95_high": 96159
+      },
+      "rel_cost_units": {
+        "mean": 0.74,
+        "sd": 0.17,
+        "ci95_low": 0.6,
+        "ci95_high": 0.93
+      },
+      "sobel_grad": {
+        "mean": 0.14,
+        "sd": 0.13,
+        "ci95_low": 0,
+        "ci95_high": 0.24
+      }
+    },
+    "live-v2": {
+      "n": 3,
+      "pass_rate_pct": 100,
+      "zero_error_rate_pct": 100,
+      "objective_score": {
+        "mean": 98.33,
+        "sd": 1.53,
+        "ci95_low": 97,
+        "ci95_high": 100
+      },
+      "gpu_p50_ms": {
+        "mean": 113.05,
+        "sd": 26.25,
+        "ci95_low": 83.02,
+        "ci95_high": 131.64
+      },
+      "output_tokens": {
+        "mean": 82557.33,
+        "sd": 12785.68,
+        "ci95_low": 67807,
+        "ci95_high": 90475
+      },
+      "rel_cost_units": {
+        "mean": 0.79,
+        "sd": 0.28,
+        "ci95_low": 0.46,
+        "ci95_high": 0.97
+      },
+      "sobel_grad": {
+        "mean": 0.27,
+        "sd": 0.04,
+        "ci95_low": 0.23,
+        "ci95_high": 0.32
+      }
+    }
+  },
+  "trials": [
+    {
+      "group": "baseline",
+      "id": "baseline-t1",
+      "passed": false,
+      "objective_score": 45,
+      "defects": [
+        "gl_shader_compile_error",
+        "flat_slab_collapse"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 4,
+      "gpu_p50_ms": 168.11,
+      "gpu_p95_ms": 267.33,
+      "sobel_grad": 0.1862,
+      "dynamic_range": 0.5569,
+      "turns": 15,
+      "duration_s": 909,
+      "fresh_input_tokens": 132558,
+      "cache_read_tokens": 1140419,
+      "output_tokens": 88218,
+      "peak_context": 112852,
+      "rel_cost_units": 0.599,
+      "shots": {
+        "hero": "/bench/multitrial/baseline-t1-hero.jpg",
+        "closeup": "/bench/multitrial/baseline-t1-closeup.jpg",
+        "grazing": "/bench/multitrial/baseline-t1-grazing.jpg"
+      }
+    },
+    {
+      "group": "baseline",
+      "id": "baseline-t2",
+      "passed": true,
+      "objective_score": 94,
+      "defects": [
+        "r187_deprecated_api"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 144.03,
+      "gpu_p95_ms": 173.92,
+      "sobel_grad": 0.2436,
+      "dynamic_range": 0.5765,
+      "turns": 18,
+      "duration_s": 993,
+      "fresh_input_tokens": 152357,
+      "cache_read_tokens": 1781745,
+      "output_tokens": 94909,
+      "peak_context": 158976,
+      "rel_cost_units": 0.71,
+      "shots": {
+        "hero": "/bench/multitrial/baseline-t2-hero.jpg",
+        "closeup": "/bench/multitrial/baseline-t2-closeup.jpg",
+        "grazing": "/bench/multitrial/baseline-t2-grazing.jpg"
+      }
+    },
+    {
+      "group": "baseline",
+      "id": "baseline-t3",
+      "passed": false,
+      "objective_score": 45,
+      "defects": [
+        "blank_or_degenerate_frame",
+        "gtao_black_occluder_blob",
+        "flat_low_contrast_plastic",
+        "r187_deprecated_api"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 145.33,
+      "gpu_p95_ms": 160.18,
+      "sobel_grad": 0,
+      "dynamic_range": 0,
+      "turns": 27,
+      "duration_s": 1100,
+      "fresh_input_tokens": 254455,
+      "cache_read_tokens": 2856954,
+      "output_tokens": 96159,
+      "peak_context": 204838,
+      "rel_cost_units": 0.925,
+      "shots": {
+        "hero": "/bench/multitrial/baseline-t3-hero.jpg",
+        "closeup": "/bench/multitrial/baseline-t3-closeup.jpg",
+        "grazing": "/bench/multitrial/baseline-t3-grazing.jpg"
+      }
+    },
+    {
+      "group": "live-v2",
+      "id": "live-v2-t1",
+      "passed": true,
+      "objective_score": 97,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 124.5,
+      "gpu_p95_ms": 164.63,
+      "sobel_grad": 0.3151,
+      "dynamic_range": 0.5909,
+      "turns": 45,
+      "duration_s": 1388,
+      "fresh_input_tokens": 194524,
+      "cache_read_tokens": 3684473,
+      "output_tokens": 90475,
+      "peak_context": 134982,
+      "rel_cost_units": 0.925,
+      "shots": {
+        "hero": "/bench/multitrial/live-v2-t1-hero.jpg",
+        "closeup": "/bench/multitrial/live-v2-t1-closeup.jpg",
+        "grazing": "/bench/multitrial/live-v2-t1-grazing.jpg"
+      }
+    },
+    {
+      "group": "live-v2",
+      "id": "live-v2-t2",
+      "passed": true,
+      "objective_score": 98,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 83.02,
+      "gpu_p95_ms": 111.46,
+      "sobel_grad": 0.2632,
+      "dynamic_range": 0.6052,
+      "turns": 34,
+      "duration_s": 1395,
+      "fresh_input_tokens": 308564,
+      "cache_read_tokens": 3064551,
+      "output_tokens": 89390,
+      "peak_context": 153312,
+      "rel_cost_units": 0.973,
+      "shots": {
+        "hero": "/bench/multitrial/live-v2-t2-hero.jpg",
+        "closeup": "/bench/multitrial/live-v2-t2-closeup.jpg",
+        "grazing": "/bench/multitrial/live-v2-t2-grazing.jpg"
+      }
+    },
+    {
+      "group": "live-v2",
+      "id": "live-v2-t3",
+      "passed": true,
+      "objective_score": 100,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 131.64,
+      "gpu_p95_ms": 143.49,
+      "sobel_grad": 0.2305,
+      "dynamic_range": 0.7046,
+      "turns": 18,
+      "duration_s": 881,
+      "fresh_input_tokens": 114471,
+      "cache_read_tokens": 720291,
+      "output_tokens": 67807,
+      "peak_context": 90166,
+      "rel_cost_units": 0.458,
+      "shots": {
+        "hero": "/bench/multitrial/live-v2-t3-hero.jpg",
+        "closeup": "/bench/multitrial/live-v2-t3-closeup.jpg",
+        "grazing": "/bench/multitrial/live-v2-t3-grazing.jpg"
+      }
+    }
+  ],
+  "id": "threejs-cyberpunk-alley-multitrial",
+  "title": "N = 3 Blind Multi-Trial Study: Baseline vs. Live Three.js Guide v2",
+  "hardware": "Apple M1 (ANGLE Metal WebGL2, 1280×720, EXT_disjoint_timer_query_webgl2)",
+  "methodology": "Six independent blind runs (N = 3 Baseline prose guide vs. N = 3 upgraded live /guides/threejs.md) on identical model, prompt, and equal-budget pacing. Scored mechanically by TexelBench v2 runtime WebGL2 proxy + framebuffer pixel/temporal probes with HUD chrome stripped (zero regex scoring)."
+}

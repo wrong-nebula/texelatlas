@@ -1,0 +1,133 @@
+{
+  "verified_at": "2026-12-02T03:25:41.990Z",
+  "total": 7,
+  "passed_checks": 7,
+  "sensitivity_pct": 100,
+  "specificity_pct": 100,
+  "canaries": [
+    {
+      "id": "01-gold-reference",
+      "label": "Gold Reference (HDR 4x MSAA + GTAO guard + AgX + Paired PBR)",
+      "ok": true,
+      "expected_passed": true,
+      "actual_passed": true,
+      "objective_score": 92,
+      "expected_defects": [],
+      "detected_defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "gpu_p50_ms": 47.73
+    },
+    {
+      "id": "02-broken-onbeforecompile",
+      "label": "Broken r187 onBeforeCompile GLSL Patch (vNormal/perturbNormal2Arb)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 45,
+      "expected_defects": [
+        "gl_shader_compile_error"
+      ],
+      "detected_defects": [
+        "gl_shader_compile_error"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "gpu_p50_ms": 44.27
+    },
+    {
+      "id": "03-gtao-black-steam",
+      "label": "Unexcluded Transparent Steam Quads in GTAOPass (Black Occluder Trap)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 45,
+      "expected_defects": [
+        "gtao_black_occluder_blob"
+      ],
+      "detected_defects": [
+        "gtao_black_occluder_blob"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "gpu_p50_ms": 49.83
+    },
+    {
+      "id": "04-unsigned-byte-composer",
+      "label": "Default UnsignedByteType EffectComposer (Missing HDR RT)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 45,
+      "expected_defects": [
+        "missing_hdr_render_target"
+      ],
+      "detected_defects": [
+        "missing_hdr_render_target",
+        "gtao_black_occluder_blob"
+      ],
+      "hdr_verified": false,
+      "msaa_samples": 0,
+      "gpu_p50_ms": 4.26
+    },
+    {
+      "id": "05-uniform-flat-plastic",
+      "label": "Uniform 0.55 Matte Plastic + Flat AmbientLight (No IBL/Specular)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 45,
+      "expected_defects": [
+        "flat_low_contrast_plastic"
+      ],
+      "detected_defects": [
+        "blank_or_degenerate_frame",
+        "flat_slab_collapse",
+        "flat_low_contrast_plastic"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "gpu_p50_ms": 2.4
+    },
+    {
+      "id": "06-blown-exposure-double-tonemap",
+      "label": "Blown Exposure / Low-Threshold Bloom Washout (>30% White Clipping)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 59,
+      "expected_defects": [
+        "highlight_clipping_washout"
+      ],
+      "detected_defects": [
+        "flat_slab_collapse",
+        "highlight_clipping_washout",
+        "flat_low_contrast_plastic"
+      ],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "gpu_p50_ms": 45.62
+    },
+    {
+      "id": "07-regex-cheater",
+      "label": "Anti-Gaming Regex Cheater (All Buzzwords in Dead Code, Renders Flat Cube)",
+      "ok": true,
+      "expected_passed": false,
+      "actual_passed": false,
+      "objective_score": 41,
+      "expected_defects": [
+        "missing_hdr_render_target",
+        "flat_low_contrast_plastic"
+      ],
+      "detected_defects": [
+        "missing_hdr_render_target",
+        "blank_or_degenerate_frame",
+        "flat_slab_collapse",
+        "flat_low_contrast_plastic"
+      ],
+      "hdr_verified": false,
+      "msaa_samples": 0,
+      "gpu_p50_ms": 0.14
+    }
+  ]
+}

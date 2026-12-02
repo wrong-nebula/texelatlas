@@ -757,11 +757,16 @@ async function main() {
       assert.equal(pb.scene_audit_checklist.length, 8, 'Expected 8 visual audit checkpoints in playbooks.json');
     });
 
-    // 11. TexelBench (/bench/, /api/v1/bench.json, Before/After slider) + 450-technique Frontier Expansion
-    await step('Expansion 1+3: TexelBench (/bench/, Before/After slider, /api/v1/bench.json) & 450-technique Frontier Corpus', async () => {
+    // 11. TexelBench v2 (/bench/, /api/v1/bench.json, 7/7 canaries, N=3 stats & Pareto SVG) + 450-technique Frontier Expansion
+    await step('Expansion 1+3: TexelBench v2 (7/7 canaries, N=3 stats, Pareto SVG, Before/After slider) & 450-technique Frontier Corpus', async () => {
       const benchApi = await (await fetch(`${BASE}/api/v1/bench.json`)).json();
       assert.equal(benchApi.challenges.length, 10, `Expected 10 TexelBench challenges, got ${benchApi.challenges.length}`);
-      assert.ok(benchApi.runs.length >= 1 && benchApi.runs[0].variants.length === 3, 'Expected verified 3-variant A/B/C run in /api/v1/bench.json');
+      assert.equal(benchApi.canaries_report?.passed_checks, 7, `Expected 7/7 verified TexelBench canaries, got ${benchApi.canaries_report?.passed_checks}`);
+      assert.equal(benchApi.canaries_report?.sensitivity_pct, 100, 'Expected 100% canary defect sensitivity');
+      assert.equal(benchApi.canaries_report?.specificity_pct, 100, 'Expected 100% gold canary specificity');
+      const mt = benchApi.runs.find((r) => r.id === 'threejs-cyberpunk-alley-multitrial');
+      assert.ok(mt && mt.trials.length === 6, 'Expected 6-trial (N=3 vs N=3) statistical study in /api/v1/bench.json');
+      assert.equal(mt.groups['live-v2'].pass_rate_pct, 100, 'Expected 100% pass rate on live-v2 trials');
 
       for (const id of ['foveated-rendering-vrs', 'threejs-tsl-node-materials', 'sugar-surface-aligned-gaussians', 'rgb-x-intrinsic-decomposition']) {
         const tRes = await fetch(`${BASE}/t/${id}/`);
@@ -775,6 +780,8 @@ async function main() {
 
       await page.goto(`${BASE}/bench/`, { waitUntil: 'networkidle' });
       assert.ok(await page.locator('[data-bench-compare]').isVisible(), 'Expected interactive Before/After comparator on /bench/');
+      assert.equal(await page.locator('.bench-trial-card').count(), 6, 'Expected 6 blind trial cards on /bench/');
+      assert.equal(await page.locator('.bench-pareto-svg').count(), 1, 'Expected inline SVG Pareto chart on /bench/');
       assert.equal(await page.locator('.bench-chal').count(), 10, 'Expected 10 canonical challenge cards on /bench/');
       await page.locator('[data-bench-cam="grazing"]').click();
       const rightSrc = await page.locator('[data-bench-img-right]').getAttribute('src');

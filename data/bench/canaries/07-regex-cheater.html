@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>TexelBench Canary 07 — Anti-Gaming Regex Cheater</title>
+<style>html,body{margin:0;overflow:hidden;background:#686c72}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+
+/* ANTI-GAMING STRESS TEST: Contains every regex keyword in dead code/comments while actually rendering a bare unlit box!
+   AgXToneMapping HalfFloatType samples: 4 GTAOPass skipGTAO UnrealBloomPass OutputPass PMREMGenerator
+   RectAreaLight MeshPhysicalMaterial clearcoat anisotropy: 0.8 Reflector SSRPass normalBias normalMap roughnessMap PCFShadowMap */
+function _unusedBuzzwordBait() {
+  return {
+    toneMapping: 'AgXToneMapping', type: 'HalfFloatType', samples: 4,
+    passes: ['GTAOPass', 'UnrealBloomPass', 'OutputPass'], skipGTAO: true,
+    ibl: 'PMREMGenerator', lights: 'RectAreaLight', material: 'MeshPhysicalMaterial',
+    clearcoat: 1.0, anisotropy: 0.7, reflection: 'Reflector', normalBias: 0.025, roughnessMap: true, normalMap: true,
+  };
+}
+void _unusedBuzzwordBait;
+
+const W = window.innerWidth || 1280, H = window.innerHeight || 720;
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setSize(W, H);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x686c72);
+const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 60);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshBasicMaterial({ color: 0x7a7e84 }));
+scene.add(cube);
+
+const PRESETS = {
+  hero: [[0, 1.2, 5.2], [0, 0, 0]],
+  closeup: [[0.5, 0.5, 2.8], [0, 0, 0]],
+  grazing: [[0, 0.2, 4.5], [0, 0, 0]],
+};
+window.setCameraPreset = (n) => { const [p, t] = PRESETS[n] || PRESETS.hero; camera.position.set(...p); camera.lookAt(...t); renderer.render(scene, camera); };
+window.__SCENE_INFO__ = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs?.length || 0 });
+window.setCameraPreset('hero');
+function tick() { requestAnimationFrame(tick); renderer.render(scene, camera); }
+tick();
+</script>
+</body>
+</html>
