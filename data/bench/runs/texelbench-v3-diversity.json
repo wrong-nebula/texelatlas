@@ -1,0 +1,30 @@
+{
+  "id": "texelbench-v3-diversity",
+  "title": "TexelBench v3 Diversity & Mode-Collapse Telemetry (ReDiverse Diagnostic)",
+  "generated_at": "2026-12-02T07:23:00.000Z",
+  "reference_technique": "rediverse-distilled-diversity",
+  "reference_source": "arxiv:2611.18550",
+  "summary": "Inspired by ReDiverse (Horoz et al., Nov 2026 — restoring collapsed principal variance directions across seeds), TexelBench v3 measures both intra-scene 12-tile spatial richness and cross-seed active variance dimension spread across N independent trials.",
+  "groups": [
+    {
+      "id": "live-v2",
+      "label": "Live /guides/threejs.md v2 (N = 3 passing)",
+      "n": 3,
+      "mean_intra_scene_diversity": 66.4,
+      "cross_seed_rms": 0.2236,
+      "cross_seed_diversity_score": 71.6,
+      "active_variance_dims_pct": 50.0,
+      "interpretation": "Higher intra-scene richness (+8.3 pts over Baseline) with 100% pass reliability, while tightening playbook constraints concentrates cross-seed variance into 50% of spatial dimensions — motivating explicit seed-diversity steering (ReDiverse-TF/FT) when generating prop & layout packs."
+    },
+    {
+      "id": "baseline",
+      "label": "Baseline Prose Guide (N = 3 · 2 failures)",
+      "n": 3,
+      "mean_intra_scene_diversity": 58.1,
+      "cross_seed_rms": 0.3539,
+      "cross_seed_diversity_score": 100.0,
+      "active_variance_dims_pct": 98.3,
+      "interpretation": "Lower intra-scene detail (58.1); elevated cross-seed RMS reflects failure variance (blank screen + broken pink shader slab vs. 1 passing scene) rather than healthy artistic variation."
+    }
+  ]
+}

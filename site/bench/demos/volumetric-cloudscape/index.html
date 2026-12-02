@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alpine Ridge &amp; Volumetric Cloudscape — TexelBench #10</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0c1220;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud-presets {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(12, 17, 30, 0.62);
+    border: 1px solid rgba(255, 214, 165, 0.24);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  }
+  #hud-presets button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(244, 236, 224, 0.84);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  #hud-presets button:hover {
+    color: #fff8ee;
+    background: rgba(255, 214, 160, 0.14);
+  }
+  #hud-presets button.active {
+    color: #1a1410;
+    background: linear-gradient(135deg, #ffd79e 0%, #ee9e4f 100%);
+    box-shadow: 0 2px 10px rgba(238, 158, 79, 0.42);
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<a id="texelbench-back-pill" href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · #10 · Alpine Ridge  Volumetric Cloudscape</a>
+<div id="hud-presets" role="toolbar" aria-label="Camera presets">
+  <button type="button" data-cam="hero" class="active">Hero</button>
+  <button type="button" data-cam="closeup">Close-up</button>
+  <button type="button" data-cam="grazing">Grazing</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ============================================================================
+// 1. DETERMINISTIC SEEDED NOISE & SCULPTED ALPINE HEIGHTFIELD
+// ============================================================================
+function fract(x) { return x - Math.floor(x); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function hash2(ix, iz) {
+  const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return fract(n);
+}
+
+function valueNoise2(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+}
+
+function fbm2(x, z, octaves = 5) {
+  let v = 0;
+  let amp = 0.5;
+  let freq = 1.0;
+  for (let i = 0; i < octaves; i++) {
+    v += amp * valueNoise2(x * freq, z * freq);
+    const nx = x * 0.8 - z * 0.6;
+    const nz = x * 0.6 + z * 0.8;
+    x = nx;
+    z = nz;
+    freq *= 2.04;
+    amp *= 0.5;
+  }
+  return v;
+}
+
+function ridgedFbm2(x, z, octaves = 5) {
+  let v = 0;
+  let amp = 0.52;
+  let freq = 1.0;
+  let weight = 1.0;
+  for (let i = 0; i < octaves; i++) {
+    let n = 1.0 - Math.abs(valueNoise2(x * freq, z * freq) * 2.0 - 1.0);
+    n = n * n * weight;
+    weight = clamp(n * 1.9, 0.12, 1.0);
+    v += n * amp;
+    const nx = x * 0.8 - z * 0.6 + 13.7;
+    const nz = x * 0.6 + z * 0.8 - 7.3;
+    x = nx;
+    z = nz;
+    freq *= 2.12;
+    amp *= 0.5;
+  }
+  return v;
+}
+
+function gaussian(dx, dz, rx, rz) {
+  return Math.exp(-(dx * dx) / (rx * rx) - (dz * dz) / (rz * rz));
+}
+
+// Sculpted alpine horn / serrated ridge with sharp glacial arêtes & couloirs
+function alpineHorn(x, z, cx, cz, height, rx, rz, angle = 0) {
+  const dx = x - cx;
+  const dz = z - cz;
+  const ca = Math.cos(angle);
+  const sa = Math.sin(angle);
+  const lx = (dx * ca - dz * sa) / rx;
+  const lz = (dx * sa + dz * ca) / rz;
+  const r2 = lx * lx + lz * lz;
+  if (r2 > 2.8) return 0;
+
+  // Domain-warp coordinates for jagged natural couloirs & granite ribs
+  const wx = fbm2(x * 0.028 + 3.1, z * 0.028 - 1.7, 3) - 0.5;
+  const wz = fbm2(x * 0.028 - 6.4, z * 0.028 + 4.9, 3) - 0.5;
+  const plx = lx + wx * 0.36;
+  const plz = lz + wz * 0.36;
+  const r = Math.sqrt(plx * plx + plz * plz + 0.004);
+  const theta = Math.atan2(plz, plx);
+
+  // Sharp 3-to-4 ridge arête spurs (Matterhorn / Eiger silhouette)
+  const arete = 0.24 * Math.pow(0.5 + 0.5 * Math.cos(theta * 3.0 + 0.5), 2.2)
+              + 0.14 * Math.pow(0.5 + 0.5 * Math.cos(theta * 5.0 - 1.1), 2.5);
+  const cone = Math.max(0.0, 1.0 - r / (1.05 + arete));
+  const ribNoise = ridgedFbm2(x * 0.038 + 1.2, z * 0.038 - 2.4, 4);
+  const crag = 0.64 + 0.56 * ribNoise;
+  return height * Math.pow(cone, 1.28) * crag;
+}
+
+// World-space deterministic alpine heightfield (1 unit = 1 meter)
+// Cloud sea: y = -20m .. +1.2m
+// Foreground rocky lookout ridge: y = +8.5m .. +16m (clearly towering above the cloud sea!)
+function terrainHeight(x, z) {
+  // Deep valley floor beneath the rolling cloud ocean
+  let h = -24.0;
+
+  // --- A. FOREGROUND ALPINE LOOKOUT RIDGE & SHEER NORTH GRANITE CLIFF ---
+  // Ridge crest runs near z = +3..+14, dropping precipitously north (z < +1) straight into clouds!
+  const cliffEdgeZ = 0.5 + 0.08 * x + 0.008 * x * x + (fbm2(x * 0.09, 2.3, 3) - 0.5) * 2.8;
+  const northDrop = smoothstep(-9.5, 1.2, z - cliffEdgeZ);
+  const southFade = 1.0 - smoothstep(18.0, 52.0, z - cliffEdgeZ);
+  const lateralMask = gaussian(x - 1.0, 0, 38.0, 1.0);
+  h += 33.4 * northDrop * southFade * (0.28 + 0.72 * lateralMask);
+
+  // Dramatic near-vertical granite cliff buttress rising immediately left-behind the lookout (-6.5, 2.0)
+  // Showcases crisp world-space triplanar rock strata at close range with ZERO UV stretching!
+  const leftButtress = gaussian(x + 7.8, z - 2.6, 5.2, 4.4);
+  const buttressCrag = ridgedFbm2(x * 0.14 + 1.5, z * 0.14 - 0.8, 4);
+  h += leftButtress * (7.2 + buttressCrag * 3.8);
+
+  // Far-left foreground alpine crag shoulder
+  h += alpineHorn(x, z, -20.0, 8.5, 14.5, 14.0, 12.0, 0.4);
+  // Right rocky lookout spur & cliff edge outcrop
+  h += gaussian(x - 10.5, z - 1.8, 5.8, 4.2) * (4.6 + ridgedFbm2(x * 0.15, z * 0.15, 3) * 2.6);
+  h += alpineHorn(x, z, 24.0, 7.0, 13.0, 15.0, 13.0, -0.45);
+
+  // Foreground micro/meso alpine rock sculpting & granite strata steps
+  const fgMask = smoothstep(-18.0, 4.0, z) * gaussian(x, 0, 52.0, 1.0);
+  const strataF = ridgedFbm2(x * 0.085 + 2.1, z * 0.085 - 1.4, 4);
+  const cragDetail = (fbm2(x * 0.20 - 4.2, z * 0.20 + 3.1, 4) - 0.5) * 1.9;
+  // Calm footpath saddle around the central lookout terrace (0, 5.2) so props sit solidly
+  const terraceCenter = gaussian(x - 0.3, z - 5.4, 4.6, 3.6);
+  h += (strataF * 3.2 + cragDetail) * fgMask * (1.0 - terraceCenter * 0.78);
+
+  // Blend central lookout terrace cleanly to ~9.2m with gentle natural undulation
+  const terraceTarget = 9.2 + 0.08 * x - 0.12 * (z - 5.4) + (fbm2(x * 0.35, z * 0.35, 2) - 0.5) * 0.32;
+  h = lerp(h, terraceTarget, terraceCenter * 0.82);
+
+  // Crisp stepped rock ledges on the plunging foreground cliff wall (z in [-9, 1.5])
+  const cliffFace = gaussian(x, z + 3.2, 22.0, 5.2);
+  h += Math.sin(h * 1.25 + fbm2(x * 0.22, z * 0.22, 2) * 2.5) * 0.34 * cliffFace;
+
+  // --- B. MIDGROUND SERRATED ALPINE RIDGES FRAMING A WIDE CLOUD OCEAN ---
+  // Placed wider & further back so the sky & rolling cloud sea breathe expansively!
+  h += alpineHorn(x, z, -86.0, -76.0, 42.0, 42.0, 34.0, 0.38);
+  h += alpineHorn(x, z, -135.0, -52.0, 48.0, 52.0, 40.0, -0.2);
+  h += alpineHorn(x, z, 94.0, -84.0, 44.0, 44.0, 36.0, -0.44);
+  h += alpineHorn(x, z, 148.0, -64.0, 50.0, 54.0, 42.0, 0.25);
+
+  // Subtle rock islands/spurs poking through the cloud deck in mid-fjord
+  h += alpineHorn(x, z, -52.0, -118.0, 34.0, 28.0, 24.0, 0.65);
+  h += alpineHorn(x, z, 58.0, -132.0, 36.0, 30.0, 26.0, -0.52);
+
+  // --- C. ICONIC DISTANT MATTERHORN-STYLE HERO SPIRE & FAR HORIZON CHAIN ---
+  // Hero pyramidal peak rising dramatically out of the golden cloud ocean
+  h += alpineHorn(x, z, -36.0, -198.0, 74.0, 62.0, 54.0, 0.26);
+  // Secondary sunlit alpine ridge peak on the right-center horizon
+  h += alpineHorn(x, z, 42.0, -224.0, 62.0, 66.0, 54.0, -0.35);
+  // Far panoramic massif walls left & right
+  h += alpineHorn(x, z, -155.0, -215.0, 82.0, 82.0, 66.0, 0.14);
+  h += alpineHorn(x, z, -92.0, -258.0, 72.0, 74.0, 60.0, -0.28);
+  h += alpineHorn(x, z, 132.0, -238.0, 78.0, 82.0, 64.0, 0.28);
+  h += alpineHorn(x, z, 225.0, -205.0, 76.0, 84.0, 68.0, -0.18);
+
+  // Serrated alpine ridge FBM on distant peaks only (keep central cloud valley deep & open!)
+  const distMask = smoothstep(-28.0, -72.0, z);
+  const fjordOpen = 1.0 - 0.88 * gaussian(x - 2.0, z + 86.0, 52.0, 66.0);
+  const macroRidge = ridgedFbm2(x * 0.012 + 4.3, z * 0.012 - 2.8, 5);
+  const fineRidge = ridgedFbm2(x * 0.036 - 7.1, z * 0.036 + 5.2, 4);
+  h += (macroRidge * 22.0 + fineRidge * 7.5) * distMask * fjordOpen;
+
+  return h;
+}
+
+function terrainNormal(x, z, eps = 0.3) {
+  const hL = terrainHeight(x - eps, z);
+  const hR = terrainHeight(x + eps, z);
+  const hD = terrainHeight(x, z - eps);
+  const hU = terrainHeight(x, z + eps);
+  return new THREE.Vector3(hL - hR, 2.0 * eps, hD - hU).normalize();
+}
+
+// ============================================================================
+// 2. RENDERER, SCENE, CAMERA & CONTROLS (Three.js r187)
+// ============================================================================
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 0.96;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // r187 standard
+renderer.info.autoReset = false;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 1800);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.maxDistance = 260;
+controls.minDistance = 2.0;
+controls.maxPolarAngle = Math.PI * 0.56;
+
+// Low golden-hour sun peeking through the alpine V-notch for dramatic raking side-light & silver-lined clouds
+const SUN_DIR = new THREE.Vector3(-0.44, 0.178, -0.880).normalize();
+const CLOUD_BOTTOM_Y = -20.0;
+const CLOUD_TOP_Y = 1.6;
+
+// ============================================================================
+// 3. PROCEDURAL GOLDEN-HOUR IBL ENVIRONMENT (PMREMGenerator)
+// ============================================================================
+function buildGoldenHourPMREM() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envScene = new THREE.Scene();
+
+  const envGeo = new THREE.SphereGeometry(50, 32, 16);
+  const envMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uSunDir: { value: SUN_DIR } },
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec3 vDir;
+      uniform vec3 uSunDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = d.y;
+        vec3 zenith = vec3(0.05, 0.15, 0.42);
+        vec3 horizon = vec3(0.95, 0.50, 0.22);
+        vec3 ground = vec3(0.18, 0.16, 0.24);
+        vec3 col = h >= 0.0
+          ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.52))
+          : mix(horizon * 0.65, ground, pow(clamp(-h, 0.0, 1.0), 0.45));
+        float mu = max(dot(d, uSunDir), 0.0);
+        col += vec3(1.9, 1.0, 0.44) * pow(mu, 8.0) * 0.7;
+        col += vec3(3.4, 2.2, 1.2) * pow(mu, 96.0);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  envScene.add(new THREE.Mesh(envGeo, envMat));
+  const rt = pmrem.fromScene(envScene, 0.04);
+  envGeo.dispose();
+  envMat.dispose();
+  pmrem.dispose();
+  return rt.texture;
+}
+
+scene.environment = buildGoldenHourPMREM();
+scene.environmentIntensity = 0.78;
+
+// Warm golden-hour raking sunlight casting crisp shadows across the lookout ridge
+const sunLight = new THREE.DirectionalLight(0xffbe78, 3.6);
+sunLight.position.copy(SUN_DIR).multiplyScalar(70).add(new THREE.Vector3(0, 9, 4));
+sunLight.target.position.set(0, 8.5, 4.5);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 12;
+sunLight.shadow.camera.far = 140;
+sunLight.shadow.camera.left = -22;
+sunLight.shadow.camera.right = 22;
+sunLight.shadow.camera.top = 20;
+sunLight.shadow.camera.bottom = -18;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.024;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Cool cobalt sky / warm golden cloud bounce hemisphere fill for PBR props
+const hemiLight = new THREE.HemisphereLight(0x5e90e6, 0x7c4f36, 0.85);
+scene.add(hemiLight);
+
+// ============================================================================
+// 4. PAIRED PROCEDURAL CANVAS PBR TEXTURES & 3D CLOUD NOISE TEXTURE
+// ============================================================================
+function createSeededRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function tileableNoise2(u, v, period, seedOffset) {
+  const x = u * period;
+  const y = v * period;
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const p = period;
+  const h = (a, b) => hash2(((a % p) + p) % p + seedOffset, ((b % p) + p) % p + seedOffset * 1.7);
+  return lerp(lerp(h(ix, iy), h(ix + 1, iy), ux), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), ux), uy);
+}
+
+function tileableFbm2(u, v, basePeriod, octaves, seedOffset) {
+  let sum = 0;
+  let amp = 0.5;
+  let norm = 0;
+  let per = basePeriod;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * tileableNoise2(u, v, per, seedOffset + i * 19.3);
+    norm += amp;
+    per *= 2;
+    amp *= 0.5;
+  }
+  return sum / norm;
+}
+
+// High-contrast, dark slate-charcoal & fractured Alpine Granite PBR set (Albedo + Normal + Roughness)
+function createGraniteTextures(size = 512) {
+  const heightBuf = new Float32Array(size * size);
+  const aCanvas = document.createElement('canvas');
+  aCanvas.width = aCanvas.height = size;
+  const aCtx = aCanvas.getContext('2d');
+  const aImg = aCtx.createImageData(size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  const rImg = rCtx.createImageData(size, size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Pronounced geological strata & sharp angular fracture joints
+      const warp = tileableFbm2(u, v, 4, 3, 11.0) * 0.18;
+      const strata = Math.pow(Math.sin((v * 5.0 + warp * 3.0) * Math.PI) * 0.5 + 0.5, 1.35);
+      const macro = tileableFbm2(u, v, 6, 4, 31.0);
+      // Horizontal and diagonal fracture seams
+      const r1 = 1.0 - Math.abs(tileableFbm2(u + warp * 0.4, v * 1.5 - warp * 0.3, 6, 4, 71.0) * 2.0 - 1.0);
+      const r2 = 1.0 - Math.abs(tileableFbm2(u * 1.4 - warp * 0.3, v + warp * 0.5, 8, 3, 139.0) * 2.0 - 1.0);
+      const crack = Math.max(smoothstep(0.74, 0.94, r1), smoothstep(0.80, 0.96, r2) * 0.85);
+      const grain = tileableFbm2(u, v, 32, 3, 113.0);
+      const quartz = smoothstep(0.72, 0.93, tileableNoise2(u, v, 64, 211.0));
+
+      const hVal = clamp(macro * 0.48 + strata * 0.32 + grain * 0.24 - crack * 0.55, 0, 1);
+      heightBuf[y * size + x] = hVal;
+
+      // Crisp alpine gneiss/granite palette: deep charcoal fissures, cool weathered grey faces, subtle ochre veins
+      const idx = (y * size + x) * 4;
+      const baseL = 0.21 + hVal * 0.34;
+      const warmVein = smoothstep(0.55, 0.88, strata * macro);
+      let r = baseL * (0.94 + warmVein * 0.18) + quartz * 0.10;
+      let g = baseL * (0.95 + warmVein * 0.10) + quartz * 0.10;
+      let b = baseL * (1.02 - warmVein * 0.06) + quartz * 0.11;
+      // Deep shadowed fissures
+      const crackDark = 1.0 - crack * 0.72;
+      r *= crackDark; g *= crackDark; b *= crackDark;
+      // Alpine chartreuse/ochre crustose lichen flecks on weathered rock faces
+      const lichen = smoothstep(0.75, 0.88, tileableFbm2(u, v, 8, 3, 173.0)) * (1.0 - crack);
+      r = lerp(r, 0.42, lichen * 0.42);
+      g = lerp(g, 0.46, lichen * 0.42);
+      b = lerp(b, 0.28, lichen * 0.42);
+
+      aImg.data[idx] = clamp(Math.round(r * 255), 0, 255);
+      aImg.data[idx + 1] = clamp(Math.round(g * 255), 0, 255);
+      aImg.data[idx + 2] = clamp(Math.round(b * 255), 0, 255);
+      aImg.data[idx + 3] = 255;
+
+      const rough = clamp(0.92 - quartz * 0.18 + crack * 0.08 - (hVal - 0.5) * 0.10, 0.68, 0.99);
+      const rByte = Math.round(rough * 255);
+      rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rByte;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  // Strong crisp Sobel normal map so rock strata pop under raking golden sunlight!
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = nCanvas.height = size;
+  const nCtx = nCanvas.getContext('2d');
+  const nImg = nCtx.createImageData(size, size);
+  const strength = 6.2;
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dX = (heightBuf[y * size + xp] - heightBuf[y * size + xm]) * strength;
+      const dY = (heightBuf[yp * size + x] - heightBuf[ym * size + x]) * strength;
+      const invLen = 1.0 / Math.sqrt(dX * dX + dY * dY + 1.0);
+      const idx = (y * size + x) * 4;
+      nImg.data[idx] = Math.round((-dX * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((-dY * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+    }
+  }
+  nCtx.putImageData(nImg, 0, 0);
+
+  const makeTex = (canvas, isSRGB) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (isSRGB) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return {
+    map: makeTex(aCanvas, true),
+    normalMap: makeTex(nCanvas, false),
+    roughnessMap: makeTex(rCanvas, false)
+  };
+}
+
+function createWeatheredWoodTextures(size = 512, isBark = false) {
+  const heightBuf = new Float32Array(size * size);
+  const aCanvas = document.createElement('canvas');
+  aCanvas.width = aCanvas.height = size;
+  const aCtx = aCanvas.getContext('2d');
+  const aImg = aCtx.createImageData(size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  const rImg = rCtx.createImageData(size, size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const warp = tileableFbm2(u, v, 4, 3, isBark ? 41 : 83) * 0.08;
+      const grain = tileableFbm2(u * 4.0 + warp, v * 0.5, 8, 4, isBark ? 97 : 131);
+      const fibers = Math.sin((u * (isBark ? 18 : 26) + warp * 12) * Math.PI * 2.0) * 0.5 + 0.5;
+      const check = 1.0 - smoothstep(0.84, 0.96, tileableFbm2(u * 3.0, v * 0.6, 8, 3, 193));
+      const hVal = clamp((grain * 0.55 + fibers * 0.45) * check, 0, 1);
+      heightBuf[y * size + x] = hVal;
+
+      const idx = (y * size + x) * 4;
+      let r, g, b;
+      if (isBark) {
+        r = 0.17 + hVal * 0.16;
+        g = 0.11 + hVal * 0.11;
+        b = 0.08 + hVal * 0.08;
+      } else {
+        const silver = smoothstep(0.35, 0.85, tileableFbm2(u, v, 4, 3, 223));
+        r = lerp(0.28, 0.46, silver) * (0.62 + hVal * 0.55);
+        g = lerp(0.21, 0.40, silver) * (0.62 + hVal * 0.55);
+        b = lerp(0.15, 0.34, silver) * (0.62 + hVal * 0.55);
+      }
+      aImg.data[idx] = clamp(Math.round(r * 255), 0, 255);
+      aImg.data[idx + 1] = clamp(Math.round(g * 255), 0, 255);
+      aImg.data[idx + 2] = clamp(Math.round(b * 255), 0, 255);
+      aImg.data[idx + 3] = 255;
+
+      const rough = clamp(0.88 - hVal * 0.18, 0.62, 0.96);
+      const rb = Math.round(rough * 255);
+      rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rb;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = nCanvas.height = size;
+  const nCtx = nCanvas.getContext('2d');
+  const nImg = nCtx.createImageData(size, size);
+  const strength = isBark ? 5.2 : 3.4;
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dX = (heightBuf[y * size + xp] - heightBuf[y * size + xm]) * strength;
+      const dY = (heightBuf[yp * size + x] - heightBuf[ym * size + x]) * strength;
+      const invLen = 1.0 / Math.sqrt(dX * dX + dY * dY + 1.0);
+      const idx = (y * size + x) * 4;
+      nImg.data[idx] = Math.round((-dX * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((-dY * invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+    }
+  }
+  nCtx.putImageData(nImg, 0, 0);
+
+  const makeTex = (canvas, isSRGB) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (isSRGB) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return {
+    map: makeTex(aCanvas, true),
+    normalMap: makeTex(nCanvas, false),
+    roughnessMap: makeTex(rCanvas, false)
+  };
+}
+
+function createTrailSignTexture(titleText, subText, pointRight = true) {
+  const w = 512, h = 160;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#e3b242');
+  grad.addColorStop(0.5, '#d69e32');
+  grad.addColorStop(1, '#bf8526');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const rng = createSeededRng(pointRight ? 701 : 907);
+  for (let i = 0; i < 95; i++) {
+    const y = rng() * h;
+    ctx.fillStyle = rng() > 0.5 ? 'rgba(65, 42, 16, 0.11)' : 'rgba(255, 240, 200, 0.08)';
+    ctx.fillRect(0, y, w, 1 + rng() * 2.5);
+  }
+
+  // Swiss Alpine White-Red-White trail marker tip
+  const tipX = pointRight ? w - 76 : 16;
+  ctx.fillStyle = '#f3eee4';
+  ctx.fillRect(tipX, 16, 58, h - 32);
+  ctx.fillStyle = '#b92e24';
+  ctx.fillRect(tipX, 16 + (h - 32) * 0.34, 58, (h - 32) * 0.32);
+
+  ctx.strokeStyle = 'rgba(28, 22, 16, 0.65)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+
+  ctx.fillStyle = '#1b1611';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = pointRight ? 'left' : 'right';
+  const textX = pointRight ? 68 : w - 68;
+  ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText(titleText, textX, h * 0.38);
+  ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
+  ctx.fillStyle = '#2d241d';
+  ctx.fillText(subText, textX, h * 0.72);
+
+  for (let i = 0; i < 160; i++) {
+    const px = rng() * w;
+    const py = rng() * h;
+    const edgeDist = Math.min(px, w - px, py, h - py);
+    if (edgeDist < 24 || rng() < 0.14) {
+      ctx.fillStyle = rng() > 0.35 ? 'rgba(72, 54, 38, 0.42)' : 'rgba(245, 246, 250, 0.36)';
+      ctx.fillRect(px, py, 2 + rng() * 6, 1 + rng() * 3);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createPineFoliageTextures(size = 256) {
+  const aCanvas = document.createElement('canvas');
+  aCanvas.width = aCanvas.height = size;
+  const aCtx = aCanvas.getContext('2d');
+  aCtx.fillStyle = '#142419';
+  aCtx.fillRect(0, 0, size, size);
+
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = nCanvas.height = size;
+  const nCtx = nCanvas.getContext('2d');
+  nCtx.fillStyle = 'rgb(128,128,255)';
+  nCtx.fillRect(0, 0, size, size);
+
+  const rng = createSeededRng(4419);
+  for (let i = 0; i < 2400; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const ang = (rng() - 0.5) * Math.PI * 2;
+    const len = 7 + rng() * 14;
+    const shade = rng();
+    const frosty = rng() > 0.87;
+    aCtx.strokeStyle = frosty
+      ? 'rgba(218, 228, 238, 0.72)'
+      : `rgb(${Math.round(18 + shade * 24)}, ${Math.round(38 + shade * 38)}, ${Math.round(24 + shade * 20)})`;
+    aCtx.lineWidth = 1.6;
+    aCtx.beginPath();
+    aCtx.moveTo(x, y);
+    aCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    aCtx.stroke();
+
+    const nx = Math.round((Math.cos(ang) * 0.4 + 0.5) * 255);
+    const ny = Math.round((Math.sin(ang) * 0.4 + 0.5) * 255);
+    nCtx.strokeStyle = `rgb(${nx},${ny},230)`;
+    nCtx.lineWidth = 1.8;
+    nCtx.beginPath();
+    nCtx.moveTo(x, y);
+    nCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    nCtx.stroke();
+  }
+
+  const map = new THREE.CanvasTexture(aCanvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const normalMap = new THREE.CanvasTexture(nCanvas);
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+  return { map, normalMap };
+}
+
+// Tileable 3D Perlin-Worley Cloud Noise Data3DTexture (48x48x24 RGBA)
+function createCloud3DTexture() {
+  const sx = 48, sy = 24, sz = 48;
+  const data = new Uint8Array(sx * sy * sz * 4);
+
+  const hash3 = (ix, iy, iz, seed) => {
+    const n = Math.sin(ix * 127.1 + iy * 311.7 + iz * 74.7 + seed * 19.19) * 43758.5453;
+    return fract(n);
+  };
+
+  function makeWorleyGrid(px, py, pz, seed) {
+    const pts = new Float32Array(px * py * pz * 3);
+    for (let z = 0; z < pz; z++) {
+      for (let y = 0; y < py; y++) {
+        for (let x = 0; x < px; x++) {
+          const i = ((z * py + y) * px + x) * 3;
+          pts[i] = x + 0.15 + 0.7 * hash3(x, y, z, seed + 1.1);
+          pts[i + 1] = y + 0.15 + 0.7 * hash3(x, y, z, seed + 7.3);
+          pts[i + 2] = z + 0.15 + 0.7 * hash3(x, y, z, seed + 17.9);
+        }
+      }
+    }
+    return { px, py, pz, pts };
+  }
+
+  function sampleWorley(grid, u, v, w) {
+    const { px, py, pz, pts } = grid;
+    const gx = u * px, gy = v * py, gz = w * pz;
+    const ix = Math.floor(gx), iy = Math.floor(gy), iz = Math.floor(gz);
+    let minD2 = 9.0;
+    for (let dz = -1; dz <= 1; dz++) {
+      const nz = ((iz + dz) % pz + pz) % pz;
+      const offZ = (iz + dz) - nz;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = ((iy + dy) % py + py) % py;
+        const offY = (iy + dy) - ny;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = ((ix + dx) % px + px) % px;
+          const offX = (ix + dx) - nx;
+          const i = ((nz * py + ny) * px + nx) * 3;
+          const ddx = (pts[i] + offX) - gx;
+          const ddy = (pts[i + 1] + offY) - gy;
+          const ddz = (pts[i + 2] + offZ) - gz;
+          const d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+          if (d2 < minD2) minD2 = d2;
+        }
+      }
+    }
+    return clamp(1.0 - Math.sqrt(minD2), 0, 1);
+  }
+
+  function tileValue3(u, v, w, px, py, pz, seed) {
+    const gx = u * px, gy = v * py, gz = w * pz;
+    const ix = Math.floor(gx), iy = Math.floor(gy), iz = Math.floor(gz);
+    const fx = gx - ix, fy = gy - iy, fz = gz - iz;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const uz = fz * fz * (3 - 2 * fz);
+    const h = (ax, ay, az) => hash3(
+      ((ax % px) + px) % px,
+      ((ay % py) + py) % py,
+      ((az % pz) + pz) % pz,
+      seed
+    );
+    const c000 = h(ix, iy, iz), c100 = h(ix + 1, iy, iz);
+    const c010 = h(ix, iy + 1, iz), c110 = h(ix + 1, iy + 1, iz);
+    const c001 = h(ix, iy, iz + 1), c101 = h(ix + 1, iy, iz + 1);
+    const c011 = h(ix, iy + 1, iz + 1), c111 = h(ix + 1, iy + 1, iz + 1);
+    const x00 = lerp(c000, c100, ux), x10 = lerp(c010, c110, ux);
+    const x01 = lerp(c001, c101, ux), x11 = lerp(c011, c111, ux);
+    return lerp(lerp(x00, x10, uy), lerp(x01, x11, uy), uz);
+  }
+
+  const wLow = makeWorleyGrid(4, 3, 4, 3.0);
+  const wMed = makeWorleyGrid(8, 4, 8, 29.0);
+  const wHi = makeWorleyGrid(12, 6, 12, 71.0);
+
+  for (let z = 0; z < sz; z++) {
+    const w = z / sz;
+    for (let y = 0; y < sy; y++) {
+      const v = y / sy;
+      for (let x = 0; x < sx; x++) {
+        const u = x / sx;
+        const perlin = 0.62 * tileValue3(u, v, w, 4, 2, 4, 11.0) +
+                       0.38 * tileValue3(u, v, w, 8, 4, 8, 53.0);
+        const wl = sampleWorley(wLow, u, v, w);
+        const wm = sampleWorley(wMed, u, v, w);
+        const wh = sampleWorley(wHi, u, v, w);
+
+        // Billowy cumulus shape: inverted-Worley cauliflower cells modulated by Perlin
+        const baseShape = clamp(perlin * 0.45 + wl * 0.62, 0, 1);
+        const idx = ((z * sy + y) * sx + x) * 4;
+        data[idx] = Math.round(baseShape * 255);
+        data[idx + 1] = Math.round(wm * 255);
+        data[idx + 2] = Math.round(wh * 255);
+        data[idx + 3] = Math.round(perlin * 255);
+      }
+    }
+  }
+
+  const tex = new THREE.Data3DTexture(data, sx, sy, sz);
+  tex.format = THREE.RGBAFormat;
+  tex.type = THREE.UnsignedByteType;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// ============================================================================
+// 5. BAKED 16-BIT WORLD HEIGHTMAP TEXTURE
+// ============================================================================
+const HM_BOUNDS = { minX: -420, maxX: 420, minZ: -460, maxZ: 240 };
+const HM_MIN_Y = -30.0;
+const HM_MAX_Y = 120.0;
+
+function createWorldHeightMapTexture(res = 512) {
+  const data = new Uint8Array(res * res * 4);
+  for (let iy = 0; iy < res; iy++) {
+    const vz = iy / (res - 1);
+    const z = lerp(HM_BOUNDS.minZ, HM_BOUNDS.maxZ, vz);
+    for (let ix = 0; ix < res; ix++) {
+      const ux = ix / (res - 1);
+      const x = lerp(HM_BOUNDS.minX, HM_BOUNDS.maxX, ux);
+      const h = terrainHeight(x, z);
+      const normH = clamp((h - HM_MIN_Y) / (HM_MAX_Y - HM_MIN_Y), 0, 1);
+      const q = Math.round(normH * 65535);
+      const idx = (iy * res + ix) * 4;
+      data[idx] = (q >> 8) & 255;
+      data[idx + 1] = q & 255;
+      data[idx + 2] = 0;
+      data[idx + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, res, res, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const granitePBR = createGraniteTextures(512);
+const woodPBR = createWeatheredWoodTextures(512, false);
+const barkPBR = createWeatheredWoodTextures(512, true);
+const pinePBR = createPineFoliageTextures(256);
+const cloudNoise3D = createCloud3DTexture();
+const worldHeightTex = createWorldHeightMapTexture(512);
+
+// ============================================================================
+// 6. MULTI-SCATTERING GOLDEN-HOUR SKY DOME (Rayleigh + Mie + Cirrus)
+// ============================================================================
+const skyUniforms = {
+  uSunDir: { value: SUN_DIR },
+  uTime: { value: 0 }
+};
+
+const skyGeo = new THREE.SphereGeometry(1250, 64, 32);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: skyUniforms,
+  vertexShader: /* glsl */`
+    varying vec3 vWorldDir;
+    void main() {
+      vWorldDir = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    varying vec3 vWorldDir;
+    uniform vec3 uSunDir;
+    uniform float uTime;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = rot * p * 2.08 + vec2(3.7, -1.9);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    vec3 computeAtmosphere(vec3 dir, vec3 sunDir) {
+      float elev = max(dir.y, 0.0);
+      float mu = dot(dir, sunDir);
+      float sunH = clamp(sunDir.y, 0.02, 1.0);
+
+      // Rich high-altitude golden-hour Rayleigh gradient
+      vec3 zenithCol = vec3(0.032, 0.095, 0.28);
+      vec3 midSkyCol = vec3(0.11, 0.25, 0.54);
+      vec3 horizonWarm = vec3(1.18, 0.54, 0.22);
+      vec3 horizonCool = vec3(0.34, 0.36, 0.56);
+
+      float sunAz = pow(0.5 + 0.5 * mu, 2.0);
+      vec3 horizonCol = mix(horizonCool, horizonWarm, sunAz);
+
+      float tMid = 1.0 - exp(-elev * 4.6);
+      float tZen = 1.0 - exp(-elev * 1.85);
+      vec3 sky = mix(horizonCol, midSkyCol, smoothstep(0.0, 0.44, tMid));
+      sky = mix(sky, zenithCol, smoothstep(0.12, 1.0, tZen));
+
+      // Subtle rose-violet alpine twilight belt opposite the sun
+      float ozoneBand = exp(-abs(elev - 0.085) * 14.0) * (0.4 + 0.6 * (1.0 - sunAz));
+      sky += vec3(0.28, 0.11, 0.20) * ozoneBand * 0.6;
+
+      // Dual-lobe Mie scattering aureole
+      float g1 = 0.78;
+      float mieWide = (1.0 - g1 * g1) / (4.0 * 3.14159 * pow(max(1.0 + g1 * g1 - 2.0 * g1 * mu, 0.01), 1.5));
+      float g2 = 0.968;
+      float mieTight = (1.0 - g2 * g2) / (4.0 * 3.14159 * pow(max(1.0 + g2 * g2 - 2.0 * g2 * mu, 0.002), 1.5));
+
+      vec3 sunScatterTint = mix(vec3(1.38, 0.64, 0.24), vec3(1.55, 0.98, 0.54), smoothstep(0.04, 0.25, sunH));
+      float horizonGlow = exp(-elev * 5.6);
+      sky += sunScatterTint * (mieWide * 0.28 * (0.4 + 0.75 * horizonGlow) + mieTight * 0.075);
+
+      // Blazing HDR solar disc (drives selective bloom >= 0.98)
+      float sunAngle = acos(clamp(mu, -1.0, 1.0));
+      float sunDisc = smoothstep(0.022, 0.010, sunAngle);
+      float sunCorona = exp(-sunAngle * 26.0) * 0.75;
+      sky += vec3(5.2, 3.2, 1.65) * sunDisc + vec3(1.85, 0.96, 0.42) * sunCorona;
+
+      // Sweeping golden-rose high-altitude cirrus wisps
+      if (dir.y > 0.03) {
+        vec2 cUV = dir.xz / (dir.y + 0.16);
+        vec2 wind = vec2(uTime * 0.0055, uTime * 0.0022);
+        float warp = fbm(cUV * 0.52 + wind * 0.5);
+        float streak = fbm(vec2(cUV.x * 1.55 + warp * 0.9, cUV.y * 0.45 - warp * 0.4) + wind);
+        float detail = fbm(cUV * 3.1 + wind * 1.6);
+        float cirrus = smoothstep(0.54, 0.84, streak * 0.75 + detail * 0.35);
+        cirrus *= smoothstep(0.03, 0.16, dir.y) * smoothstep(0.86, 0.22, dir.y);
+        vec3 cirrusCol = mix(vec3(0.76, 0.42, 0.42), vec3(1.52, 0.88, 0.48), smoothstep(-0.15, 0.85, mu));
+        sky = mix(sky, cirrusCol, cirrus * 0.54);
+      }
+
+      if (dir.y < 0.0) {
+        vec3 belowCol = mix(horizonCol * 0.76, vec3(0.14, 0.17, 0.30), smoothstep(0.0, -0.22, dir.y));
+        sky = mix(sky, belowCol, smoothstep(0.0, -0.04, dir.y));
+      }
+      return sky;
+    }
+
+    void main() {
+      vec3 dir = normalize(vWorldDir);
+      vec3 col = computeAtmosphere(dir, normalize(uSunDir));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+
+const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+skyMesh.userData.skipGTAO = true;
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// ============================================================================
+// 7. CUSTOM GLSL TRIPLANAR GRANITE & NON-REPEATING SNOWFIELD TERRAIN SHADER
+// ============================================================================
+const terrainUniforms = {
+  uSunDir: { value: SUN_DIR },
+  uTime: { value: 0 },
+  uGraniteMap: { value: granitePBR.map },
+  uGraniteNormal: { value: granitePBR.normalMap },
+  uGraniteRough: { value: granitePBR.roughnessMap },
+  uHeightMap: { value: worldHeightTex },
+  uHmBounds: { value: new THREE.Vector4(HM_BOUNDS.minX, HM_BOUNDS.maxX, HM_BOUNDS.minZ, HM_BOUNDS.maxZ) },
+  uHmYRange: { value: new THREE.Vector2(HM_MIN_Y, HM_MAX_Y) },
+  uShadowMap: { value: null },
+  uShadowMatrix: { value: new THREE.Matrix4() },
+  uHasShadowMap: { value: 0.0 }
+};
+
+const terrainMat = new THREE.ShaderMaterial({
+  uniforms: terrainUniforms,
+  vertexShader: /* glsl */`
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+
+    uniform vec3 uSunDir;
+    uniform float uTime;
+    uniform sampler2D uGraniteMap;
+    uniform sampler2D uGraniteNormal;
+    uniform sampler2D uGraniteRough;
+    uniform sampler2D uHeightMap;
+    uniform vec4 uHmBounds;
+    uniform vec2 uHmYRange;
+    uniform sampler2D uShadowMap;
+    uniform mat4 uShadowMatrix;
+    uniform float uHasShadowMap;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    vec3 hash33(vec3 p3) {
+      p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+      p3 += dot(p3, p3.yxz + 33.33);
+      return fract((p3.xxy + p3.yxx) * p3.zyx);
+    }
+
+    float noise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+        mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    float fbm2(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        v += a * noise2(p);
+        p = rot * p * 2.05 + vec2(11.3, 5.7);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    float sampleWorldHeight(vec2 xz) {
+      vec2 uv = vec2(
+        (xz.x - uHmBounds.x) / (uHmBounds.y - uHmBounds.x),
+        (xz.y - uHmBounds.z) / (uHmBounds.w - uHmBounds.z)
+      );
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return -30.0;
+      vec4 tex = texture2D(uHeightMap, uv);
+      float hNorm = (tex.r * 255.0 * 256.0 + tex.g * 255.0) / 65535.0;
+      return mix(uHmYRange.x, uHmYRange.y, hNorm);
+    }
+
+    float computeMountainShadow(vec3 wp, vec3 sunDir) {
+      float shadow = 1.0;
+      float t = 1.0;
+      for (int i = 0; i < 14; i++) {
+        vec3 p = wp + sunDir * t;
+        float h = sampleWorldHeight(p.xz);
+        float diff = p.y - h;
+        if (diff < 0.0) return 0.0;
+        shadow = min(shadow, smoothstep(0.0, 1.0, diff / (t * 0.08 + 0.3)));
+        t *= 1.44;
+        if (t > 280.0) break;
+      }
+      return clamp(shadow, 0.0, 1.0);
+    }
+
+    float computePropShadow(vec3 wp, vec3 n) {
+      if (uHasShadowMap < 0.5) return 1.0;
+      vec4 sc = uShadowMatrix * vec4(wp + n * 0.05, 1.0);
+      vec3 proj = sc.xyz / sc.w;
+      if (proj.x < 0.02 || proj.x > 0.98 || proj.y < 0.02 || proj.y > 0.98 || proj.z > 0.995) {
+        return 1.0;
+      }
+      float texel = 1.0 / 2048.0;
+      float occ = 0.0;
+      for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+          float d = texture2D(uShadowMap, proj.xy + vec2(float(dx), float(dy)) * texel * 1.4).r;
+          occ += (proj.z - 0.0008 > d) ? 0.0 : 1.0;
+        }
+      }
+      float edgeFade = smoothstep(0.02, 0.12, min(min(proj.x, 1.0 - proj.x), min(proj.y, 1.0 - proj.y)));
+      return mix(1.0, occ / 9.0, edgeFade);
+    }
+
+    // Three-scale world-space triplanar rock texturing (crisp at macro closeup AND 250m distant alpine spires!)
+    // Preserves true physical linear granite reflectance (no triple-multiply black crush!)
+    vec3 sampleTriplanarAlbedo(vec3 wp, vec3 w) {
+      const float s1 = 0.22;
+      const float s2 = 0.048;
+      const float s3 = 0.011;
+      vec3 cx1 = texture2D(uGraniteMap, wp.zy * s1).rgb;
+      vec3 cy1 = texture2D(uGraniteMap, wp.xz * s1).rgb;
+      vec3 cz1 = texture2D(uGraniteMap, wp.xy * s1).rgb;
+      vec3 col1 = cx1 * w.x + cy1 * w.y + cz1 * w.z;
+
+      vec3 cx2 = texture2D(uGraniteMap, wp.zy * s2 + vec2(0.37, 0.71)).rgb;
+      vec3 cy2 = texture2D(uGraniteMap, wp.xz * s2 + vec2(0.61, 0.19)).rgb;
+      vec3 cz2 = texture2D(uGraniteMap, wp.xy * s2 + vec2(0.13, 0.53)).rgb;
+      vec3 col2 = cx2 * w.x + cy2 * w.y + cz2 * w.z;
+
+      vec3 cx3 = texture2D(uGraniteMap, wp.zy * s3 + vec2(0.81, 0.29)).rgb;
+      vec3 cy3 = texture2D(uGraniteMap, wp.xz * s3 + vec2(0.23, 0.67)).rgb;
+      vec3 cz3 = texture2D(uGraniteMap, wp.xy * s3 + vec2(0.49, 0.11)).rgb;
+      vec3 col3 = cx3 * w.x + cy3 * w.y + cz3 * w.z;
+
+      // Convert sRGB-authored procedural canvas texture cleanly to balanced linear alpine granite
+      vec3 baseMix = mix(col1, col2, 0.36);
+      float macroLuma = dot(col3, vec3(0.3, 0.59, 0.11));
+      return baseMix * (0.72 + macroLuma * 1.35) * 1.45;
+    }
+
+    float sampleTriplanarRough(vec3 wp, vec3 w) {
+      const float s1 = 0.22;
+      float rx = texture2D(uGraniteRough, wp.zy * s1).r;
+      float ry = texture2D(uGraniteRough, wp.xz * s1).r;
+      float rz = texture2D(uGraniteRough, wp.xy * s1).r;
+      return rx * w.x + ry * w.y + rz * w.z;
+    }
+
+    // Crisp Whiteout/UDN triplanar normal mapping clamped safely to geometric hemisphere (zero black peak artifacts!)
+    vec3 sampleTriplanarNormal(vec3 wp, vec3 n, vec3 w) {
+      const float s1 = 0.22;
+      const float s2 = 0.048;
+      const float s3 = 0.012;
+      vec3 tx = texture2D(uGraniteNormal, wp.zy * s1).xyz * 2.0 - 1.0;
+      vec3 ty = texture2D(uGraniteNormal, wp.xz * s1).xyz * 2.0 - 1.0;
+      vec3 tz = texture2D(uGraniteNormal, wp.xy * s1).xyz * 2.0 - 1.0;
+
+      vec3 txm = texture2D(uGraniteNormal, wp.zy * s2 + 0.25).xyz * 2.0 - 1.0;
+      vec3 tym = texture2D(uGraniteNormal, wp.xz * s2 + 0.25).xyz * 2.0 - 1.0;
+      vec3 tzm = texture2D(uGraniteNormal, wp.xy * s2 + 0.25).xyz * 2.0 - 1.0;
+
+      vec3 txl = texture2D(uGraniteNormal, wp.zy * s3 + 0.62).xyz * 2.0 - 1.0;
+      vec3 tyl = texture2D(uGraniteNormal, wp.xz * s3 + 0.62).xyz * 2.0 - 1.0;
+      vec3 tzl = texture2D(uGraniteNormal, wp.xy * s3 + 0.62).xyz * 2.0 - 1.0;
+
+      tx = normalize(vec3((tx.xy + txm.xy * 0.55 + txl.xy * 0.45) * 1.05, max(tx.z, 0.35)));
+      ty = normalize(vec3((ty.xy + tym.xy * 0.55 + tyl.xy * 0.45) * 1.05, max(ty.z, 0.35)));
+      tz = normalize(vec3((tz.xy + tzm.xy * 0.55 + tzl.xy * 0.45) * 1.05, max(tz.z, 0.35)));
+
+      vec3 nx = vec3(tx.z * (n.x >= 0.0 ? 1.0 : -1.0), tx.y, tx.x);
+      vec3 ny = vec3(ty.x, ty.z * (n.y >= 0.0 ? 1.0 : -1.0), ty.y);
+      vec3 nz = vec3(tz.x, tz.y, tz.z * (n.z >= 0.0 ? 1.0 : -1.0));
+      vec3 blended = normalize(nx * w.x + ny * w.y + nz * w.z);
+      // Keep perturbed normal firmly in the geometric normal hemisphere
+      return normalize(mix(n, blended, 0.68));
+    }
+
+    // Non-repeating wind-swept snow normal (crisp wind-sculpted sastrugi ripples)
+    vec3 computeSnowNormal(vec3 wp, vec3 baseN, float dist) {
+      mat2 windRot = mat2(0.84, -0.54, 0.54, 0.84);
+      vec2 pW = windRot * wp.xz;
+      float warp = fbm2(pW * 0.14) * 2.2;
+      vec2 sUV = vec2(pW.x * 0.52 + warp * 0.38, pW.y * 1.85 + warp * 0.68);
+      float eps = 0.075;
+      float h0 = fbm2(sUV) + 0.48 * fbm2(pW * 1.55 + vec2(7.1, -3.4));
+      float hx = fbm2(sUV + vec2(eps, 0.0)) + 0.48 * fbm2((pW + vec2(eps, 0.0)) * 1.55 + vec2(7.1, -3.4));
+      float hz = fbm2(sUV + vec2(0.0, eps)) + 0.48 * fbm2((pW + vec2(0.0, eps)) * 1.55 + vec2(7.1, -3.4));
+
+      float strength = mix(0.48, 0.10, smoothstep(8.0, 115.0, dist));
+      vec2 gradW = vec2(h0 - hx, h0 - hz) * strength / eps;
+      vec2 grad = transpose(windRot) * gradW;
+      return normalize(baseN + vec3(grad.x, 0.0, grad.y));
+    }
+
+    // View-dependent ice-crystal micro-glint sparkle on sunlit foreground snowfields
+    float computeSnowSparkle(vec3 wp, vec3 N, vec3 V, vec3 L, float dist) {
+      float fade = 1.0 - smoothstep(14.0, 48.0, dist);
+      if (fade <= 0.001) return 0.0;
+      vec3 H = normalize(V + L);
+      vec3 cell1 = floor(wp * 28.0 + V * 1.2);
+      vec3 rnd1 = hash33(cell1) * 2.0 - 1.0;
+      vec3 microN1 = normalize(N + rnd1 * 0.74);
+      float gl1 = pow(max(dot(microN1, H), 0.0), 175.0);
+
+      vec3 cell2 = floor(wp * 46.0 + vec3(19.7, -7.3, 11.1) - V * 0.8);
+      vec3 rnd2 = hash33(cell2) * 2.0 - 1.0;
+      vec3 microN2 = normalize(N + rnd2 * 0.68);
+      float gl2 = pow(max(dot(microN2, H), 0.0), 210.0);
+
+      return (gl1 + gl2 * 0.85) * fade * smoothstep(0.04, 0.32, dot(N, L));
+    }
+
+    // Crisp, physically calibrated aerial perspective (keeps distant peaks dramatic & readable!)
+    vec3 applyAerialPerspective(vec3 col, vec3 wp, vec3 camPos, vec3 sunDir) {
+      vec3 ray = wp - camPos;
+      float dist = length(ray);
+      vec3 dir = ray / max(dist, 0.0001);
+      float mu = max(dot(dir, sunDir), 0.0);
+
+      // Gentle Rayleigh distance perspective + low valley mist hugging the cloud sea (-16m..+5m)
+      float fogDist = 1.0 - exp(-max(dist - 22.0, 0.0) * 0.00155);
+      float heightFactor = exp(-max(wp.y - 1.5, 0.0) * 0.085);
+      float valleyMist = (1.0 - exp(-max(dist - 15.0, 0.0) * 0.0055)) * heightFactor * 0.62;
+      float totalFog = clamp(fogDist * 0.76 + valleyMist, 0.0, 0.86);
+
+      vec3 rayleighHaze = vec3(0.24, 0.33, 0.56);
+      vec3 mieHaze = vec3(1.08, 0.58, 0.28);
+      vec3 fogColor = mix(rayleighHaze, mieHaze, pow(mu, 2.6) * 0.82 + 0.08);
+      fogColor = mix(fogColor, vec3(0.95, 0.58, 0.34), heightFactor * 0.38 * (0.35 + 0.65 * mu));
+
+      return mix(col, fogColor, totalFog);
+    }
+
+    void main() {
+      vec3 geomN = normalize(vWorldNormal);
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 L = normalize(uSunDir);
+      float dist = length(cameraPosition - vWorldPos);
+
+      // --- 1. TRIPLANAR FRACTURED GRANITE ROCK ---
+      vec3 triW = pow(abs(geomN), vec3(5.5));
+      triW /= (triW.x + triW.y + triW.z + 1e-5);
+
+      vec3 rockAlbedo = sampleTriplanarAlbedo(vWorldPos, triW);
+      float macroVar = fbm2(vWorldPos.xz * 0.024 + vec2(3.1, -4.7));
+      float strataBand = sin(vWorldPos.y * 0.55 + fbm2(vWorldPos.xz * 0.08) * 4.5) * 0.5 + 0.5;
+      rockAlbedo *= mix(vec3(0.68, 0.72, 0.84), vec3(1.18, 1.04, 0.92), macroVar * 0.65 + strataBand * 0.35);
+      // Darken steep fractured cliff faces for bold alpine granite-vs-snow contrast
+      rockAlbedo *= mix(0.68, 1.02, smoothstep(0.15, 0.82, geomN.y));
+
+      vec3 rockN = sampleTriplanarNormal(vWorldPos, geomN, triW);
+      float rockRough = sampleTriplanarRough(vWorldPos, triW);
+
+      // --- 2. NON-REPEATING SNOWFIELD MASK & SHADING ---
+      float snowNoise = fbm2(vWorldPos.xz * 0.065 + vec2(-6.2, 8.4)) * 0.55
+                      + fbm2(vWorldPos.xz * 0.22 + vec2(2.7, -1.9)) * 0.45;
+      float altBoost = smoothstep(4.0, 48.0, vWorldPos.y) * 0.14;
+      // Snow packs onto horizontal rock shelves, gentle ridge tops & couloirs while steep cliffs stay raw granite!
+      float slopeMetric = geomN.y + (snowNoise - 0.5) * 0.34 + altBoost;
+      // Add subtle horizontal ledge snow streaks on steep mountain faces (authentic alpine snow couloirs!)
+      float ledgeSnow = smoothstep(0.68, 0.92, strataBand) * smoothstep(0.32, 0.62, geomN.y) * 0.16;
+      float snowMask = smoothstep(0.60, 0.79, slopeMetric + ledgeSnow);
+      float frostMask = smoothstep(0.50, 0.66, slopeMetric + ledgeSnow) * (1.0 - snowMask) * 0.38;
+
+      vec3 snowN = computeSnowNormal(vWorldPos, geomN, dist);
+      float sastrugiTint = fbm2(vWorldPos.xz * 0.09 + vec2(14.0, -9.2));
+      vec3 snowAlbedo = mix(vec3(0.76, 0.84, 0.95), vec3(0.95, 0.97, 1.00), sastrugiTint);
+
+      vec3 albedo = mix(rockAlbedo, mix(rockAlbedo, snowAlbedo, 0.62), frostMask);
+      albedo = mix(albedo, snowAlbedo, snowMask);
+      vec3 N = normalize(mix(rockN, snowN, snowMask));
+
+      // --- 3. GOLDEN-HOUR LIGHTING, SHADOWS & COOL COBALT SKY BOUNCE ---
+      float mShadow = computeMountainShadow(vWorldPos, L);
+      float pShadow = computePropShadow(vWorldPos, geomN);
+      float shadow = mShadow * pShadow;
+
+      float NdotL = max(dot(N, L), 0.0);
+      float wrappedNdotL = clamp((dot(N, L) + 0.14) / 1.14, 0.0, 1.0);
+      float diffTerm = mix(NdotL, wrappedNdotL, snowMask * 0.78);
+
+      // Fiery golden-hour alpenglow direct sunlight
+      vec3 sunCol = vec3(2.85, 1.52, 0.72);
+      vec3 directLight = sunCol * diffTerm * shadow;
+
+      // Specular highlight
+      vec3 H = normalize(V + L);
+      float NdotH = max(dot(N, H), 0.0);
+      float specPow = mix(28.0, 64.0, snowMask);
+      float specStrength = mix(0.11 * (1.0 - rockRough), 0.24, snowMask);
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+      vec3 spec = sunCol * pow(NdotH, specPow) * specStrength * (0.4 + 0.6 * fresnel) * shadow * smoothstep(0.0, 0.14, NdotL);
+
+      // Sparkling foreground ice-crystal micro-glints
+      float sparkle = computeSnowSparkle(vWorldPos, N, V, L, dist) * snowMask * shadow;
+      vec3 sparkleCol = vec3(3.6, 2.7, 1.8) * sparkle * 0.95;
+
+      // Rich cool cobalt-cerulean sky bounce in snow & cliff shadows (keeps shadowed granite strata crisp & legible!)
+      float skyVis = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 skyAmbSnow = mix(vec3(0.09, 0.20, 0.46), vec3(0.24, 0.44, 0.84), skyVis);
+      vec3 skyAmbRock = mix(vec3(0.11, 0.16, 0.28), vec3(0.24, 0.34, 0.54), skyVis);
+      vec3 skyAmb = mix(skyAmbRock, skyAmbSnow, snowMask);
+
+      // Subtle warm golden upward bounce from the sunlit cloud ocean onto cliff undersides
+      float cloudBounceVis = clamp(-N.y * 0.45 + 0.55, 0.0, 1.0) * exp(-max(vWorldPos.y - 4.0, 0.0) * 0.048);
+      vec3 cloudBounce = vec3(0.46, 0.24, 0.12) * cloudBounceVis * 0.62;
+
+      // Warm backlit snow rim along grazing alpine ridges
+      float backScatter = pow(clamp(dot(V, -L), 0.0, 1.0), 3.0) * pow(1.0 - max(dot(N, V), 0.0), 2.0);
+      vec3 snowRim = vec3(1.1, 0.54, 0.22) * backScatter * snowMask * 0.42 * (0.25 + 0.75 * shadow);
+
+      vec3 color = albedo * (directLight + skyAmb + cloudBounce) + spec + sparkleCol + snowRim;
+
+      // Aerial perspective
+      color = applyAerialPerspective(color, vWorldPos, cameraPosition, L);
+
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `
+});
+
+function createTerrainMesh(width, depth, segX, segZ, centerX, centerZ, innerCutout = null) {
+  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const wx = pos.getX(i) + centerX;
+    const wz = pos.getZ(i) + centerZ;
+    let wy = terrainHeight(wx, wz);
+    if (innerCutout) {
+      const dx = Math.abs(wx - innerCutout.cx);
+      const dz = Math.abs(wz - innerCutout.cz);
+      const inX = 1.0 - smoothstep(innerCutout.hx - 4.0, innerCutout.hx + 1.0, dx);
+      const inZ = 1.0 - smoothstep(innerCutout.hz - 4.0, innerCutout.hz + 1.0, dz);
+      wy -= inX * inZ * 2.5;
+    }
+    pos.setXYZ(i, wx, wy, wz);
+  }
+  const norms = new Float32Array(pos.count * 3);
+  const eps = innerCutout ? 0.85 : 0.24;
+  for (let i = 0; i < pos.count; i++) {
+    const n = terrainNormal(pos.getX(i), pos.getZ(i), eps);
+    norms[i * 3] = n.x;
+    norms[i * 3 + 1] = n.y;
+    norms[i * 3 + 2] = n.z;
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
+  geo.computeBoundingSphere();
+
+  const mesh = new THREE.Mesh(geo, terrainMat);
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  return mesh;
+}
+
+const heroTerrain = createTerrainMesh(124, 98, 248, 196, 0, -6, null);
+scene.add(heroTerrain);
+
+const distantTerrain = createTerrainMesh(820, 700, 240, 210, 0, -135, {
+  cx: 0, cz: -6, hx: 60, hz: 47
+});
+scene.add(distantTerrain);
+
+// ============================================================================
+// 8. CUSTOM GLSL RAYMARCHED VOLUMETRIC CLOUD SEA (High-Contrast Golden Cumulus)
+// ============================================================================
+const cloudUniforms = {
+  uSunDir: { value: SUN_DIR },
+  uTime: { value: 0 },
+  uCloudNoise: { value: cloudNoise3D },
+  uHeightMap: { value: worldHeightTex },
+  uHmBounds: { value: new THREE.Vector4(HM_BOUNDS.minX, HM_BOUNDS.maxX, HM_BOUNDS.minZ, HM_BOUNDS.maxZ) },
+  uHmYRange: { value: new THREE.Vector2(HM_MIN_Y, HM_MAX_Y) },
+  uCloudBoundsY: { value: new THREE.Vector2(CLOUD_BOTTOM_Y, CLOUD_TOP_Y) }
+};
+
+const cloudGeo = new THREE.BoxGeometry(1900, CLOUD_TOP_Y - CLOUD_BOTTOM_Y, 1900);
+cloudGeo.translate(0, (CLOUD_TOP_Y + CLOUD_BOTTOM_Y) * 0.5, -140);
+
+const cloudMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  depthTest: true,
+  side: THREE.FrontSide,
+  uniforms: cloudUniforms,
+  vertexShader: /* glsl */`
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    precision highp float;
+    precision highp sampler3D;
+
+    varying vec3 vWorldPos;
+
+    uniform vec3 uSunDir;
+    uniform float uTime;
+    uniform sampler3D uCloudNoise;
+    uniform sampler2D uHeightMap;
+    uniform vec4 uHmBounds;
+    uniform vec2 uHmYRange;
+    uniform vec2 uCloudBoundsY;
+
+    float sampleWorldHeight(vec2 xz) {
+      vec2 uv = vec2(
+        (xz.x - uHmBounds.x) / (uHmBounds.y - uHmBounds.x),
+        (xz.y - uHmBounds.z) / (uHmBounds.w - uHmBounds.z)
+      );
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return -32.0;
+      vec4 tex = texture2D(uHeightMap, uv);
+      float hNorm = (tex.r * 255.0 * 256.0 + tex.g * 255.0) / 65535.0;
+      return mix(uHmYRange.x, uHmYRange.y, hNorm);
+    }
+
+    float ign(vec2 p) {
+      return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+    }
+
+    // Dual-lobe Henyey-Greenstein phase function (crisp golden silver lining + soft back-scatter)
+    float hgPhase(float cosTheta, float g) {
+      float g2 = g * g;
+      return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.012), 1.5));
+    }
+
+    float cloudPhase(float cosTheta) {
+      float fwd = hgPhase(cosTheta, 0.74);
+      float tight = hgPhase(cosTheta, 0.91) * 0.55;
+      float back = hgPhase(cosTheta, -0.24);
+      return mix(back, fwd + tight, 0.76);
+    }
+
+    // Sculptural billowing cumulus sea density with deep troughs & towering golden turrets
+    float sampleCloudDensity(vec3 p, float dist, float terrainH) {
+      float yMin = uCloudBoundsY.x;
+      float yMax = uCloudBoundsY.y;
+      float hFrac = clamp((p.y - yMin) / (yMax - yMin), 0.0, 1.0);
+
+      vec3 wind = vec3(uTime * 0.55, 0.0, uTime * 0.25);
+      vec3 q = p + wind;
+
+      // Macro cumulus banks & rolling troughs across the valley
+      vec3 uvwMacro = vec3(q.x * 0.0062, hFrac * 0.72, q.z * 0.0062);
+      vec4 nMacro = texture(uCloudNoise, uvwMacro);
+
+      // Medium cauliflower puffs
+      vec3 uvwMed = vec3(q.x * 0.018 + nMacro.a * 0.16, hFrac * 1.15 - uTime * 0.005, q.z * 0.018 - nMacro.a * 0.14);
+      vec4 nMed = texture(uCloudNoise, uvwMed);
+
+      // Bold billowy top relief: creates distinct sculpted cloud mounds and shadowed valleys!
+      float moundHeight = 0.24 + 0.76 * clamp(nMacro.r * 0.65 + nMed.g * 0.42 - 0.06, 0.0, 1.0);
+      float topCap = smoothstep(moundHeight + 0.12, moundHeight - 0.16, hFrac);
+      float baseFloor = smoothstep(0.0, 0.14, hFrac);
+
+      float baseShape = nMacro.r * 0.58 + nMed.r * 0.42;
+      float coverage = mix(0.58, 0.74, smoothstep(24.0, 280.0, dist));
+      float d = smoothstep(1.0 - coverage, 1.0, baseShape * 0.78 + topCap * 0.55) * baseFloor * topCap;
+
+      // Crisp fine Worley cauliflower carving on sunlit tops
+      float detailFade = 1.0 - smoothstep(110.0, 380.0, dist);
+      if (detailFade > 0.02 && d > 0.008) {
+        vec3 uvwFine = vec3(q.x * 0.048, p.y * 0.062, q.z * 0.048);
+        vec4 nFine = texture(uCloudNoise, uvwFine);
+        float erode = mix(nFine.b, nFine.g, hFrac) * 0.48 * detailFade;
+        d = clamp((d - erode * (1.0 - d * 0.45)) * 1.65, 0.0, 1.0);
+      }
+
+      // Softly curl & feather clouds around granite mountain flanks
+      float clearance = p.y - terrainH;
+      d *= smoothstep(-0.6, 3.0, clearance);
+
+      // Far-horizon smooth fade
+      float horizFade = 1.0 - smoothstep(560.0, 880.0, dist);
+      return d * horizFade;
+    }
+
+    // 5-step directional sun march for dramatic golden sunlit tops & deep indigo cloud shadows
+    float marchSunLight(vec3 p, vec3 sunDir, float dist) {
+      float opticalDepth = 0.0;
+      float stepLen = mix(1.9, 5.2, smoothstep(35.0, 260.0, dist));
+      for (int i = 0; i < 5; i++) {
+        p += sunDir * stepLen;
+        if (p.y > uCloudBoundsY.y) break;
+        float h = sampleWorldHeight(p.xz);
+        if (p.y < h - 0.4) {
+          opticalDepth += 1.9;
+        } else {
+          opticalDepth += sampleCloudDensity(p, dist, h) * stepLen * 0.24;
+        }
+        stepLen *= 1.48;
+      }
+      // Crisp primary Beer-Lambert + controlled 2nd-octave multi-scatter floor
+      float primary = exp(-opticalDepth * 1.45);
+      float multiScatter = exp(-opticalDepth * 0.34) * 0.32;
+      return max(primary, multiScatter);
+    }
+
+    void main() {
+      vec3 ro = cameraPosition;
+      vec3 rd = normalize(vWorldPos - cameraPosition);
+      vec3 sunDir = normalize(uSunDir);
+
+      float yMin = uCloudBoundsY.x;
+      float yMax = uCloudBoundsY.y;
+
+      float tEnter = 0.0;
+      float tExit = 0.0;
+      if (abs(rd.y) < 1e-4) {
+        if (ro.y < yMin || ro.y > yMax) discard;
+        tEnter = 0.0;
+        tExit = 640.0;
+      } else {
+        float t1 = (yMax - ro.y) / rd.y;
+        float t2 = (yMin - ro.y) / rd.y;
+        tEnter = max(0.0, min(t1, t2));
+        tExit = max(t1, t2);
+      }
+
+      if (tExit <= tEnter || tEnter > 850.0) discard;
+      tExit = min(tExit, tEnter + 440.0);
+
+      float cosTheta = dot(rd, sunDir);
+      float phase = cloudPhase(cosTheta);
+
+      // High-contrast golden-hour palette: molten amber-gold sunlit tops vs deep violet-indigo shadowed undersides!
+      vec3 sunLightCol = vec3(3.15, 1.46, 0.52);
+      vec3 topAmbient = vec3(0.26, 0.34, 0.64);
+      vec3 baseShadow = vec3(0.075, 0.095, 0.24);
+
+      vec3 horizonRayleigh = vec3(0.26, 0.33, 0.56);
+      vec3 horizonMie = vec3(1.18, 0.56, 0.24);
+      vec3 skyFogCol = mix(horizonRayleigh, horizonMie, pow(max(cosTheta, 0.0), 2.4) * 0.85 + 0.08);
+
+      const int STEPS = 60;
+      float jitter = ign(gl_FragCoord.xy + fract(uTime * 0.07) * 17.0);
+      float totalSpan = tExit - tEnter;
+
+      vec3 accumLight = vec3(0.0);
+      float transmittance = 1.0;
+
+      for (int i = 0; i < STEPS; i++) {
+        float u0 = float(i) / float(STEPS);
+        float u1 = float(i + 1) / float(STEPS);
+        float t0 = tEnter + pow(u0, 1.44) * totalSpan;
+        float t1 = tEnter + pow(u1, 1.44) * totalSpan;
+        float dt = max(t1 - t0, 0.26);
+        float tSample = t0 + dt * jitter;
+
+        vec3 p = ro + rd * tSample;
+        float dist = tSample;
+        float terrainH = sampleWorldHeight(p.xz);
+
+        if (p.y < terrainH - 1.0) break;
+
+        float dens = sampleCloudDensity(p, dist, terrainH);
+        if (dens > 0.004) {
+          float hFrac = clamp((p.y - yMin) / (yMax - yMin), 0.0, 1.0);
+          float lightEnergy = marchSunLight(p, sunDir, dist);
+
+          // Strong powder effect carves crisp sunlit ridges & dark shadowed crevices!
+          float powder = 1.0 - 0.72 * exp(-dens * 3.8);
+          float silverLining = mix(0.45, 2.25, smoothstep(0.42, 0.96, hFrac));
+
+          // Direct golden scattering + blazing forward silver lining near sun
+          vec3 directScatter = sunLightCol * lightEnergy * (0.34 + phase * 2.35 * silverLining) * powder;
+          // Rich violet-indigo cloud base transitioning to twilight cobalt upper shadow
+          vec3 ambientCol = mix(baseShadow, topAmbient, smoothstep(0.08, 0.92, hFrac));
+          // Warm amber-coral glow on sunlit cloud crests
+          ambientCol += vec3(0.44, 0.19, 0.08) * smoothstep(0.42, 0.95, hFrac) * lightEnergy;
+
+          vec3 stepLight = directScatter + ambientCol;
+
+          // Gentle distance aerial perspective (preserves full contrast on near/mid cloud billows!)
+          float fogAmt = 1.0 - exp(-max(dist - 40.0, 0.0) * 0.0018);
+          stepLight = mix(stepLight, skyFogCol, fogAmt * 0.80);
+
+          float sigma = dens * 0.26;
+          float stepTrans = exp(-sigma * dt);
+          vec3 integ = (stepLight - stepLight * stepTrans) / max(sigma, 1e-4);
+          accumLight += transmittance * integ * sigma;
+          transmittance *= stepTrans;
+
+          if (transmittance < 0.02) {
+            transmittance = 0.0;
+            break;
+          }
+        }
+      }
+
+      float alpha = 1.0 - transmittance;
+      if (alpha < 0.005) discard;
+
+      vec3 finalCol = accumLight / max(alpha, 1e-4);
+      gl_FragColor = vec4(finalCol, alpha);
+    }
+  `
+});
+
+const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+cloudMesh.userData.skipGTAO = true;
+cloudMesh.renderOrder = 2;
+scene.add(cloudMesh);
+
+// ============================================================================
+// 9. FOREGROUND ALPINE PROPS (Signpost, Stone Cairn, Dwarf Pines, Granite Boulders)
+// ============================================================================
+const propsGroup = new THREE.Group();
+scene.add(propsGroup);
+
+const boulderMat = new THREE.MeshStandardMaterial({
+  map: granitePBR.map,
+  normalMap: granitePBR.normalMap,
+  normalScale: new THREE.Vector2(1.45, 1.45),
+  roughnessMap: granitePBR.roughnessMap,
+  roughness: 0.96,
+  metalness: 0.0,
+  envMapIntensity: 0.42
+});
+
+const snowCapMat = new THREE.MeshStandardMaterial({
+  color: 0xe6eef9,
+  roughness: 0.52,
+  metalness: 0.0,
+  envMapIntensity: 0.55
+});
+
+const timberMat = new THREE.MeshStandardMaterial({
+  map: woodPBR.map,
+  normalMap: woodPBR.normalMap,
+  normalScale: new THREE.Vector2(1.2, 1.2),
+  roughnessMap: woodPBR.roughnessMap,
+  roughness: 0.9,
+  metalness: 0.0
+});
+
+const ironMat = new THREE.MeshStandardMaterial({
+  color: 0x352d29,
+  roughness: 0.54,
+  metalness: 0.82
+});
+
+const barkMat = new THREE.MeshStandardMaterial({
+  map: barkPBR.map,
+  normalMap: barkPBR.normalMap,
+  normalScale: new THREE.Vector2(1.45, 1.45),
+  roughnessMap: barkPBR.roughnessMap,
+  roughness: 0.94,
+  metalness: 0.0
+});
+
+const pineNeedleMat = new THREE.MeshStandardMaterial({
+  map: pinePBR.map,
+  normalMap: pinePBR.normalMap,
+  normalScale: new THREE.Vector2(1.25, 1.25),
+  roughness: 0.78,
+  metalness: 0.0
+});
+
+function createRockGeometry(rx, ry, rz, detail, seed) {
+  const geo = new THREE.IcosahedronGeometry(1.0, detail);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+    const n1 = ridgedFbm2(vx * 1.5 + seed, vz * 1.5 - seed * 0.7, 3);
+    const n2 = fbm2(vy * 2.1 + seed * 1.3, vx * 1.9 + vz * 1.3, 3);
+    const disp = 0.76 + n1 * 0.34 + (n2 - 0.5) * 0.24;
+    const flatY = vy > 0 ? Math.pow(vy, 0.88) : -Math.pow(-vy, 0.92);
+    pos.setXYZ(i, vx * rx * disp, flatY * ry * disp, vz * rz * disp);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildAlpineSignpost(wx, wz) {
+  const group = new THREE.Group();
+  const wy = terrainHeight(wx, wz);
+  group.position.set(wx, wy - 0.14, wz);
+  group.rotation.y = 0.24;
+  group.rotation.z = 0.028;
+
+  const footing = new THREE.Mesh(createRockGeometry(0.46, 0.24, 0.42, 2, 11.4), boulderMat);
+  footing.position.y = 0.14;
+  footing.castShadow = true;
+  footing.receiveShadow = true;
+  group.add(footing);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.125, 0.28, 8), ironMat);
+  collar.position.y = 0.32;
+  collar.castShadow = true;
+  group.add(collar);
+
+  const postGeo = new THREE.CylinderGeometry(0.088, 0.102, 2.42, 8, 8);
+  const pPos = postGeo.attributes.position;
+  for (let i = 0; i < pPos.count; i++) {
+    const px = pPos.getX(i), py = pPos.getY(i), pz = pPos.getZ(i);
+    const w = (fbm2(px * 6.0 + py * 1.7, pz * 6.0 - py * 1.3, 2) - 0.5) * 0.016;
+    pPos.setXYZ(i, px + w, py, pz + w);
+  }
+  postGeo.computeVertexNormals();
+  const post = new THREE.Mesh(postGeo, timberMat);
+  post.position.y = 1.34;
+  post.castShadow = true;
+  post.receiveShadow = true;
+  group.add(post);
+
+  const postCap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.115, 0.09, 8), ironMat);
+  postCap.position.y = 2.57;
+  postCap.castShadow = true;
+  group.add(postCap);
+
+  const snowTop = new THREE.Mesh(createRockGeometry(0.11, 0.052, 0.105, 2, 4.1), snowCapMat);
+  snowTop.position.set(0.01, 2.61, 0.0);
+  snowTop.castShadow = true;
+  group.add(snowTop);
+
+  function createArrowBlade(title, sub, dirRight, yPos, yaw) {
+    const bladeGroup = new THREE.Group();
+    bladeGroup.position.set(0, yPos, 0);
+    bladeGroup.rotation.y = yaw;
+
+    const shape = new THREE.Shape();
+    const len = 1.15;
+    const h = 0.25;
+    if (dirRight) {
+      shape.moveTo(-0.14, -h * 0.5);
+      shape.lineTo(len - 0.22, -h * 0.5);
+      shape.lineTo(len, 0);
+      shape.lineTo(len - 0.22, h * 0.5);
+      shape.lineTo(-0.14, h * 0.5);
+      shape.closePath();
+    } else {
+      shape.moveTo(0.14, -h * 0.5);
+      shape.lineTo(-(len - 0.22), -h * 0.5);
+      shape.lineTo(-len, 0);
+      shape.lineTo(-(len - 0.22), h * 0.5);
+      shape.lineTo(0.14, h * 0.5);
+      shape.closePath();
+    }
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
+      bevelSegments: 2
+    });
+    extrudeGeo.translate(0, 0, -0.018);
+
+    const uv = extrudeGeo.attributes.uv;
+    const bp = extrudeGeo.attributes.position;
+    for (let i = 0; i < uv.count; i++) {
+      const bx = bp.getX(i), by = bp.getY(i);
+      const u = dirRight
+        ? clamp((bx + 0.14) / (len + 0.14), 0, 1)
+        : clamp((bx + len) / (len + 0.14), 0, 1);
+      const v = clamp((by + h * 0.5) / h, 0, 1);
+      uv.setXY(i, u, v);
+    }
+
+    const signTex = createTrailSignTexture(title, sub, dirRight);
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: signTex,
+      normalMap: woodPBR.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.72,
+      metalness: 0.04
+    });
+
+    const blade = new THREE.Mesh(extrudeGeo, [faceMat, timberMat]);
+    blade.position.z = 0.095;
+    blade.castShadow = true;
+    blade.receiveShadow = true;
+    bladeGroup.add(blade);
+
+    for (const by of [-0.055, 0.055]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.055, 6), ironMat);
+      bolt.rotation.x = Math.PI / 2;
+      bolt.position.set(0, by, 0.11);
+      bladeGroup.add(bolt);
+    }
+
+    const snowRidge = new THREE.Mesh(createRockGeometry(0.42, 0.024, 0.022, 3, yPos * 11), snowCapMat);
+    snowRidge.position.set(dirRight ? 0.36 : -0.36, h * 0.5 + 0.014, 0.095);
+    bladeGroup.add(snowRidge);
+
+    return bladeGroup;
+  }
+
+  group.add(createArrowBlade('SUMMIT RIDGE', '3,420 m  ·  45 min', true, 2.20, -0.14));
+  group.add(createArrowBlade('GLACIER PASS', '2,890 m  ·  2h 15m', false, 1.84, 0.16));
+  return group;
+}
+
+function buildStoneCairn(wx, wz) {
+  const group = new THREE.Group();
+  const wy = terrainHeight(wx, wz);
+  group.position.set(wx, wy - 0.12, wz);
+
+  const layers = [
+    { rx: 0.64, ry: 0.18, rz: 0.56, ox: 0.0, oz: 0.0, rot: 0.2 },
+    { rx: 0.55, ry: 0.16, rz: 0.47, ox: -0.03, oz: 0.02, rot: 1.1 },
+    { rx: 0.46, ry: 0.15, rz: 0.40, ox: 0.04, oz: -0.02, rot: 2.3 },
+    { rx: 0.38, ry: 0.14, rz: 0.33, ox: -0.02, oz: -0.01, rot: 0.8 },
+    { rx: 0.31, ry: 0.12, rz: 0.27, ox: 0.02, oz: 0.02, rot: 1.9 },
+    { rx: 0.25, ry: 0.11, rz: 0.22, ox: -0.01, oz: 0.0, rot: 2.7 },
+    { rx: 0.19, ry: 0.09, rz: 0.17, ox: 0.01, oz: -0.01, rot: 0.5 },
+    { rx: 0.14, ry: 0.08, rz: 0.12, ox: 0.0, oz: 0.01, rot: 1.4 },
+    { rx: 0.095, ry: 0.075, rz: 0.085, ox: 0.0, oz: 0.0, rot: 2.1 }
+  ];
+
+  let curY = 0.08;
+  layers.forEach((l, idx) => {
+    const stone = new THREE.Mesh(createRockGeometry(l.rx, l.ry, l.rz, 2, 31.7 + idx * 7.13), boulderMat);
+    stone.position.set(l.ox, curY + l.ry * 0.65, l.oz);
+    stone.rotation.set((idx % 2 - 0.5) * 0.08, l.rot, ((idx + 1) % 2 - 0.5) * 0.07);
+    stone.castShadow = true;
+    stone.receiveShadow = true;
+    group.add(stone);
+
+    if (idx === 0 || idx === 2 || idx === layers.length - 1) {
+      const cap = new THREE.Mesh(
+        createRockGeometry(l.rx * 0.54, 0.032, l.rz * 0.50, 2, 91 + idx * 5),
+        snowCapMat
+      );
+      cap.position.set(l.ox + 0.04, curY + l.ry * 1.24, l.oz + 0.03);
+      cap.receiveShadow = true;
+      group.add(cap);
+    }
+    curY += l.ry * 1.42;
+  });
+
+  const rng = createSeededRng(2029);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rng() * 0.4;
+    const dist = 0.60 + rng() * 0.24;
+    const r = 0.12 + rng() * 0.11;
+    const cobble = new THREE.Mesh(createRockGeometry(r * 1.2, r * 0.65, r, 1, 100 + i * 9), boulderMat);
+    cobble.position.set(Math.cos(a) * dist, 0.08, Math.sin(a) * dist);
+    cobble.rotation.y = rng() * Math.PI;
+    cobble.castShadow = true;
+    cobble.receiveShadow = true;
+    group.add(cobble);
+  }
+  return group;
+}
+
+function buildDwarfAlpinePine(wx, wz, scale = 1.0, seed = 101) {
+  const rng = createSeededRng(seed);
+  const group = new THREE.Group();
+  const wy = terrainHeight(wx, wz);
+  group.position.set(wx, wy - 0.22, wz);
+  group.scale.setScalar(scale);
+
+  const leanX = 0.85 + rng() * 0.45;
+  const leanZ = 0.55 + rng() * 0.35;
+  const trunkPts = [
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(leanX * 0.25, 0.55, leanZ * 0.18),
+    new THREE.Vector3(leanX * 0.62, 1.15, leanZ * 0.48),
+    new THREE.Vector3(leanX * 1.05, 1.68, leanZ * 0.78),
+    new THREE.Vector3(leanX * 1.52, 2.02, leanZ * 1.08)
+  ];
+  const trunkCurve = new THREE.CatmullRomCurve3(trunkPts);
+
+  function createTaperedBranch(curve, rStart, rEnd, tubularSegs, radialSegs) {
+    const geo = new THREE.TubeGeometry(curve, tubularSegs, 1.0, radialSegs, false);
+    const pos = geo.attributes.position;
+    for (let i = 0; i <= tubularSegs; i++) {
+      const t = i / tubularSegs;
+      const center = curve.getPointAt(t);
+      const r = lerp(rStart, rEnd, Math.pow(t, 0.85));
+      for (let j = 0; j <= radialSegs; j++) {
+        const idx = i * (radialSegs + 1) + j;
+        const vx = pos.getX(idx) - center.x;
+        const vy = pos.getY(idx) - center.y;
+        const vz = pos.getZ(idx) - center.z;
+        const twist = 1.0 + 0.14 * Math.sin(t * 14.0 + j * 2.1);
+        pos.setXYZ(idx, center.x + vx * r * twist, center.y + vy * r * twist, center.z + vz * r * twist);
+      }
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const trunkMesh = new THREE.Mesh(createTaperedBranch(trunkCurve, 0.17, 0.032, 18, 7), barkMat);
+  trunkMesh.castShadow = true;
+  trunkMesh.receiveShadow = true;
+  group.add(trunkMesh);
+
+  for (let r = 0; r < 3; r++) {
+    const ang = r * 2.1 + rng() * 0.6;
+    const rootCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.25, 0),
+      new THREE.Vector3(Math.cos(ang) * 0.35, 0.06, Math.sin(ang) * 0.35),
+      new THREE.Vector3(Math.cos(ang) * 0.72, -0.18, Math.sin(ang) * 0.72)
+    ]);
+    const rootMesh = new THREE.Mesh(createTaperedBranch(rootCurve, 0.085, 0.02, 8, 5), barkMat);
+    rootMesh.castShadow = true;
+    group.add(rootMesh);
+  }
+
+  const limbConfigs = [
+    { t: 0.36, dx: 0.95, dy: 0.12, dz: -0.45, padScale: 0.85 },
+    { t: 0.50, dx: -0.55, dy: 0.24, dz: 0.78, padScale: 0.80 },
+    { t: 0.64, dx: 1.05, dy: 0.20, dz: 0.52, padScale: 0.95 },
+    { t: 0.76, dx: 0.42, dy: 0.34, dz: -0.62, padScale: 0.78 },
+    { t: 0.88, dx: 0.88, dy: 0.22, dz: 0.35, padScale: 0.88 },
+    { t: 1.00, dx: 0.55, dy: 0.14, dz: 0.28, padScale: 0.72 }
+  ];
+
+  limbConfigs.forEach((cfg, idx) => {
+    const p0 = trunkCurve.getPointAt(cfg.t);
+    const p1 = p0.clone().add(new THREE.Vector3(cfg.dx * 0.52, cfg.dy * 0.65, cfg.dz * 0.52));
+    const p2 = p0.clone().add(new THREE.Vector3(cfg.dx, cfg.dy, cfg.dz));
+    const bCurve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+    const bMesh = new THREE.Mesh(createTaperedBranch(bCurve, 0.055, 0.016, 10, 5), barkMat);
+    bMesh.castShadow = true;
+    bMesh.receiveShadow = true;
+    group.add(bMesh);
+
+    // Layered windswept evergreen alpine spruce boughs (spiky conifer cones + clustered needle crowns)
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2 + rng() * 0.8;
+      const rad = (k === 0 ? 0.0 : 0.22 + rng() * 0.16) * cfg.padScale;
+      const kOff = new THREE.Vector3(
+        Math.cos(ang) * rad,
+        (k === 0 ? 0.14 : (rng() - 0.35) * 0.14) * cfg.padScale,
+        Math.sin(ang) * rad
+      );
+      const coneR = (0.28 + rng() * 0.14) * cfg.padScale;
+      const coneH = (0.34 + rng() * 0.16) * cfg.padScale;
+      const boughGeo = new THREE.ConeGeometry(coneR, coneH, 7, 2);
+      const bp = boughGeo.attributes.position;
+      for (let v = 0; v < bp.count; v++) {
+        const bx = bp.getX(v), by = bp.getY(v), bz = bp.getZ(v);
+        const jit = 0.82 + 0.34 * valueNoise2(bx * 5.0 + seed + k, bz * 5.0 + by * 4.0);
+        bp.setXYZ(v, bx * jit, by, bz * jit);
+      }
+      boughGeo.computeVertexNormals();
+      const tuft = new THREE.Mesh(boughGeo, pineNeedleMat);
+      tuft.position.copy(p2).add(kOff);
+      tuft.rotation.set((rng() - 0.5) * 0.35, rng() * Math.PI, -0.22 + (rng() - 0.5) * 0.28);
+      tuft.castShadow = true;
+      tuft.receiveShadow = true;
+      group.add(tuft);
+    }
+
+    const snowPad = new THREE.Mesh(
+      createRockGeometry(0.24 * cfg.padScale, 0.055 * cfg.padScale, 0.20 * cfg.padScale, 3, seed + idx * 31),
+      snowCapMat
+    );
+    snowPad.position.copy(p2).add(new THREE.Vector3(0.04, 0.22 * cfg.padScale, 0.03));
+    snowPad.receiveShadow = true;
+    group.add(snowPad);
+  });
+
+  return group;
+}
+
+function addForegroundBoulders() {
+  const placements = [
+    // Right cliff-edge hero boulders framing the abyss
+    { x: 4.3, z: 3.8, rx: 1.25, ry: 0.82, rz: 1.05, rot: 0.4 },
+    { x: 6.4, z: 5.8, rx: 1.05, ry: 0.65, rz: 0.88, rot: 1.3 },
+    { x: 3.1, z: 2.3, rx: 0.78, ry: 0.46, rz: 0.66, rot: 2.1 },
+    // Left flank rocks anchored solidly into the granite buttress (clear behind signpost!)
+    { x: -4.9, z: 4.5, rx: 1.35, ry: 0.92, rz: 1.10, rot: -0.6 },
+    { x: -6.2, z: 5.8, rx: 1.25, ry: 0.85, rz: 1.02, rot: 0.9 },
+    // Stepping stones & trail border rocks
+    { x: -0.15, z: 3.3, rx: 0.54, ry: 0.28, rz: 0.46, rot: 0.7 },
+    { x: 1.5, z: 7.4, rx: 0.68, ry: 0.34, rz: 0.56, rot: -1.1 },
+    { x: -3.8, z: 8.2, rx: 0.98, ry: 0.56, rz: 0.84, rot: 2.4 },
+    // Dramatic flanking crag boulders
+    { x: -9.5, z: 1.8, rx: 2.0, ry: 1.30, rz: 1.6, rot: 0.3 },
+    { x: 9.2, z: 2.0, rx: 2.0, ry: 1.25, rz: 1.65, rot: -0.8 },
+    { x: -12.8, z: 5.8, rx: 2.3, ry: 1.50, rz: 1.85, rot: 1.2 },
+    { x: 12.6, z: 6.2, rx: 2.0, ry: 1.25, rz: 1.7, rot: -1.5 }
+  ];
+
+  placements.forEach((b, i) => {
+    const wy = terrainHeight(b.x, b.z);
+    const rock = new THREE.Mesh(createRockGeometry(b.rx, b.ry, b.rz, 3, 300 + i * 19.7), boulderMat);
+    rock.position.set(b.x, wy - b.ry * 0.48, b.z);
+    rock.rotation.set(0.05 * Math.sin(i), b.rot, 0.06 * Math.cos(i));
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    propsGroup.add(rock);
+
+    if (b.rx > 0.9) {
+      const cap = new THREE.Mesh(
+        createRockGeometry(b.rx * 0.60, b.ry * 0.14, b.rz * 0.54, 3, 500 + i * 13),
+        snowCapMat
+      );
+      cap.position.set(b.x + 0.06, wy + b.ry * 0.34, b.z + 0.05);
+      cap.rotation.y = b.rot;
+      cap.receiveShadow = true;
+      propsGroup.add(cap);
+    }
+  });
+}
+
+// Place hero alpine props solidly atop the high lookout terrace (y ~ 9.2m)
+const SIGN_POS = { x: -1.55, z: 4.3 };
+const CAIRN_POS = { x: 1.85, z: 3.8 };
+propsGroup.add(buildAlpineSignpost(SIGN_POS.x, SIGN_POS.z));
+propsGroup.add(buildStoneCairn(CAIRN_POS.x, CAIRN_POS.z));
+propsGroup.add(buildDwarfAlpinePine(-6.0, 6.2, 1.18, 701));
+propsGroup.add(buildDwarfAlpinePine(5.1, 3.4, 1.05, 819));
+propsGroup.add(buildDwarfAlpinePine(-11.2, 4.8, 1.35, 937));
+propsGroup.add(buildDwarfAlpinePine(10.8, 7.6, 0.96, 1049));
+addForegroundBoulders();
+
+// ============================================================================
+// 10. WIND-BLOWN GOLDEN ALPINE SNOW SPINDRIFT PARTICLES (skipGTAO)
+// ============================================================================
+function createSpindriftParticles() {
+  const count = 360;
+  const rng = createSeededRng(8842);
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const sizes = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const x = (rng() - 0.5) * 42;
+    const z = -10 + rng() * 28;
+    const h = terrainHeight(x, z);
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = Math.max(h + 0.5, 4.0) + rng() * 6.0;
+    positions[i * 3 + 2] = z;
+    phases[i] = rng() * Math.PI * 2;
+    sizes[i] = 1.4 + rng() * 2.2;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: renderer.getPixelRatio() }
+    },
+    vertexShader: /* glsl */`
+      attribute float aPhase;
+      attribute float aSize;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.x = mod(p.x + uTime * 1.4 + 21.0, 42.0) - 21.0;
+        p.y += sin(uTime * 0.9 + aPhase) * 0.42;
+        p.z = mod(p.z + uTime * 0.6 + 10.0, 28.0) - 10.0;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = max(-mv.z, 1.0);
+        gl_PointSize = clamp(aSize * uPixelRatio * (16.0 / dist), 1.0, 6.5);
+        vAlpha = smoothstep(38.0, 10.0, dist) * smoothstep(1.5, 4.5, dist) * (0.22 + 0.18 * sin(uTime * 2.1 + aPhase));
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float soft = smoothstep(0.5, 0.08, d);
+        gl_FragColor = vec4(vec3(1.15, 0.85, 0.56), soft * vAlpha);
+      }
+    `
+  });
+
+  const pts = new THREE.Points(geo, mat);
+  pts.userData.skipGTAO = true;
+  pts.renderOrder = 4;
+  return { pts, mat };
+}
+
+const spindrift = createSpindriftParticles();
+scene.add(spindrift.pts);
+
+// ============================================================================
+// 11. HDR 4x MSAA EFFECT COMPOSER + TRANSPARENT-SAFE GTAO + SELECTIVE BLOOM
+// ============================================================================
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const hdrTarget = new THREE.WebGLRenderTarget(width, height, {
+  type: THREE.HalfFloatType,
+  samples: 4
+});
+const composer = new EffectComposer(renderer, hdrTarget);
+
+const sceneMetrics = { calls: 0, triangles: 0 };
+const renderPass = new RenderPass(scene, camera);
+const origRenderPassRender = renderPass.render.bind(renderPass);
+renderPass.render = function (r, writeBuffer, readBuffer, deltaTime, maskActive) {
+  r.info.reset();
+  origRenderPassRender(r, writeBuffer, readBuffer, deltaTime, maskActive);
+  sceneMetrics.calls = r.info.render.calls;
+  sceneMetrics.triangles = r.info.render.triangles;
+};
+composer.addPass(renderPass);
+
+const gtaoPass = new GTAOPass(scene, camera, width, height);
+gtaoPass.output = GTAOPass.OUTPUT.Default;
+gtaoPass.updateGtaoMaterial({
+  radius: 0.48,
+  distanceExponent: 2.0,
+  thickness: 0.82,
+  scale: 0.78,
+  samples: 16,
+  distanceFallOff: 1.0
+});
+gtaoPass.updatePdMaterial({
+  lumaPhi: 8,
+  depthPhi: 2,
+  normalPhi: 3,
+  radius: 4,
+  radiusExponent: 1,
+  rings: 2,
+  samples: 16
+});
+
+gtaoPass._overrideVisibility = function () {
+  const cache = this._visibilityCache;
+  this.scene.traverse((object) => {
+    if (!object.visible) return;
+    const isTransparent = object.material && (
+      Array.isArray(object.material)
+        ? object.material.some((m) => m && m.transparent)
+        : object.material.transparent
+    );
+    if (
+      object.isPoints ||
+      object.isLine ||
+      object.isLine2 ||
+      object.userData?.skipGTAO === true ||
+      isTransparent
+    ) {
+      object.visible = false;
+      cache.push(object);
+    }
+  });
+};
+composer.addPass(gtaoPass);
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(width, height),
+  0.24, // subtle optical glow
+  0.52,
+  0.98  // strict threshold >= 0.96
+);
+composer.addPass(bloomPass);
+
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+
+// ============================================================================
+// 12. CAMERA PRESETS (Ground-Anchored to Lookout Ridge Elevation!) & GLOBALS
+// ============================================================================
+const signGroundY = terrainHeight(SIGN_POS.x, SIGN_POS.z);
+const cairnGroundY = terrainHeight(CAIRN_POS.x, CAIRN_POS.z);
+const lookoutY = (signGroundY + cairnGroundY) * 0.5;
+
+const PRESETS = {
+  // Sweeping alpine panorama from behind the rocky lookout terrace:
+  // foreground signpost, cairn, boulders & dwarf pines -> plunging granite cliff -> rolling golden cloud sea -> distant peaks & sun!
+  hero: {
+    pos: [4.2, lookoutY + 3.25, 11.4],
+    target: [-3.2, lookoutY - 1.35, -28.0],
+    fov: 48
+  },
+  // Intimate close-up framing the wooden trail signpost, stone cairn, near-vertical triplanar granite buttress & sparkling snowfields!
+  closeup: {
+    pos: [1.95, lookoutY + 2.05, 8.65],
+    target: [-1.45, lookoutY + 1.05, 2.65],
+    fov: 44
+  },
+  // Low-altitude dramatic skim just above the rolling golden-and-violet volumetric cloud deck!
+  grazing: {
+    pos: [18.0, CLOUD_TOP_Y + 2.8, -16.0],
+    target: [-26.0, CLOUD_TOP_Y + 0.4, -125.0],
+    fov: 48
+  }
+};
+
+const presetButtons = Array.from(document.querySelectorAll('#hud-presets button[data-cam]'));
+
+function setCameraPreset(name) {
+  const p = PRESETS[name] || PRESETS.hero;
+  camera.fov = p.fov;
+  camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  controls.target.set(p.target[0], p.target[1], p.target[2]);
+  camera.updateProjectionMatrix();
+  controls.update();
+
+  cloudMat.side = (camera.position.y < CLOUD_TOP_Y + 0.15) ? THREE.BackSide : THREE.FrontSide;
+
+  presetButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.cam === name);
+  });
+}
+
+presetButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+});
+
+window.__CAMERA__ = camera;
+window.__CONTROLS__ = controls;
+window.setCameraPreset = setCameraPreset;
+window.__SCENE_INFO__ = () => ({
+  calls: sceneMetrics.calls,
+  triangles: sceneMetrics.triangles,
+  programs: renderer.info.programs ? renderer.info.programs.length : 0
+});
+
+setCameraPreset('hero');
+
+// ============================================================================
+// 13. RESIZE & ANIMATION LOOP (r187 THREE.Timer — zero THREE.Clock)
+// ============================================================================
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  gtaoPass.setSize(w, h);
+  bloomPass.setSize(w, h);
+  spindrift.mat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+});
+
+const timer = new THREE.Timer();
+timer.connect(document);
+
+function animate(timestamp) {
+  requestAnimationFrame(animate);
+  timer.update(timestamp);
+  const elapsed = timer.getElapsed();
+
+  controls.update();
+
+  skyUniforms.uTime.value = elapsed;
+  terrainUniforms.uTime.value = elapsed;
+  cloudUniforms.uTime.value = elapsed;
+  spindrift.mat.uniforms.uTime.value = elapsed;
+
+  if (sunLight.shadow.map) {
+    terrainUniforms.uShadowMap.value = sunLight.shadow.map.texture;
+    terrainUniforms.uShadowMatrix.value.copy(sunLight.shadow.matrix);
+    terrainUniforms.uHasShadowMap.value = 1.0;
+  }
+
+  cloudMat.side = (camera.position.y < CLOUD_TOP_Y + 0.15) ? THREE.BackSide : THREE.FrontSide;
+
+  composer.render();
+}
+
+requestAnimationFrame(animate);
+</script>
+<script data-texel-sync-bridge>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const embed = params.get('embed') === '1';
+  const side = params.get('side') || 'volumetric-cloudscape';
+  if (embed) {
+    const st = document.createElement('style');
+    st.textContent = '#texelbench-back-pill, .hud, .cam-bar, .preset-bar, #hud, #controls-hud, #ui { display: none !important; }';
+    document.head.appendChild(st);
+  }
+  let rxLock = false;
+  let dragging = false;
+  let bound = false;
+  window.addEventListener('pointerdown', () => { dragging = true; }, true);
+  window.addEventListener('pointerup', () => { setTimeout(() => { dragging = false; }, 160); }, true);
+  window.addEventListener('wheel', () => { dragging = true; clearTimeout(window.__tw_); window.__tw_ = setTimeout(() => { dragging = false; }, 220); }, { passive: true, capture: true });
+
+  function bindControls() {
+    if (bound) return;
+    const cam = window.__CAMERA__;
+    const ctl = window.__CONTROLS__;
+    if (!cam || !ctl || typeof ctl.addEventListener !== 'function') return;
+    bound = true;
+    let lastSent = 0;
+    ctl.addEventListener('change', () => {
+      if (rxLock || !dragging || window.parent === window) return;
+      const now = performance.now();
+      if (now - lastSent < 16) return;
+      lastSent = now;
+      window.parent.postMessage({
+        type: 'texel-cam-sync',
+        source: side,
+        pos: [cam.position.x, cam.position.y, cam.position.z],
+        target: [ctl.target.x, ctl.target.y, ctl.target.z]
+      }, '*');
+    });
+  }
+  const iv = setInterval(() => { bindControls(); if (bound) clearInterval(iv); }, 120);
+  setTimeout(() => clearInterval(iv), 12000);
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'texel-preset' && typeof d.preset === 'string') {
+      rxLock = true;
+      try {
+        if (typeof window.setCameraPreset === 'function') window.setCameraPreset(d.preset);
+        else document.querySelector('[data-cam="' + d.preset + '"]')?.click();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 80);
+      }
+    } else if (d.type === 'texel-cam-sync' && d.source !== side && Array.isArray(d.pos) && Array.isArray(d.target)) {
+      bindControls();
+      const cam = window.__CAMERA__;
+      const ctl = window.__CONTROLS__;
+      if (!cam || !ctl) return;
+      rxLock = true;
+      try {
+        cam.position.set(d.pos[0], d.pos[1], d.pos[2]);
+        ctl.target.set(d.target[0], d.target[1], d.target[2]);
+        ctl.update();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 32);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -2610,6 +2610,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "n/a",
+        "how": "Offline/API texture & reference prop generation feeding Babylon PBRMaterial"
       }
     }
   },
@@ -5504,6 +5508,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "plugin",
+        "how": "Python Diffusers / ComfyUI add-on hook applying ReDiverse-TF principal-direction steering during texture & look-dev generation"
       }
     }
   },
@@ -8110,6 +8118,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "n/a",
+        "how": "Offline Diffusers/ReDiverse-TF texture and prop-variation pre-pass imported into Godot 4"
       }
     }
   },
@@ -10084,6 +10096,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "n/a",
+        "how": "Offline Diffusers pipeline"
       }
     }
   },
@@ -12786,6 +12802,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "n/a",
+        "how": "Offline/API asset & reference texture diversity; import generated maps as standard CanvasTexture/DataTexture"
       }
     }
   },
@@ -15664,6 +15684,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "plugin",
+        "how": "Python/ComfyUI/Diffusers pre-pass generating diverse textures & concept variants imported into Unity Asset Pipeline"
       }
     }
   },
@@ -18758,6 +18782,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "plugin",
+        "how": "Offline/Python Diffusers pipeline (ReDiverse-TF/FT) generating diverse material & prop references for Unreal"
       }
     }
   },
@@ -20652,6 +20680,10 @@
       "learned-motion-matching": {
         "level": "none",
         "note": "Custom MLP-compressed Motion Matching runtime; requires trained network weights and custom animation node."
+      },
+      "rediverse-distilled-diversity": {
+        "level": "n/a",
+        "how": "Offline/API asset diversity feeding WebGPU PBR material pipelines"
       }
     }
   }

@@ -1940,6 +1940,8 @@ export function texelBenchPage(ctx) {
   const tb = ctx.texelBench || { challenges: [], runs: [], canaries_report: null };
   const abRun = tb.runs?.find((r) => r.id === 'threejs-cyberpunk-alley-ab') || tb.runs?.[0] || null;
   const mtRun = tb.runs?.find((r) => r.id === 'threejs-cyberpunk-alley-multitrial') || null;
+  const mmRun = tb.runs?.find((r) => r.id === 'multi-model-leaderboard') || null;
+  const divRun = tb.runs?.find((r) => r.id === 'texelbench-v3-diversity') || null;
   const canaries = tb.canaries_report || null;
   const variants = abRun?.variants || [];
   const v1 = variants.find((v) => v.id === 'variant-1') || variants[0];
@@ -1952,12 +1954,12 @@ export function texelBenchPage(ctx) {
 
   // Before/After slider compares HUD-free Live v2 Trial 1 (right) vs Baseline Trial 1 / Variant B GTAO Trap (left)
   const sliderRight = mtRight
-    ? { id: mtRight.id, label: `Live Guide v2 · Trial 1 (${mtRight.objective_score}/100 · 0 defects)`, shots: mtRight.shots }
-    : (v2 ? { id: v2.id, label: `${v2.code_label} · ${v2.short_name} (${v2.visual_score}/10)`, shots: v2.shots } : null);
+    ? { id: mtRight.id, label: `Live Guide v2 · Trial 1 (${mtRight.objective_score}/100 · 0 defects)`, demo_url: '/bench/demos/live-v2-t1/', shots: mtRight.shots }
+    : (v2 ? { id: v2.id, label: `${v2.code_label} · ${v2.short_name} (${v2.visual_score}/10)`, demo_url: '/bench/demos/live-v2-t1/', shots: v2.shots } : null);
   const sliderLefts = {};
-  if (mtLeft) sliderLefts[mtLeft.id] = { id: mtLeft.id, label: `Baseline Guide · Trial 1 (${mtLeft.objective_score}/100 · 2 GL errors)`, shots: mtLeft.shots };
-  else if (v1) sliderLefts[v1.id] = { id: v1.id, label: `${v1.code_label} · ${v1.short_name} (${v1.visual_score}/10)`, shots: v1.shots };
-  if (vb) sliderLefts[vb.id] = { id: vb.id, label: `Variant B · Code-First / GTAO Trap (45/100)`, shots: vb.shots };
+  if (mtLeft) sliderLefts[mtLeft.id] = { id: mtLeft.id, label: `Baseline Guide · Trial 1 (${mtLeft.objective_score}/100 · 2 GL errors)`, demo_url: '/bench/demos/baseline-t1/', shots: mtLeft.shots };
+  else if (v1) sliderLefts[v1.id] = { id: v1.id, label: `${v1.code_label} · ${v1.short_name} (${v1.visual_score}/10)`, demo_url: '/bench/demos/baseline-t1/', shots: v1.shots };
+  if (vb) sliderLefts[vb.id] = { id: vb.id, label: `Variant B · Code-First / GTAO Trap (45/100)`, demo_url: '/bench/demos/variant-b-gtao-trap/', shots: vb.shots };
   const defaultLeftKey = Object.keys(sliderLefts)[0] || '';
   const defaultLeft = sliderLefts[defaultLeftKey] || null;
   const comparePayload = sliderRight && defaultLeft ? JSON.stringify({ right: sliderRight, lefts: sliderLefts }) : '{}';
@@ -2003,8 +2005,8 @@ export function texelBenchPage(ctx) {
 
   const body = `<div class="bench-page">
 <header class="bench-hero">
-  <h1 class="page-title">TexelBench v2</h1>
-  <p class="page-intro">Tamper-proof 3D scene benchmark for AI coding agents and rendering pipelines. Evaluates <strong>runtime WebGL2 pipeline state</strong> (intercepted <code>RGBA16F</code> FBOs, MSAA, GL shader logs, <code>EXT_disjoint_timer_query_webgl2</code> GPU timing) and <strong>objective framebuffer probes</strong> (zero regex scoring), validated against 7 synthetic defect &amp; anti-gaming canaries.</p>
+  <h1 class="page-title">TexelBench v3</h1>
+  <p class="page-intro">Tamper-proof 3D scene benchmark for AI coding agents and rendering pipelines: <strong>10/10 live playable WebGL2 genres</strong>, a <strong>Multi-Model × Playbook Leaderboard</strong>, intercepted <strong>runtime WebGL2 pipeline state</strong> (<code>RGBA16F</code> FBOs, MSAA, GL shader logs, <code>EXT_disjoint_timer_query_webgl2</code>), <strong>ReDiverse-inspired spatial &amp; cross-seed diversity probes</strong>, and <strong>7/7 synthetic defect &amp; anti-gaming canaries</strong>.</p>
 </header>
 
 ${mtRun && gBase && gV2 ? `
@@ -2053,6 +2055,7 @@ ${mtRun && gBase && gV2 ? `
     <div class="bench-btn-group" role="group" aria-label="Left comparison baseline">
       <button type="button" class="bench-btn is-on" data-bench-left="${h(defaultLeft.id)}" aria-pressed="true">vs Baseline Trial 1 (45/100)</button>
       ${vb ? `<button type="button" class="bench-btn" data-bench-left="${h(vb.id)}" aria-pressed="false">vs Variant B — GTAO Trap (45/100)</button>` : ''}
+      <button type="button" class="bench-btn" data-bench-live-sync aria-pressed="false">Switch to Live 3D Sync</button>
     </div>
   </div>
 
@@ -2065,6 +2068,25 @@ ${mtRun && gBase && gV2 ? `
     <label class="vh" for="bench-split-range">Comparison split position (percent)</label>
     <input id="bench-split-range" class="bench-range" data-bench-range type="range" min="0" max="100" value="50" aria-label="Drag to compare left and right renders">
   </figure>
+  <div class="bench-live-sync" data-bench-live-stage hidden>
+    <p class="bench-live-sync-note">Live Synchronized WebGL2 Inspector — drag either 3D viewport to orbit both cameras in lockstep, or click <strong>Hero Alley / Close-Up / Grazing</strong> above to snap both live scenes simultaneously.</p>
+    <div class="bench-live-sync-grid">
+      <div class="bench-live-pane">
+        <div class="bench-live-pane-head">
+          <span data-bench-live-label="left">${h(defaultLeft.label)}</span>
+          <a data-bench-live-open="left" href="/bench/demos/baseline-t1/">Full Screen ↗</a>
+        </div>
+        <iframe title="Left live WebGL2 comparison scene" data-bench-live-frame="left" src="about:blank" loading="lazy"></iframe>
+      </div>
+      <div class="bench-live-pane">
+        <div class="bench-live-pane-head">
+          <span data-bench-live-label="right">${h(sliderRight.label)}</span>
+          <a href="/bench/demos/live-v2-t1/">Full Screen ↗</a>
+        </div>
+        <iframe title="Right live WebGL2 comparison scene" data-bench-live-frame="right" src="about:blank" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
   <div class="bench-slider-links">
     <span>Inspect live in WebGL2:</span>
     <a class="bench-live-link" href="/bench/demos/live-v2-t1/">Live Guide v2 Trial 1 →</a>
@@ -2140,6 +2162,73 @@ ${mtRun && gBase && gV2 ? `
 </section>
 ` : ''}
 
+${mmRun?.entries?.length ? `
+<section class="bench-study" aria-labelledby="bench-mm-h">
+  <div class="bench-study-head">
+    <div>
+      <h2 id="bench-mm-h" class="section-title">${h(mmRun.title)}</h2>
+      <p class="bench-sub">${h(mmRun.methodology)}</p>
+    </div>
+    <div class="bench-meta-pills mono">
+      <span>3 model tiers · Pro vs Flash vs Flash Lite</span>
+      <span>Live WebGL2 verifiable</span>
+    </div>
+  </div>
+  <div class="bench-table-wrap" tabindex="0" role="region" aria-label="Multi-model TexelBench v3 leaderboard">
+    <table class="bench-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Model Tier &amp; Playbook</th>
+          <th>Pass Rate</th>
+          <th>Score</th>
+          <th>GPU p50</th>
+          <th>Diversity</th>
+          <th>Out Tok / Wall</th>
+          <th>Live 3D</th>
+          <th>Empirical Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${mmRun.entries.map((e) => `<tr${e.rank <= 2 ? ' class="is-winner"' : ''}>
+          <td class="mono"><strong>#${e.rank}</strong></td>
+          <td><strong>${h(e.model_tier)}</strong> · ${h(e.playbook)}<br><span class="bench-td-sub mono">${h(e.model_id)} (N=${e.trials_n})</span></td>
+          <td class="mono ${e.pass_rate_pct === 100 ? 'bench-good' : 'bench-bad'}">${e.pass_rate_pct}%</td>
+          <td class="mono"><strong>${e.objective_score}</strong> / 100</td>
+          <td class="mono">${e.gpu_p50_ms ? `${e.gpu_p50_ms} ms` : '—'}</td>
+          <td class="mono">${e.spatial_diversity}</td>
+          <td class="mono">${fmtInt(e.output_tokens)}<br><span class="bench-td-sub">${fmtDur(e.duration_s)} · ${e.rel_cost_units}×</span></td>
+          <td><a class="bench-live-link" href="${h(e.demo_url)}">Open 3D →</a></td>
+          <td class="bench-verdict">${h(e.note)}</td>
+        </tr>`).join('\n')}
+      </tbody>
+    </table>
+  </div>
+</section>
+` : ''}
+
+${divRun?.groups?.length ? `
+<section class="bench-study" aria-labelledby="bench-div-h">
+  <div class="bench-study-head">
+    <div>
+      <h2 id="bench-div-h" class="section-title">${h(divRun.title)}</h2>
+      <p class="bench-sub">${h(divRun.summary)} See <a href="/t/rediverse-distilled-diversity/">ReDiverse (Horoz et al., 2026)</a> for the live activation-variance specimen, or run locally via <code>node scripts/texelbench.mjs --diversity=r1.json,r2.json,r3.json</code>.</p>
+    </div>
+    <div class="bench-meta-pills mono">
+      <span>arXiv:2611.18550</span>
+      <span>60D spatial signature variance</span>
+    </div>
+  </div>
+  <div class="bench-diversity-grid">
+    ${divRun.groups.map((g) => `<article class="bench-disc">
+      <div class="bench-disc-n mono">${h(g.label)}</div>
+      <h4>Intra-Scene: ${g.mean_intra_scene_diversity}/100 · Active Variance Dims: ${g.active_variance_dims_pct}%</h4>
+      <p>${h(g.interpretation)}</p>
+    </article>`).join('\n')}
+  </div>
+</section>
+` : ''}
+
 ${canaries ? `
 <section class="bench-study" aria-labelledby="bench-can-h">
   <div class="bench-study-head">
@@ -2183,8 +2272,8 @@ ${canaries ? `
 ` : ''}
 
 <section class="bench-challenges-sec" aria-labelledby="bench-chal-h">
-  <h2 id="bench-chal-h" class="section-title">10 Canonical TexelBench Challenges (5 Live WebGL2 Demos + 5 Open)</h2>
-  <p class="bench-sub">Orbit any of the 5 verified scenes directly in your browser, or copy a prompt &amp; score your own Three.js scene locally with <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code>.</p>
+  <h2 id="bench-chal-h" class="section-title">10 / 10 Canonical TexelBench Challenges (All Live in WebGL2)</h2>
+  <p class="bench-sub">Every canonical genre challenge is now built from <code>/guides/threejs.md</code>, scored by TexelBench v3, and playable directly in your browser — or copy any challenge prompt &amp; score your own Three.js scene locally with <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code>.</p>
   <div class="bench-challenges">
     ${(tb.challenges || []).map((c, idx) => {
       const cliBundle = `Challenge #${String(idx + 1).padStart(2, '0')} (${c.id}) — ${c.title}\n\nPrompt:\n${c.prompt}\n\nPlaybook:\nhttps://texelatlas.vercel.app/guides/threejs.md\n\nScore locally:\nnode scripts/texelbench.mjs --challenge=${c.id} --entry=path/to/index.html`;
@@ -2201,9 +2290,8 @@ ${canaries ? `
         ${(c.key_techniques || []).slice(0, 6).map((id) => ctx.techniques.has(id) ? `<a href="/t/${h(id)}/">${h(id)}</a>` : `<span>${h(id)}</span>`).join('')}
       </div>
       <div class="bench-chal-acts">
-        ${c.demo_url
-          ? `<a class="bench-live-btn is-solid" href="${h(c.demo_url)}">Launch Live 3D Scene →</a>`
-          : `<button type="button" class="bench-copy-btn" data-bench-copy-prompt="${h(cliBundle)}">Copy Prompt &amp; CLI</button>`}
+        ${c.demo_url ? `<a class="bench-live-btn is-solid" href="${h(c.demo_url)}">Launch Live 3D →</a>` : ''}
+        <button type="button" class="bench-copy-btn" data-bench-copy-prompt="${h(cliBundle)}">Copy Prompt &amp; CLI</button>
       </div>
     </article>`;
     }).join('\n')}

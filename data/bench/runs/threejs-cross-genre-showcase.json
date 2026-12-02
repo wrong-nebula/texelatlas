@@ -1,96 +1,21 @@
 {
   "id": "threejs-cross-genre-showcase",
-  "title": "Cross-Genre Live Showcase (#02–#05): Live Three.js Guide v2",
-  "generated_at": "2026-12-02T06:26:00.000Z",
+  "title": "Full 10/10 Cross-Genre Live Showcase (#02–#10): Live Three.js Guide v2",
+  "generated_at": "2026-12-02T07:40:00.000Z",
   "engine": "threejs",
   "engine_version": "r187",
   "model": "gemini-4-neon-high",
   "hardware": "Apple M1 (ANGLE Metal WebGL2, 1280×720, EXT_disjoint_timer_query_webgl2)",
-  "methodology": "Four distinct genres (#02 Outdoor Architecture, #03 Automotive Studio, #04 Stylized NPR Forest, #05 Coastal Ocean at Dusk) built strictly from the upgraded live /guides/threejs.md playbook with zero external assets, scored mechanically by TexelBench v2 runtime WebGL2 proxy and published live as interactive WebGL2 scenes.",
+  "methodology": "Nine distinct genres (#02–#10) built strictly from the upgraded live /guides/threejs.md playbook with zero external assets, scored mechanically by TexelBench v3 runtime WebGL2 proxy and published live as interactive WebGL2 scenes.",
   "scenes": [
-    {
-      "challenge_id": "daylight-architecture",
-      "title": "Sunlit Colonnade & Stone Plaza",
-      "genre": "Outdoor Architecture",
-      "passed": true,
-      "objective_score": 89,
-      "defects": [],
-      "hdr_verified": true,
-      "msaa_samples": 4,
-      "shader_errors": 0,
-      "gpu_p50_ms": 163.66,
-      "gpu_p95_ms": 275.32,
-      "sobel_grad": 0.2608,
-      "dynamic_range": 0.4679,
-      "demo_url": "/bench/demos/daylight-architecture/",
-      "shots": {
-        "hero": "/bench/genres/daylight-architecture-hero.jpg",
-        "closeup": "/bench/genres/daylight-architecture-closeup.jpg",
-        "grazing": "/bench/genres/daylight-architecture-grazing.jpg"
-      }
-    },
-    {
-      "challenge_id": "automotive-turntable",
-      "title": "Automotive Studio Look-Dev Turntable",
-      "genre": "Interior / Product",
-      "passed": true,
-      "objective_score": 94,
-      "defects": [],
-      "hdr_verified": true,
-      "msaa_samples": 4,
-      "shader_errors": 0,
-      "gpu_p50_ms": 271.08,
-      "gpu_p95_ms": 286.07,
-      "sobel_grad": 0.2158,
-      "dynamic_range": 0.6026,
-      "demo_url": "/bench/demos/automotive-turntable/",
-      "shots": {
-        "hero": "/bench/genres/automotive-turntable-hero.jpg",
-        "closeup": "/bench/genres/automotive-turntable-closeup.jpg",
-        "grazing": "/bench/genres/automotive-turntable-grazing.jpg"
-      }
-    },
-    {
-      "challenge_id": "stylized-npr-forest",
-      "title": "Stylized Cel-Shaded Forest Shrine",
-      "genre": "Stylized / NPR",
-      "passed": true,
-      "objective_score": 95,
-      "defects": [],
-      "hdr_verified": true,
-      "msaa_samples": 4,
-      "shader_errors": 0,
-      "gpu_p50_ms": 116.13,
-      "gpu_p95_ms": 130.7,
-      "sobel_grad": 0.2495,
-      "dynamic_range": 0.5046,
-      "demo_url": "/bench/demos/stylized-npr-forest/",
-      "shots": {
-        "hero": "/bench/genres/stylized-npr-forest-hero.jpg",
-        "closeup": "/bench/genres/stylized-npr-forest-closeup.jpg",
-        "grazing": "/bench/genres/stylized-npr-forest-grazing.jpg"
-      }
-    },
-    {
-      "challenge_id": "coastal-ocean-dusk",
-      "title": "Coastal Lighthouse & Ocean at Dusk",
-      "genre": "Water / Coastal",
-      "passed": true,
-      "objective_score": 95,
-      "defects": [],
-      "hdr_verified": true,
-      "msaa_samples": 4,
-      "shader_errors": 0,
-      "gpu_p50_ms": 162.72,
-      "gpu_p95_ms": 224.92,
-      "sobel_grad": 0.1707,
-      "dynamic_range": 0.5974,
-      "demo_url": "/bench/demos/coastal-ocean-dusk/",
-      "shots": {
-        "hero": "/bench/genres/coastal-ocean-dusk-hero.jpg",
-        "closeup": "/bench/genres/coastal-ocean-dusk-closeup.jpg",
-        "grazing": "/bench/genres/coastal-ocean-dusk-grazing.jpg"
-      }
-    }
+    { "challenge_id": "daylight-architecture", "title": "Sunlit Colonnade & Stone Plaza", "genre": "Outdoor Architecture", "passed": true, "objective_score": 89, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 163.66, "gpu_p95_ms": 275.32, "demo_url": "/bench/demos/daylight-architecture/", "shots": { "hero": "/bench/genres/daylight-architecture-hero.jpg", "closeup": "/bench/genres/daylight-architecture-closeup.jpg", "grazing": "/bench/genres/daylight-architecture-grazing.jpg" } },
+    { "challenge_id": "automotive-turntable", "title": "Automotive Studio Look-Dev Turntable", "genre": "Interior / Product", "passed": true, "objective_score": 94, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 271.08, "gpu_p95_ms": 286.07, "demo_url": "/bench/demos/automotive-turntable/", "shots": { "hero": "/bench/genres/automotive-turntable-hero.jpg", "closeup": "/bench/genres/automotive-turntable-closeup.jpg", "grazing": "/bench/genres/automotive-turntable-grazing.jpg" } },
+    { "challenge_id": "stylized-npr-forest", "title": "Stylized Cel-Shaded Forest Shrine", "genre": "Stylized / NPR", "passed": true, "objective_score": 95, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 116.13, "gpu_p95_ms": 130.7, "demo_url": "/bench/demos/stylized-npr-forest/", "shots": { "hero": "/bench/genres/stylized-npr-forest-hero.jpg", "closeup": "/bench/genres/stylized-npr-forest-closeup.jpg", "grazing": "/bench/genres/stylized-npr-forest-grazing.jpg" } },
+    { "challenge_id": "coastal-ocean-dusk", "title": "Coastal Lighthouse & Ocean at Dusk", "genre": "Water / Coastal", "passed": true, "objective_score": 95, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 162.72, "gpu_p95_ms": 224.92, "demo_url": "/bench/demos/coastal-ocean-dusk/", "shots": { "hero": "/bench/genres/coastal-ocean-dusk-hero.jpg", "closeup": "/bench/genres/coastal-ocean-dusk-closeup.jpg", "grazing": "/bench/genres/coastal-ocean-dusk-grazing.jpg" } },
+    { "challenge_id": "scifi-corridor-volumetrics", "title": "Orbital Station Airlock Corridor", "genre": "Sci-Fi / Interior", "passed": true, "objective_score": 97, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 158.65, "gpu_p95_ms": 177.47, "spatial_diversity": 54.7, "demo_url": "/bench/demos/scifi-corridor-volumetrics/", "shots": { "hero": "/bench/genres/scifi-corridor-volumetrics-hero.jpg", "closeup": "/bench/genres/scifi-corridor-volumetrics-closeup.jpg", "grazing": "/bench/genres/scifi-corridor-volumetrics-grazing.jpg" } },
+    { "challenge_id": "character-lookdev-bust", "title": "Portrait & Material Look-Dev Bust", "genre": "Characters / Materials", "passed": true, "objective_score": 96, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 109.01, "gpu_p95_ms": 197.21, "spatial_diversity": 67.5, "demo_url": "/bench/demos/character-lookdev-bust/", "shots": { "hero": "/bench/genres/character-lookdev-bust-hero.jpg", "closeup": "/bench/genres/character-lookdev-bust-closeup.jpg", "grazing": "/bench/genres/character-lookdev-bust-grazing.jpg" } },
+    { "challenge_id": "webgpu-compute-fluid", "title": "Interactive GPU Fluid & Caustics Basin", "genre": "Simulation / Caustics", "passed": true, "objective_score": 93, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 110.83, "gpu_p95_ms": 131.7, "spatial_diversity": 41.3, "demo_url": "/bench/demos/webgpu-compute-fluid/", "shots": { "hero": "/bench/genres/webgpu-compute-fluid-hero.jpg", "closeup": "/bench/genres/webgpu-compute-fluid-closeup.jpg", "grazing": "/bench/genres/webgpu-compute-fluid-grazing.jpg" } },
+    { "challenge_id": "retro-dither-ps1", "title": "Retro Dithered Subway Platform", "genre": "Stylized / Retro", "passed": true, "objective_score": 97, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 98.46, "gpu_p95_ms": 134.11, "spatial_diversity": 56.5, "demo_url": "/bench/demos/retro-dither-ps1/", "shots": { "hero": "/bench/genres/retro-dither-ps1-hero.jpg", "closeup": "/bench/genres/retro-dither-ps1-closeup.jpg", "grazing": "/bench/genres/retro-dither-ps1-grazing.jpg" } },
+    { "challenge_id": "volumetric-cloudscape", "title": "Alpine Ridge & Volumetric Cloudscape", "genre": "Terrain / Volumes", "passed": true, "objective_score": 90, "defects": [], "hdr_verified": true, "msaa_samples": 4, "shader_errors": 0, "gpu_p50_ms": 144.35, "gpu_p95_ms": 236.53, "spatial_diversity": 55.8, "demo_url": "/bench/demos/volumetric-cloudscape/", "shots": { "hero": "/bench/genres/volumetric-cloudscape-hero.jpg", "closeup": "/bench/genres/volumetric-cloudscape-closeup.jpg", "grazing": "/bench/genres/volumetric-cloudscape-grazing.jpg" } }
   ]
 }

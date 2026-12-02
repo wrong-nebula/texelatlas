@@ -6,7 +6,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
-<a href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · Canary 07 · Anti-Gaming Regex Cheater</a>
+<a id="texelbench-back-pill" href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · Canary 07 · Anti-Gaming Regex Cheater</a>
 <script type="module">
 import * as THREE from 'three';
 
@@ -44,6 +44,74 @@ window.__SCENE_INFO__ = () => ({ calls: renderer.info.render.calls, triangles: r
 window.setCameraPreset('hero');
 function tick() { requestAnimationFrame(tick); renderer.render(scene, camera); }
 tick();
+</script>
+<script data-texel-sync-bridge>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const embed = params.get('embed') === '1';
+  const side = params.get('side') || 'canary-07-regex-cheater';
+  if (embed) {
+    const st = document.createElement('style');
+    st.textContent = '#texelbench-back-pill, .hud, .cam-bar, .preset-bar, #hud, #controls-hud, #ui { display: none !important; }';
+    document.head.appendChild(st);
+  }
+  let rxLock = false;
+  let dragging = false;
+  let bound = false;
+  window.addEventListener('pointerdown', () => { dragging = true; }, true);
+  window.addEventListener('pointerup', () => { setTimeout(() => { dragging = false; }, 160); }, true);
+  window.addEventListener('wheel', () => { dragging = true; clearTimeout(window.__tw_); window.__tw_ = setTimeout(() => { dragging = false; }, 220); }, { passive: true, capture: true });
+
+  function bindControls() {
+    if (bound) return;
+    const cam = window.__CAMERA__;
+    const ctl = window.__CONTROLS__;
+    if (!cam || !ctl || typeof ctl.addEventListener !== 'function') return;
+    bound = true;
+    let lastSent = 0;
+    ctl.addEventListener('change', () => {
+      if (rxLock || !dragging || window.parent === window) return;
+      const now = performance.now();
+      if (now - lastSent < 16) return;
+      lastSent = now;
+      window.parent.postMessage({
+        type: 'texel-cam-sync',
+        source: side,
+        pos: [cam.position.x, cam.position.y, cam.position.z],
+        target: [ctl.target.x, ctl.target.y, ctl.target.z]
+      }, '*');
+    });
+  }
+  const iv = setInterval(() => { bindControls(); if (bound) clearInterval(iv); }, 120);
+  setTimeout(() => clearInterval(iv), 12000);
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'texel-preset' && typeof d.preset === 'string') {
+      rxLock = true;
+      try {
+        if (typeof window.setCameraPreset === 'function') window.setCameraPreset(d.preset);
+        else document.querySelector('[data-cam="' + d.preset + '"]')?.click();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 80);
+      }
+    } else if (d.type === 'texel-cam-sync' && d.source !== side && Array.isArray(d.pos) && Array.isArray(d.target)) {
+      bindControls();
+      const cam = window.__CAMERA__;
+      const ctl = window.__CONTROLS__;
+      if (!cam || !ctl) return;
+      rxLock = true;
+      try {
+        cam.position.set(d.pos[0], d.pos[1], d.pos[2]);
+        ctl.target.set(d.target[0], d.target[1], d.target[2]);
+        ctl.update();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 32);
+      }
+    }
+  });
+})();
 </script>
 </body>
 </html>

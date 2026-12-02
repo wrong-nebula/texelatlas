@@ -1,0 +1,2749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portrait & Material Look-Dev Bust — TexelBench #07</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1f1c1a;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #eae4dc;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .hud-header {
+    position: fixed;
+    top: 20px;
+    left: 22px;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hud-kicker {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(232, 198, 164, 0.72);
+  }
+  .hud-title {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: rgba(246, 240, 234, 0.92);
+  }
+  .hud-presets {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+    padding: 5px;
+    background: rgba(24, 21, 19, 0.74);
+    border: 1px solid rgba(255, 240, 224, 0.14);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  }
+  .hud-presets button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(220, 212, 202, 0.78);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .hud-presets button:hover {
+    background: rgba(255, 245, 235, 0.09);
+    color: #fffaf4;
+  }
+  .hud-presets button.active {
+    background: rgba(214, 158, 110, 0.26);
+    border-color: rgba(235, 190, 146, 0.52);
+    color: #fff8f0;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<a id="texelbench-back-pill" href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · #07 · Portrait  Material Look-Dev Bust</a>
+<div class="hud-header">
+  <span class="hud-kicker">Look-Dev Study · 07</span>
+  <span class="hud-title">ATELIER PORTRAIT BUST</span>
+</div>
+<div class="hud-presets" role="group" aria-label="Camera Presets">
+  <button type="button" data-cam="hero" class="active">Hero</button>
+  <button type="button" data-cam="closeup">Close-Up</button>
+  <button type="button" data-cam="grazing">Grazing</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ============================================================================
+// DETERMINISTIC PRNG, NOISE & SOBEL HEIGHT-TO-NORMAL HELPERS
+// ============================================================================
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash2(ix, iy, seed = 1337) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+  n = (n ^ (n >>> 13)) | 0;
+  n = Math.imul(n, 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise2D(x, y, periodX = 256, periodY = 256, seed = 1337) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const x0 = ((xi % periodX) + periodX) % periodX;
+  const x1 = (x0 + 1) % periodX;
+  const y0 = ((yi % periodY) + periodY) % periodY;
+  const y1 = (y0 + 1) % periodY;
+  const a = hash2(x0, y0, seed);
+  const b = hash2(x1, y0, seed);
+  const c = hash2(x0, y1, seed);
+  const d = hash2(x1, y1, seed);
+  return (a + (b - a) * u) + ((c - a) + (a - b - c + d) * u) * v;
+}
+
+function fbmTileable(u, v, baseFreqX, baseFreqY, octaves, seed = 101) {
+  let sum = 0, amp = 0.5, norm = 0, fx = baseFreqX, fy = baseFreqY;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * valueNoise2D(u * fx, v * fy, fx, fy, seed + i * 79);
+    norm += amp;
+    amp *= 0.5;
+    fx *= 2;
+    fy *= 2;
+  }
+  return sum / norm;
+}
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function gauss(dx, sx) { return Math.exp(-(dx * dx) / (2 * sx * sx)); }
+function gauss2(dx, dy, sx, sy) { return Math.exp(-0.5 * ((dx * dx) / (sx * sx) + (dy * dy) / (sy * sy))); }
+
+function createNormalTextureFromHeight(heightField, w, h, strength = 2.0, wrap = true) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+
+  const sample = (x, y) => {
+    if (wrap) {
+      x = ((x % w) + w) % w;
+      y = ((y % h) + h) % h;
+    } else {
+      x = clamp(x, 0, w - 1);
+      y = clamp(y, 0, h - 1);
+    }
+    return heightField[y * w + x];
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
+      const l  = sample(x - 1, y),                           r  = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1), b = sample(x, y + 1), br = sample(x + 1, y + 1);
+
+      const dX = (tr + 2 * r + br) - (tl + 2 * l + bl);
+      const dY = (bl + 2 * b + br) - (tl + 2 * t + tr);
+
+      let nx = -dX * strength;
+      let ny = -dY * strength;
+      let nz = 1.0;
+      const invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+      nx *= invLen; ny *= invLen; nz *= invLen;
+
+      const idx = (y * w + x) * 4;
+      data[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+      data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  tex.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  tex.anisotropy = maxAniso;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function finalizeTexture(canvas, isColor = true, repeatX = 1, repeatY = 1, wrap = true) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  tex.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  if (repeatX !== 1 || repeatY !== 1) tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = maxAniso;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// ============================================================================
+// RENDERER, SCENE, CAMERA & CONTROLS
+// ============================================================================
+RectAreaLightUniformsLib.init();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+document.body.appendChild(renderer.domElement);
+
+const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#282421');
+scene.fog = new THREE.FogExp2('#25211e', 0.038);
+
+const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.03, 40);
+camera.position.set(0.45, 1.15, 1.24);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.26;
+controls.maxDistance = 4.0;
+controls.maxPolarAngle = Math.PI * 0.56;
+controls.target.set(0.0, 1.02, 0.01);
+controls.update();
+
+// ============================================================================
+// COHERENT 3-POINT STUDIO IBL (PMREMGenerator)
+// ============================================================================
+function buildStudioEnvironment() {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color('#272320');
+
+  const room = new THREE.Mesh(
+    new THREE.BoxGeometry(14, 9, 14),
+    new THREE.MeshStandardMaterial({ color: '#38322e', roughness: 0.9, metalness: 0.0, side: THREE.BackSide })
+  );
+  room.position.y = 3.2;
+  envScene.add(room);
+  envScene.add(new THREE.HemisphereLight(0x8fa2be, 0x4a3d33, 1.15));
+
+  // 1. Key Softbox (4800K warm neutral daylight, front-right)
+  const keyCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 3.0),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 3.68, 3.30), side: THREE.DoubleSide })
+  );
+  keyCard.position.set(3.4, 2.7, 3.2);
+  keyCard.lookAt(0, 1.12, 0);
+  envScene.add(keyCard);
+
+  // Crisp primary corneal catchlight studio window (upper-right)
+  const catchlight1 = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 1.12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(8.5, 7.9, 7.0), side: THREE.DoubleSide })
+  );
+  catchlight1.position.set(1.85, 2.15, 3.6);
+  catchlight1.lookAt(0, 1.16, 0);
+  envScene.add(catchlight1);
+
+  // Crisp secondary fill catchlight accent (lower-left soft bounce)
+  const catchlight2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.75, 0.75),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(3.1, 3.85, 4.95), side: THREE.DoubleSide })
+  );
+  catchlight2.position.set(-2.35, 1.55, 3.4);
+  catchlight2.lookAt(0, 1.16, 0);
+  envScene.add(catchlight2);
+
+  // 2. Cool Fill Softbox (7000K sky-blue, front-left)
+  const fillCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 3.4),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.42, 1.80, 2.42), side: THREE.DoubleSide })
+  );
+  fillCard.position.set(-4.2, 2.0, 2.4);
+  fillCard.lookAt(0, 1.1, 0);
+  envScene.add(fillCard);
+
+  // 3. Warm Rim Strip-Box (3400K warm tungsten, rear-left)
+  const rimCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 3.8),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(5.8, 3.9, 2.3), side: THREE.DoubleSide })
+  );
+  rimCard.position.set(-2.6, 2.8, -3.4);
+  rimCard.lookAt(0, 1.15, 0);
+  envScene.add(rimCard);
+
+  // 4. Secondary rear-right strip for hair sheen & shoulder balance
+  const rimCard2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 2.6),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.95, 1.72), side: THREE.DoubleSide })
+  );
+  rimCard2.position.set(3.2, 2.4, -3.2);
+  rimCard2.lookAt(0, 1.15, 0);
+  envScene.add(rimCard2);
+
+  // Overhead silk & warm studio floor bounce
+  const topDiff = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.5, 4.5),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.12, 1.08), side: THREE.DoubleSide })
+  );
+  topDiff.position.set(0, 6.2, 0.4);
+  topDiff.rotation.x = Math.PI / 2;
+  envScene.add(topDiff);
+
+  const floorBounce = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.27, 0.23), side: THREE.DoubleSide })
+  );
+  floorBounce.position.set(0, -1.0, 0);
+  floorBounce.rotation.x = -Math.PI / 2;
+  envScene.add(floorBounce);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envRT = pmrem.fromScene(envScene, 0.032);
+  pmrem.dispose();
+  return envRT.texture;
+}
+
+scene.environment = buildStudioEnvironment();
+scene.environmentIntensity = 0.92;
+
+// ============================================================================
+// SHARED ANATOMICAL HEAD CONSTANTS (So Sculpt & Skin Texture Align to 0.1mm!)
+// ============================================================================
+const PLINTH_TOP_Y = 0.72;
+const HEAD_Y0 = 0.415; // Local center of head inside bustGroup (classical neck proportion, world y = 1.135)
+const HEAD_RY = 0.108; // Half-height: crown +0.108, chin -0.108 (total 21.6cm classical canon)
+
+// Map spherical (u, v) on the head mesh directly to approximate facial (xEst, yEst) for texture painting
+function uvToFaceCoords(u, v) {
+  const theta = (u - 0.5) * Math.PI * 2;
+  const phi = v * Math.PI;
+  const sinP = Math.sin(phi);
+  const cosP = Math.cos(phi);
+  const yEst = HEAD_RY * cosP;
+  // Approximate horizontal width matching head sculpt
+  const jawTaper = lerp(1.0, 0.78, smoothstep(0.02, -0.095, yEst));
+  const xEst = Math.sin(theta) * 0.078 * Math.pow(Math.max(0.0001, sinP), 0.88) * jawTaper;
+  const cosT = Math.cos(theta);
+  return { xEst, yEst, cosT, theta };
+}
+
+// ============================================================================
+// PROCEDURAL PAIRED PBR TEXTURE SUITE
+// ============================================================================
+
+// 1. REFINED ANATOMICAL SKIN MAPS (Subtle Micro-Pores + 3-Zone Subsurface Tone + Natural Lips)
+function createSkinMaps() {
+  const w = 768, h = 768;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const ccCanvas = document.createElement('canvas');
+  ccCanvas.width = w; ccCanvas.height = h;
+  const ccCtx = ccCanvas.getContext('2d');
+  const ccImg = ccCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let py = 0; py < h; py++) {
+    // Canvas row py=0 maps to uv.y=1.0 (crown v=0); py=h-1 maps to uv.y=0.0 (chin v=1)
+    const v = py / (h - 1);
+    for (let px = 0; px < w; px++) {
+      const u = px / (w - 1);
+      const { xEst: x, yEst: y, cosT } = uvToFaceCoords(u, v);
+      const absX = Math.abs(x);
+      const front = smoothstep(-0.15, 0.35, cosT);
+
+      // Gentle multi-scale organic skin tone variation (NO harsh coarse bumps!)
+      const macro = fbmTileable(u, v, 8, 8, 3, 211);
+      const mid   = fbmTileable(u, v, 28, 28, 2, 307);
+      // Ultra-fine realistic epidermal micro-pores (high frequency, subtle depth)
+      const poreA = valueNoise2D(u * 320, v * 320, 320, 320, 521);
+      const poreB = valueNoise2D(u * 480 + 17.3, v * 480 + 9.7, 480, 480, 613);
+      const porePit = Math.pow(clamp(poreA * 0.6 + poreB * 0.4, 0, 1), 3.6);
+      const microGrain = valueNoise2D(u * 210, v * 210, 210, 210, 419);
+
+      // Anatomical masks in exact millimeter coordinates
+      const foreheadMask = gauss2(x, y - 0.052, 0.045, 0.025) * front;
+      const noseMask     = gauss2(x, y + 0.016, 0.014, 0.022) * front;
+      const cheekMask    = gauss2(absX - 0.040, y + 0.018, 0.024, 0.024) * front;
+      const eyeSocket    = gauss2(absX - 0.0315, y - 0.002, 0.016, 0.011) * front;
+      const nostrilMask  = gauss2(absX - 0.0082, y + 0.0365, 0.0032, 0.0022) * front;
+      const chinBlush    = gauss2(x, y + 0.092, 0.018, 0.014) * front;
+      const earZone      = gauss2(absX - 0.072, y + 0.008, 0.018, 0.032) * smoothstep(0.5, -0.3, cosT);
+
+      // Wide, graceful classical lips (width +/-0.024m!)
+      const cupid = 0.0022 * gauss(x, 0.0055);
+      const lipSpanU = smoothstep(0.0265, 0.008, absX) * front;
+      const lipSpanL = smoothstep(0.0235, 0.007, absX) * front;
+      const upperLipY = -0.0575 - cupid;
+      const lowerLipY = -0.0685;
+      const lipUpper = gauss(y - upperLipY, 0.0046) * lipSpanU;
+      const lipLower = gauss(y - lowerLipY, 0.0056) * lipSpanL;
+      const lipMask  = clamp(lipUpper + lipLower, 0, 1);
+      const lipPart  = gauss(y - (-0.0630 + 0.0012 * Math.pow(absX / 0.024, 2)), 0.0016) * smoothstep(0.0255, 0.004, absX) * front;
+
+      // Base warm natural porcelain-olive skin (calibrated for Khronos PBR Neutral!)
+      let r = 212 + (macro - 0.5) * 10 + (mid - 0.5) * 4;
+      let g = 166 + (macro - 0.5) * 9  + (mid - 0.5) * 4;
+      let b = 139 + (macro - 0.5) * 8  + (mid - 0.5) * 3;
+
+      // Forehead slightly golden
+      r += foreheadMask * 4;
+      g += foreheadMask * 2;
+      b -= foreheadMask * 3;
+
+      // Rosy subsurface dermal blood flow (cheeks, nose alae/tip, ears, chin)
+      const blush = clamp(cheekMask * 0.62 + noseMask * 0.48 + earZone * 0.72 + chinBlush * 0.25, 0, 1);
+      r += blush * 15;
+      g -= blush * 11;
+      b -= blush * 9;
+
+      // Subtle warm-taupe orbital depth around eyelids
+      r -= eyeSocket * 16;
+      g -= eyeSocket * 18;
+      b -= eyeSocket * 15;
+
+      // Dark recessed nostrils (crisp, tucked under alae)
+      r -= nostrilMask * 86;
+      g -= nostrilMask * 74;
+      b -= nostrilMask * 64;
+
+      // Natural velvety rose-terracotta lips (subtle smooth texture, zero harsh striping!)
+      const lipFine = Math.sin(x * 1100 + mid * 2.5) * 0.5 + 0.5;
+      if (lipMask > 0.01) {
+        const lm = smoothstep(0.10, 0.72, lipMask);
+        const lr = 176 - lipFine * 4;
+        const lg = 104 - lipFine * 4;
+        const lb = 94  - lipFine * 3;
+        r = lerp(r, lr, lm * 0.80);
+        g = lerp(g, lg, lm * 0.80);
+        b = lerp(b, lb, lm * 0.80);
+      }
+      // Subtle mouth parting shadow
+      r -= lipPart * 74;
+      g -= lipPart * 56;
+      b -= lipPart * 48;
+
+      // Delicate natural sun-freckle hint across nose bridge & upper cheeks
+      const sp = Math.pow(valueNoise2D(u * 170, v * 170, 170, 170, 919), 8.2);
+      const freckle = sp * (noseMask + cheekMask * 0.6) * 20;
+      r -= freckle * 0.8;
+      g -= freckle * 1.05;
+      b -= freckle * 1.15;
+
+      // Subtle pore height field (clean fine pores, NO orange-peel lumps!)
+      const poreWeight = (0.35 + noseMask * 0.65 + cheekMask * 0.50 + foreheadMask * 0.30) * (1.0 - lipMask * 0.85);
+      height[py * w + px] = 0.5
+        + (microGrain - 0.5) * 0.14
+        - porePit * 0.32 * poreWeight
+        + (lipFine - 0.5) * 0.12 * lipMask;
+
+      // T-Zone roughness variation (0.32 nose/lips/cheekbone -> 0.54 outer jaw/neck)
+      let rough = 0.50 + (macro - 0.5) * 0.06 + (microGrain - 0.5) * 0.03;
+      rough -= noseMask * 0.11;
+      rough -= foreheadMask * 0.06;
+      rough -= cheekMask * 0.06;
+      rough -= lipMask * 0.16;
+      rough += porePit * 0.05 * poreWeight;
+      rough = clamp(rough, 0.30, 0.58);
+
+      const ccRough = clamp(rough * 0.84 - lipMask * 0.10 - noseMask * 0.05, 0.22, 0.54);
+
+      const idx = (py * w + px) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+
+      const cv = Math.round(ccRough * 255);
+      ccImg.data[idx] = ccImg.data[idx + 1] = ccImg.data[idx + 2] = cv;
+      ccImg.data[idx + 3] = 255;
+    }
+  }
+
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+  ccCtx.putImageData(ccImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 1, 1, false),
+    roughnessMap: finalizeTexture(roughCanvas, false, 1, 1, false),
+    clearcoatRoughnessMap: finalizeTexture(ccCanvas, false, 1, 1, false),
+    normalMap: createNormalTextureFromHeight(height, w, h, 1.35, false)
+  };
+}
+
+// 1B. UNIFORM CLEAN NECK & TORSO SKIN MAPS (Zero facial features mapped onto neck/chest!)
+function createBodySkinMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let py = 0; py < h; py++) {
+    const v = py / h;
+    for (let px = 0; px < w; px++) {
+      const u = px / w;
+      const macro = fbmTileable(u, v, 6, 6, 3, 271);
+      const grain = valueNoise2D(u * 220, v * 220, 220, 220, 443);
+      const pore  = Math.pow(valueNoise2D(u * 300, v * 300, 300, 300, 569), 3.6);
+      // Subtle under-chin warm AO shading near top of neck (v near 0)
+      const topAO = smoothstep(0.0, 0.24, v);
+      const shade = 0.90 + 0.10 * topAO;
+
+      const r = (208 + (macro - 0.5) * 9) * shade;
+      const g = (162 + (macro - 0.5) * 8) * shade;
+      const b = (136 + (macro - 0.5) * 7) * shade;
+
+      height[py * w + px] = 0.5 + (grain - 0.5) * 0.12 - pore * 0.22;
+      const rough = clamp(0.52 + (macro - 0.5) * 0.06 + pore * 0.04, 0.44, 0.62);
+
+      const idx = (py * w + px) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 1, 1, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 1, 1, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 1.1, true)
+  };
+}
+
+// 2. HAIR-STRAND PAIRED PBR MAPS (Silky Longitudinal Strands for Anisotropic GGX)
+function createHairMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    const rootAO = smoothstep(0.0, 0.14, v);
+    const tipFade = 1.0 - smoothstep(0.88, 1.0, v) * 0.14;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const sway = Math.sin(v * Math.PI * 2.0 + u * 6.0) * 0.006;
+      const uu = u + sway;
+
+      const clump = fbmTileable(uu, v * 0.25, 24, 4, 3, 701);
+      const med   = fbmTileable(uu, v * 0.15, 96, 4, 2, 743);
+      const fine  = valueNoise2D(uu * 280, v * 10, 280, 10, 809);
+      const micro = Math.sin(uu * Math.PI * 2 * 150 + clump * 4.5) * 0.5 + 0.5;
+
+      const sVal = clump * 0.36 + med * 0.28 + fine * 0.20 + micro * 0.16;
+      const warm = Math.pow(sVal, 1.75);
+      const shade = (0.64 + rootAO * 0.36) * tipFade;
+
+      // Rich chestnut-espresso with warm burnished bronze strand variation
+      const r = (36 + warm * 68) * shade;
+      const g = (24 + warm * 44) * shade;
+      const b = (17 + warm * 28) * shade;
+
+      height[y * w + x] = clump * 0.48 + med * 0.30 + micro * 0.22;
+      const rough = clamp(0.20 + (1.0 - sVal) * 0.18, 0.18, 0.42);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 1, 1, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 1, 1, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 2.8, true)
+  };
+}
+
+// 3. REALISTIC EYE IRIS & SCLERA MAPS (Radial Stroma + Collarette + Limbal Ring)
+function createEyeMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  const irisR = 0.255;
+  const pupilR = 0.095;
+
+  for (let y = 0; y < h; y++) {
+    const v = y / (h - 1);
+    const dy = v - 0.5;
+    for (let x = 0; x < w; x++) {
+      const u = x / (w - 1);
+      const dx = u - 0.5;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const angNorm = (Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2);
+
+      let r, g, b, rough, hVal;
+
+      if (dist < pupilR * 0.94) {
+        r = 6; g = 6; b = 8;
+        rough = 0.05;
+        hVal = 0.12;
+      } else if (dist < irisR * 1.07) {
+        const tRad = clamp((dist - pupilR) / (irisR - pupilR), 0, 1);
+        const fiberA = valueNoise2D(angNorm * 140, tRad * 6, 140, 16, 901);
+        const fiberB = valueNoise2D(angNorm * 280 + Math.sin(tRad * 11) * 1.3, tRad * 10, 280, 24, 947);
+        const crypts = fbmTileable(angNorm, tRad, 28, 8, 3, 983);
+        const collarette = gauss(tRad - 0.30, 0.09);
+
+        // Deep soulful hazel-amber & slate-green iris
+        const baseR = lerp(124, 52, smoothstep(0.14, 0.86, tRad));
+        const baseG = lerp(90,  76, smoothstep(0.14, 0.86, tRad));
+        const baseB = lerp(42,  68, smoothstep(0.14, 0.86, tRad));
+
+        const fiberBoost = (fiberA * 0.6 + fiberB * 0.4 - 0.42) * 76;
+        const goldRing = collarette * (0.55 + fiberB * 0.65);
+
+        r = baseR + fiberBoost * 0.95 + goldRing * 56 - crypts * 24;
+        g = baseG + fiberBoost * 0.85 + goldRing * 36 - crypts * 20;
+        b = baseB + fiberBoost * 0.65 + goldRing * 8  - crypts * 18;
+
+        // Subtle upper-lid shadow across top of iris
+        const topDim = 0.66 + 0.34 * smoothstep(-0.20, -0.02, dy);
+        r *= topDim; g *= topDim; b *= topDim;
+
+        const pupilEdge = smoothstep(pupilR * 0.92, pupilR * 1.08, dist);
+        r = lerp(6, r, pupilEdge);
+        g = lerp(6, g, pupilEdge);
+        b = lerp(8, b, pupilEdge);
+
+        const limbal = gauss(dist - irisR * 0.96, 0.020);
+        r = lerp(r, 20, limbal * 0.82);
+        g = lerp(g, 25, limbal * 0.82);
+        b = lerp(b, 28, limbal * 0.82);
+
+        const scleraBlend = smoothstep(irisR * 0.98, irisR * 1.07, dist);
+        if (scleraBlend > 0) {
+          r = lerp(r, 224, scleraBlend);
+          g = lerp(g, 217, scleraBlend);
+          b = lerp(b, 209, scleraBlend);
+        }
+
+        rough = 0.20;
+        hVal = 0.35 + fiberA * 0.34 + fiberB * 0.22 + collarette * 0.16 - crypts * 0.18;
+      } else {
+        const sclNoise = fbmTileable(u, v, 14, 14, 2, 1021);
+        const edgeRed = smoothstep(irisR * 1.15, 0.48, dist);
+        r = 230 - edgeRed * 14 + (sclNoise - 0.5) * 5;
+        g = 223 - edgeRed * 26 + (sclNoise - 0.5) * 5;
+        b = 215 - edgeRed * 32 + (sclNoise - 0.5) * 5;
+        // Soft natural top-lid sclera shadow
+        const topScl = 0.84 + 0.16 * smoothstep(-0.22, 0.04, dy);
+        r *= topScl; g *= topScl; b *= topScl;
+        rough = 0.12;
+        hVal = 0.5 + (sclNoise - 0.5) * 0.04;
+      }
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+      height[y * w + x] = hVal;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 1, 1, false),
+    roughnessMap: finalizeTexture(roughCanvas, false, 1, 1, false),
+    normalMap: createNormalTextureFromHeight(height, w, h, 2.4, false)
+  };
+}
+
+// 4. HIGH-FREQUENCY WOVEN WOOL / VELVET TWILL CLOTH MAPS (Charlie Sheen + Matte Roughness >= 0.88)
+function createWovenClothMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+  const threads = 96;
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const tx = u * threads, ty = v * threads;
+      const ix = Math.floor(tx), iy = Math.floor(ty);
+      const fx = tx - ix, fy = ty - iy;
+      const warpOnTop = (((ix + iy) % 4) + 4) % 4 < 2;
+
+      const warpProfile = Math.sin(fx * Math.PI);
+      const weftProfile = Math.sin(fy * Math.PI);
+      const yarnFuzz = valueNoise2D(u * 256, v * 256, 256, 256, 1201);
+      const macroDye = fbmTileable(u, v, 6, 6, 3, 1259);
+
+      const topH = warpOnTop
+        ? (0.55 + 0.45 * warpProfile * (0.75 + 0.25 * Math.sin(fy * Math.PI)))
+        : (0.45 + 0.45 * weftProfile * (0.75 + 0.25 * Math.sin(fx * Math.PI)));
+
+      height[y * w + x] = topH * 0.78 + yarnFuzz * 0.22;
+
+      // Deep regal claret-oxblood wool-velvet
+      let r = warpOnTop ? 74 : 55;
+      let g = warpOnTop ? 29 : 22;
+      let b = warpOnTop ? 39 : 31;
+
+      const mod = (0.86 + topH * 0.24) * (0.92 + macroDye * 0.16) + (yarnFuzz - 0.5) * 0.08;
+      r *= mod; g *= mod; b *= mod;
+
+      // Matte woven fabric roughness: 0.88–0.96
+      const rough = clamp(0.93 - topH * 0.05 + (yarnFuzz - 0.5) * 0.05, 0.86, 0.97);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 5, 5, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 5, 5, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 3.0, true)
+  };
+}
+
+// 5. ROMAN TRAVERTINE MARBLE MAPS
+function createTravertineMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const warp = fbmTileable(u, v, 4, 8, 3, 1409) * 0.14;
+      const strata1 = fbmTileable(u * 0.5, v + warp, 4, 24, 3, 1451);
+      const strata2 = Math.sin((v + warp * 0.8) * Math.PI * 16 + strata1 * 3.2) * 0.5 + 0.5;
+      const pitNoise = fbmTileable(u, v, 20, 56, 3, 1511);
+      const pit = smoothstep(0.69, 0.81, pitNoise);
+      const micro = valueNoise2D(u * 180, v * 180, 180, 180, 1559);
+
+      let r = 190 + (strata1 - 0.5) * 32 + (strata2 - 0.5) * 12;
+      let g = 176 + (strata1 - 0.5) * 30 + (strata2 - 0.5) * 11;
+      let b = 154 + (strata1 - 0.5) * 26 + (strata2 - 0.5) * 10;
+
+      r -= pit * 42; g -= pit * 40; b -= pit * 35;
+
+      height[y * w + x] = 0.65 + (strata1 - 0.5) * 0.12 + (micro - 0.5) * 0.06 - pit * 0.48;
+      const rough = clamp(0.64 + (1.0 - strata1) * 0.12 + pit * 0.24, 0.56, 0.94);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 1, 1, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 1, 1, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 2.4, true)
+  };
+}
+
+// 6. BRUSHED ANTIQUE BRONZE MAPS
+function createBronzeMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const brush = valueNoise2D(u * 18, v * 220, 18, 220, 1709);
+      const patina = fbmTileable(u, v, 8, 8, 3, 1741);
+      const tarnish = smoothstep(0.56, 0.80, patina);
+
+      let r = 160 + (brush - 0.5) * 16 - tarnish * 64;
+      let g = 122 + (brush - 0.5) * 14 - tarnish * 50;
+      let b = 78  + (brush - 0.5) * 10 - tarnish * 32;
+
+      height[y * w + x] = 0.5 + (brush - 0.5) * 0.30 + (patina - 0.5) * 0.22;
+      const rough = clamp(0.24 + (1.0 - brush) * 0.12 + tarnish * 0.28, 0.18, 0.58);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(r), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(g), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(b), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 2, 2, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 2, 2, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 1.9, true)
+  };
+}
+
+// 7. ATELIER PLASTER WALL & OAK FLOOR MAPS
+function createAtelierPlasterMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const cloud  = fbmTileable(u, v, 4, 4, 3, 1901);
+      const trowel = fbmTileable(u, v, 10, 8, 2, 1949);
+      const grain  = valueNoise2D(u * 140, v * 140, 140, 140, 1993);
+
+      const base = 70 + (cloud - 0.5) * 18 + (trowel - 0.5) * 8 + (grain - 0.5) * 4;
+      height[y * w + x] = 0.5 + (trowel - 0.5) * 0.30 + (grain - 0.5) * 0.18;
+      const rough = clamp(0.86 + (1.0 - cloud) * 0.08, 0.80, 0.96);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(base * 1.06), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(base * 0.99), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(base * 0.93), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 2, 1, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 2, 1, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 1.2, true)
+  };
+}
+
+function createStudioFloorMaps() {
+  const w = 512, h = 512;
+  const colCanvas = document.createElement('canvas');
+  colCanvas.width = w; colCanvas.height = h;
+  const colCtx = colCanvas.getContext('2d');
+  const colImg = colCtx.createImageData(w, h);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w; roughCanvas.height = h;
+  const roughCtx = roughCanvas.getContext('2d');
+  const roughImg = roughCtx.createImageData(w, h);
+
+  const height = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const plankIdx = Math.floor(u * 8);
+      const plankU = (u * 8) - plankIdx;
+      const seamX = smoothstep(0.0, 0.022, plankU) * smoothstep(1.0, 0.978, plankU);
+      const stagger = (plankIdx % 2) * 0.5;
+      const plankV = ((v * 2 + stagger) % 1 + 1) % 1;
+      const seamY = smoothstep(0.0, 0.01, plankV) * smoothstep(1.0, 0.99, plankV);
+      const seam = seamX * seamY;
+
+      const plankTone = (hash2(plankIdx, Math.floor(v * 2 + stagger), 2111) - 0.5) * 14;
+      const grain = fbmTileable(u * 10, v * 1.5, 16, 4, 3, 2131);
+      const macro = fbmTileable(u, v, 3, 3, 2, 2179);
+
+      const base = (54 + plankTone + (grain - 0.5) * 14 + (macro - 0.5) * 9) * (0.45 + 0.55 * seam);
+      height[y * w + x] = (0.55 + (grain - 0.5) * 0.22) * seam;
+      const rough = clamp(0.46 + (1.0 - grain) * 0.18 + (1.0 - seam) * 0.35, 0.38, 0.92);
+
+      const idx = (y * w + x) * 4;
+      colImg.data[idx]     = clamp(Math.round(base * 1.12), 0, 255);
+      colImg.data[idx + 1] = clamp(Math.round(base * 0.97), 0, 255);
+      colImg.data[idx + 2] = clamp(Math.round(base * 0.84), 0, 255);
+      colImg.data[idx + 3] = 255;
+
+      const rv = Math.round(rough * 255);
+      roughImg.data[idx] = roughImg.data[idx + 1] = roughImg.data[idx + 2] = rv;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  return {
+    map: finalizeTexture(colCanvas, true, 3, 3, true),
+    roughnessMap: finalizeTexture(roughCanvas, false, 3, 3, true),
+    normalMap: createNormalTextureFromHeight(height, w, h, 1.6, true)
+  };
+}
+
+// 8. MACBETH 24-PATCH COLORCHECKER TEXTURE
+function createMacbethTexture() {
+  const w = 640, h = 440;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#1b1b1c';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#333336';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+
+  ctx.fillStyle = '#9a9690';
+  ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText('COLORCHECKER 24 · LOOK-DEV REFERENCE', 26, 36);
+  ctx.fillStyle = '#6f6b66';
+  ctx.font = '500 11px monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('4800K / PBR NEUTRAL', w - 26, 36);
+  ctx.textAlign = 'left';
+
+  const patches = [
+    ['#735244', '#c29682', '#627a9d', '#576c43', '#8580b1', '#67bdaa'],
+    ['#d67e2c', '#505ba6', '#c15a63', '#5e3c6c', '#9dbc40', '#e0a32e'],
+    ['#383d96', '#469449', '#af363c', '#e7c71f', '#bb5695', '#0885a1'],
+    ['#f3f3f2', '#c8c8c8', '#a0a0a0', '#7a7a79', '#555555', '#343434']
+  ];
+
+  const padX = 26, padTop = 52, gap = 12;
+  const cellW = (w - padX * 2 - gap * 5) / 6;
+  const cellH = (h - padTop - 28 - gap * 3) / 4;
+
+  for (let r = 0; r < 4; r++) {
+    for (let col = 0; col < 6; col++) {
+      const x = padX + col * (cellW + gap);
+      const y = padTop + r * (cellH + gap);
+      ctx.fillStyle = '#111112';
+      ctx.fillRect(x - 2, y - 2, cellW + 4, cellH + 4);
+      ctx.fillStyle = patches[r][col];
+      ctx.fillRect(x, y, cellW, cellH);
+    }
+  }
+  return finalizeTexture(c, true, 1, 1, false);
+}
+
+// 9. ENGRAVED BRASS PLAQUE TEXTURE
+function createPlaqueTexture() {
+  const w = 512, h = 160;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#8f7245');
+  grad.addColorStop(0.5, '#b6945d');
+  grad.addColorStop(1, '#7a5f37');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#3c2c16';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, w - 24, h - 24);
+
+  ctx.fillStyle = '#2a1e0e';
+  ctx.textAlign = 'center';
+  ctx.font = '600 24px Georgia, serif';
+  ctx.fillText('PORTRAIT STUDY NO. VII', w / 2, 74);
+  ctx.font = '500 13px -apple-system, sans-serif';
+  ctx.fillStyle = '#3b2b16';
+  ctx.fillText('SUBSURFACE · ANISOTROPY · CHARLIE SHEEN · CLEARCOAT', w / 2, 108);
+
+  return finalizeTexture(c, true, 1, 1, false);
+}
+
+// Instantiate textures
+const skinMaps       = createSkinMaps();
+const bodySkinMaps   = createBodySkinMaps();
+const hairMaps       = createHairMaps();
+const eyeMaps        = createEyeMaps();
+const clothMaps      = createWovenClothMaps();
+const travertineMaps = createTravertineMaps();
+const bronzeMaps     = createBronzeMaps();
+const plasterMaps    = createAtelierPlasterMaps();
+const floorMaps      = createStudioFloorMaps();
+const macbethTex     = createMacbethTexture();
+const plaqueTex      = createPlaqueTexture();
+
+// ============================================================================
+// DIFFERENTIATED PBR MATERIALS (Roughness Range: 0.015 Cornea/Chrome -> 0.95 Wool)
+// ============================================================================
+const faceSkinMat = new THREE.MeshPhysicalMaterial({
+  map: skinMaps.map,
+  normalMap: skinMaps.normalMap,
+  normalScale: new THREE.Vector2(0.18, 0.18), // Subtle realistic epidermal pores — zero orange-peel!
+  roughness: 1.0,
+  roughnessMap: skinMaps.roughnessMap,
+  metalness: 0.0,
+  clearcoat: 0.16,
+  clearcoatRoughness: 1.0,
+  clearcoatRoughnessMap: skinMaps.clearcoatRoughnessMap,
+  // Warm reddish-peach subsurface vellus rim scatter
+  sheen: 0.48,
+  sheenRoughness: 0.64,
+  sheenColor: new THREE.Color('#ffba99'),
+  ior: 1.40,
+  envMapIntensity: 0.84
+});
+
+const bodySkinMat = new THREE.MeshPhysicalMaterial({
+  map: bodySkinMaps.map,
+  normalMap: bodySkinMaps.normalMap,
+  normalScale: new THREE.Vector2(0.14, 0.14),
+  roughness: 1.0,
+  roughnessMap: bodySkinMaps.roughnessMap,
+  metalness: 0.0,
+  clearcoat: 0.14,
+  clearcoatRoughness: 0.42,
+  sheen: 0.45,
+  sheenRoughness: 0.66,
+  sheenColor: new THREE.Color('#ffba99'),
+  ior: 1.40,
+  envMapIntensity: 0.82
+});
+
+const hairMat = new THREE.MeshPhysicalMaterial({
+  map: hairMaps.map,
+  normalMap: hairMaps.normalMap,
+  normalScale: new THREE.Vector2(0.75, 0.75),
+  roughness: 1.0,
+  roughnessMap: hairMaps.roughnessMap,
+  metalness: 0.05,
+  anisotropy: 0.94,
+  anisotropyRotation: Math.PI * 0.5,
+  sheen: 0.30,
+  sheenRoughness: 0.50,
+  sheenColor: new THREE.Color('#9a6844'),
+  clearcoat: 0.18,
+  clearcoatRoughness: 0.24,
+  envMapIntensity: 1.20
+});
+
+const eyeInnerMat = new THREE.MeshPhysicalMaterial({
+  map: eyeMaps.map,
+  normalMap: eyeMaps.normalMap,
+  normalScale: new THREE.Vector2(0.55, 0.55),
+  roughness: 1.0,
+  roughnessMap: eyeMaps.roughnessMap,
+  metalness: 0.0,
+  envMapIntensity: 0.75
+});
+
+const corneaMat = new THREE.MeshPhysicalMaterial({
+  color: '#ffffff',
+  transparent: true,
+  opacity: 0.11,
+  roughness: 0.02,
+  metalness: 0.0,
+  ior: 1.38,
+  reflectivity: 1.0,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.015,
+  envMapIntensity: 2.8,
+  depthWrite: false
+});
+
+const tearMat = new THREE.MeshPhysicalMaterial({
+  color: '#fff6ee',
+  transparent: true,
+  opacity: 0.30,
+  roughness: 0.03,
+  metalness: 0.0,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.02,
+  envMapIntensity: 2.2,
+  depthWrite: false
+});
+
+const clothMat = new THREE.MeshPhysicalMaterial({
+  map: clothMaps.map,
+  normalMap: clothMaps.normalMap,
+  normalScale: new THREE.Vector2(0.95, 0.95),
+  roughness: 1.0,
+  roughnessMap: clothMaps.roughnessMap,
+  metalness: 0.0,
+  sheen: 1.0,
+  sheenRoughness: 0.52,
+  sheenColor: new THREE.Color('#db9aa8'),
+  envMapIntensity: 0.72,
+  side: THREE.DoubleSide
+});
+
+const bronzeMat = new THREE.MeshPhysicalMaterial({
+  map: bronzeMaps.map,
+  normalMap: bronzeMaps.normalMap,
+  normalScale: new THREE.Vector2(0.50, 0.50),
+  roughness: 1.0,
+  roughnessMap: bronzeMaps.roughnessMap,
+  metalness: 0.90,
+  anisotropy: 0.55,
+  clearcoat: 0.10,
+  clearcoatRoughness: 0.34,
+  envMapIntensity: 1.25
+});
+
+const travertineMat = new THREE.MeshStandardMaterial({
+  map: travertineMaps.map,
+  normalMap: travertineMaps.normalMap,
+  normalScale: new THREE.Vector2(0.70, 0.70),
+  roughness: 1.0,
+  roughnessMap: travertineMaps.roughnessMap,
+  metalness: 0.0,
+  envMapIntensity: 0.65
+});
+
+const slateMat = new THREE.MeshStandardMaterial({
+  color: '#2b2927',
+  normalMap: travertineMaps.normalMap,
+  normalScale: new THREE.Vector2(0.25, 0.25),
+  roughness: 0.78,
+  metalness: 0.04,
+  envMapIntensity: 0.62
+});
+
+// ============================================================================
+// ARCHITECTURAL MID-DARK ATELIER STUDIO (Seamless Wraparound Gallery Walls)
+// ============================================================================
+function buildAtelierStudio() {
+  const studio = new THREE.Group();
+
+  // Warm dark oak studio floor (y = 0)
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 14),
+    new THREE.MeshStandardMaterial({
+      map: floorMaps.map,
+      normalMap: floorMaps.normalMap,
+      normalScale: new THREE.Vector2(0.42, 0.42),
+      roughness: 1.0,
+      roughnessMap: floorMaps.roughnessMap,
+      metalness: 0.02,
+      envMapIntensity: 0.80
+    })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  studio.add(floor);
+
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: '#4f463e',
+    roughness: 0.70,
+    metalness: 0.06,
+    envMapIntensity: 0.65
+  });
+  const wallPanelMat = new THREE.MeshStandardMaterial({
+    map: plasterMaps.map,
+    normalMap: plasterMaps.normalMap,
+    normalScale: new THREE.Vector2(0.58, 0.58),
+    color: '#ded5ca',
+    emissive: new THREE.Color('#4a4138'),
+    emissiveIntensity: 0.46,
+    roughness: 0.88,
+    metalness: 0.0,
+    envMapIntensity: 0.62
+  });
+
+  // Helper: build an architectural wainscoted gallery wall bay
+  function addGalleryWallSegment(pos, rotY, width, numBays = 3) {
+    const wg = new THREE.Group();
+    wg.position.copy(pos);
+    wg.rotation.y = rotY;
+
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(width, 4.2, 0.12), wallPanelMat);
+    wall.position.set(0, 2.1, -0.06);
+    wall.receiveShadow = true;
+    wg.add(wall);
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, 0.06), trimMat);
+    base.position.set(0, 0.07, 0.02);
+    base.receiveShadow = true;
+    wg.add(base);
+
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(width, 0.045, 0.055), trimMat);
+    dado.position.set(0, 0.88, 0.02);
+    wg.add(dado);
+
+    const bayW = (width - 0.50) / numBays;
+    for (let i = 0; i < numBays; i++) {
+      const bx = -width * 0.5 + 0.25 + bayW * (i + 0.5);
+      const pw = bayW - 0.22;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.032, 0.032), trimMat);
+      topBar.position.set(bx, 2.68, 0.014);
+      wg.add(topBar);
+      const botBar = topBar.clone();
+      botBar.position.y = 1.06;
+      wg.add(botBar);
+      for (const s of [-1, 1]) {
+        const sBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.65, 0.032), trimMat);
+        sBar.position.set(bx + s * (pw * 0.5 - 0.016), 1.87, 0.014);
+        wg.add(sBar);
+      }
+    }
+
+    // Corner pilasters
+    for (const s of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.2, 0.18), trimMat);
+      pil.position.set(s * (width * 0.5), 2.1, 0.04);
+      pil.receiveShadow = true;
+      wg.add(pil);
+    }
+    studio.add(wg);
+  }
+
+  // Three seamless enclosing atelier gallery walls (Back, Right, Left) — zero dark seam in grazing view!
+  addGalleryWallSegment(new THREE.Vector3(0, 0, -2.05), 0, 5.2, 3);
+  addGalleryWallSegment(new THREE.Vector3(2.60, 0, 0.45), -Math.PI * 0.5, 5.2, 3);
+  addGalleryWallSegment(new THREE.Vector3(-2.60, 0, 0.45), Math.PI * 0.5, 5.2, 3);
+
+  // Subtle framed studio softbox light stand placed cleanly off-axis on right side of room
+  function createStudioSoftbox(pos, targetPos, w, h, hdrColor) {
+    const grp = new THREE.Group();
+    grp.position.copy(pos);
+    grp.lookAt(targetPos);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#171616', roughness: 0.45, metalness: 0.72 });
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.14), frameMat);
+    housing.position.z = -0.075;
+    grp.add(housing);
+
+    const rimT = 0.035;
+    const hTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, rimT, 0.09), frameMat);
+    hTop.position.set(0, h * 0.5 + rimT * 0.5, 0.025);
+    grp.add(hTop);
+    const hBot = hTop.clone();
+    hBot.position.y = -(h * 0.5 + rimT * 0.5);
+    grp.add(hBot);
+    const hL = new THREE.Mesh(new THREE.BoxGeometry(rimT, h + 0.08, 0.09), frameMat);
+    hL.position.set(-(w * 0.5 + rimT * 0.5), 0, 0.025);
+    grp.add(hL);
+    const hR = hL.clone();
+    hR.position.x = (w * 0.5 + rimT * 0.5);
+    grp.add(hR);
+
+    const diff = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: hdrColor, emissiveIntensity: 1.65, roughness: 0.85 })
+    );
+    diff.position.z = 0.002;
+    grp.add(diff);
+
+    const poleMat = new THREE.MeshStandardMaterial({ color: '#222224', roughness: 0.34, metalness: 0.86 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, pos.y, 14), poleMat);
+    pole.position.set(pos.x, pos.y * 0.5, pos.z);
+    studio.add(pole);
+
+    studio.add(grp);
+  }
+
+  // Keep studio softboxes cleanly off-frame from top-left HUD & hero silhouette!
+  createStudioSoftbox(new THREE.Vector3(2.05, 1.88, 1.45), new THREE.Vector3(0, 1.12, 0), 0.72, 0.96, new THREE.Color('#ffeed9'));
+  createStudioSoftbox(new THREE.Vector3(-2.35, 2.05, -0.55), new THREE.Vector3(0, 1.12, 0), 0.34, 0.96, new THREE.Color('#ffb772'));
+
+  return studio;
+}
+
+scene.add(buildAtelierStudio());
+
+// ============================================================================
+// STEPPED TRAVERTINE & BRONZE GALLERY PLINTH + LOOK-DEV CALIBRATION SUITE
+// ============================================================================
+function buildPlinthAndCalibration() {
+  const grp = new THREE.Group();
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.68), slateMat);
+  base.position.y = 0.03;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  grp.add(base);
+
+  const step1 = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.035, 0.60), slateMat);
+  step1.position.y = 0.0775;
+  step1.castShadow = true;
+  step1.receiveShadow = true;
+  grp.add(step1);
+
+  const bTrimBot = new THREE.Mesh(new THREE.BoxGeometry(0.545, 0.016, 0.545), bronzeMat);
+  bTrimBot.position.y = 0.103;
+  bTrimBot.castShadow = true;
+  bTrimBot.receiveShadow = true;
+  grp.add(bTrimBot);
+
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.54, 0.52), travertineMat);
+  shaft.position.y = 0.381;
+  shaft.castShadow = true;
+  shaft.receiveShadow = true;
+  grp.add(shaft);
+
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.50, 0.020), bronzeMat);
+      strip.position.set(sx * 0.258, 0.381, sz * 0.258);
+      grp.add(strip);
+    }
+  }
+
+  const bTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.555, 0.018, 0.555), bronzeMat);
+  bTrimTop.position.y = 0.66;
+  bTrimTop.castShadow = true;
+  bTrimTop.receiveShadow = true;
+  grp.add(bTrimTop);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.051, 0.60), travertineMat);
+  cap.position.y = 0.6945;
+  cap.castShadow = true;
+  cap.receiveShadow = true;
+  grp.add(cap);
+
+  // Engraved brass plaque on front face
+  const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.068, 0.010), bronzeMat);
+  plaqueFrame.position.set(0, 0.57, 0.262);
+  grp.add(plaqueFrame);
+
+  const plaqueFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.184, 0.058),
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.15 })
+  );
+  plaqueFace.position.set(0, 0.57, 0.268);
+  grp.add(plaqueFace);
+
+  // ---- LOOK-DEV CALIBRATION PROPS ON PLINTH TOP (y = 0.72) ----
+  const pinMat = new THREE.MeshStandardMaterial({ color: '#2b2825', roughness: 0.35, metalness: 0.85 });
+
+  function addCalibrationSphere(x, z, mat) {
+    const stand = new THREE.Group();
+    stand.position.set(x, PLINTH_TOP_Y, z);
+
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.020, 0.006, 28), bronzeMat);
+    disc.position.y = 0.003;
+    disc.castShadow = true;
+    disc.receiveShadow = true;
+    stand.add(disc);
+
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0042, 0.018, 16), pinMat);
+    stem.position.y = 0.015;
+    stem.castShadow = true;
+    stand.add(stem);
+
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.028, 40, 30), mat);
+    ball.position.y = 0.049;
+    ball.castShadow = true;
+    ball.receiveShadow = true;
+    stand.add(ball);
+    grp.add(stand);
+  }
+
+  const chromeMat = new THREE.MeshPhysicalMaterial({
+    color: '#f2f2f2',
+    metalness: 1.0,
+    roughness: 0.02,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.02,
+    envMapIntensity: 1.40
+  });
+  addCalibrationSphere(0.195, 0.205, chromeMat);
+
+  const greyMat = new THREE.MeshStandardMaterial({
+    color: '#7a7a7a',
+    metalness: 0.0,
+    roughness: 0.92,
+    envMapIntensity: 0.82
+  });
+  addCalibrationSphere(0.118, 0.232, greyMat);
+
+  // Macbeth 24-Patch ColorChecker Plaque on angled easel
+  const chartGroup = new THREE.Group();
+  chartGroup.position.set(-0.185, PLINTH_TOP_Y, 0.205);
+  chartGroup.rotation.y = 0.36;
+
+  const easelBase = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.005, 0.044), pinMat);
+  easelBase.position.y = 0.0025;
+  easelBase.castShadow = true;
+  easelBase.receiveShadow = true;
+  chartGroup.add(easelBase);
+
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.056, 0.005), pinMat);
+  strut.position.set(0, 0.028, -0.016);
+  strut.rotation.x = 0.34;
+  strut.castShadow = true;
+  chartGroup.add(strut);
+
+  const cardHolder = new THREE.Group();
+  cardHolder.position.set(0, 0.040, 0.002);
+  cardHolder.rotation.x = -0.22;
+
+  const cardBack = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.078, 0.0045), pinMat);
+  cardBack.castShadow = true;
+  cardBack.receiveShadow = true;
+  cardHolder.add(cardBack);
+
+  const cardFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.106, 0.072),
+    new THREE.MeshStandardMaterial({ map: macbethTex, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.48 })
+  );
+  cardFace.position.z = 0.0025;
+  cardFace.receiveShadow = true;
+  cardHolder.add(cardFace);
+
+  chartGroup.add(cardHolder);
+  grp.add(chartGroup);
+
+  return grp;
+}
+
+scene.add(buildPlinthAndCalibration());
+
+// ============================================================================
+// SCULPTED CLASSICAL PORTRAIT BUST (Anatomical Loomis Proportions!)
+// ============================================================================
+
+// A. CLOSED ANATOMICAL SCULPTED HEAD (Cartesian Millimeter Facial Features)
+function createSculptedHeadGeometry() {
+  const segU = 128;
+  const segV = 96;
+  const geom = new THREE.BufferGeometry();
+  const vertCount = (segU + 1) * (segV + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  for (let iv = 0; iv <= segV; iv++) {
+    const v = iv / segV; // 0 = crown top, 0.5 = eye line, 1.0 = under-chin center pole
+    const phi = v * Math.PI;
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      const theta = (u - 0.5) * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const absT = Math.abs(theta);
+
+      // Base dignified classical cranial + facial ovoid (broad noble proportions!)
+      let y = HEAD_RY * cosP;
+
+      // Full cranium at top/back, refined gentle jaw taper (NEVER a pointy pin-chin!)
+      const jawTaper = lerp(1.0, 0.78, smoothstep(0.02, -0.095, y));
+      const parietalFull = 1.0 + 0.065 * gauss(y - 0.045, 0.038) * smoothstep(0.3, -0.4, cosT);
+      const rx = 0.0785 * Math.pow(Math.max(0.0001, sinP), 0.88) * jawTaper * parietalFull;
+
+      // Front face depth & back occipital cranium volume
+      const rzFront = 0.0885 * Math.pow(Math.max(0.0001, sinP), 0.87) * lerp(1.0, 0.90, smoothstep(-0.02, -0.10, y));
+      const rzBack  = 0.0985 * Math.pow(Math.max(0.0001, sinP), 0.85) * lerp(1.0, 0.58, smoothstep(-0.01, -0.09, y));
+      const rz = cosT >= 0 ? rzFront : rzBack;
+
+      let x = sinT * rx;
+      let z = cosT * rz;
+
+      // Clean flat-ish under-chin (submental) tuck behind chin so jawline reads crisply above the neck!
+      if (y < -0.078 && cosT < 0.75) {
+        const subPull = smoothstep(-0.078, -0.105, y) * smoothstep(0.75, -0.2, cosT);
+        y += 0.016 * subPull;
+      }
+
+      // ---- CARTESIAN MILLIMETER FACIAL SCULPTING (Front Hemisphere Only!) ----
+      const frontMask = smoothstep(-0.12, 0.45, cosT);
+      const absX = Math.abs(x);
+
+      if (frontMask > 0.001) {
+        // 1. Broad serene forehead & gentle temporal hollows
+        const templeHollow = gauss2(absT - 0.98, y - 0.028, 0.24, 0.026);
+        x -= Math.sign(sinT) * 0.0042 * templeHollow;
+        z -= 0.0032 * templeHollow;
+
+        const foreheadPlane = gauss2(x, y - 0.056, 0.042, 0.024) * frontMask;
+        z += 0.0032 * foreheadPlane;
+
+        // 2. Sculpted supraorbital brow arch & glabella
+        const browY = 0.021 + 0.0045 * Math.cos(clamp((absX - 0.028) / 0.026, -1, 1) * Math.PI * 0.5);
+        const browArch = gauss2(absX - 0.030, y - browY, 0.021, 0.0075) * frontMask;
+        const glabella = gauss2(x, y - 0.020, 0.012, 0.008) * frontMask;
+        z += 0.0052 * browArch + 0.0022 * glabella;
+
+        // 3. Recessed orbital eye sockets (centered exactly at x = +/-0.0318, y = +0.002)
+        const eyeSocket = gauss2(absX - 0.0318, y - 0.002, 0.0185, 0.0125) * frontMask;
+        z -= 0.0125 * eyeSocket;
+
+        // Subtle nasion (bridge dip between eyes)
+        const nasion = gauss2(x, y - 0.005, 0.0085, 0.0075) * frontMask;
+        z -= 0.0024 * nasion;
+
+        // 4. Refined classical Greco-Roman nose (smooth straight dorsum, rounded apex, tucked nostrils)
+        const noseSpan = smoothstep(0.014, -0.002, y) * smoothstep(-0.039, -0.027, y) * frontMask;
+        const noseRamp = smoothstep(0.010, -0.028, y);
+        const noseHalfW = lerp(0.0064, 0.0084, noseRamp);
+        const noseRidge = Math.exp(-0.5 * Math.pow(x / noseHalfW, 2)) * noseSpan;
+        const noseTip = gauss2(x, y + 0.028, 0.0086, 0.0074) * frontMask;
+        const noseAlae = gauss2(absX - 0.0126, y + 0.032, 0.0058, 0.0050) * frontMask;
+        const nostrilIndent = gauss2(absX - 0.0082, y + 0.036, 0.0032, 0.0024) * frontMask;
+        const subnasale = gauss2(x, y + 0.0405, 0.010, 0.0046) * frontMask;
+
+        z += (0.0075 + 0.0108 * noseRamp) * noseRidge;
+        z += 0.0050 * noseTip;
+        z += 0.0056 * noseAlae;
+        x += Math.sign(sinT) * 0.0022 * noseAlae;
+        z -= 0.0038 * nostrilIndent;
+        y += 0.0014 * nostrilIndent;
+        z -= 0.0026 * subnasale;
+
+        // 5. High classical zygomatic cheekbones & soft cheek planes
+        const cheekBone = gauss2(absX - 0.048, y + 0.016, 0.022, 0.017) * frontMask;
+        const cheekSoft = gauss2(absX - 0.044, y + 0.052, 0.018, 0.020) * frontMask;
+        z += 0.0065 * cheekBone;
+        x += Math.sign(sinT) * 0.0042 * cheekBone;
+        z -= 0.0026 * cheekSoft;
+
+        // 6. Philtrum & full sculpted classical lips (width 50mm = +/-0.025m!)
+        const philtrum = gauss2(x, y + 0.048, 0.0042, 0.0065) * frontMask;
+        const philtrumRidges = gauss2(absX - 0.0065, y + 0.048, 0.0038, 0.0065) * frontMask;
+        z -= 0.0020 * philtrum;
+        z += 0.0014 * philtrumRidges;
+
+        const cupidDip = 0.0022 * gauss(x, 0.0055);
+        const upperLipY = -0.0575 - cupidDip;
+        const lipSpanU = smoothstep(0.027, 0.007, absX) * frontMask;
+        const lipSpanL = smoothstep(0.024, 0.006, absX) * frontMask;
+        const upperLip = gauss(y - upperLipY, 0.0046) * lipSpanU;
+        const partY = -0.0630 + 0.0012 * Math.pow(Math.min(1, absX / 0.024), 2);
+        const lipPart = gauss(y - partY, 0.0018) * smoothstep(0.026, 0.003, absX) * frontMask;
+        const lowerLip = gauss(y + 0.0685, 0.0056) * lipSpanL;
+        const mouthCorners = gauss2(absX - 0.025, y + 0.062, 0.0055, 0.0050) * frontMask;
+
+        z += 0.0068 * upperLip;
+        z -= 0.0045 * lipPart;
+        z += 0.0072 * lowerLip;
+        z -= 0.0030 * mouthCorners;
+
+        // 7. Mentolabial crease & broad dignified rounded chin (mentum)
+        const mentolabial = gauss2(x, y + 0.080, 0.020, 0.0065) * frontMask;
+        const chin = gauss2(x, y + 0.094, 0.020, 0.013) * frontMask;
+        z -= 0.0038 * mentolabial;
+        z += 0.0078 * chin;
+
+        // 8. Sculpted mandibular jaw angle (gives noble classical silhouette!)
+        const jawAngle = gauss2(absT - 1.12, y + 0.060, 0.28, 0.022);
+        x += Math.sign(sinT) * 0.0075 * jawAngle;
+        z += 0.0035 * jawAngle;
+      }
+
+      const idx = iv * (segU + 1) + iu;
+      positions[idx * 3]     = x;
+      positions[idx * 3 + 1] = HEAD_Y0 + y;
+      positions[idx * 3 + 2] = z;
+
+      uvs[idx * 2]     = u;
+      uvs[idx * 2 + 1] = 1.0 - v;
+    }
+  }
+
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * (segU + 1) + iu;
+      const b = a + 1;
+      const c = a + (segU + 1);
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  geom.setIndex(indices);
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geom.computeVertexNormals();
+  return geom;
+}
+
+// B. ONE CONTINUOUS SEAMLESS NECK + COLLARBONE + UPPER CHEST TORSO MESH!
+// Starts cleanly up inside the skull base (y = 0.405) behind the jaw, sweeps smoothly down
+// with SCM muscles & suprasternal notch, and flares organically into clavicles & shoulders!
+function createContinuousNeckAndTorsoGeometry() {
+  const segU = 96;
+  const segV = 64;
+  const geom = new THREE.BufferGeometry();
+  const vertCount = (segU + 1) * (segV + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  for (let iv = 0; iv <= segV; iv++) {
+    const v = iv / segV; // 0 = upper neck inside skull (0.405), 0.48 = base of neck (0.270), 1.0 = bottom bust socle (0.092)
+    const y = lerp(0.405, 0.092, v);
+
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      const theta = (u - 0.5) * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const absT = Math.abs(theta);
+      const frontMask = smoothstep(-0.15, 0.75, cosT);
+
+      let rx, rzF, rzB;
+      if (v <= 0.46) {
+        // Sculpted graceful neck column (t = 0 top inside jaw -> 1 neck base)
+        const t = v / 0.46;
+        const flare = 1.0 + 0.34 * Math.pow(smoothstep(0.62, 1.0, t), 1.7);
+        rx  = 0.0495 * flare;
+        rzF = 0.0505 * (1.0 + 0.16 * smoothstep(0.65, 1.0, t));
+        rzB = 0.0545 * (1.0 + 0.20 * smoothstep(0.60, 1.0, t));
+      } else {
+        // Smooth shoulder / collarbone / upper torso flare (kept trimmer than cloak so zero poke-through!)
+        const t = (v - 0.46) / 0.54; // 0 = neck base, 1 = bronze socle join
+        const shProfile = Math.sin(Math.pow(t, 0.68) * Math.PI);
+        rx  = lerp(0.066, 0.062, t) + 0.112 * Math.pow(shProfile, 0.85);
+        rzF = lerp(0.058, 0.062, t) + 0.048 * Math.sin(t * Math.PI);
+        rzB = lerp(0.065, 0.060, t) + 0.036 * Math.sin(t * Math.PI);
+      }
+
+      const rz = cosT >= 0 ? rzF : rzB;
+      let x = sinT * rx;
+      let z = cosT * rz - 0.016; // anatomically centered slightly posterior to face!
+
+      // Sculpted Sternocleidomastoid (SCM) cords running from behind ears down to sternum
+      if (v < 0.56) {
+        const nt = clamp(v / 0.52, 0, 1);
+        const scmT = lerp(1.42, 0.26, smoothstep(0.05, 0.92, nt));
+        const scm = gauss(absT - scmT, 0.22) * Math.sin(nt * Math.PI);
+        x += Math.sign(sinT) * 0.0036 * scm;
+        z += 0.0038 * scm * frontMask;
+
+        // Subtle throat contour
+        const throat = gauss2(u - 0.5, nt - 0.42, 0.032, 0.14) * frontMask;
+        z += 0.0022 * throat;
+      }
+
+      // Suprasternal notch & anatomical clavicles (collarbone ridges) right above cloak neckline!
+      const notch = gauss2(u - 0.5, v - 0.485, 0.042, 0.055) * frontMask;
+      z -= 0.0085 * notch;
+
+      const clavAngle = smoothstep(0.16, 0.36, absT) * (1.0 - smoothstep(1.05, 1.42, absT));
+      const clavRidge = gauss(v - (0.525 + 0.025 * absT), 0.028) * clavAngle * frontMask;
+      const supraClav = gauss(v - 0.465, 0.032) * clavAngle * frontMask;
+      z += 0.0068 * clavRidge - 0.0048 * supraClav;
+
+      // Trapezius slope blending neck seamlessly into shoulders
+      const trap = gauss(absT - 1.54, 0.42) * gauss(v - 0.47, 0.12);
+      x += Math.sign(sinT) * 0.018 * trap;
+
+      const idx = iv * (segU + 1) + iu;
+      positions[idx * 3]     = x;
+      positions[idx * 3 + 1] = y;
+      positions[idx * 3 + 2] = z;
+
+      uvs[idx * 2]     = u;
+      uvs[idx * 2 + 1] = 1.0 - v;
+    }
+  }
+
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * (segU + 1) + iu;
+      const b = a + 1;
+      const c = a + (segU + 1);
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  geom.setIndex(indices);
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geom.computeVertexNormals();
+  return geom;
+}
+
+// C. REALISTIC MULTI-LAYER EYES + SCULPTED EYELIDS, LASH LINE & WET TEAR MENISCUS
+function createEyeAssembly(sideSign) {
+  const grp = new THREE.Group();
+  // Exact Loomis eye position seated neatly inside sculpted orbital sockets!
+  grp.position.set(sideSign * 0.0318, HEAD_Y0 + 0.002, 0.0725);
+  grp.rotation.y = sideSign * 0.14;
+
+  const eyeRadius = 0.0118;
+  const eyeGeo = new THREE.SphereGeometry(eyeRadius, 40, 30);
+  const posAttr = eyeGeo.attributes.position;
+  const uvAttr = eyeGeo.attributes.uv;
+  for (let i = 0; i < posAttr.count; i++) {
+    const px = posAttr.getX(i), py = posAttr.getY(i), pz = posAttr.getZ(i);
+    if (pz >= -0.002) {
+      uvAttr.setXY(i, 0.5 + (px / (eyeRadius * 2.15)), 0.5 + (py / (eyeRadius * 2.15)));
+    } else {
+      uvAttr.setXY(i, 0.04, 0.04);
+    }
+  }
+  uvAttr.needsUpdate = true;
+
+  const eyeball = new THREE.Mesh(eyeGeo, eyeInnerMat);
+  eyeball.receiveShadow = true;
+  grp.add(eyeball);
+
+  // Glossy wet cornea dome (skipGTAO = true)
+  const corneaGeo = new THREE.SphereGeometry(eyeRadius * 1.042, 36, 26, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  corneaGeo.rotateX(Math.PI * 0.5);
+  const cPos = corneaGeo.attributes.position;
+  for (let i = 0; i < cPos.count; i++) {
+    const cz = cPos.getZ(i);
+    if (cz > eyeRadius * 0.52) {
+      const k = (cz - eyeRadius * 0.52) / (eyeRadius * 0.5);
+      cPos.setZ(i, cz + 0.0014 * k * k);
+    }
+  }
+  corneaGeo.computeVertexNormals();
+  const cornea = new THREE.Mesh(corneaGeo, corneaMat);
+  cornea.userData.skipGTAO = true;
+  grp.add(cornea);
+
+  // Sculpted upper & lower anatomical eyelids (seated seamlessly into orbital socket)
+  function makeEyelidRibbon(isUpper) {
+    const segL = 28, segW = 8;
+    const g = new THREE.BufferGeometry();
+    const verts = [], uvs = [], idx = [];
+
+    for (let iw = 0; iw <= segW; iw++) {
+      const wT = iw / segW;
+      for (let il = 0; il <= segL; il++) {
+        const lT = il / segL;
+        const s = (lT - 0.5) * 2;
+        const arch = Math.cos(s * Math.PI * 0.5);
+
+        const xLocal = sideSign * lerp(-0.0136, 0.0148, lT);
+        const edgeY = isUpper
+          ? (0.0056 * Math.pow(arch, 0.80) + 0.0007 * s)
+          : (-0.0044 * Math.pow(arch, 0.86) + 0.0008 * s);
+        const outerY = isUpper
+          ? (edgeY + 0.0074 * (0.45 + 0.55 * arch))
+          : (edgeY - 0.0056 * (0.45 + 0.55 * arch));
+        const yLocal = lerp(edgeY, outerY, wT);
+
+        const r2 = xLocal * xLocal + yLocal * yLocal;
+        const sphereZ = Math.sqrt(Math.max(0.00001, (eyeRadius * 1.12) ** 2 - r2 * 0.82));
+        const lipThick = Math.sin(wT * Math.PI) * (isUpper ? 0.0022 : 0.0014);
+        const creaseDip = isUpper ? -0.0018 * gauss(wT - 0.65, 0.14) * arch : 0;
+        const zLocal = sphereZ + lipThick + creaseDip - wT * 0.0025;
+
+        verts.push(xLocal, yLocal, zLocal);
+        uvs.push(0.5 + sideSign * (0.070 + (lT - 0.5) * 0.025), 0.50 + (isUpper ? 0.012 : -0.012));
+      }
+    }
+    for (let iw = 0; iw < segW; iw++) {
+      for (let il = 0; il < segL; il++) {
+        const a = iw * (segL + 1) + il, b = a + 1, c = a + (segL + 1), d = c + 1;
+        if (sideSign > 0) {
+          if (isUpper) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+        } else {
+          if (isUpper) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+        }
+      }
+    }
+    g.setIndex(idx);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, faceSkinMat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  grp.add(makeEyelidRibbon(true));
+  grp.add(makeEyelidRibbon(false));
+
+  // Delicate dark upper lash line
+  const lashPts = [];
+  for (let i = 0; i <= 14; i++) {
+    const lT = i / 14, s = (lT - 0.5) * 2, arch = Math.cos(s * Math.PI * 0.5);
+    const lx = sideSign * lerp(-0.0122, 0.0138, lT);
+    const ly = 0.0055 * Math.pow(arch, 0.80) + 0.0007 * s - 0.0002;
+    const lz = Math.sqrt(Math.max(0.00001, (eyeRadius * 1.14) ** 2 - (lx * lx + ly * ly) * 0.80)) + 0.0010;
+    lashPts.push(new THREE.Vector3(lx, ly, lz));
+  }
+  const lashMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lashPts), 20, 0.00075, 6, false),
+    new THREE.MeshStandardMaterial({ color: '#1b1410', roughness: 0.72 })
+  );
+  lashMesh.castShadow = true;
+  grp.add(lashMesh);
+
+  // Glossy wet tear meniscus on lower lid rim
+  const tearPts = [];
+  for (let i = 0; i <= 12; i++) {
+    const lT = i / 12, s = (lT - 0.5) * 2, arch = Math.cos(s * Math.PI * 0.5);
+    const tx = sideSign * lerp(-0.0112, 0.0120, lT);
+    const ty = -0.0042 * Math.pow(arch, 0.86) + 0.0007 * s + 0.0004;
+    const tz = Math.sqrt(Math.max(0.00001, (eyeRadius * 1.12) ** 2 - (tx * tx + ty * ty) * 0.82)) + 0.0007;
+    tearPts.push(new THREE.Vector3(tx, ty, tz));
+  }
+  const tearMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tearPts), 16, 0.00055, 6, false), tearMat);
+  tearMesh.userData.skipGTAO = true;
+  grp.add(tearMesh);
+
+  return grp;
+}
+
+// D. SCULPTED ANATOMICAL EARS (Aligned to Brow-to-Nose-Base Canon)
+function createSculptedEar(sideSign) {
+  const grp = new THREE.Group();
+  grp.position.set(sideSign * 0.075, HEAD_Y0 - 0.008, -0.008);
+  grp.rotation.y = sideSign * 0.26;
+  grp.rotation.z = -sideSign * 0.08;
+
+  const earUvU = 0.5 + sideSign * 0.245;
+  const earUvV = 0.48;
+  const setEarUV = (geo) => {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, earUvU, earUvV);
+  };
+
+  const helixPts = [
+    new THREE.Vector3(0.000,  0.004,  0.010),
+    new THREE.Vector3(sideSign * 0.005,  0.024,  0.005),
+    new THREE.Vector3(sideSign * 0.012,  0.028, -0.007),
+    new THREE.Vector3(sideSign * 0.014,  0.011, -0.016),
+    new THREE.Vector3(sideSign * 0.011, -0.010, -0.013),
+    new THREE.Vector3(sideSign * 0.006, -0.024, -0.003),
+    new THREE.Vector3(sideSign * 0.001, -0.021,  0.006)
+  ];
+  const helixGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 28, 0.0044, 10, false);
+  setEarUV(helixGeo);
+  const helix = new THREE.Mesh(helixGeo, faceSkinMat);
+  helix.castShadow = true; helix.receiveShadow = true;
+  grp.add(helix);
+
+  const antiPts = [
+    new THREE.Vector3(sideSign * 0.004,  0.016,  0.001),
+    new THREE.Vector3(sideSign * 0.009,  0.009, -0.008),
+    new THREE.Vector3(sideSign * 0.008, -0.006, -0.007),
+    new THREE.Vector3(sideSign * 0.004, -0.014,  0.001)
+  ];
+  const antiGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(antiPts), 18, 0.0035, 8, false);
+  setEarUV(antiGeo);
+  const anti = new THREE.Mesh(antiGeo, faceSkinMat);
+  anti.castShadow = true; anti.receiveShadow = true;
+  grp.add(anti);
+
+  const shellGeo = new THREE.SphereGeometry(0.021, 18, 14);
+  shellGeo.scale(0.36, 1.15, 0.65);
+  setEarUV(shellGeo);
+  const shell = new THREE.Mesh(shellGeo, faceSkinMat);
+  shell.position.set(sideSign * 0.004, 0.002, -0.006);
+  shell.castShadow = true; shell.receiveShadow = true;
+  grp.add(shell);
+
+  const lobeGeo = new THREE.SphereGeometry(0.0068, 14, 10);
+  lobeGeo.scale(0.65, 1.10, 0.90);
+  setEarUV(lobeGeo);
+  const lobe = new THREE.Mesh(lobeGeo, faceSkinMat);
+  lobe.position.set(sideSign * 0.004, -0.020, 0.001);
+  lobe.castShadow = true; lobe.receiveShadow = true;
+  grp.add(lobe);
+
+  return grp;
+}
+
+// E. SCULPTED MULTI-STRAND EYEBROWS (Hug Supraorbital Ridge Cleanly)
+function createEyebrows() {
+  const browGeos = [];
+  for (const s of [-1, 1]) {
+    for (let strand = 0; strand < 5; strand++) {
+      const yOff = (strand - 2) * 0.0011;
+      const pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10;
+        const bx = s * lerp(0.011, 0.052, t);
+        const arch = Math.sin(Math.pow(t, 0.68) * Math.PI) * 0.0065;
+        const by = HEAD_Y0 + 0.019 + arch + yOff * (1.0 - t * 0.55) - t * 0.002;
+        // Follow exact forehead ellipsoid surface so eyebrows sit flush!
+        const bz = 0.0885 - Math.pow(bx / 0.078, 2) * 0.032 + Math.sin(t * Math.PI) * 0.0025;
+        pts.push(new THREE.Vector3(bx, by, bz));
+      }
+      const rad = 0.00125 - Math.abs(strand - 2) * 0.00018;
+      browGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, rad, 5, false));
+    }
+  }
+  const merged = mergeGeometries(browGeos, false);
+  for (const g of browGeos) g.dispose();
+  const browMat = new THREE.MeshPhysicalMaterial({
+    map: hairMaps.map,
+    normalMap: hairMaps.normalMap,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+    roughness: 0.55,
+    metalness: 0.0,
+    anisotropy: 0.72,
+    anisotropyRotation: Math.PI * 0.5
+  });
+  const mesh = new THREE.Mesh(merged, browMat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// F. SCULPTED CLASSICAL COIFFURE HAIR (Graceful Forehead Sweep + Flowing Anisotropic Waves + Chignon)
+function createSculptedHair() {
+  const grp = new THREE.Group();
+  const rng = mulberry32(4207);
+
+  // 1. Recessed scalp under-cap (sits cleanly BEHIND hairline so zero jagged poking on forehead!)
+  const capGeo = new THREE.SphereGeometry(0.095, 40, 30);
+  const cPos = capGeo.attributes.position;
+  for (let i = 0; i < cPos.count; i++) {
+    let x = cPos.getX(i) * 0.85;
+    let y = cPos.getY(i) * 1.14;
+    let z = cPos.getZ(i) * 1.04;
+    // Keep front forehead zone recessed smoothly inside the cranium below hairline (y < 0.068)
+    if (z > -0.005) {
+      const belowHairline = smoothstep(0.072, 0.025, y) * smoothstep(-0.005, 0.055, z);
+      z -= belowHairline * 0.042;
+      x *= (1.0 - belowHairline * 0.14);
+    }
+    cPos.setXYZ(i, x, HEAD_Y0 + 0.008 + y, z - 0.012);
+  }
+  capGeo.computeVertexNormals();
+  capGeo.computeTangents();
+  const underCap = new THREE.Mesh(capGeo, hairMat);
+  underCap.castShadow = true;
+  underCap.receiveShadow = true;
+  grp.add(underCap);
+
+  // Helper: build sculpted tapered anisotropic wave lock geometry
+  const ribbonGeos = [];
+  function buildHairRibbon(points, baseWidth, baseThick, segL = 24, segR = 8) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const frames = curve.computeFrenetFrames(segL, false);
+    const geom = new THREE.BufferGeometry();
+    const verts = [], uvs = [], indices = [];
+
+    for (let i = 0; i <= segL; i++) {
+      const t = i / segL;
+      const pt = curve.getPointAt(t);
+      const outDir = new THREE.Vector3(pt.x, (pt.y - HEAD_Y0) * 0.72, pt.z + 0.008).normalize();
+      const tang = frames.tangents[i];
+      const side = new THREE.Vector3().crossVectors(tang, outDir);
+      if (side.lengthSq() < 1e-5) side.set(1, 0, 0);
+      side.normalize();
+      const norm = new THREE.Vector3().crossVectors(side, tang).normalize();
+
+      const taper = Math.sin(Math.pow(t, 0.62) * Math.PI);
+      const wRad = baseWidth * (0.42 + 0.76 * taper);
+      const tRad = baseThick * (0.38 + 0.72 * taper);
+
+      for (let j = 0; j <= segR; j++) {
+        const s = j / segR;
+        const ang = s * Math.PI * 2;
+        const ridge = 1.0 + 0.14 * Math.cos(ang * 3.0);
+        const sx = Math.cos(ang) * wRad;
+        const sy = Math.sin(ang) * tRad * ridge;
+        verts.push(pt.x + side.x * sx + norm.x * sy, pt.y + side.y * sx + norm.y * sy, pt.z + side.z * sx + norm.z * sy);
+        uvs.push(s * 1.4, t * 2.4);
+      }
+    }
+    for (let i = 0; i < segL; i++) {
+      for (let j = 0; j < segR; j++) {
+        const a = i * (segR + 1) + j, b = a + 1, c = a + (segR + 1), d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    geom.setIndex(indices);
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geom.computeVertexNormals();
+    geom.computeTangents();
+    ribbonGeos.push(geom);
+  }
+
+  // 2. Graceful classical center-soft parted waves sweeping cleanly across brow hairline, temples & into nape chignon!
+  // Every wave gathers back smoothly toward the classical bun at (0, HEAD_Y0 - 0.075, -0.105) -> ZERO spiky floating ends!
+  const chignonY = HEAD_Y0 - 0.068;
+  const chignonZ = -0.105;
+
+  // A) Front-to-rear sweeping classical temple & crown waves (both sides, lush layered volume)
+  const numWavesPerSide = 22;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < numWavesPerSide; i++) {
+      const frac = i / (numWavesPerSide - 1); // 0 = front hairline wave, 1 = upper-rear crown wave
+      const pts = [];
+      const steps = 9;
+      const waveFreq = 2.2 + rng() * 1.0;
+      const wavePhase = rng() * Math.PI * 2;
+      const liftLayer = 0.004 + (i % 3) * 0.0042;
+
+      // Off-center part slightly towards viewer's left (-0.012)
+      const startX = -0.012 + s * (0.003 + frac * 0.008);
+      const startY = HEAD_Y0 + lerp(0.088, 0.114, Math.sin(frac * Math.PI * 0.75)) + liftLayer * 0.5;
+      const startZ = lerp(0.056, -0.048, frac);
+
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+
+        // Sweep smoothly from top part -> outward over temple/parietal -> behind ear -> gather into nape chignon!
+        const azStart = s * lerp(0.14, 0.35, frac);
+        const azMid   = s * lerp(1.22, 2.45, frac);
+        const azEnd   = s * lerp(2.75, 3.05, frac);
+        const az = t < 0.65
+          ? lerp(azStart, azMid, Math.pow(t / 0.65, 0.82))
+          : lerp(azMid, azEnd, smoothstep(0.65, 1.0, t));
+
+        // Vertical arch: gentle lift above forehead/temples, graceful descent behind ear to chignon
+        const endY = chignonY + (frac - 0.3) * 0.025 + (rng() - 0.5) * 0.014;
+        const archLift = Math.sin(t * Math.PI) * lerp(0.022, 0.008, frac);
+        const y = lerp(startY, endY, Math.pow(t, 1.08)) + archLift;
+
+        // Cranial contour radius + lush classical wave undulations
+        const yRel = (y - HEAD_Y0) / (HEAD_RY * 1.12);
+        const skullR = Math.sqrt(Math.max(0.08, 1.0 - Math.min(0.92, yRel * yRel)));
+        const wave = Math.sin(t * Math.PI * waveFreq + wavePhase) * 0.0048 * Math.sin(t * Math.PI);
+        const puff = Math.sin(t * Math.PI) * lerp(0.016, 0.012, frac);
+
+        const rX = Math.max(0.056, 0.082 * skullR) + liftLayer + puff + wave;
+        const rZ = Math.max(0.068, 0.098 * skullR) + liftLayer + puff + wave;
+
+        let px = lerp(startX, Math.sin(az) * rX, smoothstep(0.0, 0.25, t));
+        let pz = lerp(startZ, Math.cos(az) * rZ - 0.010, smoothstep(0.0, 0.25, t));
+
+        // Pull tail smoothly into the classical low chignon
+        if (t > 0.72) {
+          const gT = smoothstep(0.72, 1.0, t);
+          px = lerp(px, s * (0.018 + rng() * 0.014), gT * 0.72);
+          pz = lerp(pz, chignonZ + 0.012, gT * 0.78);
+        }
+
+        pts.push(new THREE.Vector3(px, y, pz));
+      }
+
+      const wLock = 0.0155 + rng() * 0.0055;
+      const tLock = 0.0068 + rng() * 0.0026;
+      buildHairRibbon(pts, wLock, tLock, 24, 8);
+    }
+  }
+
+  // B) Soft sculpted forehead hairline sweep locks (frame upper brow cleanly with organic S-curve!)
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const o = i * 0.006;
+      const pts = [
+        new THREE.Vector3(-0.012 + s * 0.006, HEAD_Y0 + 0.086 + o * 0.4, 0.062 - o * 0.5),
+        new THREE.Vector3(s * (0.036 + o * 0.5), HEAD_Y0 + 0.078 + o * 0.3, 0.072 - o * 0.4),
+        new THREE.Vector3(s * (0.074 + o * 0.4), HEAD_Y0 + 0.044 + o * 0.2, 0.044 - o * 0.5),
+        new THREE.Vector3(s * (0.086 + o * 0.3), HEAD_Y0 + 0.004,           0.002 - o * 0.4),
+        new THREE.Vector3(s * (0.072 + o * 0.2), HEAD_Y0 - 0.038,          -0.052),
+        new THREE.Vector3(s * 0.024,             chignonY + 0.006,          chignonZ + 0.006)
+      ];
+      buildHairRibbon(pts, 0.0135, 0.0062, 24, 8);
+    }
+  }
+
+  // C) Lush sculpted Greco-Roman braided / coiled low chignon bun at nape of neck
+  for (let c = 0; c < 10; c++) {
+    const ang0 = (c / 10) * Math.PI * 2;
+    const pts = [];
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10;
+      const a = ang0 + t * Math.PI * 1.5;
+      const rad = 0.030 + 0.014 * Math.sin(t * Math.PI);
+      pts.push(new THREE.Vector3(
+        Math.cos(a) * rad * 1.32,
+        chignonY + Math.sin(a) * rad * 0.88,
+        chignonZ - Math.sin(t * Math.PI) * 0.024
+      ));
+    }
+    buildHairRibbon(pts, 0.014, 0.0075, 18, 7);
+  }
+
+  // D) 2 delicate side-temple wisp curls framing the ear & cheekbone (catching warm rim light!)
+  for (const s of [-1, 1]) {
+    const pts = [
+      new THREE.Vector3(s * 0.074, HEAD_Y0 + 0.032, 0.034),
+      new THREE.Vector3(s * 0.083, HEAD_Y0 - 0.002, 0.014),
+      new THREE.Vector3(s * 0.080, HEAD_Y0 - 0.036, 0.006),
+      new THREE.Vector3(s * 0.068, HEAD_Y0 - 0.058, -0.012)
+    ];
+    buildHairRibbon(pts, 0.0055, 0.0028, 18, 6);
+  }
+
+  const mergedHairGeo = mergeGeometries(ribbonGeos, false);
+  for (const g of ribbonGeos) g.dispose();
+  const hairMesh = new THREE.Mesh(mergedHairGeo, hairMat);
+  hairMesh.castShadow = true;
+  hairMesh.receiveShadow = true;
+  grp.add(hairMesh);
+
+  return grp;
+}
+
+// G. DRAPED WOVEN WOOL / VELVET SHOULDER CLOAK (Clean Sculptural Folds, Zero Skin Poke-Through!)
+function createDrapedCloak() {
+  const grp = new THREE.Group();
+
+  const segU = 96;
+  const segV = 48;
+  const geom = new THREE.BufferGeometry();
+  const vertCount = (segU + 1) * (segV + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  for (let iv = 0; iv <= segV; iv++) {
+    const v = iv / segV; // 0 = upper collar neckline, 1 = lower bust hem
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      const theta = (u - 0.5) * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+
+      // Graceful Roman toga neckline:
+      // Sweeps low in front center to reveal sculpted collarbone & sternal notch,
+      // rises smoothly over right shoulder, and gathers into antique bronze fibula clasp on left shoulder!
+      const claspGather = gauss(theta + 0.72, 0.34);
+      const chestDip = gauss(theta - 0.02, 0.45) * smoothstep(0.1, 0.9, cosT);
+      const rightShHigh = smoothstep(-0.2, 0.85, sinT);
+
+      const yTop = 0.256 + 0.018 * rightShHigh + 0.008 * claspGather - 0.052 * chestDip;
+      const yBot = 0.095 + 0.018 * Math.pow(Math.abs(sinT), 2.0) - 0.012 * smoothstep(0.2, 0.9, cosT);
+      const y = lerp(yTop, yBot, v);
+
+      // Generous clearance outside trimmer torso so zero skin pokes through from any angle!
+      const midSwell = Math.sin(Math.pow(v, 0.65) * Math.PI);
+      const rx  = lerp(0.092, 0.080, v) + 0.132 * Math.pow(midSwell, 0.82);
+      const rzF = lerp(0.076, 0.078, v) + 0.064 * midSwell;
+      const rzB = lerp(0.080, 0.074, v) + 0.050 * midSwell;
+
+      // Sculptural catenary wool folds radiating from the fibula clasp across the chest & shoulders
+      const dClasp = theta + 0.72;
+      const foldPhase = dClasp * 5.4 + v * 8.2;
+      const foldWave = Math.sin(foldPhase) * 0.55 + Math.sin(foldPhase * 2.1 + 0.9) * 0.28 + Math.cos(theta * 9.0 - v * 5.2) * 0.17;
+      const foldAmp = (0.009 + 0.008 * Math.sin(v * Math.PI)) * (1.0 - claspGather * 0.55);
+
+      // Rolled velvet collar hem along upper edge (v < 0.20)
+      const collarRoll = Math.sin(clamp(v / 0.20, 0, 1) * Math.PI) * 0.0105;
+
+      const radAdd = foldWave * foldAmp + collarRoll;
+      const rz = (cosT >= 0 ? rzF : rzB) + radAdd;
+      const rxFinal = rx + radAdd;
+
+      const idx = iv * (segU + 1) + iu;
+      positions[idx * 3]     = sinT * rxFinal;
+      positions[idx * 3 + 1] = y + Math.sin(foldPhase) * 0.0038 * v;
+      positions[idx * 3 + 2] = cosT * rz - 0.015;
+
+      uvs[idx * 2]     = u * 2.4;
+      uvs[idx * 2 + 1] = v;
+    }
+  }
+
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * (segU + 1) + iu, b = a + 1, c = a + (segU + 1), d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  geom.setIndex(indices);
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geom.computeVertexNormals();
+  const cloakMesh = new THREE.Mesh(geom, clothMat);
+  cloakMesh.castShadow = true;
+  cloakMesh.receiveShadow = true;
+  grp.add(cloakMesh);
+
+  // Continuous closed sculpted toga sash loop wrapping seamlessly from clasp -> across chest -> over right shoulder -> around back -> back to clasp!
+  const sashPts = [
+    new THREE.Vector3(-0.105, 0.244,  0.060),
+    new THREE.Vector3(-0.050, 0.194,  0.114),
+    new THREE.Vector3( 0.032, 0.168,  0.128),
+    new THREE.Vector3( 0.124, 0.184,  0.106),
+    new THREE.Vector3( 0.194, 0.222,  0.044),
+    new THREE.Vector3( 0.184, 0.248, -0.044),
+    new THREE.Vector3( 0.084, 0.258, -0.104),
+    new THREE.Vector3(-0.056, 0.255, -0.098),
+    new THREE.Vector3(-0.138, 0.246, -0.032)
+  ];
+  const sashCurve = new THREE.CatmullRomCurve3(sashPts, true);
+  const sashGeo = new THREE.TubeGeometry(sashCurve, 64, 0.022, 14, true);
+  const sPos = sashGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const px = sPos.getX(i), py = sPos.getY(i), pz = sPos.getZ(i);
+    sPos.setY(i, py + Math.sin(px * 44 + pz * 32) * 0.0025);
+  }
+  sashGeo.computeVertexNormals();
+  const sash = new THREE.Mesh(sashGeo, clothMat);
+  sash.castShadow = true;
+  sash.receiveShadow = true;
+  grp.add(sash);
+
+  // Subtle woven antique-gold embroidery trim cord following the upper sash edge
+  const trimPts = sashPts.map((p) => new THREE.Vector3(p.x * 1.02, p.y + 0.013, p.z * 1.02));
+  const trimMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trimPts, true), 64, 0.0032, 8, true), bronzeMat);
+  trimMesh.castShadow = true;
+  grp.add(trimMesh);
+
+  return grp;
+}
+
+// H. BRUSHED ANTIQUE BRONZE FIBULA CLASP (Seated cleanly on left collarbone drape gather)
+function createBronzeFibulaClasp() {
+  const grp = new THREE.Group();
+  grp.position.set(-0.105, 0.246, 0.068);
+  grp.rotation.set(-0.46, -0.58, 0.18);
+
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0044, 16, 36), bronzeMat);
+  outerRing.castShadow = true; outerRing.receiveShadow = true;
+  grp.add(outerRing);
+
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0022, 12, 32), bronzeMat);
+  innerRing.position.z = 0.0018;
+  grp.add(innerRing);
+
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 0.004, 28), bronzeMat);
+  disc.rotation.x = Math.PI * 0.5;
+  disc.position.z = -0.001;
+  grp.add(disc);
+
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.0082, 20, 14), bronzeMat);
+  boss.scale.set(1, 1, 0.58);
+  boss.position.z = 0.003;
+  boss.castShadow = true;
+  grp.add(boss);
+
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 10, 8), bronzeMat);
+    bead.position.set(Math.cos(a) * 0.0205, Math.sin(a) * 0.0205, 0.0034);
+    grp.add(bead);
+  }
+
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0020, 0.068, 10), bronzeMat);
+  pin.rotation.z = Math.PI * 0.36;
+  pin.position.set(0.004, 0.0, -0.0022);
+  pin.castShadow = true;
+  grp.add(pin);
+
+  return grp;
+}
+
+// I. TURNED NEOCLASSICAL BRONZE BUST SOCLE
+function createBronzeSocle() {
+  const profile = [
+    new THREE.Vector2(0.001, 0.000),
+    new THREE.Vector2(0.098, 0.000),
+    new THREE.Vector2(0.098, 0.012),
+    new THREE.Vector2(0.088, 0.018),
+    new THREE.Vector2(0.091, 0.026),
+    new THREE.Vector2(0.072, 0.036),
+    new THREE.Vector2(0.056, 0.052),
+    new THREE.Vector2(0.052, 0.068),
+    new THREE.Vector2(0.064, 0.082),
+    new THREE.Vector2(0.082, 0.094),
+    new THREE.Vector2(0.076, 0.106),
+    new THREE.Vector2(0.001, 0.106)
+  ];
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 56), bronzeMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Assemble the complete Hero Bust seated flush on PLINTH_TOP_Y
+const bustGroup = new THREE.Group();
+bustGroup.position.set(0, PLINTH_TOP_Y, -0.02);
+
+// Continuous seamless neck + collarbone + torso
+const neckTorsoMesh = new THREE.Mesh(createContinuousNeckAndTorsoGeometry(), bodySkinMat);
+neckTorsoMesh.castShadow = true;
+neckTorsoMesh.receiveShadow = true;
+bustGroup.add(neckTorsoMesh);
+
+// Dignified head assembly with subtle classical poise (gentle 5° turn, 2° chin elevation)
+const headGroup = new THREE.Group();
+headGroup.rotation.set(-0.022, 0.075, 0.0);
+
+const headMesh = new THREE.Mesh(createSculptedHeadGeometry(), faceSkinMat);
+headMesh.castShadow = true;
+headMesh.receiveShadow = true;
+headGroup.add(headMesh);
+
+headGroup.add(createEyeAssembly(-1));
+headGroup.add(createEyeAssembly(1));
+headGroup.add(createSculptedEar(-1));
+headGroup.add(createSculptedEar(1));
+headGroup.add(createEyebrows());
+headGroup.add(createSculptedHair());
+
+bustGroup.add(headGroup);
+bustGroup.add(createDrapedCloak());
+bustGroup.add(createBronzeFibulaClasp());
+bustGroup.add(createBronzeSocle());
+
+scene.add(bustGroup);
+
+// ============================================================================
+// CLASSIC 3-POINT PHOTOGRAPHY STUDIO LIGHTING RIG
+// ============================================================================
+
+// 1. KEY LIGHT (4800K Warm Neutral Daylight Softbox + Tight-Frustum Shadow DirectionalLight)
+const keyRect = new THREE.RectAreaLight(0xfff0df, 3.6, 1.30, 1.65);
+keyRect.position.set(1.42, 1.68, 1.35);
+keyRect.lookAt(0, 1.12, 0);
+scene.add(keyRect);
+
+const keyDir = new THREE.DirectionalLight(0xfff0df, 2.05);
+keyDir.position.set(1.75, 2.15, 1.65);
+keyDir.target.position.set(0, 1.02, 0);
+keyDir.castShadow = true;
+keyDir.shadow.mapSize.set(2048, 2048);
+// Tight ±1.25m frustum for razor-sharp shadows around eyelids, nose, chin, cloak folds & calibration spheres!
+keyDir.shadow.camera.left = -1.25;
+keyDir.shadow.camera.right = 1.25;
+keyDir.shadow.camera.top = 1.35;
+keyDir.shadow.camera.bottom = -1.25;
+keyDir.shadow.camera.near = 0.5;
+keyDir.shadow.camera.far = 6.0;
+keyDir.shadow.bias = -0.00035;
+keyDir.shadow.normalBias = 0.015;
+keyDir.shadow.radius = 2.6;
+scene.add(keyDir);
+scene.add(keyDir.target);
+
+// 2. FILL LIGHT (7000K Cool Studio Sky-Blue Softbox Bounce)
+const fillRect = new THREE.RectAreaLight(0xb8d4ff, 1.9, 1.55, 1.75);
+fillRect.position.set(-1.62, 1.36, 1.18);
+fillRect.lookAt(0, 1.10, 0);
+scene.add(fillRect);
+
+const fillDir = new THREE.DirectionalLight(0xa8c8ff, 0.38);
+fillDir.position.set(-2.0, 1.4, 1.4);
+scene.add(fillDir);
+
+// 3. RIM / KICKER LIGHT (3400K Warm Tungsten Back-Edge Kicker for Hair Anisotropy, Ear SSS & Velvet Sheen)
+const rimSpot = new THREE.SpotLight(0xffb46e, 13.0, 6.0, Math.PI / 5.2, 0.68, 1.55);
+rimSpot.position.set(-1.12, 1.88, -1.28);
+rimSpot.target.position.set(0.0, 1.12, -0.02);
+rimSpot.castShadow = true;
+rimSpot.shadow.mapSize.set(1024, 1024);
+rimSpot.shadow.bias = -0.0005;
+rimSpot.shadow.normalBias = 0.018;
+rimSpot.shadow.radius = 2.2;
+scene.add(rimSpot);
+scene.add(rimSpot.target);
+
+const rimRight = new THREE.RectAreaLight(0xffcb99, 2.0, 0.65, 1.25);
+rimRight.position.set(1.25, 1.55, -1.22);
+rimRight.lookAt(0, 1.08, 0);
+scene.add(rimRight);
+
+// 4. ATELIER BACKDROP WALL-WASH LIGHT (Warm gradient separation behind bust — avoids black void!)
+const wallWash = new THREE.SpotLight(0xffdfc2, 11.0, 6.5, Math.PI / 2.8, 0.90, 1.30);
+wallWash.position.set(0.15, 2.35, -0.45);
+wallWash.target.position.set(0, 1.18, -2.0);
+scene.add(wallWash);
+scene.add(wallWash.target);
+
+// Subtle warm side wall wash so grazing camera backdrop glows softly
+const sideWallWash = new THREE.SpotLight(0xffe1c4, 7.5, 6.5, Math.PI / 2.6, 0.92, 1.35);
+sideWallWash.position.set(0.4, 2.1, 0.4);
+sideWallWash.target.position.set(2.55, 1.15, -0.2);
+scene.add(sideWallWash);
+scene.add(sideWallWash.target);
+
+// ============================================================================
+// HDR 4x MSAA EFFECT COMPOSER + TRANSPARENT-SAFE GTAO + SELECTIVE BLOOM + OUTPUT
+// ============================================================================
+const initW = window.innerWidth;
+const initH = window.innerHeight;
+const dpr = Math.min(window.devicePixelRatio, 2);
+
+const renderTarget = new THREE.WebGLRenderTarget(
+  Math.floor(initW * dpr),
+  Math.floor(initH * dpr),
+  { type: THREE.HalfFloatType, samples: 4 }
+);
+
+const composer = new EffectComposer(renderer, renderTarget);
+composer.setPixelRatio(dpr);
+composer.setSize(initW, initH);
+
+let lastMainPassStats = { calls: 0, triangles: 0 };
+const renderPass = new RenderPass(scene, camera);
+const _origRenderPass = renderPass.render.bind(renderPass);
+renderPass.render = (r, wb, rb, dt, ma) => {
+  _origRenderPass(r, wb, rb, dt, ma);
+  lastMainPassStats = { calls: r.info.render.calls, triangles: r.info.render.triangles };
+};
+composer.addPass(renderPass);
+
+// Transparent-safe GTAOPass tuned for tight portrait crevices
+const gtaoPass = new GTAOPass(scene, camera, initW, initH);
+gtaoPass.output = GTAOPass.OUTPUT.Default;
+gtaoPass.updateGtaoMaterial({
+  radius: 0.16,
+  distanceExponent: 1.85,
+  thickness: 0.34,
+  scale: 1.0,
+  samples: 10,
+  distanceFallOff: 1.0
+});
+gtaoPass.updatePdMaterial({
+  lumaPhi: 8.0,
+  depthPhi: 2.0,
+  normalPhi: 3.0,
+  radius: 4,
+  radiusExponent: 1.5,
+  rings: 2,
+  samples: 8
+});
+
+const _origGtaoRender = gtaoPass.render.bind(gtaoPass);
+gtaoPass.render = (r, wb, rb, dt, ma) => {
+  const hidden = [];
+  scene.traverse((o) => {
+    if (o.visible && (o.userData.skipGTAO || o.material?.transparent)) {
+      o.visible = false;
+      hidden.push(o);
+    }
+  });
+  try {
+    _origGtaoRender(r, wb, rb, dt, ma);
+  } finally {
+    for (let i = 0; i < hidden.length; i++) hidden[i].visible = true;
+  }
+};
+composer.addPass(gtaoPass);
+
+// Selective HDR bloom (threshold 1.06 so skin NEVER gets milky wash — only HDR glints & softboxes kiss!)
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.14, 0.35, 1.06);
+composer.addPass(bloomPass);
+
+// Single Khronos PBR Neutral + sRGB pass at the very end
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+
+// ============================================================================
+// CAMERA PRESETS & BENCHMARK CONTRACT GLOBALS
+// ============================================================================
+const CAMERA_PRESETS = {
+  hero: {
+    pos: [0.44, 1.15, 1.22],
+    target: [0.0, 1.01, 0.01],
+    fov: 34
+  },
+  closeup: {
+    pos: [0.16, 1.16, 0.45],
+    target: [-0.015, 1.115, 0.04],
+    fov: 31
+  },
+  grazing: {
+    pos: [-0.86, 1.04, 0.56],
+    target: [0.02, 0.99, 0.00],
+    fov: 35
+  }
+};
+
+const buttons = Array.from(document.querySelectorAll('.hud-presets button[data-cam]'));
+let needsRender = true;
+const prevCamPos = new THREE.Vector3();
+const prevTarget = new THREE.Vector3();
+
+function setCameraPreset(name) {
+  const p = CAMERA_PRESETS[name] || CAMERA_PRESETS.hero;
+  camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  controls.target.set(p.target[0], p.target[1], p.target[2]);
+  camera.fov = p.fov;
+  camera.updateProjectionMatrix();
+  controls.update();
+
+  for (const btn of buttons) {
+    btn.classList.toggle('active', btn.dataset.cam === name);
+  }
+  composer.render();
+  prevCamPos.copy(camera.position);
+  prevTarget.copy(controls.target);
+  needsRender = false;
+}
+
+for (const btn of buttons) {
+  btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+}
+
+window.__CAMERA__ = camera;
+window.__CONTROLS__ = controls;
+window.setCameraPreset = setCameraPreset;
+window.__SCENE_INFO__ = () => ({
+  calls: lastMainPassStats.calls,
+  triangles: lastMainPassStats.triangles,
+  programs: renderer.info.programs?.length || 0
+});
+
+// ============================================================================
+// RESIZE & ON-DEMAND ANIMATION LOOP (Using THREE.Timer — zero deprecated Clock!)
+// ============================================================================
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  gtaoPass.setSize(w, h);
+  bloomPass.resolution.set(w, h);
+  composer.render();
+});
+
+const timer = new THREE.Timer();
+controls.addEventListener('change', () => { needsRender = true; });
+controls.addEventListener('start', () => { needsRender = true; });
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  timer.update(ts);
+  controls.update();
+  composer.render();
+  prevCamPos.copy(camera.position);
+  prevTarget.copy(controls.target);
+  needsRender = false;
+}
+
+// Initial synchronous hero render
+setCameraPreset('hero');
+requestAnimationFrame(animate);
+</script>
+<script data-texel-sync-bridge>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const embed = params.get('embed') === '1';
+  const side = params.get('side') || 'character-lookdev-bust';
+  if (embed) {
+    const st = document.createElement('style');
+    st.textContent = '#texelbench-back-pill, .hud, .cam-bar, .preset-bar, #hud, #controls-hud, #ui { display: none !important; }';
+    document.head.appendChild(st);
+  }
+  let rxLock = false;
+  let dragging = false;
+  let bound = false;
+  window.addEventListener('pointerdown', () => { dragging = true; }, true);
+  window.addEventListener('pointerup', () => { setTimeout(() => { dragging = false; }, 160); }, true);
+  window.addEventListener('wheel', () => { dragging = true; clearTimeout(window.__tw_); window.__tw_ = setTimeout(() => { dragging = false; }, 220); }, { passive: true, capture: true });
+
+  function bindControls() {
+    if (bound) return;
+    const cam = window.__CAMERA__;
+    const ctl = window.__CONTROLS__;
+    if (!cam || !ctl || typeof ctl.addEventListener !== 'function') return;
+    bound = true;
+    let lastSent = 0;
+    ctl.addEventListener('change', () => {
+      if (rxLock || !dragging || window.parent === window) return;
+      const now = performance.now();
+      if (now - lastSent < 16) return;
+      lastSent = now;
+      window.parent.postMessage({
+        type: 'texel-cam-sync',
+        source: side,
+        pos: [cam.position.x, cam.position.y, cam.position.z],
+        target: [ctl.target.x, ctl.target.y, ctl.target.z]
+      }, '*');
+    });
+  }
+  const iv = setInterval(() => { bindControls(); if (bound) clearInterval(iv); }, 120);
+  setTimeout(() => clearInterval(iv), 12000);
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'texel-preset' && typeof d.preset === 'string') {
+      rxLock = true;
+      try {
+        if (typeof window.setCameraPreset === 'function') window.setCameraPreset(d.preset);
+        else document.querySelector('[data-cam="' + d.preset + '"]')?.click();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 80);
+      }
+    } else if (d.type === 'texel-cam-sync' && d.source !== side && Array.isArray(d.pos) && Array.isArray(d.target)) {
+      bindControls();
+      const cam = window.__CAMERA__;
+      const ctl = window.__CONTROLS__;
+      if (!cam || !ctl) return;
+      rxLock = true;
+      try {
+        cam.position.set(d.pos[0], d.pos[1], d.pos[2]);
+        ctl.target.set(d.target[0], d.target[1], d.target[2]);
+        ctl.update();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 32);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -23,17 +23,66 @@ const args = Object.fromEntries(
     })
 );
 
+if (args.diversity) {
+  const paths = String(args.diversity).split(',').map((s) => path.resolve(s.trim())).filter(Boolean);
+  const reports = paths.map((fp) => ({ fp, data: JSON.parse(fs.readFileSync(fp, 'utf8')) }));
+  const sigs = reports.map((r) => r.data?.views?.hero?.spatial_signature).filter((s) => Array.isArray(s) && s.length);
+  const intraScores = reports.map((r) => Number(r.data?.summary_metrics?.avg_spatial_diversity)).filter((v) => Number.isFinite(v));
+  let pairSum = 0;
+  let pairN = 0;
+  for (let i = 0; i < sigs.length; i++) {
+    for (let j = i + 1; j < sigs.length; j++) {
+      let sq = 0;
+      const len = Math.min(sigs[i].length, sigs[j].length);
+      for (let k = 0; k < len; k++) {
+        const d = sigs[i][k] - sigs[j][k];
+        sq += d * d;
+      }
+      pairSum += Math.sqrt(sq / Math.max(1, len));
+      pairN++;
+    }
+  }
+  const crossSeedRms = pairN ? pairSum / pairN : 0;
+  // Compute active variance dimension ratio (ReDiverse-inspired directional variance spread across 60 spatial features)
+  let activeDims = 0;
+  if (sigs.length >= 2) {
+    const dim = sigs[0].length;
+    const vars = [];
+    for (let k = 0; k < dim; k++) {
+      const m = sigs.reduce((a, s) => a + s[k], 0) / sigs.length;
+      const v = sigs.reduce((a, s) => a + (s[k] - m) ** 2, 0) / sigs.length;
+      vars.push(v);
+    }
+    const maxV = Math.max(...vars, 1e-9);
+    activeDims = vars.filter((v) => v >= maxV * 0.1).length;
+  }
+  const out = {
+    version: 3,
+    mode: 'cross-seed-diversity',
+    n: reports.length,
+    cross_seed_rms: Number(crossSeedRms.toFixed(4)),
+    cross_seed_diversity_score: Number(Math.min(100, crossSeedRms * 320).toFixed(1)),
+    active_variance_dims_pct: sigs.length >= 2 ? Number(((activeDims / sigs[0].length) * 100).toFixed(1)) : 0,
+    mean_intra_scene_diversity: intraScores.length ? Number((intraScores.reduce((a, b) => a + b, 0) / intraScores.length).toFixed(1)) : 0,
+  };
+  if (args.out) writeJSON(path.resolve(args.out), out);
+  if (!args.quiet) console.log(JSON.stringify(out, null, 2));
+  process.exit(0);
+}
+
 if (args.help || args.h || !args.entry) {
   console.log([
-    'TexelBench v2 — Runtime WebGL2 & Objective Framebuffer Verifier',
+    'TexelBench v3 — Runtime WebGL2, Objective Framebuffer & ReDiverse-Inspired Diversity Verifier',
     '',
     'Usage:',
     '  node scripts/texelbench.mjs --entry=<path/to/index.html> [--challenge=<id>] [--out=<dir>] [--quiet]',
+    '  node scripts/texelbench.mjs --diversity=<report1.json,report2.json,...> [--out=<file.json>]',
     '',
     'Instrumentation (zero regex scoring):',
     '  - Runtime WebGL2 proxy: actual FBO internal formats (RGBA16F/RGBA32F), MSAA samples, GL shader/program logs, draw calls',
     '  - Hardware GPU timing via EXT_disjoint_timer_query_webgl2 after 10-frame warm-up on deterministic clock',
     '  - HUD-free 1280x720 captures across hero, closeup, grazing + inter-frame jitter stability probe',
+    '  - Intra-scene & cross-seed spatial diversity probes (ReDiverse-inspired variance spread across seeds & tiles)',
     '  - Objective defect detectors: shader crash, flat-slab collapse, GTAOPass solid-black blob, missing HDR RT, clipping washout, flat low-contrast plastic',
   ].join('\n'));
   process.exit(args.help || args.h ? 0 : 1);
@@ -175,36 +224,61 @@ function browserPixelProbeScript() {
     const meanGrad = sumGrad / ((W - 2) * (H - 2));
     const edgePct = (edgePixels / ((W - 2) * (H - 2))) * 100;
 
-    // 4x3 spatial tile check: detect large flat untextured failure slabs (e.g. broken road/wall shader)
+    // 4x3 spatial tile check + TexelBench v3 intra-scene spatial diversity descriptor (ReDiverse-inspired mode-collapse detector)
     let flatTiles = 0;
     let worstFlatTileGrad = 999;
     const tilesX = 4;
     const tilesY = 3;
     const tw = Math.floor(W / tilesX);
     const th = Math.floor(H / tilesY);
+    const tileVecs = [];
     for (let ty = 0; ty < tilesY; ty++) {
       for (let tx = 0; tx < tilesX; tx++) {
         let tg = 0;
         let tc = 0;
         let tMean = 0;
         let tM2 = 0;
+        let tR = 0;
+        let tG = 0;
+        let tB = 0;
         for (let py = ty * th + 1; py < (ty + 1) * th - 1; py++) {
           for (let px = tx * tw + 1; px < (tx + 1) * tw - 1; px++) {
             const idx = py * W + px;
             tg += grad[idx];
             tMean += lum[idx];
             tM2 += lum[idx] * lum[idx];
+            tR += data[idx * 4] / 255;
+            tG += data[idx * 4 + 1] / 255;
+            tB += data[idx * 4 + 2] / 255;
             tc++;
           }
         }
-        const avgG = tg / Math.max(1, tc);
-        const avgL = tMean / Math.max(1, tc);
-        const tStd = Math.sqrt(Math.max(0, tM2 / Math.max(1, tc) - avgL * avgL));
+        const denom = Math.max(1, tc);
+        const avgG = tg / denom;
+        const avgL = tMean / denom;
+        const tStd = Math.sqrt(Math.max(0, tM2 / denom - avgL * avgL));
+        tileVecs.push([tR / denom, tG / denom, tB / denom, tStd * 2.5, Math.min(1, avgG * 2.0)]);
         if (avgG < worstFlatTileGrad) worstFlatTileGrad = avgG;
         // Flat bright/midtone untextured slab (excludes subtle dark sky gradients)
         if (avgG < 0.014 && tStd < 0.018 && avgL > 0.12) flatTiles++;
       }
     }
+    // Pairwise L2 + cosine variance across the 12 spatial tiles (0 = uniform copy-paste / mode collapse, 100 = rich varied composition)
+    let pairDistSum = 0;
+    let pairCount = 0;
+    for (let i = 0; i < tileVecs.length; i++) {
+      for (let j = i + 1; j < tileVecs.length; j++) {
+        let sq = 0;
+        for (let k = 0; k < tileVecs[i].length; k++) {
+          const d = tileVecs[i][k] - tileVecs[j][k];
+          sq += d * d;
+        }
+        pairDistSum += Math.sqrt(sq);
+        pairCount++;
+      }
+    }
+    const spatialDiversityScore = Number(Math.min(100, (pairDistSum / Math.max(1, pairCount)) * 165).toFixed(1));
+    const spatialSignature = tileVecs.flat().map((v) => Number(v.toFixed(3)));
 
     // Connected-component + center-area solid-dark occluder detector (catches GTAOPass transparent billboard black boxes!)
     // Uses luma < 0.18 AND Sobel gradient < 0.022 so FogExp2/AgX-lifted dark charcoal slabs are caught even when rain streaks bisect them.
@@ -280,6 +354,8 @@ function browserPixelProbeScript() {
       max_solid_black_blob_pct: Number(((maxBlackBlob / N) * 100).toFixed(2)),
       max_black_blob_center_pct: Number(((maxBlackBlobCenterOverlap / Math.max(1, centerTotal)) * 100).toFixed(2)),
       dark_flat_center_pct: Number(((darkFlatCenterPixels / Math.max(1, centerTotal)) * 100).toFixed(2)),
+      spatial_diversity_score: spatialDiversityScore,
+      spatial_signature: spatialSignature,
       _lumSample: Array.from(lum.subarray(0, N)).filter((_, i) => (i & 7) === 0).map((v) => Math.round(v * 255)),
     };
   };
@@ -412,6 +488,7 @@ function scoreEvaluation({ glProbe, errors, warnings, views, temporalDiffRms }) 
       avg_luma_std: Number(avgStd.toFixed(4)),
       avg_dynamic_range: Number(avgDynRange.toFixed(4)),
       avg_sobel_grad: Number(avgGrad.toFixed(4)),
+      avg_spatial_diversity: Number((viewList.reduce((s, v) => s + (v.spatial_diversity_score || 0), 0) / Math.max(1, viewList.length)).toFixed(1)),
       max_blown_white_pct: Number(maxBlown.toFixed(2)),
       max_solid_black_blob_pct: Number(maxBlackBlob.toFixed(2)),
       max_flat_midtone_tiles: maxFlatTiles,
@@ -725,7 +802,7 @@ async function main() {
 
   const evaluation = scoreEvaluation({ glProbe, errors, warnings, views, temporalDiffRms });
   const report = {
-    version: 2,
+    version: 3,
     challenge_id: challengeId,
     entry: entryAbs,
     captured_at: new Date().toISOString(),

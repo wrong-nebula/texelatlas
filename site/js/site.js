@@ -1183,7 +1183,66 @@ function initTexelBench() {
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    if (liveOn) syncLiveFrames(true);
   };
+
+  // Part 5: Live Side-by-Side Synchronized WebGL2 Inspector
+  const liveBtn = study.querySelector('[data-bench-live-sync]');
+  const liveStage = study.querySelector('[data-bench-live-stage]');
+  const frameL = study.querySelector('[data-bench-live-frame="left"]');
+  const frameR = study.querySelector('[data-bench-live-frame="right"]');
+  const liveLblL = study.querySelector('[data-bench-live-label="left"]');
+  const liveLblR = study.querySelector('[data-bench-live-label="right"]');
+  const liveLinkL = study.querySelector('[data-bench-live-open="left"]');
+  let liveOn = false;
+  let loadedLeftUrl = '';
+  let loadedRightUrl = '';
+
+  const broadcastPreset = (preset) => {
+    if (!liveOn) return;
+    frameL?.contentWindow?.postMessage({ type: 'texel-preset', preset }, '*');
+    frameR?.contentWindow?.postMessage({ type: 'texel-preset', preset }, '*');
+  };
+
+  const syncLiveFrames = (sendPreset = false) => {
+    if (!liveStage || !frameL || !frameR) return;
+    const left = data.lefts?.[activeLeft];
+    const right = data.right;
+    const leftDemo = left?.demo_url || '/bench/demos/baseline-t1/';
+    const rightDemo = right?.demo_url || '/bench/demos/live-v2-t1/';
+    const urlL = `${leftDemo}?embed=1&side=left`;
+    const urlR = `${rightDemo}?embed=1&side=right`;
+    if (liveLblL && left) liveLblL.textContent = left.label;
+    if (liveLblR && right) liveLblR.textContent = right.label;
+    if (liveLinkL) liveLinkL.href = leftDemo;
+    if (loadedLeftUrl !== urlL) { frameL.src = urlL; loadedLeftUrl = urlL; }
+    if (loadedRightUrl !== urlR) { frameR.src = urlR; loadedRightUrl = urlR; }
+    if (sendPreset) broadcastPreset(activeCam);
+  };
+
+  if (liveBtn && liveStage) {
+    liveBtn.addEventListener('click', () => {
+      liveOn = !liveOn;
+      liveBtn.classList.toggle('is-on', liveOn);
+      liveBtn.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
+      liveBtn.textContent = liveOn ? 'Back to Screenshot Slider' : 'Switch to Live 3D Sync';
+      compare.hidden = liveOn;
+      liveStage.hidden = !liveOn;
+      if (liveOn) {
+        syncLiveFrames(false);
+      } else {
+        if (frameL) frameL.src = 'about:blank';
+        if (frameR) frameR.src = 'about:blank';
+        loadedLeftUrl = '';
+        loadedRightUrl = '';
+      }
+    });
+    window.addEventListener('message', (ev) => {
+      if (!liveOn || !ev.data || ev.data.type !== 'texel-cam-sync') return;
+      if (ev.data.source === 'left') frameR?.contentWindow?.postMessage(ev.data, '*');
+      else if (ev.data.source === 'right') frameL?.contentWindow?.postMessage(ev.data, '*');
+    });
+  }
 
   range.addEventListener('input', () => setPos(range.value));
   for (const b of study.querySelectorAll('[data-bench-cam]')) {

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cyberpunk Rain Alley - Challenge #01</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #050508;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .ui-hud {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            background: rgba(10, 10, 15, 0.75);
+            padding: 10px 14px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .ui-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #eee;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+        .ui-btn:hover {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: #00f0ff;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+        }
+        .ui-btn.active {
+            background: #00f0ff;
+            color: #050508;
+            border-color: #00f0ff;
+            font-weight: 700;
+        }
+        #info-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 11px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 10;
+            text-transform: uppercase;
+            background: rgba(5, 5, 8, 0.6);
+            padding: 6px 10px;
+            border-radius: 4px;
+            border-left: 2px solid #ff0055;
+        }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+    </script>
+</head>
+<body>
+<a id="texelbench-back-pill" href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · Flash Lite · Live Guide v2</a>
+    <div id="info-overlay">Cyberpunk Rain Alley &bull; Look-Dev Benchmark</div>
+    <div id="canvas-container"></div>
+
+    <div class="ui-hud">
+        <button class="ui-btn active" data-cam="hero">Hero View</button>
+        <button class="ui-btn" data-cam="closeup">Ramen Shop</button>
+        <button class="ui-btn" data-cam="grazing">Puddle Grazing</button>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        function createNoiseTexture(width, height, roughnessVal) {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.createImageData(width, height);
+            const data = imgData.data;
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+                    const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+                    const val = Math.floor((n - Math.floor(n)) * 255);
+                    const r = Math.min(255, Math.max(0, roughnessVal * 255 + (val - 128) * 0.2));
+                    data[idx] = r;
+                    data[idx+1] = r;
+                    data[idx+2] = r;
+                    data[idx+3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030307);
+        scene.fog = new THREE.FogExp2(0x060812, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 2.2, 7.5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.AgXToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+        controls.minDistance = 1.0;
+        controls.maxDistance = 20.0;
+        controls.target.set(0, 1.5, 0);
+
+        window.__CAMERA__ = camera;
+        window.__CONTROLS__ = controls;
+
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        pmremGenerator.compileEquirectangularShader();
+
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x060814);
+        const envLight1 = new THREE.DirectionalLight(0xff0055, 3.0);
+        envLight1.position.set(5, 10, 5);
+        envScene.add(envLight1);
+        const envLight2 = new THREE.DirectionalLight(0x00f0ff, 3.0);
+        envLight2.position.set(-5, 8, -5);
+        envScene.add(envLight2);
+
+        const envRenderTarget = pmremGenerator.fromScene(envScene, 0.04);
+        scene.environment = envRenderTarget.texture;
+
+        const ambientLight = new THREE.AmbientLight(0x0b1026, 1.2);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0x4060ff, 2.5);
+        mainLight.position.set(4, 9, 3);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.bias = -0.0004;
+        mainLight.shadow.normalBias = 0.025;
+        mainLight.shadow.camera.near = 0.5;
+        mainLight.shadow.camera.far = 25;
+        const d = 8;
+        mainLight.shadow.camera.left = -d;
+        mainLight.shadow.camera.right = d;
+        mainLight.shadow.camera.top = d;
+        mainLight.shadow.camera.bottom = -d;
+        scene.add(mainLight);
+
+        // Neon Lights
+        const neonCyan = new THREE.PointLight(0x00f0ff, 4.0, 12);
+        neonCyan.position.set(-2.2, 3.2, 1.0);
+        scene.add(neonCyan);
+
+        const neonPink = new THREE.PointLight(0xff0055, 5.0, 14);
+        neonPink.position.set(2.2, 2.8, -1.0);
+        scene.add(neonPink);
+
+        const ramenWarm = new THREE.PointLight(0xffaa33, 4.5, 8);
+        ramenWarm.position.set(-1.2, 1.6, -1.8);
+        scene.add(ramenWarm);
+
+        const vendingGlow = new THREE.PointLight(0x00ff88, 3.0, 6);
+        vendingGlow.position.set(2.1, 1.5, 0.5);
+        scene.add(vendingGlow);
+
+        // Geometry & Materials
+        const asphaltRoughness = createNoiseTexture(512, 512, 0.85);
+        const floorGeo = new THREE.PlaneGeometry(16, 20, 32, 32);
+        const floorMat = new THREE.MeshPhysicalMaterial({
+            color: 0x11131a,
+            roughness: 0.25,
+            roughnessMap: asphaltRoughness,
+            metalness: 0.1,
+            clearcoat: 0.6,
+            clearcoatRoughness: 0.15,
+            envMapIntensity: 1.5
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const puddleGeo = new THREE.PlaneGeometry(5, 7);
+        const puddleMat = new THREE.MeshPhysicalMaterial({
+            color: 0x05070d,
+            roughness: 0.03,
+            metalness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.02,
+            transmission: 0.2,
+            ior: 1.33,
+            envMapIntensity: 2.0
+        });
+        const puddle = new THREE.Mesh(puddleGeo, puddleMat);
+        puddle.rotation.x = -Math.PI / 2;
+        puddle.position.set(0.5, 0.005, 0);
+        scene.add(puddle);
+
+        const brickRoughness = createNoiseTexture(256, 256, 0.8);
+        const wallMatLeft = new THREE.MeshStandardMaterial({
+            color: 0x221a1a,
+            roughness: 0.85,
+            roughnessMap: brickRoughness,
+            metalness: 0.1
+        });
+        const wallLeftGeo = new THREE.BoxGeometry(0.5, 7, 20);
+        const wallLeft = new THREE.Mesh(wallLeftGeo, wallMatLeft);
+        wallLeft.position.set(-4.25, 3.5, 0);
+        wallLeft.castShadow = true;
+        wallLeft.receiveShadow = true;
+        scene.add(wallLeft);
+
+        const wallRight = new THREE.Mesh(wallLeftGeo, wallMatLeft);
+        wallRight.position.set(4.25, 3.5, 0);
+        wallRight.castShadow = true;
+        wallRight.receiveShadow = true;
+        scene.add(wallRight);
+
+        const wallBackGeo = new THREE.BoxGeometry(9, 7, 0.5);
+        const wallBack = new THREE.Mesh(wallBackGeo, wallMatLeft);
+        wallBack.position.set(0, 3.5, -10);
+        wallBack.receiveShadow = true;
+        scene.add(wallBack);
+
+        // Ramen Shop
+        const woodRoughness = createNoiseTexture(256, 256, 0.5);
+        const woodMat = new THREE.MeshStandardMaterial({
+            color: 0x5a3518,
+            roughness: 0.45,
+            roughnessMap: woodRoughness,
+            metalness: 0.05
+        });
+
+        const counterGeo = new THREE.BoxGeometry(3.2, 0.12, 1.2);
+        const counter = new THREE.Mesh(counterGeo, woodMat);
+        counter.position.set(-2.2, 1.1, -2.0);
+        counter.castShadow = true;
+        counter.receiveShadow = true;
+        scene.add(counter);
+
+        const counterBaseGeo = new THREE.BoxGeometry(3.0, 1.1, 1.0);
+        const counterBase = new THREE.Mesh(counterBaseGeo, woodMat);
+        counterBase.position.set(-2.2, 0.55, -2.0);
+        counterBase.castShadow = true;
+        counterBase.receiveShadow = true;
+        scene.add(counterBase);
+
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            roughness: 0.05,
+            metalness: 0.1,
+            transmission: 0.9,
+            thickness: 0.5,
+            ior: 1.5,
+            transparent: true,
+            opacity: 0.6,
+            userData: { skipGTAO: true }
+        });
+        const glassGeo = new THREE.BoxGeometry(3.2, 2.8, 0.08);
+        const glassWin = new THREE.Mesh(glassGeo, glassMat);
+        glassWin.position.set(-2.2, 2.5, -2.0);
+        scene.add(glassWin);
+
+        const lanternGeo = new THREE.SphereGeometry(0.3, 16, 16);
+        const lanternMat = new THREE.MeshBasicMaterial({ color: 0xff8811 });
+        const lantern = new THREE.Mesh(lanternGeo, lanternMat);
+        lantern.position.set(-2.2, 3.2, -1.5);
+        scene.add(lantern);
+
+        // Vending Machine
+        const vmGeo = new THREE.BoxGeometry(1.2, 2.6, 0.9);
+        const vmMat = new THREE.MeshPhysicalMaterial({
+            color: 0x004433,
+            roughness: 0.3,
+            metalness: 0.7,
+            clearcoat: 0.5
+        });
+        const vendingMachine = new THREE.Mesh(vmGeo, vmMat);
+        vendingMachine.position.set(2.2, 1.3, -1.5);
+        vendingMachine.castShadow = true;
+        vendingMachine.receiveShadow = true;
+        scene.add(vendingMachine);
+
+        const vmPanelGeo = new THREE.PlaneGeometry(0.9, 2.0);
+        const vmPanelMat = new THREE.MeshBasicMaterial({ color: 0x00ffaa });
+        const vmPanel = new THREE.Mesh(vmPanelGeo, vmPanelMat);
+        vmPanel.position.set(2.2, 1.4, -1.04);
+        scene.add(vmPanel);
+
+        // Signs
+        const signGeo = new THREE.BoxGeometry(1.8, 0.6, 0.1);
+        const signMatCyan = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+        const signCyan = new THREE.Mesh(signGeo, signMatCyan);
+        signCyan.position.set(-2.8, 4.2, -0.5);
+        signCyan.rotation.y = 0.4;
+        scene.add(signCyan);
+
+        const signMatPink = new THREE.MeshBasicMaterial({ color: 0xff0055 });
+        const signPink = new THREE.Mesh(signGeo, signMatPink);
+        signPink.position.set(2.8, 3.8, 1.2);
+        signPink.rotation.y = -0.5;
+        scene.add(signPink);
+
+        // Steam Particles
+        const particleCount = 100;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount * 3; i += 3) {
+            particlePositions[i] = (Math.random() - 0.5) * 6;
+            particlePositions[i+1] = Math.random() * 3.5;
+            particlePositions[i+2] = (Math.random() - 0.5) * 10;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({
+            color: 0xaaccff,
+            size: 0.35,
+            transparent: true,
+            opacity: 0.25,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            userData: { skipGTAO: true }
+        });
+        const steamParticles = new THREE.Points(particleGeo, particleMat);
+        scene.add(steamParticles);
+
+        // Post-Processing
+        const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+            type: THREE.HalfFloatType,
+            samples: 4
+        });
+        const composer = new EffectComposer(renderer, renderTarget);
+        composer.addPass(new RenderPass(scene, camera));
+
+        const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+        gtaoPass.updateGtaoMaterial({ radius: 0.5, samples: 12 });
+        const _gtaoRender = gtaoPass.render.bind(gtaoPass);
+        gtaoPass.render = (r, wb, rb, dt, ma) => {
+            const hidden = [];
+            scene.traverse((o) => {
+                if (o.visible && (o.userData.skipGTAO || o.material?.transparent)) {
+                    o.visible = false;
+                    hidden.push(o);
+                }
+            });
+            try { _gtaoRender(r, wb, rb, dt, ma); } finally { hidden.forEach((o) => { o.visible = true; }); }
+        };
+        composer.addPass(gtaoPass);
+
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.45, 0.94);
+        composer.addPass(bloomPass);
+
+        const outputPass = new OutputPass();
+        composer.addPass(outputPass);
+
+        // Presets
+        const presets = {
+            hero: { pos: [0, 2.2, 7.5], target: [0, 1.5, 0] },
+            closeup: { pos: [-1.8, 1.6, -0.5], target: [-2.2, 1.4, -2.0] },
+            grazing: { pos: [0, 0.3, 3.5], target: [0, 0.1, 0] }
+        };
+
+        window.setCameraPreset = function(name) {
+            const p = presets[name];
+            if (!p) return;
+            camera.position.set(...p.pos);
+            controls.target.set(...p.target);
+            controls.update();
+            document.querySelectorAll('.ui-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.cam === name);
+            });
+        };
+
+        document.querySelectorAll('.ui-btn').forEach(btn => {
+            btn.addEventListener('click', () => window.setCameraPreset(btn.dataset.cam));
+        });
+
+        window.__SCENE_INFO__ = () => ({
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            programs: renderer.info.programs?.length || 0
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const timer = new THREE.Timer();
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+            timer.update(timestamp);
+            const delta = timer.getDelta();
+
+            const posAttr = particleGeo.attributes.position;
+            const arr = posAttr.array;
+            for (let i = 1; i < arr.length; i += 3) {
+                arr[i] += delta * 0.4;
+                if (arr[i] > 3.5) arr[i] = 0.1;
+            }
+            posAttr.needsUpdate = true;
+
+            controls.update();
+            composer.render();
+        }
+        requestAnimationFrame(animate);
+    </script>
+<script data-texel-sync-bridge>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const embed = params.get('embed') === '1';
+  const side = params.get('side') || 'flash-lite-live-v2';
+  if (embed) {
+    const st = document.createElement('style');
+    st.textContent = '#texelbench-back-pill, .hud, .cam-bar, .preset-bar, #hud, #controls-hud, #ui { display: none !important; }';
+    document.head.appendChild(st);
+  }
+  let rxLock = false;
+  let dragging = false;
+  let bound = false;
+  window.addEventListener('pointerdown', () => { dragging = true; }, true);
+  window.addEventListener('pointerup', () => { setTimeout(() => { dragging = false; }, 160); }, true);
+  window.addEventListener('wheel', () => { dragging = true; clearTimeout(window.__tw_); window.__tw_ = setTimeout(() => { dragging = false; }, 220); }, { passive: true, capture: true });
+
+  function bindControls() {
+    if (bound) return;
+    const cam = window.__CAMERA__;
+    const ctl = window.__CONTROLS__;
+    if (!cam || !ctl || typeof ctl.addEventListener !== 'function') return;
+    bound = true;
+    let lastSent = 0;
+    ctl.addEventListener('change', () => {
+      if (rxLock || !dragging || window.parent === window) return;
+      const now = performance.now();
+      if (now - lastSent < 16) return;
+      lastSent = now;
+      window.parent.postMessage({
+        type: 'texel-cam-sync',
+        source: side,
+        pos: [cam.position.x, cam.position.y, cam.position.z],
+        target: [ctl.target.x, ctl.target.y, ctl.target.z]
+      }, '*');
+    });
+  }
+  const iv = setInterval(() => { bindControls(); if (bound) clearInterval(iv); }, 120);
+  setTimeout(() => clearInterval(iv), 12000);
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'texel-preset' && typeof d.preset === 'string') {
+      rxLock = true;
+      try {
+        if (typeof window.setCameraPreset === 'function') window.setCameraPreset(d.preset);
+        else document.querySelector('[data-cam="' + d.preset + '"]')?.click();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 80);
+      }
+    } else if (d.type === 'texel-cam-sync' && d.source !== side && Array.isArray(d.pos) && Array.isArray(d.target)) {
+      bindControls();
+      const cam = window.__CAMERA__;
+      const ctl = window.__CONTROLS__;
+      if (!cam || !ctl) return;
+      rxLock = true;
+      try {
+        cam.position.set(d.pos[0], d.pos[1], d.pos[2]);
+        ctl.target.set(d.target[0], d.target[1], d.target[2]);
+        ctl.update();
+      } finally {
+        setTimeout(() => { rxLock = false; }, 32);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
