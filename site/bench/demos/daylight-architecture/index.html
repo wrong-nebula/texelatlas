@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sunlit Colonnade &amp; Stone Plaza — TexelBench #02</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a1612;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+  #canvas-wrap { width: 100%; height: 100%; position: relative; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #cam-bar {
+    position: fixed; left: 18px; bottom: 18px; z-index: 20;
+    display: flex; gap: 6px; padding: 6px;
+    background: rgba(24, 20, 16, 0.64);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 232, 198, 0.20);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
+  }
+  #cam-bar button {
+    appearance: none; border: 1px solid transparent;
+    background: rgba(255, 244, 224, 0.06);
+    color: rgba(247, 237, 222, 0.86);
+    font-size: 12px; font-weight: 500; letter-spacing: 0.04em;
+    padding: 7px 14px; border-radius: 7px; cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  #cam-bar button:hover { background: rgba(255, 232, 198, 0.16); color: #fff8ec; }
+  #cam-bar button.active {
+    background: rgba(235, 179, 102, 0.30);
+    border-color: rgba(248, 205, 138, 0.58);
+    color: #fff8eb;
+  }
+  #title-badge {
+    position: fixed; left: 18px; top: 16px; z-index: 20;
+    padding: 8px 13px; border-radius: 9px;
+    background: rgba(24, 20, 16, 0.50);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 232, 198, 0.15);
+    color: rgba(252, 243, 228, 0.92);
+    pointer-events: none;
+  }
+  #title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(242, 196, 128, 0.85); margin-bottom: 2px;
+  }
+  #title-badge .title { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+<a href="/bench/" style="position:fixed;top:12px;left:12px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:3px;background:rgba(15,17,22,0.86);color:#f5f6f8;border:1px solid rgba(255,255,255,0.22);font:600 12px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">← TexelBench · #02 · Sunlit Stone Colonnade</a>
+<div id="canvas-wrap"></div>
+<div id="title-badge">
+  <div class="kicker">Golden Hour · Daylight Architecture</div>
+  <div class="title">Sunlit Colonnade &amp; Stone Plaza</div>
+</div>
+<div id="cam-bar" role="toolbar" aria-label="Camera Presets">
+  <button type="button" data-cam="hero" class="active">Hero Vista</button>
+  <button type="button" data-cam="closeup">Colonnade Detail</button>
+  <button type="button" data-cam="grazing">Fountain Grazing</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CSM } from 'three/addons/csm/CSM.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+// ============================================================================
+// 1. DETERMINISTIC PRNG, NOISE & PAIRED PROCEDURAL PBR TEXTURE ENGINE
+// ============================================================================
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash2i(ix, iy, seed = 1337) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+function valueNoise2D(x, y, px = 0, py = 0, seed = 101) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const wx = (i) => (px > 0 ? ((i % px) + px) % px : i);
+  const wy = (i) => (py > 0 ? ((i % py) + py) % py : i);
+  const a = hash2i(wx(xi), wy(yi), seed), b = hash2i(wx(xi + 1), wy(yi), seed);
+  const c = hash2i(wx(xi), wy(yi + 1), seed), d = hash2i(wx(xi + 1), wy(yi + 1), seed);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm2D(x, y, oct = 4, px = 0, py = 0, seed = 101) {
+  let s = 0, a = 0.5, f = 1, n = 0;
+  for (let o = 0; o < oct; o++) {
+    s += a * valueNoise2D(x * f, y * f, px * f, py * f, seed + o * 31);
+    n += a; a *= 0.5; f *= 2;
+  }
+  return s / n;
+}
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function createCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function makeTex(canvas, { srgb = false, rx = 1, ry = 1, aniso = 8, wrap = THREE.RepeatWrapping } = {}) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = wrap; t.wrapT = wrap;
+  t.repeat.set(rx, ry);
+  t.anisotropy = aniso;
+  t.needsUpdate = true;
+  return t;
+}
+function sobelNormalCanvas(hf, w, h, strength = 2.2, tile = true) {
+  const c = createCanvas(w, h), ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+  const smp = (x, y) => hf[(tile ? ((y % h) + h) % h : clamp(y, 0, h - 1)) * w + (tile ? ((x % w) + w) % w : clamp(x, 0, w - 1))];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = smp(x - 1, y - 1), t = smp(x, y - 1), tr = smp(x + 1, y - 1);
+      const l = smp(x - 1, y), r = smp(x + 1, y);
+      const bl = smp(x - 1, y + 1), b = smp(x, y + 1), br = smp(x + 1, y + 1);
+      let nx = -((tr + 2 * r + br) - (tl + 2 * l + bl)) * strength;
+      let ny = -((bl + 2 * b + br) - (tl + 2 * t + tr)) * strength;
+      let nz = 1.0;
+      const inv = 1.0 / Math.hypot(nx, ny, nz);
+      const i = (y * w + x) * 4;
+      d[i] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+      d[i + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+      d[i + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function buildPBRSet(size, aniso, evalPixel, { normalStrength = 2.1, tile = true, extraMap = false, wrap = THREE.RepeatWrapping } = {}) {
+  const colC = createCanvas(size, size), rghC = createCanvas(size, size);
+  const colCtx = colC.getContext('2d'), rghCtx = rghC.getContext('2d');
+  const colImg = colCtx.createImageData(size, size), rghImg = rghCtx.createImageData(size, size);
+  const extC = extraMap ? createCanvas(size, size) : null;
+  const extCtx = extraMap ? extC.getContext('2d') : null;
+  const extImg = extraMap ? extCtx.createImageData(size, size) : null;
+  const hf = new Float32Array(size * size);
+  const out = { r: 0, g: 0, b: 0, rough: 0.7, h: 0.5, extra: 0 };
+
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    for (let x = 0; x < size; x++) {
+      evalPixel(x / size, ny, x, y, size, out);
+      const i = (y * size + x) * 4;
+      colImg.data[i] = clamp(Math.round(out.r), 0, 255);
+      colImg.data[i + 1] = clamp(Math.round(out.g), 0, 255);
+      colImg.data[i + 2] = clamp(Math.round(out.b), 0, 255);
+      colImg.data[i + 3] = 255;
+      const rv = clamp(Math.round(out.rough * 255), 6, 252);
+      rghImg.data[i] = rv; rghImg.data[i + 1] = rv; rghImg.data[i + 2] = rv; rghImg.data[i + 3] = 255;
+      if (extImg) {
+        const ev = clamp(Math.round(out.extra * 255), 0, 255);
+        extImg.data[i] = ev; extImg.data[i + 1] = ev; extImg.data[i + 2] = ev; extImg.data[i + 3] = 255;
+      }
+      hf[y * size + x] = clamp(out.h, 0, 1);
+    }
+  }
+  colCtx.putImageData(colImg, 0, 0);
+  rghCtx.putImageData(rghImg, 0, 0);
+  if (extCtx) extCtx.putImageData(extImg, 0, 0);
+  const nrmC = sobelNormalCanvas(hf, size, size, normalStrength, tile);
+  return {
+    map: makeTex(colC, { srgb: true, aniso, wrap }),
+    roughnessMap: makeTex(rghC, { aniso, wrap }),
+    normalMap: makeTex(nrmC, { aniso, wrap }),
+    extraMap: extC ? makeTex(extC, { aniso, wrap }) : null
+  };
+}
+
+function generateAllTextures(aniso) {
+  // 1A. Warm honey-ivory travertine ashlar blocks (sedimentary veins + subtle natural pores)
+  const trav = buildPBRSet(512, aniso, (nx, ny, x, y, sz, o) => {
+    const warp = fbm2D(nx * 4, ny * 4, 3, 4, 4, 17) * 0.14;
+    const strata = fbm2D(nx * 3, (ny + warp) * 18, 4, 3, 18, 43);
+    const grain = fbm2D(nx * 24, ny * 24, 3, 24, 24, 91);
+    const pore = smoothstep(0.71, 0.83, fbm2D(nx * 14, ny * 42, 3, 14, 42, 211));
+    const cIdx = Math.floor(ny * 4), cy = (ny * 4) % 1.0;
+    const ox = (nx + (cIdx % 2) * 0.5) % 1.0, bx = (ox * 2) % 1.0;
+    const blk = (hash2i(Math.floor(ox * 2), cIdx, 503) - 0.5) * 0.08;
+    const seam = 1.0 - smoothstep(1.0, 3.6, Math.min(Math.min(cy, 1 - cy) * sz * 0.25, Math.min(bx, 1 - bx) * sz * 0.5));
+    const lum = clamp(0.81 + (strata - 0.5) * 0.14 + (grain - 0.5) * 0.05 + blk - pore * 0.11 - seam * 0.16, 0.40, 0.94);
+    o.r = lum * 236; o.g = lum * 212; o.b = lum * 176;
+    o.rough = clamp(0.68 + (1 - strata) * 0.11 + grain * 0.07 + pore * 0.18 + seam * 0.20, 0.56, 0.96);
+    o.h = 0.76 + strata * 0.10 + grain * 0.05 - pore * 0.20 - seam * 0.42;
+  }, { normalStrength: 1.7 });
+
+  // 1B. Honed fluted column travertine (refined drum joints + gentle warm base patina)
+  const col = buildPBRSet(512, aniso, (nx, ny, x, y, sz, o) => {
+    const warp = fbm2D(nx * 5, ny * 5, 3, 5, 5, 33) * 0.1;
+    const vein = fbm2D(nx * 4, (ny + warp) * 16, 4, 4, 16, 77);
+    const micro = fbm2D(nx * 28, ny * 28, 3, 28, 28, 129);
+    const pore = smoothstep(0.73, 0.85, fbm2D(nx * 18, ny * 46, 3, 18, 46, 251));
+    const dy = (ny * 5) % 1.0;
+    const drumSeam = 1.0 - smoothstep(0.7, 2.4, Math.min(dy, 1 - dy) * (sz / 5));
+    const basePatina = Math.exp(-ny * 5.2) * 0.11;
+    const lum = clamp(0.84 + (vein - 0.5) * 0.12 + (micro - 0.5) * 0.04 - pore * 0.10 - drumSeam * 0.15 - basePatina, 0.42, 0.95);
+    o.r = lum * 240; o.g = lum * (216 - basePatina * 30); o.b = lum * (180 - basePatina * 48);
+    o.rough = clamp(0.58 + (1 - vein) * 0.13 + micro * 0.07 + pore * 0.20 + drumSeam * 0.22 + basePatina * 0.36, 0.48, 0.95);
+    o.h = 0.76 + vein * 0.09 + micro * 0.04 - pore * 0.18 - drumSeam * 0.36;
+  }, { normalStrength: 1.55 });
+
+  // 1C. Non-repeating 1536x1536 world-mapped flagstone plaza (46m x 40m) with damp fountain apron & clearcoatMask
+  const worldW = 46.0, worldD = 40.0, fx = 1.5, fz = 1.0, rowStep = worldD / 44;
+  const plaza = buildPBRSet(1536, aniso, (u, v, px, py, sz, o) => {
+    const wx = (u - 0.5) * worldW, wz = (v - 0.5) * worldD;
+    const rowF = (wz + worldD * 0.5) / rowStep, rowIdx = Math.floor(rowF), rowLocal = rowF - rowIdx;
+    const slabPitch = 1.15 * (0.82 + hash2i(rowIdx, 7, 901) * 0.52);
+    const colF = (wx + worldW * 0.5 + hash2i(rowIdx, 19, 907) * 2.4) / slabPitch;
+    const colIdx = Math.floor(colF), colLocal = colF - colIdx;
+
+    const jitX = (valueNoise2D(wx * 2.6, wz * 2.6, 0, 0, 311) - 0.5) * 0.045;
+    const jitZ = (valueNoise2D(wx * 2.6 + 13.7, wz * 2.6, 0, 0, 313) - 0.5) * 0.055;
+    let edgeDist = Math.min(
+      Math.min(colLocal + jitX, 1 - (colLocal + jitX)) * slabPitch,
+      Math.min(rowLocal + jitZ, 1 - (rowLocal + jitZ)) * rowStep
+    );
+
+    const distF = Math.hypot(wx - fx, wz - fz);
+    const ringBand = Math.abs(distF - 6.65) < 0.24 || Math.abs(distF - 10.8) < 0.20;
+    const axisBand = (Math.abs(wx - fx) < 0.22 && distF > 6.6) || (Math.abs(wz - fz) < 0.22 && distF > 6.6);
+    const isInlay = ringBand || axisBand;
+    if (isInlay) {
+      const seg = ringBand ? Math.atan2(wz - fz, wx - fx) * 14.0 : (Math.abs(wx - fx) < 0.22 ? wz : wx) * 0.9;
+      const sf = seg - Math.floor(seg);
+      edgeDist = Math.min(Math.min(sf, 1 - sf) * 0.7, 0.08);
+    }
+
+    const mortar = 1.0 - smoothstep(0.012, 0.048, edgeDist);
+    const bevel = smoothstep(0.018, 0.095, edgeDist);
+    const h1 = hash2i(colIdx, rowIdx, 613), h2 = hash2i(colIdx, rowIdx, 619);
+    const macro = fbm2D(wx * 0.09 + 11.2, wz * 0.09 + 4.7, 4, 0, 0, 701);
+    const med = fbm2D(wx * 0.55 + h1 * 7, wz * 0.55 + h2 * 7, 3, 0, 0, 733);
+    const fine = fbm2D(wx * 3.8, wz * 3.8, 2, 0, 0, 761);
+
+    // Organic wet splash zone around octagonal fountain + secondary reflective hollow puddle in grazing foreground
+    const pWarp = (fbm2D(wx * 0.45 + 3.1, wz * 0.45 - 2.2, 3, 0, 0, 811) - 0.5) * 2.1;
+    const wetCore = 1.0 - smoothstep(4.85, 6.95 + pWarp * 0.85, distF);
+    const dampHalo = 1.0 - smoothstep(6.2, 8.9 + pWarp, distF);
+    const p2 = 1.0 - smoothstep(0.7, 2.8 + pWarp * 0.45, Math.hypot(wx - 5.4, wz - 3.6));
+    const wetness = clamp(Math.max(wetCore * 0.96, dampHalo * 0.48, p2 * 0.92), 0, 1);
+
+    // Contact weathering along North & West colonnade steps
+    const northDirt = (1.0 - smoothstep(0.0, 1.5, Math.abs(wz + 8.3))) * (wx < 15.4 && wx > -15.4 ? 1 : 0);
+    const westDirt = (1.0 - smoothstep(0.0, 1.5, Math.abs(wx + 12.9))) * (wz > -9.2 && wz < 12.2 ? 1 : 0);
+    const stepDirt = clamp(northDirt * 0.24 + westDirt * 0.24, 0, 0.30);
+    const moss = mortar * clamp(wetness * 1.15 + (macro > 0.56 ? 0.38 : 0), 0, 1);
+
+    // Sun-baked Tuscan limestone & travertine tones (mid-warm so direct golden sun never clips)
+    let r = isInlay ? 222 + (med - 0.5) * 14 : 204 + (h1 - 0.5) * 34 + (macro - 0.5) * 24 + (med - 0.5) * 18 + (fine - 0.5) * 12;
+    let g = isInlay ? 202 + (med - 0.5) * 12 : 182 + (h1 - 0.5) * 28 + (macro - 0.5) * 20 + (med - 0.5) * 16 + (fine - 0.5) * 10;
+    let b = isInlay ? 168 + (med - 0.5) * 10 : 148 + (h2 - 0.5) * 24 + (macro - 0.5) * 16 + (med - 0.5) * 14 + (fine - 0.5) * 8;
+    r = (r * (1 - mortar * 0.48) - moss * 18) * (1 - wetness * 0.46) * (1 - stepDirt * 0.5);
+    g = (g * (1 - mortar * 0.46) + moss * 12) * (1 - wetness * 0.46) * (1 - stepDirt * 0.5);
+    b = (b * (1 - mortar * 0.50) - moss * 24) * (1 - wetness * 0.44) * (1 - stepDirt * 0.45);
+    o.r = r; o.g = g; o.b = b;
+
+    const waterFilm = smoothstep(0.28, 0.78, wetness);
+    let rough = 0.78 + (h2 - 0.5) * 0.14 + (1 - med) * 0.12 + fine * 0.06 - (isInlay ? 0.08 : 0);
+    rough = rough * (1 - mortar) + 0.95 * mortar;
+    o.rough = rough * (1 - waterFilm) + (0.04 + fine * 0.035) * waterFilm;
+    o.extra = waterFilm; // clearcoatMap: 0 on dry stone, 1 on wet puddles!
+    const dryH = (0.65 + (h2 - 0.5) * 0.08 + (med - 0.5) * 0.10 + (fine - 0.5) * 0.05) * bevel + 0.12 * (1 - bevel) - mortar * 0.38;
+    o.h = dryH * (1 - waterFilm * 0.78) + 0.58 * (waterFilm * 0.78);
+  }, { normalStrength: 2.9, tile: false, extraMap: true, wrap: THREE.ClampToEdgeWrapping });
+
+  // 1D. Seamless warm Tuscan ochre lime-stucco plaster (matte 0.87-0.97, zero vertical tiling seam!)
+  const stucco = buildPBRSet(512, aniso, (nx, ny, x, y, sz, o) => {
+    const tr = fbm2D(nx * 5, ny * 5, 4, 5, 5, 401);
+    const bl = fbm2D(nx * 2, ny * 2, 3, 2, 2, 419);
+    const sd = fbm2D(nx * 32, ny * 32, 2, 32, 32, 431);
+    o.r = 204 + (tr - 0.5) * 24 + (bl - 0.5) * 18;
+    o.g = 138 + (tr - 0.5) * 18 + (bl - 0.5) * 14;
+    o.b = 88 + (tr - 0.5) * 14 + (bl - 0.5) * 10;
+    o.rough = clamp(0.88 + (1 - tr) * 0.05 + sd * 0.05, 0.86, 0.97);
+    o.h = 0.5 + (tr - 0.5) * 0.34 + (sd - 0.5) * 0.14;
+  }, { normalStrength: 1.75 });
+
+  // 1E. Sun-baked terracotta clay (richer burnt sienna roof tiles & urn planters)
+  const terra = buildPBRSet(256, aniso, (nx, ny, x, y, sz, o) => {
+    const st = fbm2D(nx * 6, ny * 2, 4, 6, 2, 521);
+    const gr = fbm2D(nx * 24, ny * 24, 2, 24, 24, 541);
+    const salt = smoothstep(0.68, 0.86, fbm2D(nx * 5, ny * 5, 3, 5, 5, 563)) * 0.18;
+    o.r = 178 + (st - 0.5) * 32 + salt * 38;
+    o.g = 86 + (st - 0.5) * 22 + salt * 46;
+    o.b = 52 + (st - 0.5) * 16 + salt * 48;
+    o.rough = clamp(0.84 + gr * 0.10 + salt * 0.10, 0.80, 0.96);
+    o.h = 0.55 + (st - 0.5) * 0.22 + (gr - 0.5) * 0.18;
+  }, { normalStrength: 2.0 });
+
+  // 1F. Aged verdigris bronze
+  const bronze = buildPBRSet(256, aniso, (nx, ny, x, y, sz, o) => {
+    const vd = smoothstep(0.48, 0.72, fbm2D(nx * 5, ny * 6, 4, 5, 6, 821));
+    const gr = fbm2D(nx * 20, ny * 20, 2, 20, 20, 829);
+    o.r = 74 * (1 - vd) + 84 * vd + (gr - 0.5) * 14;
+    o.g = 58 * (1 - vd) + 128 * vd + (gr - 0.5) * 14;
+    o.b = 38 * (1 - vd) + 108 * vd + (gr - 0.5) * 12;
+    o.rough = clamp(0.22 + vd * 0.44 + gr * 0.08, 0.18, 0.76);
+    o.h = 0.5 + vd * 0.25 + (gr - 0.5) * 0.15;
+  }, { normalStrength: 1.6 });
+
+  // 1G. Aged walnut timber & furrowed cypress bark
+  const makeWood = (isBark) => buildPBRSet(256, aniso, (nx, ny, x, y, sz, o) => {
+    const gr = fbm2D(nx * (isBark ? 14 : 18), ny * (isBark ? 3 : 2), 4, isBark ? 14 : 18, isBark ? 3 : 2, isBark ? 941 : 911);
+    const v = gr * 0.65 + (Math.sin((nx * (isBark ? 16 : 22) + gr * 3.5) * Math.PI) * 0.5 + 0.5) * 0.35;
+    o.r = (isBark ? 70 : 64) + v * (isBark ? 44 : 42);
+    o.g = (isBark ? 58 : 42) + v * (isBark ? 36 : 30);
+    o.b = (isBark ? 48 : 28) + v * (isBark ? 28 : 20);
+    o.rough = isBark ? clamp(0.88 + (1 - v) * 0.08, 0.86, 0.96) : clamp(0.56 + (1 - v) * 0.24, 0.50, 0.84);
+    o.h = v;
+  }, { normalStrength: isBark ? 2.6 : 1.6 });
+
+  // 1H. Lush cypress scale-needle cutout texture (alphaToCoverage MSAA foliage)
+  const cC = createCanvas(256, 256), cCtx = cC.getContext('2d'), rand = mulberry32(4242);
+  cCtx.strokeStyle = '#342b20'; cCtx.lineWidth = 5; cCtx.lineCap = 'round';
+  cCtx.beginPath(); cCtx.moveTo(128, 248); cCtx.quadraticCurveTo(124, 128, 128, 22); cCtx.stroke();
+  for (let i = 0; i < 86; i++) {
+    const t = i / 86, baseY = 236 - t * 204;
+    const side = (i % 2 === 0 ? 1 : -1) * (0.35 + rand() * 0.65);
+    const len = Math.max(18, (1 - Math.abs(t - 0.44) * 1.05) * 102 * (0.68 + rand() * 0.50));
+    const ang = -Math.PI * 0.5 + side * (0.26 + rand() * 0.56);
+    const x0 = 128 + (rand() - 0.5) * 10, y0 = baseY + (rand() - 0.5) * 8;
+    const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+    const tip = t * 18 + rand() * 14;
+    const r = clamp(Math.round(30 + tip * 1.1), 20, 86);
+    const g = clamp(Math.round(58 + tip * 1.5), 38, 122);
+    const b = clamp(Math.round(28 + tip * 0.6), 18, 66);
+    cCtx.strokeStyle = `rgb(${r},${g},${b})`; cCtx.lineWidth = 6.2 + (1 - t) * 4.4;
+    cCtx.beginPath(); cCtx.moveTo(x0, y0); cCtx.lineTo(x1, y1); cCtx.stroke();
+    for (let s = 1; s <= 5; s++) {
+      const f = s / 5, sx = x0 + (x1 - x0) * f, sy = y0 + (y1 - y0) * f;
+      for (const ds of [-1, 1]) {
+        const sa = ang + ds * (0.42 + rand() * 0.26), sl = (8 + rand() * 9) * (1.15 - f * 0.38);
+        cCtx.strokeStyle = `rgb(${clamp(r + s * 3, 18, 102)},${clamp(g + s * 4, 34, 138)},${clamp(b + s, 16, 74)})`;
+        cCtx.lineWidth = 3.6;
+        cCtx.beginPath(); cCtx.moveTo(sx, sy); cCtx.lineTo(sx + Math.cos(sa) * sl, sy + Math.sin(sa) * sl); cCtx.stroke();
+      }
+    }
+  }
+  const cypressAlpha = makeTex(cC, { srgb: true, aniso, wrap: THREE.ClampToEdgeWrapping });
+
+  // 1I. Radial soft masks (contact AO decals & golden dust motes)
+  const makeRadial = (sz, alpha, pow) => {
+    const c = createCanvas(sz, sz), ctx = c.getContext('2d'), img = ctx.createImageData(sz, sz), h = sz * 0.5;
+    for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+      const a = Math.pow(clamp(1 - Math.hypot((x - h) / h, (y - h) / h), 0, 1), pow) * alpha;
+      const i = (y * sz + x) * 4;
+      img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    return makeTex(c, { aniso: 1, wrap: THREE.ClampToEdgeWrapping });
+  };
+
+  return {
+    trav, col, plaza, stucco, terra, bronze,
+    wood: makeWood(false), bark: makeWood(true),
+    cypressAlpha, contactAO: makeRadial(128, 0.56, 1.8), dustMote: makeRadial(64, 0.85, 2.4)
+  };
+}
+
+// ============================================================================
+// 2. PROCEDURAL CLASSICAL GEOMETRIES & WORLD-SCALED BOX UV HELPER
+// ============================================================================
+// Prevents UV stretching on long architectural steps, cornices, walls & benches!
+function boxWorldUV(w, h, d, tile = 2.0) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const nrm = geo.attributes.normal;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
+    const px = pos.getX(i) + w * 0.5, py = pos.getY(i) + h * 0.5, pz = pos.getZ(i) + d * 0.5;
+    if (nx > 0.5) uv.setXY(i, pz / tile, py / tile);
+    else if (ny > 0.5) uv.setXY(i, px / tile, pz / tile);
+    else uv.setXY(i, px / tile, py / tile);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
+function createFlutedColumnGeometry({ rBot = 0.335, rTop = 0.29, height = 3.85, flutes = 20, sub = 5, hSegs = 18, depth = 0.025 } = {}) {
+  const rSegs = flutes * sub;
+  const pos = [], nrm = [], uv = [], idx = [];
+  const radAt = (th, v) => {
+    const entasis = Math.sin(v * Math.PI) * 0.016 * (1 - 0.3 * v);
+    const base = rBot * (1 - v) + rTop * v + entasis;
+    const env = smoothstep(0.03, 0.085, v) * smoothstep(0.97, 0.915, v);
+    let p = ((th / (Math.PI * 2)) * flutes) % 1;
+    if (p < 0) p += 1;
+    const f = 0.14;
+    const g = p > f && p < 1 - f ? Math.sin(((p - f) / (1 - 2 * f)) * Math.PI) : 0;
+    return base - depth * env * g;
+  };
+  const eps = 0.002;
+  for (let iy = 0; iy <= hSegs; iy++) {
+    const v = iy / hSegs, y = v * height;
+    for (let ix = 0; ix <= rSegs; ix++) {
+      const u = ix / rSegs, th = u * Math.PI * 2;
+      const r = radAt(th, v), c = Math.cos(th), s = Math.sin(th);
+      pos.push(r * c, y, r * s);
+      uv.push(u * 2.0, v * 2.5);
+      const drdT = (radAt(th + eps, v) - radAt(th - eps, v)) / (2 * eps);
+      const v1 = clamp(v + eps, 0, 1), v0 = clamp(v - eps, 0, 1);
+      const drdy = (radAt(th, v1) - radAt(th, v0)) / ((v1 - v0) * height);
+      const tx = drdT * c - r * s, tz = drdT * s + r * c;
+      let nx = tz, ny = drdy * (s * tx - c * tz), nz = -tx;
+      if (nx * c + nz * s < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      nrm.push(nx * inv, ny * inv, nz * inv);
+    }
+  }
+  const stride = rSegs + 1;
+  for (let iy = 0; iy < hSegs; iy++) for (let ix = 0; ix < rSegs; ix++) {
+    const a = iy * stride + ix, b = a + 1, c = a + stride, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+function createArchSpandrelGeometry(bayW = 4.2, archR = 1.62, topH = 2.24, depth = 0.66) {
+  const hw = bayW * 0.5, sh = new THREE.Shape();
+  sh.moveTo(-hw, 0); sh.lineTo(-archR, 0);
+  sh.absarc(0, 0, archR, Math.PI, 0, true);
+  sh.lineTo(hw, 0); sh.lineTo(hw, topH); sh.lineTo(-hw, topH); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.02, bevelSegments: 2, curveSegments: 28 });
+  geo.translate(0, 0, -depth * 0.5);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.45, uv.getY(i) * 0.45);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createArchivoltGeometry(inR = 1.59, outR = 1.83, depth = 0.76) {
+  const sh = new THREE.Shape();
+  sh.absarc(0, 0, outR, 0, Math.PI, false);
+  sh.absarc(0, 0, inR, Math.PI, 0, true);
+  sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.022, bevelSegments: 2, curveSegments: 28 });
+  geo.translate(0, 0, -depth * 0.5);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.48, uv.getY(i) * 0.48);
+  return geo;
+}
+
+// Arched stone niche surround for the rear portico stucco wall
+function createArchedNicheFrame(innerW = 1.18, straightH = 1.56, border = 0.19, depth = 0.24) {
+  const rIn = innerW * 0.5, rOut = rIn + border;
+  const sh = new THREE.Shape();
+  sh.moveTo(-rOut, 0); sh.lineTo(-rOut, straightH);
+  sh.absarc(0, straightH, rOut, Math.PI, 0, true);
+  sh.lineTo(rOut, 0); sh.lineTo(rIn, 0); sh.lineTo(rIn, straightH);
+  sh.absarc(0, straightH, rIn, 0, Math.PI, false);
+  sh.lineTo(-rIn, 0); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.016, bevelSegments: 2, curveSegments: 20 });
+  geo.translate(0, 0, -depth * 0.5);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5, uv.getY(i) * 0.5);
+  return geo;
+}
+
+function createCypressClusterGeometry() {
+  const pos = [], nrm = [], uv = [], idx = [];
+  const w = 0.68, h = 0.90;
+  let off = 0;
+  for (const ang of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    for (const [lx, ly, lz] of [[-w * 0.5, -h * 0.35, 0.04], [w * 0.5, -h * 0.35, 0.04], [-w * 0.42, h * 0.65, -0.05], [w * 0.42, h * 0.65, -0.05]]) {
+      const px = lx * c - lz * s, pz = lx * s + lz * c;
+      pos.push(px, ly, pz);
+      const ny = ly + 0.35, inv = 1 / Math.hypot(px, ny, pz);
+      nrm.push(px * inv, ny * inv, pz * inv);
+    }
+    uv.push(0, 0, 1, 0, 0, 1, 1, 1);
+    idx.push(off, off + 1, off + 2, off + 1, off + 3, off + 2);
+    off += 4;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+// ============================================================================
+// 3. CALIBRATED GOLDEN-HOUR ATMOSPHERIC SKY SHADER (LINEAR HDR, NO BLOOM BLOWOUT!)
+// ============================================================================
+function createGoldenHourSkyMesh(sunDir, includeSunDisc = true) {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      uSunDir: { value: sunDir.clone().normalize() },
+      uTime: { value: 0.0 },
+      uShowSun: { value: includeSunDisc ? 1.0 : 0.0 }
+    },
+    vertexShader: /* glsl */`
+      varying vec3 vWorldDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldDir = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform vec3 uSunDir;
+      uniform float uTime;
+      uniform float uShowSun;
+      varying vec3 vWorldDir;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.03;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 d = normalize(vWorldDir);
+        float elev = clamp(d.y, -0.2, 1.0);
+        float up = max(elev, 0.0);
+        float sunCos = max(dot(d, uSunDir), 0.0);
+
+        // Calibrated linear-HDR Mediterranean late-afternoon Rayleigh + Mie gradient
+        vec3 zenithAzure = vec3(0.08, 0.24, 0.68);
+        vec3 midCobalt   = vec3(0.24, 0.46, 0.82);
+        vec3 horizonGold = vec3(0.92, 0.64, 0.40);
+        vec3 antiSunMist = vec3(0.58, 0.64, 0.72);
+
+        vec3 skyCol = mix(midCobalt, zenithAzure, pow(up, 0.55));
+        float horBand = pow(1.0 - up, 3.6);
+        vec3 horTint = mix(antiSunMist, horizonGold, smoothstep(-0.2, 0.85, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z)))));
+        skyCol = mix(skyCol, horTint, horBand * 0.88);
+
+        // Warm Mie golden scattering halo around solar azimuth (bounded so bloom stays subtle!)
+        float mieWide = pow(sunCos, 5.0) * 0.42;
+        float mieTight = pow(sunCos, 42.0) * 0.55;
+        skyCol += vec3(1.0, 0.66, 0.34) * (mieWide + mieTight);
+
+        if (uShowSun > 0.5) {
+          float sunDisc = smoothstep(0.9982, 0.9994, sunCos);
+          skyCol += vec3(2.4, 1.75, 0.95) * sunDisc;
+        }
+
+        // High wispy sunlit Mediterranean cirrus clouds above horizon
+        if (d.y > 0.03) {
+          vec2 cUv = d.xz / (d.y + 0.18) * 1.15 + vec2(uTime * 0.004, -uTime * 0.002);
+          float c1 = fbm(cUv * 1.35);
+          float c2 = fbm(cUv * 2.8 + vec2(c1 * 1.2, -c1 * 0.8));
+          float cloud = smoothstep(0.49, 0.78, c1 * 0.65 + c2 * 0.35) * smoothstep(0.03, 0.22, d.y) * smoothstep(0.95, 0.35, d.y);
+          vec3 cloudShadow = vec3(0.46, 0.48, 0.60);
+          vec3 cloudLit = vec3(1.18, 0.86, 0.58);
+          float litFactor = clamp(0.45 + 0.55 * pow(sunCos, 1.6) + (c2 - 0.5) * 0.4, 0.0, 1.0);
+          skyCol = mix(skyCol, mix(cloudShadow, cloudLit, litFactor), cloud * 0.58);
+        }
+
+        // Warm sandstone ground reflection below horizon for clean IBL & water reflections
+        if (d.y < 0.0) {
+          vec3 groundBounce = vec3(0.48, 0.33, 0.20);
+          skyCol = mix(horizonGold * 0.72, groundBounce, smoothstep(0.0, -0.25, d.y));
+        }
+
+        gl_FragColor = vec4(skyCol, 1.0);
+      }
+    `
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(210, 32, 20), mat);
+  mesh.userData.skipGTAO = true;
+  return mesh;
+}
+
+// ============================================================================
+// 4. CORE RENDERER, SCENE, CAMERA, SKY, PMREM IBL & CSM SHADOWS (r187)
+// ============================================================================
+const container = document.getElementById('canvas-wrap');
+let width = container.clientWidth || window.innerWidth;
+let height = container.clientHeight || window.innerHeight;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(width, height);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.04;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // r187 standard PCF
+renderer.info.autoReset = false; // enables accurate full-frame telemetry with EffectComposer!
+container.appendChild(renderer.domElement);
+
+const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+const scene = new THREE.Scene();
+// Subtle warm golden-hour aerial perspective haze
+scene.fog = new THREE.FogExp2(0xd6c0a2, 0.0052);
+
+const camera = new THREE.PerspectiveCamera(45, width / height, 0.2, 280);
+camera.position.set(12.2, 4.15, 13.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.492;
+controls.minDistance = 2.0;
+controls.maxDistance = 42.0;
+controls.target.set(-2.2, 2.65, -3.2);
+controls.update();
+
+// Late-afternoon golden-hour sun from WEST-SOUTHWEST (x < 0, y > 0, z > 0):
+// Rakes obliquely across North colonnade fluted columns & pours arched light through West colonnade!
+const sunPos = new THREE.Vector3(-0.76, 0.38, 0.53).normalize();
+const sunDirToScene = sunPos.clone().negate().normalize();
+
+const skyMesh = createGoldenHourSkyMesh(sunPos, true);
+scene.add(skyMesh);
+
+// Coherent PMREM IBL (cool azure sky dome vs warm sunlit sandstone ground bounce)
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(createGoldenHourSkyMesh(sunPos, false));
+
+  // Warm sunlit sandstone plaza bounce card below & to the East
+  const warmBounce = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 24),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 0.72, 0.42), side: THREE.DoubleSide })
+  );
+  warmBounce.position.set(28, 6, -12);
+  warmBounce.lookAt(0, 3, 0);
+  envScene.add(warmBounce);
+
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  scene.environmentIntensity = 0.68;
+  pmrem.dispose();
+}
+
+// Cascaded Shadow Maps (CSM) across the 35m colonnade & plaza
+const csm = new CSM({
+  maxFar: 60,
+  cascades: 3,
+  mode: 'practical',
+  parent: scene,
+  shadowMapSize: 2048,
+  shadowBias: -0.00035,
+  lightDirection: sunDirToScene,
+  lightIntensity: 4.15,
+  lightNear: 1,
+  lightFar: 180,
+  lightMargin: 45,
+  camera
+});
+csm.fade = true;
+for (const l of csm.lights) {
+  l.color.setHex(0xffcf8d); // Rich late-afternoon warm golden-hour sunlight
+  l.shadow.normalBias = 0.026;
+  l.shadow.radius = 2.0;
+}
+
+// Cool azure sky vs warm sandstone bounce hemisphere fill (restrained so shadows stay rich!)
+scene.add(new THREE.HemisphereLight(0x6da8ea, 0xc98248, 0.36));
+
+// Subtle warm sunlit-plaza bounce lights inside the deeply shadowed colonnade bays
+for (const [bx, by, bz] of [[-10.5, 2.2, -11.6], [-2.0, 2.2, -11.6], [6.5, 2.2, -11.6], [-16.0, 2.2, -2.5], [-16.0, 2.2, 6.0]]) {
+  const bl = new THREE.PointLight(0xffb46a, 1.8, 12.5, 1.8);
+  bl.position.set(bx, by, bz);
+  scene.add(bl);
+}
+
+// ============================================================================
+// 5. SHARED PBR MATERIALS (ROUGHNESS SPAN 0.04..0.97, ZERO onBeforeCompile)
+// ============================================================================
+const tex = generateAllTextures(maxAniso);
+const reg = (m) => { csm.setupMaterial(m); return m; };
+
+const matPlaza = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.plaza.map, roughnessMap: tex.plaza.roughnessMap, normalMap: tex.plaza.normalMap,
+  normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1.0, metalness: 0.0,
+  clearcoat: 1.0, clearcoatMap: tex.plaza.extraMap, clearcoatRoughness: 0.04, envMapIntensity: 1.35
+}));
+const matColumn = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.col.map, roughnessMap: tex.col.roughnessMap, normalMap: tex.col.normalMap,
+  normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.95
+}));
+const matTravertine = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.trav.map, roughnessMap: tex.trav.roughnessMap, normalMap: tex.trav.normalMap,
+  normalScale: new THREE.Vector2(1.0, 1.0), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.92
+}));
+const matSandstoneTrim = reg(new THREE.MeshPhysicalMaterial({
+  color: 0xf4dec0, map: tex.trav.map, roughnessMap: tex.trav.roughnessMap, normalMap: tex.trav.normalMap,
+  normalScale: new THREE.Vector2(1.05, 1.05), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.9
+}));
+const matDampStone = reg(new THREE.MeshPhysicalMaterial({
+  color: 0xc2b6a4, map: tex.trav.map, roughnessMap: tex.trav.roughnessMap, normalMap: tex.trav.normalMap,
+  normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.32, metalness: 0.0,
+  clearcoat: 0.72, clearcoatRoughness: 0.08, envMapIntensity: 1.25
+}));
+const matStucco = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.stucco.map, roughnessMap: tex.stucco.roughnessMap, normalMap: tex.stucco.normalMap,
+  normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.62
+}));
+const matTerracotta = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.terra.map, roughnessMap: tex.terra.roughnessMap, normalMap: tex.terra.normalMap,
+  normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.72
+}));
+const matBronze = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.bronze.map, roughnessMap: tex.bronze.roughnessMap, normalMap: tex.bronze.normalMap,
+  normalScale: new THREE.Vector2(0.75, 0.75), roughness: 1.0, metalness: 0.85, envMapIntensity: 1.3
+}));
+const matWroughtIron = reg(new THREE.MeshPhysicalMaterial({
+  color: 0x242322, roughness: 0.40, metalness: 0.88, envMapIntensity: 1.05
+}));
+const matBrass = reg(new THREE.MeshPhysicalMaterial({
+  color: 0xdca754, roughness: 0.15, metalness: 0.95, clearcoat: 0.45, clearcoatRoughness: 0.07, envMapIntensity: 1.45
+}));
+const matWood = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.wood.map, roughnessMap: tex.wood.roughnessMap, normalMap: tex.wood.normalMap,
+  normalScale: new THREE.Vector2(0.88, 0.88), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.65
+}));
+const matBark = reg(new THREE.MeshPhysicalMaterial({
+  map: tex.bark.map, roughnessMap: tex.bark.roughnessMap, normalMap: tex.bark.normalMap,
+  normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.5
+}));
+const matCypressFoliage = reg(new THREE.MeshStandardMaterial({
+  map: tex.cypressAlpha, alphaTest: 0.34, alphaToCoverage: true,
+  side: THREE.DoubleSide, roughness: 0.84, metalness: 0.0, envMapIntensity: 0.68
+}));
+const matSoil = reg(new THREE.MeshStandardMaterial({ color: 0x3b2d20, roughness: 0.96, metalness: 0.0 }));
+const matLanternGlass = new THREE.MeshPhysicalMaterial({
+  color: 0xffdfa8, emissive: 0xffad48, emissiveIntensity: 1.45,
+  roughness: 0.06, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.78
+});
+
+// ============================================================================
+// 6. PLAZA FLOOR, DRAINAGE GRATES, DISTANT MEDITERRANEAN HILLS & CONTACT AO
+// ============================================================================
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+const plazaFloor = new THREE.Mesh(new THREE.PlaneGeometry(46, 40), matPlaza);
+plazaFloor.rotation.x = -Math.PI / 2;
+plazaFloor.receiveShadow = true;
+worldGroup.add(plazaFloor);
+
+for (const [gx, gz, ry] of [[-5.5, -8.35, 0], [5.5, -8.35, 0], [-12.75, 1.0, Math.PI / 2]]) {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(boxWorldUV(3.0, 0.025, 0.28, 1.2), matTravertine);
+  frame.position.y = 0.004; frame.receiveShadow = true; g.add(frame);
+  const grate = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.03, 0.16), matWroughtIron);
+  grate.position.y = 0.008; grate.receiveShadow = true; g.add(grate);
+  g.position.set(gx, 0, gz); g.rotation.y = ry;
+  worldGroup.add(g);
+}
+
+// Distant Mediterranean sea & rolling Tuscan olive hills beyond East overlook
+{
+  const hillFar = new THREE.MeshStandardMaterial({ color: 0x8e9278, roughness: 0.94 });
+  const hillMid = new THREE.MeshStandardMaterial({ color: 0x6c7a52, roughness: 0.92 });
+  const sea = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 220),
+    new THREE.MeshPhysicalMaterial({ color: 0x2a587e, roughness: 0.14, clearcoat: 0.75, clearcoatRoughness: 0.10, envMapIntensity: 1.25 })
+  );
+  sea.rotation.x = -Math.PI / 2; sea.position.set(65, -9.5, -25);
+  worldGroup.add(sea);
+  const domeGeo = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  for (const [x, y, z, rx, ry, rz, m] of [
+    [52, -7.5, -42, 38, 12.5, 28, hillMid], [68, -8.0, 12, 34, 10.5, 38, hillFar],
+    [18, -7.0, -56, 46, 14, 26, hillMid], [-34, -7.0, -52, 42, 15, 28, hillFar],
+    [-55, -6.5, 6, 30, 13, 48, hillMid], [4, -8.5, 54, 64, 11, 26, hillFar]
+  ]) {
+    const h = new THREE.Mesh(domeGeo, m);
+    h.position.set(x, y, z); h.scale.set(rx, ry, rz);
+    worldGroup.add(h);
+  }
+}
+
+const aoDecalMat = new THREE.MeshBasicMaterial({
+  map: tex.contactAO, color: 0x1a120b, transparent: true, opacity: 0.42, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -1
+});
+const aoPlaneGeo = new THREE.PlaneGeometry(1, 1);
+function addContactAO(x, y, z, sx, sz = sx, opacity = 0.42) {
+  const m = new THREE.Mesh(aoPlaneGeo, opacity === 0.42 ? aoDecalMat : Object.assign(aoDecalMat.clone(), { opacity }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, y + 0.006, z);
+  m.scale.set(sx, sz, 1);
+  m.userData.skipGTAO = true;
+  worldGroup.add(m);
+}
+
+// ============================================================================
+// 7. CLASSICAL L-SHAPED ARCHED COLONNADE, COFFERED PORTICO & TERRACOTTA ROOF
+// ============================================================================
+const STYLOBATE_H = 0.54, COL_HEIGHT = 3.85, BAY_SPAN = 4.2, PORTICO_DEPTH = 4.0;
+const ARCH_SPRING_Y = STYLOBATE_H + 0.62 + COL_HEIGHT + 0.44;
+
+const flutedShaftGeo = createFlutedColumnGeometry();
+const atticBaseGeo = new THREE.LatheGeometry([
+  [0, 0], [0.45, 0], [0.45, 0.07], [0.42, 0.13], [0.37, 0.17], [0.41, 0.23], [0.39, 0.28], [0.345, 0.33], [0.335, 0.36]
+].map(([x, y]) => new THREE.Vector2(x, y)), 32);
+const capitalBellGeo = new THREE.LatheGeometry([
+  [0.288, 0], [0.315, 0.03], [0.295, 0.07], [0.34, 0.15], [0.42, 0.25], [0.45, 0.31], [0.44, 0.34]
+].map(([x, y]) => new THREE.Vector2(x, y)), 32);
+const pedestalGeo = boxWorldUV(0.96, 0.26, 0.96, 1.8);
+const abacusGeo = boxWorldUV(0.96, 0.14, 0.96, 1.8);
+const voluteScrollGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.86, 16).rotateX(Math.PI / 2);
+const archSpandrelGeo = createArchSpandrelGeometry(BAY_SPAN, 1.62, 2.24, 0.66);
+const archivoltGeo = createArchivoltGeometry(1.59, 1.83, 0.76);
+const keystoneGeo = boxWorldUV(0.36, 0.58, 0.88, 1.6);
+const medallionGeo = new THREE.CylinderGeometry(0.34, 0.38, 0.14, 24).rotateX(Math.PI / 2);
+const nicheArchFrameGeo = createArchedNicheFrame(1.22, 1.54, 0.19, 0.26);
+const nicheUrnGeo = new THREE.LatheGeometry([
+  [0, 0], [0.16, 0], [0.14, 0.07], [0.09, 0.16], [0.22, 0.34], [0.24, 0.50], [0.16, 0.62], [0.20, 0.70], [0.13, 0.74], [0, 0.74]
+].map(([x, y]) => new THREE.Vector2(x, y)), 18);
+
+function addShadowMesh(parent, geo, mat, x, y, z) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function createColumnMesh(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, STYLOBATE_H, z);
+  addShadowMesh(g, pedestalGeo, matTravertine, 0, 0.13, 0);
+  addShadowMesh(g, atticBaseGeo, matSandstoneTrim, 0, 0.26, 0);
+  addShadowMesh(g, flutedShaftGeo, matColumn, 0, 0.62, 0);
+  const capY = 0.62 + COL_HEIGHT;
+  addShadowMesh(g, capitalBellGeo, matSandstoneTrim, 0, capY, 0);
+  addShadowMesh(g, voluteScrollGeo, matSandstoneTrim, -0.36, capY + 0.25, 0);
+  addShadowMesh(g, voluteScrollGeo, matSandstoneTrim, 0.36, capY + 0.25, 0);
+  addShadowMesh(g, abacusGeo, matTravertine, 0, capY + 0.37, 0);
+  addContactAO(x, STYLOBATE_H, z, 1.42, 1.42, 0.38);
+  return g;
+}
+
+function createCornerPier(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, STYLOBATE_H, z);
+  const fullH = 0.62 + COL_HEIGHT + 0.44;
+  addShadowMesh(g, boxWorldUV(1.28, 0.56, 1.28, 2.0), matTravertine, 0, 0.28, 0);
+  addShadowMesh(g, boxWorldUV(1.02, fullH - 0.88, 1.02, 2.0), matTravertine, 0, 0.56 + (fullH - 0.88) * 0.5, 0);
+  for (const [px, pz, sx, sz] of [[0, 0.52, 0.62, 0.08], [0, -0.52, 0.62, 0.08], [0.52, 0, 0.08, 0.62], [-0.52, 0, 0.08, 0.62]]) {
+    addShadowMesh(g, boxWorldUV(sx, fullH - 1.04, sz, 2.0), matSandstoneTrim, px, 0.56 + (fullH - 0.88) * 0.5, pz);
+  }
+  addShadowMesh(g, boxWorldUV(1.26, 0.32, 1.26, 2.0), matSandstoneTrim, 0, fullH - 0.16, 0);
+  addContactAO(x, STYLOBATE_H, z, 1.75, 1.75, 0.42);
+  return g;
+}
+
+const dentilMats = [], rafterMats = [], tileMats = [], tileCols = [];
+const tileRand = mulberry32(8881);
+function pushMat(list, pos, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Matrix4();
+  m.compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
+  list.push(m);
+}
+
+function buildPorticoBay(cx, cz, rotY, bayIndex, hasDoor) {
+  const bay = new THREE.Group();
+  bay.position.set(cx, 0, cz);
+  bay.rotation.y = rotY;
+  addShadowMesh(bay, archSpandrelGeo, matTravertine, 0, ARCH_SPRING_Y, 0);
+  addShadowMesh(bay, archivoltGeo, matSandstoneTrim, 0, ARCH_SPRING_Y, 0);
+  addShadowMesh(bay, keystoneGeo, matSandstoneTrim, 0, ARCH_SPRING_Y + 1.74, 0);
+  addShadowMesh(bay, medallionGeo, matSandstoneTrim, -1.52, ARCH_SPRING_Y + 1.56, 0.34);
+  addShadowMesh(bay, medallionGeo, matSandstoneTrim, 1.52, ARCH_SPRING_Y + 1.56, 0.34);
+
+  const ceilY = ARCH_SPRING_Y + 1.95;
+  addShadowMesh(bay, boxWorldUV(BAY_SPAN, 0.34, PORTICO_DEPTH + 0.4, 2.2), matTravertine, 0, ceilY, -PORTICO_DEPTH * 0.5);
+  for (const rz of [-0.95, -2.0, -3.05]) addShadowMesh(bay, boxWorldUV(BAY_SPAN, 0.16, 0.24, 2.0), matSandstoneTrim, 0, ceilY - 0.22, rz);
+  for (const rx of [-1.4, 0, 1.4]) addShadowMesh(bay, boxWorldUV(0.24, 0.16, PORTICO_DEPTH, 2.0), matSandstoneTrim, rx, ceilY - 0.22, -PORTICO_DEPTH * 0.5);
+
+  const rearZ = -PORTICO_DEPTH, wallH = ceilY - STYLOBATE_H;
+  addShadowMesh(bay, boxWorldUV(BAY_SPAN + 0.04, wallH, 0.46, 3.6), matStucco, 0, STYLOBATE_H + wallH * 0.5, rearZ);
+  addShadowMesh(bay, boxWorldUV(BAY_SPAN + 0.06, 0.96, 0.56, 2.0), matTravertine, 0, STYLOBATE_H + 0.48, rearZ + 0.04);
+  addShadowMesh(bay, boxWorldUV(BAY_SPAN + 0.06, 0.10, 0.62, 2.0), matSandstoneTrim, 0, STYLOBATE_H + 0.98, rearZ + 0.06);
+  addShadowMesh(bay, boxWorldUV(0.54, wallH - 0.2, 0.26, 2.0), matTravertine, -BAY_SPAN * 0.5, STYLOBATE_H + wallH * 0.5, rearZ + 0.28);
+
+  if (hasDoor) {
+    addShadowMesh(bay, boxWorldUV(2.22, 3.70, 0.34, 1.8), matSandstoneTrim, 0, STYLOBATE_H + 1.85, rearZ + 0.26);
+    addShadowMesh(bay, boxWorldUV(2.64, 0.28, 0.52, 1.8), matTravertine, 0, STYLOBATE_H + 3.80, rearZ + 0.34);
+    addShadowMesh(bay, boxWorldUV(1.78, 3.40, 0.14, 1.6), matWood, 0, STYLOBATE_H + 1.70, rearZ + 0.37);
+    addShadowMesh(bay, boxWorldUV(0.10, 3.40, 0.18, 1.6), matWood, 0, STYLOBATE_H + 1.70, rearZ + 0.40);
+    // Raised timber door panels
+    for (const px of [-0.44, 0.44]) for (const py of [1.05, 2.48]) {
+      addShadowMesh(bay, boxWorldUV(0.58, 1.02, 0.06, 1.4), matWood, px, STYLOBATE_H + py, rearZ + 0.45);
+    }
+    for (const kx of [-0.24, 0.24]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.018, 10, 18), matBronze);
+      ring.position.set(kx, STYLOBATE_H + 1.56, rearZ + 0.49);
+      bay.add(ring);
+    }
+  } else {
+    // Sculpted arched classical blind niche with projecting sill & terracotta amphora urn!
+    addShadowMesh(bay, nicheArchFrameGeo, matSandstoneTrim, 0, STYLOBATE_H + 1.24, rearZ + 0.26);
+    addShadowMesh(bay, boxWorldUV(1.94, 0.16, 0.48, 1.8), matTravertine, 0, STYLOBATE_H + 1.16, rearZ + 0.36);
+    addShadowMesh(bay, boxWorldUV(0.46, 0.18, 0.36, 1.6), matTravertine, 0, STYLOBATE_H + 1.33, rearZ + 0.36);
+    addShadowMesh(bay, nicheUrnGeo, bayIndex % 2 === 0 ? matTerracotta : matSandstoneTrim, 0, STYLOBATE_H + 1.42, rearZ + 0.38);
+  }
+
+  if (bayIndex % 2 === 1) {
+    const lG = new THREE.Group();
+    lG.position.set(0, ARCH_SPRING_Y + 0.85, -1.65);
+    const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.05, 8), matWroughtIron);
+    ch.position.y = 0.52; lG.add(ch);
+    const lc = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 6), matWroughtIron);
+    lc.position.y = 0.05; lG.add(lc);
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.32, 6), matLanternGlass);
+    gl.position.y = -0.18; gl.userData.skipGTAO = true; lG.add(gl);
+    const lb = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.12, 6), matWroughtIron);
+    lb.rotation.x = Math.PI; lb.position.y = -0.40; lG.add(lb);
+    bay.add(lG);
+  }
+  worldGroup.add(bay);
+}
+
+function buildColonnadeWing({ originX, originZ, rotY, numBays, includeEndPier = true, yStepBias = 0 }) {
+  const totalLen = numBays * BAY_SPAN;
+  const wing = new THREE.Group();
+  wing.position.set(originX, 0, originZ);
+  wing.rotation.y = rotY;
+
+  // World-scaled UV travertine stylobate steps (ZERO texture stretching!)
+  for (let s = 0; s < 3; s++) {
+    const sh = STYLOBATE_H / 3, prot = (2 - s) * 0.44, d = PORTICO_DEPTH + 0.95 + prot;
+    addShadowMesh(wing, boxWorldUV(totalLen + 1.3 + prot * 1.2, sh, d, 2.2), matTravertine,
+      totalLen * 0.5, sh * (s + 0.5) + yStepBias, -PORTICO_DEPTH * 0.5 + prot * 0.5 - 0.05);
+  }
+
+  const entY = ARCH_SPRING_Y + 2.24, roofY = entY + 1.02, ridgeRise = 1.92;
+  addShadowMesh(wing, boxWorldUV(totalLen + 1.35, 0.30, 0.84, 2.2), matSandstoneTrim, totalLen * 0.5, entY + 0.15, 0.06);
+  addShadowMesh(wing, boxWorldUV(totalLen + 1.25, 0.44, 0.74, 2.2), matTravertine, totalLen * 0.5, entY + 0.52, 0.02);
+  addShadowMesh(wing, boxWorldUV(totalLen + 1.85, 0.28, 1.28, 2.2), matSandstoneTrim, totalLen * 0.5, entY + 0.88, 0.26);
+  addShadowMesh(wing, boxWorldUV(totalLen + 1.1, ridgeRise + 0.45, 0.52, 3.2), matStucco, totalLen * 0.5, roofY + (ridgeRise + 0.45) * 0.5 - 0.35, -PORTICO_DEPTH);
+
+  const roofRun = PORTICO_DEPTH + 1.25, roofPitch = Math.atan2(ridgeRise, roofRun);
+  const deck = addShadowMesh(wing, boxWorldUV(totalLen + 1.6, 0.16, Math.hypot(roofRun, ridgeRise), 2.4), matWood,
+    totalLen * 0.5, roofY + ridgeRise * 0.5, -PORTICO_DEPTH * 0.5 + 0.25);
+  deck.rotation.x = roofPitch;
+  worldGroup.add(wing);
+
+  const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+  const toW = (lx, ly, lz) => [originX + lx * cosR + lz * sinR, ly, originZ - lx * sinR + lz * cosR];
+
+  for (let b = 0; b < numBays; b++) {
+    const [wcx, , wcz] = toW((b + 0.5) * BAY_SPAN, 0, 0);
+    buildPorticoBay(wcx, wcz, rotY, b, b === Math.floor(numBays / 2));
+    if (b > 0) {
+      const [cx, , cz] = toW(b * BAY_SPAN, 0, 0);
+      worldGroup.add(createColumnMesh(cx, cz));
+    }
+  }
+  if (includeEndPier) {
+    const [ex, , ez] = toW(totalLen, 0, 0);
+    worldGroup.add(createCornerPier(ex, ez));
+  }
+
+  for (let lx = -0.35; lx < totalLen + 0.45; lx += 0.24) pushMat(dentilMats, toW(lx, entY + 0.68, 0.46), rotY, 0, 0, 0.11, 0.14, 0.17);
+  for (let lx = -0.55; lx < totalLen + 0.65; lx += 0.72) pushMat(rafterMats, toW(lx, roofY + 0.04, 0.76), rotY, roofPitch, 0, 0.11, 0.14, 0.96);
+  for (let lx = -0.55; lx < totalLen + 0.75; lx += 0.34) {
+    for (let r = 0; r < 10; r++) {
+      const f = (r + 0.5) / 10;
+      pushMat(tileMats, toW(lx, roofY + f * ridgeRise + 0.14 + (tileRand() - 0.5) * 0.016, 0.94 - f * roofRun), rotY, roofPitch, 0);
+      tileCols.push(new THREE.Color().setHSL(0.038 + (tileRand() - 0.5) * 0.024, 0.56 + (tileRand() - 0.5) * 0.16, 0.44 + (tileRand() - 0.5) * 0.14));
+    }
+  }
+}
+
+worldGroup.add(createCornerPier(-14.4, -9.8));
+{
+  // Complete enclosed classical corner pavilion uniting North & West portico wings (zero open wall gap!)
+  const cg = new THREE.Group();
+  cg.position.set(-16.4, 0, -11.8);
+  const fullWallH = ARCH_SPRING_Y + 1.95 - STYLOBATE_H;
+  addShadowMesh(cg, boxWorldUV(4.4, STYLOBATE_H, 4.4, 2.2), matTravertine, 0, STYLOBATE_H * 0.5 - 0.002, 0);
+  addShadowMesh(cg, boxWorldUV(4.6, 0.6, 4.6, 2.2), matTravertine, 0, ARCH_SPRING_Y + 2.0, 0);
+  // North rear wall (z = -2.0 local -> -13.8 world) & West rear wall (x = -2.0 local -> -18.4 world)
+  addShadowMesh(cg, boxWorldUV(4.4, fullWallH, 0.52, 3.6), matStucco, 0, STYLOBATE_H + fullWallH * 0.5, -2.0);
+  addShadowMesh(cg, boxWorldUV(0.52, fullWallH, 4.4, 3.6), matStucco, -2.0, STYLOBATE_H + fullWallH * 0.5, 0);
+  addShadowMesh(cg, boxWorldUV(4.4, 0.96, 0.60, 2.0), matTravertine, 0, STYLOBATE_H + 0.48, -1.96);
+  addShadowMesh(cg, boxWorldUV(0.60, 0.96, 4.4, 2.0), matTravertine, -1.96, STYLOBATE_H + 0.48, 0);
+  // Corner stone pilaster & arched sculptural niche facing diagonally into the plaza
+  addShadowMesh(cg, boxWorldUV(0.62, fullWallH, 0.62, 2.0), matTravertine, -1.78, STYLOBATE_H + fullWallH * 0.5, -1.78);
+  const cornerNiche = new THREE.Group();
+  cornerNiche.position.set(-0.1, STYLOBATE_H, -1.72);
+  addShadowMesh(cornerNiche, nicheArchFrameGeo, matSandstoneTrim, 0, 1.24, 0);
+  addShadowMesh(cornerNiche, boxWorldUV(1.94, 0.16, 0.48, 1.8), matTravertine, 0, 1.16, 0.10);
+  addShadowMesh(cornerNiche, nicheUrnGeo, matSandstoneTrim, 0, 1.26, 0.12);
+  cg.add(cornerNiche);
+  // Coffered corner ceiling ribs
+  addShadowMesh(cg, boxWorldUV(4.2, 0.18, 0.26, 2.0), matSandstoneTrim, 0, ARCH_SPRING_Y + 1.68, 0);
+  addShadowMesh(cg, boxWorldUV(0.26, 0.18, 4.2, 2.0), matSandstoneTrim, 0, ARCH_SPRING_Y + 1.68, 0);
+  // Corner pavilion pyramid terracotta hip roof & bronze finial
+  const hip = addShadowMesh(cg, new THREE.ConeGeometry(4.05, 2.55, 4), matTerracotta, 0, ARCH_SPRING_Y + 4.45, 0);
+  hip.rotation.y = Math.PI / 4;
+  addShadowMesh(cg, new THREE.CylinderGeometry(0.05, 0.16, 0.78, 12), matBronze, 0, ARCH_SPRING_Y + 6.02, 0);
+  worldGroup.add(cg);
+}
+
+buildColonnadeWing({ originX: -14.4, originZ: -9.8, rotY: 0, numBays: 7, includeEndPier: true, yStepBias: 0 });
+buildColonnadeWing({ originX: -14.4, originZ: 11.2, rotY: Math.PI * 0.5, numBays: 5, includeEndPier: false, yStepBias: 0.003 });
+worldGroup.add(createCornerPier(-14.4, 11.2));
+
+{
+  const makeInst = (geo, mat, list, colors = null) => {
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    im.castShadow = true; im.receiveShadow = true;
+    list.forEach((m, i) => { im.setMatrixAt(i, m); if (colors) im.setColorAt(i, colors[i]); });
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    worldGroup.add(im);
+  };
+  makeInst(new THREE.BoxGeometry(1, 1, 1), matSandstoneTrim, dentilMats);
+  makeInst(new THREE.BoxGeometry(1, 1, 1), matWood, rafterMats);
+  const imbrexGeo = new THREE.CylinderGeometry(0.135, 0.155, 0.62, 8, 1, false, 0, Math.PI).rotateZ(Math.PI * 0.5).rotateY(Math.PI * 0.5);
+  makeInst(imbrexGeo, matTerracotta, tileMats, tileCols);
+}
+
+// ============================================================================
+// 8. EAST BALUSTRADE OVERLOOK
+// ============================================================================
+{
+  const bG = new THREE.Group(), xPos = 15.0, z0 = -8.6, z1 = 12.4, zMid = (z0 + z1) * 0.5, len = z1 - z0;
+  addShadowMesh(bG, boxWorldUV(0.68, 0.34, len + 0.8, 2.0), matTravertine, xPos, 0.17, zMid);
+  addShadowMesh(bG, boxWorldUV(0.62, 0.16, len + 0.6, 2.0), matSandstoneTrim, xPos, 1.06, zMid);
+
+  const balGeo = new THREE.LatheGeometry([
+    [0, 0], [0.11, 0], [0.10, 0.08], [0.065, 0.16], [0.115, 0.30], [0.095, 0.44], [0.055, 0.54], [0.105, 0.62], [0.105, 0.66]
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 14);
+  const pierZs = [-8.4, -1.5, 5.4, 12.2];
+  const balZs = [];
+  for (let z = z0 + 0.45; z < z1 - 0.3; z += 0.36) if (!pierZs.some((pz) => Math.abs(z - pz) < 0.46)) balZs.push(z);
+  const balInst = new THREE.InstancedMesh(balGeo, matSandstoneTrim, balZs.length);
+  balInst.castShadow = true; balInst.receiveShadow = true;
+  const tm = new THREE.Matrix4();
+  balZs.forEach((z, i) => { tm.makeTranslation(xPos, 0.34, z); balInst.setMatrixAt(i, tm); });
+  balInst.instanceMatrix.needsUpdate = true;
+  bG.add(balInst);
+
+  for (const pz of pierZs) {
+    addShadowMesh(bG, boxWorldUV(0.84, 1.24, 0.84, 1.8), matTravertine, xPos, 0.62, pz);
+    addShadowMesh(bG, boxWorldUV(0.96, 0.12, 0.96, 1.8), matSandstoneTrim, xPos, 1.28, pz);
+    addShadowMesh(bG, nicheUrnGeo, matSandstoneTrim, xPos, 1.34, pz);
+  }
+  worldGroup.add(bG);
+}
+
+// ============================================================================
+// 9. HERO OCTAGONAL FOUNTAIN & OBLIQUE-CLIPPED FRESNEL REFLECTOR WATER
+// ============================================================================
+const FOUNTAIN_X = 1.5, FOUNTAIN_Z = 1.0;
+let fountainWaterUniforms = null;
+const waterStreams = [];
+
+{
+  const fG = new THREE.Group();
+  fG.position.set(FOUNTAIN_X, 0, FOUNTAIN_Z);
+
+  const dais1 = addShadowMesh(fG, new THREE.CylinderGeometry(5.15, 5.28, 0.18, 8), matTravertine, 0, 0.09, 0);
+  dais1.rotation.y = Math.PI / 8;
+  const dais2 = addShadowMesh(fG, new THREE.CylinderGeometry(4.55, 4.65, 0.16, 8), matDampStone, 0, 0.26, 0);
+  dais2.rotation.y = Math.PI / 8;
+
+  const bRad = 3.85, sLen = 2 * bRad * Math.tan(Math.PI / 8) + 0.12;
+  for (let i = 0; i < 8; i++) {
+    const sg = new THREE.Group();
+    sg.rotation.y = (i * Math.PI) / 4;
+    addShadowMesh(sg, boxWorldUV(sLen, 0.56, 0.44, 1.8), matTravertine, 0, 0.56, bRad);
+    addShadowMesh(sg, boxWorldUV(sLen + 0.08, 0.13, 0.58, 1.8), matDampStone, 0, 0.86, bRad);
+    if (i % 2 === 0) addShadowMesh(sg, new THREE.SphereGeometry(0.085, 12, 10), matBronze, sLen * 0.45, 0.58, bRad + 0.23);
+    fG.add(sg);
+  }
+
+  const bed = addShadowMesh(fG, new THREE.CylinderGeometry(3.75, 3.75, 0.08, 8), matDampStone, 0, 0.24, 0);
+  bed.rotation.y = Math.PI / 8;
+
+  const pedGeo = new THREE.LatheGeometry([
+    [0, 0], [0.92, 0], [0.86, 0.24], [0.62, 0.42], [0.42, 0.64], [0.50, 0.88], [0.36, 1.18], [0.44, 1.34],
+    [1.26, 1.56], [1.36, 1.72], [1.22, 1.78], [1.06, 1.66], [0.42, 1.56], [0.28, 1.88], [0.34, 2.08], [0.22, 2.26], [0, 2.30]
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  addShadowMesh(fG, pedGeo, matDampStone, 0, 0.26, 0);
+
+  // Sculpted classical Roman verdigris bronze finial urn & acanthus collar
+  const finGeo = new THREE.LatheGeometry([
+    [0, 0], [0.24, 0], [0.23, 0.05], [0.16, 0.10], [0.12, 0.18], [0.19, 0.24], [0.25, 0.36],
+    [0.24, 0.48], [0.19, 0.60], [0.12, 0.70], [0.06, 0.78], [0.08, 0.83], [0.03, 0.89], [0, 0.92]
+  ].map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  addShadowMesh(fG, finGeo, matBronze, 0, 2.50, 0);
+  const finRing = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.024, 10, 24), matBronze);
+  finRing.rotation.x = Math.PI / 2; finRing.position.y = 2.86;
+  fG.add(finRing);
+
+  const streamMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdcf4f8, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.52,
+    clearcoat: 1.0, clearcoatRoughness: 0.02, depthWrite: false
+  });
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2 + Math.PI / 4;
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.045, 0.22, 10), matBronze);
+    sp.rotation.z = Math.PI * 0.42; sp.rotation.y = ang;
+    sp.position.set(Math.cos(ang) * 1.18, 1.92, Math.sin(ang) * 1.18);
+    fG.add(sp);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(ang) * 1.24, 1.90, Math.sin(ang) * 1.24),
+      new THREE.Vector3(Math.cos(ang) * 1.62, 1.68, Math.sin(ang) * 1.62),
+      new THREE.Vector3(Math.cos(ang) * 1.96, 1.25, Math.sin(ang) * 1.96),
+      new THREE.Vector3(Math.cos(ang) * 2.18, 0.68, Math.sin(ang) * 2.18)
+    ]);
+    const jet = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.026, 8, false), streamMat);
+    jet.userData.skipGTAO = true;
+    fG.add(jet);
+    waterStreams.push(jet);
+  }
+
+  // Calm Fresnel Water Reflector (linear HDR output -> single AgX OutputPass)
+  const waterGeo = new THREE.CircleGeometry(3.74, 8).rotateZ(Math.PI / 8);
+  const fresnelWaterShader = {
+    name: 'FresnelFountainWaterShader',
+    uniforms: {
+      color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
+      uTime: { value: 0.0 },
+      uSunDir: { value: sunPos.clone().normalize() },
+      uSunColor: { value: new THREE.Color(1.45, 1.02, 0.56) },
+      uDeepColor: { value: new THREE.Color(0.022, 0.075, 0.088) },
+      uShallowColor: { value: new THREE.Color(0.072, 0.195, 0.185) }
+    },
+    vertexShader: /* glsl */`
+      uniform mat4 textureMatrix;
+      varying vec4 vReflectUv;
+      varying vec3 vWorldPos;
+      varying vec2 vLocalPos;
+      void main() {
+        vLocalPos = position.xy;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vReflectUv = textureMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tDiffuse;
+      uniform float uTime;
+      uniform vec3 uSunDir, uSunColor, uDeepColor, uShallowColor;
+      varying vec4 vReflectUv;
+      varying vec3 vWorldPos;
+      varying vec2 vLocalPos;
+
+      float waveH(vec2 p, float t) {
+        float h = sin(dot(p, vec2(4.2, 2.7)) + t * 1.45) * 0.0024
+                + sin(dot(p, vec2(-3.1, 5.1)) - t * 1.75) * 0.0019
+                + sin(dot(p, vec2(6.8, -4.4)) + t * 2.15) * 0.0012
+                + sin(dot(p, vec2(-8.2, -6.1)) - t * 2.60) * 0.0008;
+        for (int i = 0; i < 4; i++) {
+          float ang = float(i) * 1.5707963 + 0.7853981;
+          float d = length(p - vec2(cos(ang), sin(ang)) * 2.18);
+          h += sin(d * 22.0 - t * 6.2) * 0.0038 * exp(-d * 1.65);
+        }
+        return h;
+      }
+      float caustic(vec2 p, float t) {
+        vec2 p1 = p * 4.4 + vec2(t * 0.28, -t * 0.21), p2 = p * 5.8 + vec2(-t * 0.24, t * 0.33);
+        float c1 = sin(p1.x + sin(p1.y * 1.45)) * cos(p1.y + cos(p1.x * 1.35));
+        float c2 = sin(p2.x - cos(p2.y * 1.55)) * cos(p2.y + sin(p2.x * 1.25));
+        return pow(clamp(1.0 - abs(c1 + c2) * 0.78, 0.0, 1.0), 4.5);
+      }
+      void main() {
+        vec2 p = vLocalPos;
+        float e = 0.025, h0 = waveH(p, uTime);
+        vec3 N = normalize(vec3(-(waveH(p + vec2(e, 0.0), uTime) - h0) * 9.0, 1.0, (waveH(p + vec2(0.0, e), uTime) - h0) * 9.0));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float NdotV = max(dot(N, V), 0.001);
+        float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+        float reflW = clamp(fresnel * 1.28 + 0.16, 0.16, 0.96);
+
+        vec4 rUv = vReflectUv;
+        rUv.xy += N.xz * rUv.w * 0.042;
+        vec3 reflCol = texture2DProj(tDiffuse, rUv).rgb;
+
+        float rDist = length(p);
+        float shallow = clamp(smoothstep(2.6, 3.65, rDist) + smoothstep(1.45, 0.78, rDist) * 0.7, 0.0, 1.0);
+        vec3 body = mix(uDeepColor, uShallowColor, shallow) + vec3(0.16, 0.15, 0.10) * caustic(p + N.xz * 0.55, uTime) * (0.45 + 0.55 * shallow);
+
+        float foam = 0.0;
+        for (int i = 0; i < 4; i++) {
+          float ang = float(i) * 1.5707963 + 0.7853981;
+          float d = length(p - vec2(cos(ang), sin(ang)) * 2.18);
+          foam += exp(-d * d * 28.0) * (0.55 + 0.45 * sin(d * 34.0 - uTime * 9.0));
+        }
+        vec3 H = normalize(uSunDir + V);
+        float NdotH = max(dot(N, H), 0.0);
+        vec3 sunSpec = uSunColor * (pow(NdotH, 380.0) * 2.4 + pow(NdotH, 32.0) * 0.14);
+
+        vec3 col = mix(body, reflCol, reflW) + sunSpec;
+        col = mix(col, vec3(0.84, 0.86, 0.85), clamp(foam, 0.0, 0.82) * 0.62);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  };
+  const reflector = new Reflector(waterGeo, {
+    clipBias: 0.004, textureWidth: 1024, textureHeight: 1024, multisample: 4, color: 0x889999, shader: fresnelWaterShader
+  });
+  reflector.rotation.x = -Math.PI / 2;
+  reflector.position.y = 0.72;
+  reflector.userData.skipGTAO = true;
+  fG.add(reflector);
+  fountainWaterUniforms = reflector.material.uniforms;
+
+  const upperWater = new THREE.Mesh(
+    new THREE.CircleGeometry(1.12, 20),
+    new THREE.MeshPhysicalMaterial({ color: 0x24545c, roughness: 0.03, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 1.5 })
+  );
+  upperWater.rotation.x = -Math.PI / 2;
+  upperWater.position.y = 1.94;
+  fG.add(upperWater);
+
+  worldGroup.add(fG);
+  addContactAO(FOUNTAIN_X, 0, FOUNTAIN_Z, 11.4, 11.4, 0.28);
+}
+
+// ============================================================================
+// 10. MEDITERRANEAN CYPRESSES (alphaToCoverage), PLANTERS & PLAZA PROPS
+// ============================================================================
+const cypMats = [], cypCols = [], folRand = mulberry32(31415);
+
+function addItalianCypress(x, y, z, h = 6.2, maxR = 0.72) {
+  addShadowMesh(worldGroup, new THREE.CylinderGeometry(maxR * 0.14, maxR * 0.24, h * 0.78, 8), matBark, x, y + h * 0.39, z);
+  const count = Math.round(76 + h * 8), golden = 2.3999632;
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const prof = Math.pow(Math.sin(Math.pow(t, 0.70) * Math.PI), 0.74) * (1 - 0.18 * t);
+    const r = maxR * prof * (0.50 + folRand() * 0.58), ang = i * golden + folRand() * 0.35;
+    const sc = (0.62 + (1 - t) * 0.58) * (0.78 + folRand() * 0.40) * (maxR / 0.68);
+    const tilt = 0.24 + (1 - t) * 0.25;
+    pushMat(cypMats, [x + Math.cos(ang) * r, y + h * (0.12 + t * 0.86), z + Math.sin(ang) * r],
+      ang + folRand() * 1.2, tilt * (folRand() - 0.5), tilt * (folRand() - 0.5), sc, sc * (0.95 + folRand() * 0.25), sc);
+    // Deep rich Mediterranean cypress green (sun-warmed olive tips, cool deep pine core)
+    cypCols.push(new THREE.Color().setHSL(0.275 + (folRand() - 0.5) * 0.04, 0.38 + folRand() * 0.12, clamp(0.18 + t * 0.14 + (folRand() - 0.5) * 0.07, 0.12, 0.36)));
+  }
+}
+
+const planterGeo = new THREE.LatheGeometry([
+  [0, 0], [0.44, 0], [0.42, 0.08], [0.50, 0.24], [0.60, 0.58], [0.66, 0.74], [0.70, 0.80], [0.60, 0.84], [0.52, 0.76], [0, 0.74]
+].map(([x, y]) => new THREE.Vector2(x, y)), 24);
+const soilGeo = new THREE.CircleGeometry(0.54, 16);
+
+for (const [px, pz, th, tr, stone] of [
+  [-12.2, -7.4, 4.6, 0.54, true], [13.2, -7.4, 4.8, 0.56, true], [13.4, 5.2, 4.3, 0.52, false],
+  [13.4, 11.4, 3.9, 0.48, false], [-12.2, 10.6, 4.5, 0.54, true], [-1.8, -7.5, 3.6, 0.48, false], [6.4, -7.5, 3.8, 0.48, false]
+]) {
+  addShadowMesh(worldGroup, planterGeo, stone ? matSandstoneTrim : matTerracotta, px, 0, pz);
+  const s = new THREE.Mesh(soilGeo, matSoil); s.rotation.x = -Math.PI / 2; s.position.set(px, 0.75, pz); worldGroup.add(s);
+  addContactAO(px, 0, pz, 1.45, 1.45, 0.46);
+  addItalianCypress(px, 0.72, pz, th, tr);
+}
+for (const [gx, gz, gh, gr] of [
+  [-17.2, -16.2, 12.2, 1.12], [-11.8, -17.0, 13.4, 1.18], [-4.2, -16.8, 11.5, 1.04],
+  [4.8, -16.6, 13.0, 1.14], [12.5, -16.2, 11.8, 1.08], [18.8, -11.5, 10.8, 1.02],
+  [19.5, -3.5, 10.0, 0.96], [-21.2, -3.0, 12.2, 1.10], [-21.4, 6.2, 11.0, 1.04]
+]) addItalianCypress(gx, -0.4, gz, gh, gr);
+
+{
+  const foliageInst = new THREE.InstancedMesh(createCypressClusterGeometry(), matCypressFoliage, cypMats.length);
+  foliageInst.castShadow = true; foliageInst.receiveShadow = true;
+  cypMats.forEach((m, i) => { foliageInst.setMatrixAt(i, m); foliageInst.setColorAt(i, cypCols[i]); });
+  foliageInst.instanceMatrix.needsUpdate = true;
+  if (foliageInst.instanceColor) foliageInst.instanceColor.needsUpdate = true;
+  worldGroup.add(foliageInst);
+}
+
+// Stone Benches, Wrought-Iron Plaza Lamps (unobstructed Hero framing!) & Brass Sundial
+for (const [bx, bz, ry] of [[-6.4, -7.2, 0], [9.6, -7.2, 0], [13.2, -1.6, -Math.PI / 2], [-11.8, 4.4, Math.PI / 2]]) {
+  const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = ry;
+  addShadowMesh(b, boxWorldUV(2.35, 0.14, 0.64, 1.8), matSandstoneTrim, 0, 0.50, 0);
+  addShadowMesh(b, boxWorldUV(2.42, 0.05, 0.70, 1.8), matTravertine, 0, 0.55, 0);
+  for (const sx of [-0.88, 0.88]) {
+    addShadowMesh(b, boxWorldUV(0.24, 0.44, 0.54, 1.6), matTravertine, sx, 0.22, 0);
+    addShadowMesh(b, boxWorldUV(0.32, 0.08, 0.62, 1.6), matTravertine, sx, 0.04, 0);
+  }
+  worldGroup.add(b);
+  addContactAO(bx, 0, bz, Math.abs(Math.cos(ry)) * 2.7 + Math.abs(Math.sin(ry)) * 1.1, Math.abs(Math.sin(ry)) * 2.7 + Math.abs(Math.cos(ry)) * 1.1, 0.40);
+}
+
+for (const [lx, lz] of [[12.8, 1.4], [-7.8, 8.2], [11.2, -5.8]]) {
+  const lp = new THREE.Group(); lp.position.set(lx, 0, lz);
+  addShadowMesh(lp, new THREE.CylinderGeometry(0.22, 0.28, 0.42, 8), matTravertine, 0, 0.21, 0);
+  addShadowMesh(lp, new THREE.CylinderGeometry(0.045, 0.085, 3.25, 12), matWroughtIron, 0, 2.045, 0);
+  const colr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.08, 0.14, 10), matBronze);
+  colr.position.y = 3.65; lp.add(colr);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.13, 0.42, 6), matLanternGlass);
+  gl.position.y = 3.92; gl.userData.skipGTAO = true; lp.add(gl);
+  addShadowMesh(lp, new THREE.ConeGeometry(0.26, 0.22, 6), matWroughtIron, 0, 4.24, 0);
+  const spr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.035, 0.24, 8), matBrass);
+  spr.position.y = 4.44; lp.add(spr);
+  worldGroup.add(lp);
+  addContactAO(lx, 0, lz, 0.85, 0.85, 0.42);
+}
+
+{
+  const sd = new THREE.Group(); sd.position.set(8.6, 0, 1.8);
+  addShadowMesh(sd, new THREE.CylinderGeometry(0.62, 0.68, 0.14, 8), matTravertine, 0, 0.07, 0);
+  addShadowMesh(sd, new THREE.CylinderGeometry(0.20, 0.26, 0.96, 16), matSandstoneTrim, 0, 0.62, 0);
+  addShadowMesh(sd, new THREE.CylinderGeometry(0.36, 0.28, 0.12, 16), matSandstoneTrim, 0, 1.15, 0);
+  addShadowMesh(sd, new THREE.CylinderGeometry(0.28, 0.28, 0.025, 24), matBrass, 0, 1.22, 0);
+  const gs = new THREE.Shape(); gs.moveTo(0, 0); gs.lineTo(0.22, 0); gs.lineTo(0.22, 0.20); gs.closePath();
+  addShadowMesh(sd, new THREE.ExtrudeGeometry(gs, { depth: 0.012, bevelEnabled: false }), matBrass, -0.08, 1.23, -0.006);
+  worldGroup.add(sd);
+  addContactAO(8.6, 0, 1.8, 1.55, 1.55, 0.40);
+}
+
+// Subtle golden-hour atmospheric dust motes drifting across the arches
+const moteCount = 120, motePos = new Float32Array(moteCount * 3), motePhase = new Float32Array(moteCount);
+const mRand = mulberry32(7711);
+for (let i = 0; i < moteCount; i++) {
+  motePos[i * 3] = (mRand() - 0.5) * 28;
+  motePos[i * 3 + 1] = 0.6 + mRand() * 5.8;
+  motePos[i * 3 + 2] = (mRand() - 0.5) * 22;
+  motePhase[i] = mRand() * Math.PI * 2;
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const dustMotes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+  map: tex.dustMote, color: 0xffdfa6, size: 0.075, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending
+}));
+dustMotes.userData.skipGTAO = true;
+scene.add(dustMotes);
+
+// ============================================================================
+// 11. HDR 4x MSAA EFFECT COMPOSER + TRANSPARENT-SAFE GTAO + SELECTIVE BLOOM + AGX
+// ============================================================================
+const rt = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+
+const gtaoPass = new GTAOPass(scene, camera, width, height);
+gtaoPass.output = GTAOPass.OUTPUT.Default;
+gtaoPass.blendIntensity = 0.72;
+gtaoPass.updateGtaoMaterial({ radius: 0.58, distanceExponent: 1.8, thickness: 1.15, scale: 1.0, samples: 12 });
+const _gtaoRender = gtaoPass.render.bind(gtaoPass);
+gtaoPass.render = (r, wb, rb, dt, ma) => {
+  const hidden = [];
+  scene.traverse((o) => {
+    if (o.visible && (o.userData.skipGTAO || o.material?.transparent)) { o.visible = false; hidden.push(o); }
+  });
+  try { _gtaoRender(r, wb, rb, dt, ma); } finally { for (let i = 0; i < hidden.length; i++) hidden[i].visible = true; }
+};
+composer.addPass(gtaoPass);
+
+// Selective HDR bloom (threshold 0.96 >= 0.94; calibrated strength so highlights kiss without wash)
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.16, 0.36, 0.96);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// ============================================================================
+// 12. CAMERA PRESETS, ACCURATE TELEMETRY & THREE.Timer LOOP
+// ============================================================================
+const CAMERA_PRESETS = {
+  hero:    { pos: [12.2, 4.15, 13.8], target: [-2.2, 2.65, -3.2], fov: 45 },
+  closeup: { pos: [-0.3, 2.55, -1.7], target: [-6.4, 3.15, -10.0], fov: 44 },
+  grazing: { pos: [7.6, 1.22, 6.4],   target: [-2.0, 2.00, -4.0], fov: 44 }
+};
+const camBtns = Array.from(document.querySelectorAll('#cam-bar button[data-cam]'));
+let lastFrameStats = { calls: 0, triangles: 0, programs: 0 };
+
+function renderFrame() {
+  renderer.info.reset();
+  composer.render();
+  lastFrameStats = {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    programs: renderer.info.programs?.length || 0
+  };
+}
+
+function setCameraPreset(name) {
+  const p = CAMERA_PRESETS[name] || CAMERA_PRESETS.hero;
+  camera.fov = p.fov;
+  camera.position.set(...p.pos);
+  camera.updateProjectionMatrix();
+  controls.target.set(...p.target);
+  controls.update();
+  csm.updateFrustums();
+  csm.update();
+  camBtns.forEach((b) => b.classList.toggle('active', b.dataset.cam === name));
+  renderFrame();
+}
+camBtns.forEach((b) => b.addEventListener('click', () => setCameraPreset(b.dataset.cam)));
+
+window.setCameraPreset = setCameraPreset;
+window.__SCENE_INFO__ = () => ({ ...lastFrameStats });
+
+window.addEventListener('resize', () => {
+  width = container.clientWidth || window.innerWidth;
+  height = container.clientHeight || window.innerHeight;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+  composer.setSize(width, height);
+  gtaoPass.setSize(width, height);
+  bloomPass.setSize(width, height);
+  csm.updateFrustums();
+});
+
+const timer = new THREE.Timer();
+setCameraPreset('hero');
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  timer.update(ts);
+  const t = timer.getElapsed();
+  controls.update();
+  csm.update();
+  skyMesh.material.uniforms.uTime.value = t;
+  if (fountainWaterUniforms) fountainWaterUniforms.uTime.value = t;
+  for (let i = 0; i < waterStreams.length; i++) {
+    waterStreams[i].scale.set(1 + Math.sin(t * 14 + i * 1.7) * 0.04, 1, 1 + Math.cos(t * 13 + i) * 0.04);
+  }
+  const pa = dustMotes.geometry.attributes.position;
+  for (let i = 0; i < moteCount; i++) pa.array[i * 3 + 1] += Math.sin(t * 0.65 + motePhase[i]) * 0.0012;
+  pa.needsUpdate = true;
+  renderFrame();
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

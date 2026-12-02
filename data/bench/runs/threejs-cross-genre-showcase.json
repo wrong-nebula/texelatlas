@@ -1,0 +1,96 @@
+{
+  "id": "threejs-cross-genre-showcase",
+  "title": "Cross-Genre Live Showcase (#02–#05): Live Three.js Guide v2",
+  "generated_at": "2026-12-02T06:26:00.000Z",
+  "engine": "threejs",
+  "engine_version": "r187",
+  "model": "gemini-4-neon-high",
+  "hardware": "Apple M1 (ANGLE Metal WebGL2, 1280×720, EXT_disjoint_timer_query_webgl2)",
+  "methodology": "Four distinct genres (#02 Outdoor Architecture, #03 Automotive Studio, #04 Stylized NPR Forest, #05 Coastal Ocean at Dusk) built strictly from the upgraded live /guides/threejs.md playbook with zero external assets, scored mechanically by TexelBench v2 runtime WebGL2 proxy and published live as interactive WebGL2 scenes.",
+  "scenes": [
+    {
+      "challenge_id": "daylight-architecture",
+      "title": "Sunlit Colonnade & Stone Plaza",
+      "genre": "Outdoor Architecture",
+      "passed": true,
+      "objective_score": 89,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 163.66,
+      "gpu_p95_ms": 275.32,
+      "sobel_grad": 0.2608,
+      "dynamic_range": 0.4679,
+      "demo_url": "/bench/demos/daylight-architecture/",
+      "shots": {
+        "hero": "/bench/genres/daylight-architecture-hero.jpg",
+        "closeup": "/bench/genres/daylight-architecture-closeup.jpg",
+        "grazing": "/bench/genres/daylight-architecture-grazing.jpg"
+      }
+    },
+    {
+      "challenge_id": "automotive-turntable",
+      "title": "Automotive Studio Look-Dev Turntable",
+      "genre": "Interior / Product",
+      "passed": true,
+      "objective_score": 94,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 271.08,
+      "gpu_p95_ms": 286.07,
+      "sobel_grad": 0.2158,
+      "dynamic_range": 0.6026,
+      "demo_url": "/bench/demos/automotive-turntable/",
+      "shots": {
+        "hero": "/bench/genres/automotive-turntable-hero.jpg",
+        "closeup": "/bench/genres/automotive-turntable-closeup.jpg",
+        "grazing": "/bench/genres/automotive-turntable-grazing.jpg"
+      }
+    },
+    {
+      "challenge_id": "stylized-npr-forest",
+      "title": "Stylized Cel-Shaded Forest Shrine",
+      "genre": "Stylized / NPR",
+      "passed": true,
+      "objective_score": 95,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 116.13,
+      "gpu_p95_ms": 130.7,
+      "sobel_grad": 0.2495,
+      "dynamic_range": 0.5046,
+      "demo_url": "/bench/demos/stylized-npr-forest/",
+      "shots": {
+        "hero": "/bench/genres/stylized-npr-forest-hero.jpg",
+        "closeup": "/bench/genres/stylized-npr-forest-closeup.jpg",
+        "grazing": "/bench/genres/stylized-npr-forest-grazing.jpg"
+      }
+    },
+    {
+      "challenge_id": "coastal-ocean-dusk",
+      "title": "Coastal Lighthouse & Ocean at Dusk",
+      "genre": "Water / Coastal",
+      "passed": true,
+      "objective_score": 95,
+      "defects": [],
+      "hdr_verified": true,
+      "msaa_samples": 4,
+      "shader_errors": 0,
+      "gpu_p50_ms": 162.72,
+      "gpu_p95_ms": 224.92,
+      "sobel_grad": 0.1707,
+      "dynamic_range": 0.5974,
+      "demo_url": "/bench/demos/coastal-ocean-dusk/",
+      "shots": {
+        "hero": "/bench/genres/coastal-ocean-dusk-hero.jpg",
+        "closeup": "/bench/genres/coastal-ocean-dusk-closeup.jpg",
+        "grazing": "/bench/genres/coastal-ocean-dusk-grazing.jpg"
+      }
+    }
+  ]
+}

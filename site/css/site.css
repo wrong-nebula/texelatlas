@@ -2197,7 +2197,32 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: var(--s4); }
   font: 400 11px/1.3 var(--mono); color: var(--ink); text-decoration: none;
 }
 .bench-chal-tags a:hover { border-color: var(--ink); }
+.bench-chal-thumb {
+  display: block; position: relative; margin: -14px -14px 4px; overflow: hidden;
+  border-bottom: 1px solid var(--hair); background: #0b0e14; aspect-ratio: 16 / 9;
+}
+.bench-chal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 180ms ease; }
+.bench-chal-thumb:hover img { transform: scale(1.025); }
+.bench-chal-metrics { font-size: 11.5px; color: var(--ink-2); }
+.bench-chal-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 6px; border-top: 1px solid var(--hair); margin-top: 2px; }
+.bench-live-btn, .bench-copy-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 2px;
+  font: 600 12px/1.2 var(--sans); text-decoration: none; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--page); color: var(--ink);
+}
+.bench-live-btn:hover, .bench-copy-btn:hover { background: var(--plate); }
+.bench-live-btn.is-solid { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+.bench-live-btn.is-solid:hover { opacity: 0.9; background: var(--ink); }
+.bench-live-link { font: 600 12px/1.2 var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.bench-live-link:hover { color: #0b57d0; }
+.bench-slider-links {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12.5px; color: var(--ink-2);
+}
+.bench-trial-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--hair); }
 .bench-trial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+@media (min-width: 860px) {
+  .bench-trial-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .bench-trial-card { margin: 0; border: 1px solid var(--hair); background: var(--page); border-radius: 2px; overflow: hidden; }
 .bench-trial-card.is-pass { border-top: 3px solid #15803d; }
 .bench-trial-card.is-fail { border-top: 3px solid #b91c1c; }

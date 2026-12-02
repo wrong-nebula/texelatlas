@@ -761,12 +761,30 @@ async function main() {
     await step('Expansion 1+3: TexelBench v2 (7/7 canaries, N=3 stats, Pareto SVG, Before/After slider) & 450-technique Frontier Corpus', async () => {
       const benchApi = await (await fetch(`${BASE}/api/v1/bench.json`)).json();
       assert.equal(benchApi.challenges.length, 10, `Expected 10 TexelBench challenges, got ${benchApi.challenges.length}`);
+      const verifiedChallenges = benchApi.challenges.filter((c) => c.status === 'verified-run' && c.demo_url);
+      assert.equal(verifiedChallenges.length, 5, `Expected 5 verified live challenges (#01-#05), got ${verifiedChallenges.length}`);
       assert.equal(benchApi.canaries_report?.passed_checks, 7, `Expected 7/7 verified TexelBench canaries, got ${benchApi.canaries_report?.passed_checks}`);
       assert.equal(benchApi.canaries_report?.sensitivity_pct, 100, 'Expected 100% canary defect sensitivity');
       assert.equal(benchApi.canaries_report?.specificity_pct, 100, 'Expected 100% gold canary specificity');
       const mt = benchApi.runs.find((r) => r.id === 'threejs-cyberpunk-alley-multitrial');
       assert.ok(mt && mt.trials.length === 6, 'Expected 6-trial (N=3 vs N=3) statistical study in /api/v1/bench.json');
       assert.equal(mt.groups['live-v2'].pass_rate_pct, 100, 'Expected 100% pass rate on live-v2 trials');
+
+      // Verify all 18 published live 3D WebGL2 demos resolve 200 OK and use public CDN Three.js r187 (no local /vendor/three/)
+      const demoRoutes = [
+        ...verifiedChallenges.map((c) => c.demo_url),
+        ...mt.trials.map((t) => `/bench/demos/${t.id}/`),
+        '/bench/demos/variant-b-gtao-trap/',
+        ...(benchApi.canaries_report?.canaries || []).map((c) => `/bench/demos/canary-${c.id}/`),
+      ];
+      for (const dRoute of new Set(demoRoutes)) {
+        const dRes = await fetch(`${BASE}${dRoute}`);
+        assert.equal(dRes.status, 200, `Live demo ${dRoute} returned ${dRes.status}`);
+        const dHtml = await dRes.text();
+        assert.ok(dHtml.includes('cdn.jsdelivr.net/npm/three@0.187.0'), `Demo ${dRoute} missing public Three.js r187 CDN importmap`);
+        assert.ok(!dHtml.includes('/vendor/three/'), `Demo ${dRoute} still references local /vendor/three/`);
+        assert.ok(dHtml.includes('href="/bench/"'), `Demo ${dRoute} missing return link to /bench/`);
+      }
 
       for (const id of ['foveated-rendering-vrs', 'threejs-tsl-node-materials', 'sugar-surface-aligned-gaussians', 'rgb-x-intrinsic-decomposition']) {
         const tRes = await fetch(`${BASE}/t/${id}/`);
@@ -783,6 +801,8 @@ async function main() {
       assert.equal(await page.locator('.bench-trial-card').count(), 6, 'Expected 6 blind trial cards on /bench/');
       assert.equal(await page.locator('.bench-pareto-svg').count(), 1, 'Expected inline SVG Pareto chart on /bench/');
       assert.equal(await page.locator('.bench-chal').count(), 10, 'Expected 10 canonical challenge cards on /bench/');
+      assert.equal(await page.locator('.bench-chal .bench-live-btn').count(), 5, 'Expected 5 Launch Live 3D Scene buttons on /bench/');
+      assert.equal(await page.locator('[data-bench-copy-prompt]').count(), 5, 'Expected 5 Copy Prompt & CLI buttons for open challenges on /bench/');
       await page.locator('[data-bench-cam="grazing"]').click();
       const rightSrc = await page.locator('[data-bench-img-right]').getAttribute('src');
       assert.ok(rightSrc.includes('grazing'), `Expected grazing screenshot after camera click, got ${rightSrc}`);

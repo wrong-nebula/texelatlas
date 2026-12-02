@@ -1197,6 +1197,22 @@ function initTexelBench() {
 }
 initTexelBench();
 
+// TexelBench challenge prompt/CLI copy buttons
+for (const btn of document.querySelectorAll('[data-bench-copy-prompt]')) {
+  btn.addEventListener('click', async () => {
+    const text = btn.getAttribute('data-bench-copy-prompt') || '';
+    if (!text) return;
+    const orig = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copied Prompt & CLI ✓';
+    } catch {
+      btn.textContent = 'Copy failed';
+    }
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  });
+}
+
 // ---------------------------------------------------------------- live specimen lab (progressive enhancement)
 if (document.querySelector('figure.plate[data-technique]')) {
   import('./specimen-lab.js').then((m) => m.initSpecimenLab()).catch(() => {});

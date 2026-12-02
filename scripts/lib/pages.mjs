@@ -2065,19 +2065,30 @@ ${mtRun && gBase && gV2 ? `
     <label class="vh" for="bench-split-range">Comparison split position (percent)</label>
     <input id="bench-split-range" class="bench-range" data-bench-range type="range" min="0" max="100" value="50" aria-label="Drag to compare left and right renders">
   </figure>
+  <div class="bench-slider-links">
+    <span>Inspect live in WebGL2:</span>
+    <a class="bench-live-link" href="/bench/demos/live-v2-t1/">Live Guide v2 Trial 1 →</a>
+    <a class="bench-live-link" href="/bench/demos/baseline-t1/">Baseline Trial 1 (broken shader) →</a>
+    <a class="bench-live-link" href="/bench/demos/variant-b-gtao-trap/">Variant B (GTAO black steam trap) →</a>
+  </div>
   <script type="application/json" data-bench-payload>${comparePayload.replace(/</g, '\\u003c')}</script>
   ` : ''}
 
-  <h3 class="bench-h3">All 6 Blind Trials (HUD-Free Metal Captures)</h3>
+  <h3 class="bench-h3">All 6 Blind Trials (HUD-Free Metal Captures · Click Any Scene to Orbit Live)</h3>
   <div class="bench-trial-grid">
     ${mtRun.trials.map((t) => `<figure class="bench-trial-card ${t.passed ? 'is-pass' : 'is-fail'}">
-      <img src="${h(t.shots.hero)}" alt="${h(t.id)} hero render" width="640" height="360" loading="lazy">
+      <a href="/bench/demos/${h(t.id)}/" aria-label="Open ${h(t.id)} live in WebGL2">
+        <img src="${h(t.shots.hero)}" alt="${h(t.id)} hero render" width="640" height="360" loading="lazy">
+      </a>
       <figcaption>
         <div class="bench-trial-top mono">
           <strong>${h(t.id)}</strong>
           <span class="${t.passed ? 'bench-good' : 'bench-bad'}">${t.passed ? 'PASS' : 'FAIL'} · ${t.objective_score}/100</span>
         </div>
         <div class="bench-trial-meta mono">GPU ${t.gpu_p50_ms}ms · ${fmtInt(t.output_tokens)} out · ${t.defects.length ? t.defects.join(', ') : '0 defects'}</div>
+        <div class="bench-trial-foot">
+          <a class="bench-live-link" href="/bench/demos/${h(t.id)}/">Open Live 3D →</a>
+        </div>
       </figcaption>
     </figure>`).join('\n')}
   </div>
@@ -2152,6 +2163,7 @@ ${canaries ? `
           <th>Score</th>
           <th>Runtime HDR / MSAA</th>
           <th>Detected Defect Codes</th>
+          <th>Live 3D</th>
         </tr>
       </thead>
       <tbody>
@@ -2162,6 +2174,7 @@ ${canaries ? `
           <td class="mono"><strong>${c.objective_score}</strong> / 100</td>
           <td class="mono">${c.hdr_verified ? 'RGBA16F' : 'RGBA8'} · ${c.msaa_samples}×</td>
           <td class="mono bench-td-sub">${c.detected_defects.length ? h(c.detected_defects.join(', ')) : '0 defects'}</td>
+          <td><a class="bench-live-link" href="/bench/demos/canary-${h(c.id)}/">Play Live →</a></td>
         </tr>`).join('\n')}
       </tbody>
     </table>
@@ -2170,20 +2183,30 @@ ${canaries ? `
 ` : ''}
 
 <section class="bench-challenges-sec" aria-labelledby="bench-chal-h">
-  <h2 id="bench-chal-h" class="section-title">10 Canonical TexelBench Challenges</h2>
-  <p class="bench-sub">Run the tamper-proof Playwright Metal/WebGL2 harness locally against any static Three.js scene: <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code></p>
+  <h2 id="bench-chal-h" class="section-title">10 Canonical TexelBench Challenges (5 Live WebGL2 Demos + 5 Open)</h2>
+  <p class="bench-sub">Orbit any of the 5 verified scenes directly in your browser, or copy a prompt &amp; score your own Three.js scene locally with <code>node scripts/texelbench.mjs --challenge=&lt;id&gt; --entry=path/to/index.html</code>.</p>
   <div class="bench-challenges">
-    ${(tb.challenges || []).map((c, idx) => `<article class="bench-chal">
+    ${(tb.challenges || []).map((c, idx) => {
+      const cliBundle = `Challenge #${String(idx + 1).padStart(2, '0')} (${c.id}) — ${c.title}\n\nPrompt:\n${c.prompt}\n\nPlaybook:\nhttps://texelatlas.vercel.app/guides/threejs.md\n\nScore locally:\nnode scripts/texelbench.mjs --challenge=${c.id} --entry=path/to/index.html`;
+      return `<article class="bench-chal${c.demo_url ? ' is-verified' : ''}">
+      ${c.thumb && c.demo_url ? `<a class="bench-chal-thumb" href="${h(c.demo_url)}" aria-label="Launch ${h(c.title)} live in WebGL2"><img src="${h(c.thumb)}" alt="${h(c.title)} verified render" width="640" height="360" loading="lazy"></a>` : ''}
       <div class="bench-chal-top">
         <span class="mono bench-chal-idx">#${String(idx + 1).padStart(2, '0')} · ${h(c.genre)}</span>
-        <span class="bench-status ${c.status === 'verified-run' ? 'is-live' : ''}">${c.status === 'verified-run' ? 'Verified N=3 run' : 'Open'}</span>
+        <span class="bench-status ${c.status === 'verified-run' ? 'is-live' : ''}">${h(c.status_label || (c.status === 'verified-run' ? 'Verified Live 3D' : 'Open'))}</span>
       </div>
       <h3>${h(c.title)}</h3>
+      ${Number.isFinite(c.objective_score) ? `<div class="bench-chal-metrics mono"><span class="bench-good">PASS · ${c.objective_score}/100</span> · GPU ${c.gpu_p50_ms}ms · ${c.defects_count || 0} defects · RGBA16F 4× MSAA</div>` : ''}
       <p>${h(c.prompt)}</p>
       <div class="bench-chal-tags">
         ${(c.key_techniques || []).slice(0, 6).map((id) => ctx.techniques.has(id) ? `<a href="/t/${h(id)}/">${h(id)}</a>` : `<span>${h(id)}</span>`).join('')}
       </div>
-    </article>`).join('\n')}
+      <div class="bench-chal-acts">
+        ${c.demo_url
+          ? `<a class="bench-live-btn is-solid" href="${h(c.demo_url)}">Launch Live 3D Scene →</a>`
+          : `<button type="button" class="bench-copy-btn" data-bench-copy-prompt="${h(cliBundle)}">Copy Prompt &amp; CLI</button>`}
+      </div>
+    </article>`;
+    }).join('\n')}
   </div>
 </section>
 
